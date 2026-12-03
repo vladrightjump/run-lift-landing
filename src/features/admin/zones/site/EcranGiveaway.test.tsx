@@ -214,6 +214,8 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
     const scena = await deschideScena();
     expect(window.location.search).toBe('?giveaway=gw-1');
     expect(extrageri.numar).toBe(0);
+    expect(scena.queryByText('Participări eligibile')).toBeNull();
+    expect(scena.queryByText('Starea campaniei')).toBeNull();
     expect(screen.queryByText('Ana Popescu')).toBeNull();
     expect(screen.queryByText('ana@exemplu.ro')).toBeNull();
     expect(screen.queryByText('069123456')).toBeNull();
@@ -423,7 +425,7 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
     fireEvent.click(buton);
 
     expect(await scena.findByRole('alert')).toHaveProperty('textContent', 'Giveaway-ul e deja încheiat.');
-    expect(scena.getByText('Încheiat')).toBeDefined();
+    expect(scena.getByText('Extragere indisponibilă')).toBeDefined();
     expect(scena.getByRole('button', { name: 'Extrage câștigătorul' })).toHaveProperty('disabled', true);
   });
 });

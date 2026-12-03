@@ -16,7 +16,7 @@ Give Run + Lift organizers a presentation-ready draw page inside the giveaway ad
 
 ## Product Contract
 
-- **R1.** Open a dedicated draw screen for the selected campaign from Site → Giveaway. Keep the campaign title, status and eligible entry count visible.
+- **R1.** Open a dedicated draw screen for the selected campaign from Site → Giveaway. Keep the campaign title visible. The stage uses its draw or result message instead of a campaign metrics panel.
 - **R2.** Draw only when registration is closed and at least one previously unselected entry remains. Reveal the actual selected Instagram handle after a short, track-inspired animation using the existing Run + Lift typography. Respect reduced-motion preferences and keep the screen usable on a phone.
 - **R3.** The reveal stays inside the admin. Keep phone numbers, emails, full names and the entrant list off the stage. Return to campaign management to verify the Instagram follows and confirm or finalize the winner.
 - **R4.** Offer an explicit, confirmed redraw where allowed. Preserve the existing rule that a previously drawn entry cannot be drawn again. Recover server state after a failed or interrupted draw before offering another draw.
@@ -37,7 +37,7 @@ Give Run + Lift organizers a presentation-ready draw page inside the giveaway ad
 
 - **KTD1.** Register `#giveaway-extragere` in the existing admin navigation. Share the giveaway resource with the management screen and carry the selected campaign in the URL. Route both draw and redraw through the stage. Keep verification, confirmation and finalization in management.
 - **KTD2.** Add a token-checked draw RPC that locks the campaign and compares the current draw and confirmation with what the organizer saw. Delegate the actual random selection to the existing draw RPC. Provide one release migration.
-- **KTD3.** Use a dedicated CSS module with the existing Anton and Archivo typography. Numeric entry counts and abstract track lines form the pre-result stage. Render only the selected handle, with an accessible status and a reduced-motion path.
+- **KTD3.** Use a dedicated CSS module with the existing Anton and Archivo typography. Abstract track lines frame the pre-result stage. Render only the selected handle, with an accessible status and a reduced-motion path.
 - **KTD4.** After an unsuccessful draw, refetch the campaign. If that read fails too, expose a status refresh and keep draw controls disabled until it succeeds.
 
 ### High-Level Technical Design

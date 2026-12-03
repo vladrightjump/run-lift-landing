@@ -83,8 +83,7 @@
 .context {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 30px;
+  justify-content: center;
   padding: clamp(25px, 4vw, 50px) clamp(16px, 3vw, 36px);
 }
 
@@ -104,21 +103,6 @@
   letter-spacing: -0.015em;
   text-transform: uppercase;
 }
-
-.detalii { display: grid; gap: 12px; margin: 0; }
-.detalii > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--linie-scena);
-}
-
-.detalii dt { color: var(--muted-scena); font-size: 13px; }
-.detalii dd { margin: 0; text-align: end; }
-.numar { font: 400 30px/1 Anton, sans-serif; font-variant-numeric: tabular-nums; }
-.stare { font-size: 13px; font-weight: 700; }
 
 .platou {
   position: relative;
@@ -240,11 +224,9 @@
 @container (max-width: 640px) {
   .continut { grid-template-columns: 1fr; }
   .antet, .subsol { padding-block: 12px; }
-  .context { gap: 16px; padding-block: 18px; }
+  .context { padding-block: 18px; }
   .campanie { margin-block-end: 10px; }
   .titlu { font-size: clamp(32px, 10cqi, 56px); }
-  .detalii { gap: 8px; }
-  .detalii > div { padding-top: 8px; }
   .platou {
     min-block-size: 168px;
     padding-block: 16px;

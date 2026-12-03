@@ -13,16 +13,14 @@ type Props = {
   extrasId: string | null;
   instagram: string | null;
   eligibile: number;
-  stare: string;
   reincarca: () => Promise<boolean>;
   onInapoi: () => void;
 };
 
 const ICON_ACTIUNE = { size: 19, 'aria-hidden': true } as const;
 const DURATA_MINIMA_MS = 1450;
-const nrParticipari = new Intl.NumberFormat('ro-MD');
 
-export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, stare, reincarca, onInapoi }: Props) => {
+export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reincarca, onInapoi }: Props) => {
   const titluId = useId();
   const titluRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { titluRef.current?.focus(); }, []);
@@ -100,20 +98,8 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, stare,
 
       <div className={styles.continut}>
         <div className={styles.context}>
-          <div>
-            <p className={styles.campanie}>{giveaway.titlu}</p>
-            <h2 className={styles.titlu} id={titluId} ref={titluRef} tabIndex={-1}>Extragerea<br />giveaway-ului</h2>
-          </div>
-          <dl className={styles.detalii}>
-            <div>
-              <dt>Participări eligibile</dt>
-              <dd className={styles.numar}>{nrParticipari.format(giveaway.stare === 'incheiat' ? 0 : eligibile)}</dd>
-            </div>
-            <div>
-              <dt>Starea campaniei</dt>
-              <dd className={styles.stare}>{stare}</dd>
-            </div>
-          </dl>
+          <p className={styles.campanie}>{giveaway.titlu}</p>
+          <h2 className={styles.titlu} id={titluId} ref={titluRef} tabIndex={-1}>Extragerea<br />giveaway-ului</h2>
         </div>
 
         <div className={styles.platou} data-extrage={extrage} data-rezultat={areRezultat && etapa === 'pregatit'}>

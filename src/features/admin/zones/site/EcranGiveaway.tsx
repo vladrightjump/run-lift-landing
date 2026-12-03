@@ -154,7 +154,6 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
         extrasId={extrasa?.id ?? null}
         instagram={giveaway.castigator?.instagram ?? extrasa?.instagram ?? null}
         eligibile={participari.filter((p) => p.extrasa_la === null).length}
-        stare={STARE[giveaway.stare]}
         reincarca={reincarca}
         onInapoi={() => onEcran('giveaway')}
       />
