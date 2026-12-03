@@ -220,6 +220,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
     antrenament: null,
     'coming-soon': null,
     giveaway: null,
+    'giveaway-extragere': null,
     sabloane: null,
     'grup-prezente': null,
     'grup-membri': null,
@@ -650,7 +651,9 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
         )}
 
         {/* Își ia singur datele, ca ecranele grupului: nu ține de ediția deschisă. */}
-        {tab === 'giveaway' && <EcranGiveaway />}
+        {(tab === 'giveaway' || tab === 'giveaway-extragere') && (
+          <EcranGiveaway scena={tab === 'giveaway-extragere'} onEcran={schimbaTab} />
+        )}
 
         {tab === 'lansare' && (
           <div className={styles['admin-launch']} data-css="admin-launch">

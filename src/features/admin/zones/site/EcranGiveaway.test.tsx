@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EcranGiveaway } from './EcranGiveaway';
 import { FurnizorSesiuneAdmin } from '../../data/adminSession';
+import { deferred } from '../../../../../tests/support/deferred';
 import { raspunde } from '../../../../../tests/support/linkEmail';
 import { dateGiveaway, participareGiveaway } from '../../../../../tests/support/builders/giveaway';
 
@@ -14,14 +16,21 @@ import { dateGiveaway, participareGiveaway } from '../../../../../tests/support/
  */
 
 const toast = vi.fn();
+const Navigare = () => {
+  const [ecran, setEcran] = useState<'giveaway' | 'giveaway-extragere'>('giveaway');
+  return <EcranGiveaway scena={ecran === 'giveaway-extragere'} onEcran={setEcran} />;
+};
 const admin = () =>
   render(
     <FurnizorSesiuneAdmin token="token" onAuthError={() => false} showToast={toast}>
-      <EcranGiveaway />
+      <Navigare />
     </FurnizorSesiuneAdmin>
   );
 
-beforeEach(() => toast.mockReset());
+beforeEach(() => {
+  toast.mockReset();
+  window.history.replaceState(null, '', '/admin');
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -191,39 +200,61 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
     expect(extragere().queryByRole('button')).toBeNull();
   });
 
-  it('după închidere, extragerea cere serverului un nume și îl arată', async () => {
+  const deschideScena = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Deschide extragerea' }));
+    return within(await screen.findByRole('region', { name: /Extragerea giveaway-ului/ }));
+  };
+
+  it('deschide scena și dezvăluie doar contul extras de server', async () => {
     raspunde('admin_giveaway_date', { body: dateGiveaway({ participari: [ana(), ion()] }) });
-    const extrageri = raspunde('admin_giveaway_extrage', { body: 'p-ion' });
+    const cerere = deferred<void>();
+    const extrageri = raspunde('admin_giveaway_extrage_verificat', { body: 'p-ion', asteapta: cerere.promise });
     admin();
 
-    const buton = await screen.findByRole('button', { name: 'Extrage câștigătorul' });
+    const scena = await deschideScena();
+    expect(window.location.search).toBe('?giveaway=gw-1');
+    expect(extrageri.numar).toBe(0);
+    expect(screen.queryByText('Ana Popescu')).toBeNull();
+    expect(screen.queryByText('ana@exemplu.ro')).toBeNull();
+    expect(screen.queryByText('069123456')).toBeNull();
+    const buton = scena.getByRole('button', { name: 'Extrage câștigătorul' });
+    fireEvent.click(buton);
+    fireEvent.click(buton);
+    await waitFor(() => expect(extrageri.numar).toBe(1));
+    expect(scena.getByText('Se alege o participare…')).toBeDefined();
+
     raspunde('admin_giveaway_date', {
       body: dateGiveaway({
         giveaway: { stare: 'extras' },
         participari: [ana(), { ...ion(), extrasa_la: '2026-12-01T10:00:00Z' }],
       }),
     });
-    fireEvent.click(buton);
+    cerere.resolve();
 
-    await waitFor(() => expect(extragere().getByText('Ion Rusu')).toBeDefined());
-    expect(extrageri.corpuri[0]).toEqual({ p_token: 'token', p_giveaway_id: 'gw-1' });
-    expect(extragere().getByText(/Extrasă pe 1 decembrie 2026/)).toBeDefined();
+    expect(await scena.findByText('@ion.r')).toBeDefined();
+    expect(scena.queryByText('@ana.run')).toBeNull();
+    expect(extrageri.corpuri).toEqual([{
+      p_token: 'token', p_giveaway_id: 'gw-1', p_extras_id: null, p_confirmat: false,
+    }]);
+    fireEvent.click(scena.getByRole('button', { name: 'Verifică participarea' }));
+    expect(extragere().getByText('Ion Rusu')).toBeDefined();
     expect(extragere().getByRole('button', { name: 'Confirmă câștigătorul' })).toBeDefined();
   });
 
-  it('reextragerea cere confirmare, apoi arată noua persoană și o marchează pe cea dinainte', async () => {
+  it('reextragerea cere acordul și trimite participarea care era afișată', async () => {
     raspunde('admin_giveaway_date', {
       body: dateGiveaway({
         giveaway: { stare: 'extras' },
         participari: [ana(), { ...ion(), extrasa_la: '2026-12-01T10:00:00Z' }],
       }),
     });
-    const extrageri = raspunde('admin_giveaway_extrage', { body: 'p-ana' });
+    const extrageri = raspunde('admin_giveaway_extrage_verificat', { body: 'p-ana' });
     admin();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Reextrage' }));
+    const scena = await deschideScena();
+    fireEvent.click(scena.getByRole('button', { name: 'Reextrage' }));
     expect(extrageri.numar).toBe(0);
-    expect(dialog().getByText(/Ion Rusu nu mai poate fi ales/)).toBeDefined();
+    expect(dialog().getByText(/participările care nu au mai fost extrase/)).toBeDefined();
 
     raspunde('admin_giveaway_date', {
       body: dateGiveaway({
@@ -236,21 +267,44 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
     });
     fireEvent.click(dialog().getByRole('button', { name: 'Reextrage acum' }));
 
-    await waitFor(() => expect(extragere().getByText('Ana Popescu')).toBeDefined());
-    expect(extrageri.numar).toBe(1);
+    expect(await scena.findByText('@ana.run')).toBeDefined();
+    expect(extrageri.corpuri).toEqual([{
+      p_token: 'token', p_giveaway_id: 'gw-1', p_extras_id: 'p-ion', p_confirmat: false,
+    }]);
+    fireEvent.click(scena.getByRole('button', { name: 'Verifică participarea' }));
     const randIon = within(screen.getByText('Ion Rusu').closest('[data-css~="admin-row"]') as HTMLElement);
     expect(randIon.getByText('Extrasă anterior')).toBeDefined();
   });
 
-  it('când nu mai e nimeni de extras, spune asta', async () => {
+  it('când nu mai e nimeni de extras, butonul rămâne inactiv', async () => {
     raspunde('admin_giveaway_date', { body: dateGiveaway({ participari: [] }) });
-    raspunde('admin_giveaway_extrage', { status: 400, brut: '{"code":"P0001","message":"fara_participari"}' });
     admin();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Extrage câștigătorul' }));
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith({ kind: 'error', msg: 'Nu mai e nicio participare de extras.' })
-    );
+    const scena = await deschideScena();
+    expect(scena.getByText('Nu există participări eligibile pentru extragere.')).toBeDefined();
+    expect(scena.getByRole('button', { name: 'Extrage câștigătorul' })).toHaveProperty('disabled', true);
+  });
+
+  it('după o cerere întreruptă verifică extragerea fără s-o mai ruleze', async () => {
+    raspunde('admin_giveaway_date', { body: dateGiveaway({ participari: [ana()] }) });
+    const extrageri = raspunde('admin_giveaway_extrage_verificat', { retea: true });
+    admin();
+
+    const scena = await deschideScena();
+    raspunde('admin_giveaway_date', { retea: true });
+    fireEvent.click(scena.getByRole('button', { name: 'Extrage câștigătorul' }));
+    const verifica = await scena.findByRole('button', { name: 'Verifică rezultatul' });
+    expect(scena.queryByRole('button', { name: 'Extrage câștigătorul' })).toBeNull();
+
+    raspunde('admin_giveaway_date', {
+      body: dateGiveaway({
+        giveaway: { stare: 'extras' },
+        participari: [{ ...ana(), extrasa_la: '2026-12-01T10:05:00Z' }],
+      }),
+    });
+    fireEvent.click(verifica);
+    expect(await scena.findByText('@ana.run')).toBeDefined();
+    expect(extrageri.numar).toBe(1);
   });
 
   it('confirmarea arată câștigătorul confirmat și oferă încheierea', async () => {
@@ -287,10 +341,11 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
 
   it('reextragerea unui câștigător confirmat cere confirmare', async () => {
     raspunde('admin_giveaway_date', { body: confirmat() });
-    const extrageri = raspunde('admin_giveaway_extrage', { body: 'p-maria' });
+    const extrageri = raspunde('admin_giveaway_extrage_verificat', { body: 'p-maria' });
     admin();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Reextrage' }));
+    const scena = await deschideScena();
+    fireEvent.click(scena.getByRole('button', { name: 'Reextrage' }));
     expect(dialog().getByText(/anulează confirmarea/)).toBeDefined();
     expect(extrageri.numar).toBe(0);
 
@@ -306,8 +361,11 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
     });
     fireEvent.click(dialog().getByRole('button', { name: 'Reextrage acum' }));
 
-    await waitFor(() => expect(extragere().getByText('Maria Ceban')).toBeDefined());
-    expect(extragere().getByRole('button', { name: 'Confirmă câștigătorul' })).toBeDefined();
+    expect(await scena.findByText('@maria.c')).toBeDefined();
+    expect(scena.getByText('Participare extrasă')).toBeDefined();
+    expect(extrageri.corpuri).toEqual([{
+      p_token: 'token', p_giveaway_id: 'gw-1', p_extras_id: 'p-ion', p_confirmat: true,
+    }]);
   });
 
   it('încheierea spune câte participări se șterg și că pasul e ireversibil', async () => {
@@ -354,16 +412,18 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
 
   it('un refuz „deja încheiat" reîncarcă starea și spune ce s-a întâmplat', async () => {
     raspunde('admin_giveaway_date', { body: dateGiveaway({ participari: [ana()] }) });
-    raspunde('admin_giveaway_extrage', { status: 400, brut: '{"code":"P0001","message":"giveaway_incheiat"}' });
+    raspunde('admin_giveaway_extrage_verificat', { status: 400, brut: '{"code":"P0001","message":"giveaway_incheiat"}' });
     admin();
 
-    const buton = await screen.findByRole('button', { name: 'Extrage câștigătorul' });
+    const scena = await deschideScena();
+    const buton = scena.getByRole('button', { name: 'Extrage câștigătorul' });
     raspunde('admin_giveaway_date', {
       body: dateGiveaway({ giveaway: { stare: 'incheiat', incheiat_la: '2026-12-05T12:00:00Z', total_participari: 1 }, participari: [ana()] }),
     });
     fireEvent.click(buton);
 
-    await waitFor(() => expect(toast).toHaveBeenCalledWith({ kind: 'error', msg: 'Giveaway-ul e deja încheiat.' }));
-    await waitFor(() => expect(extragere().getByText(/Giveaway încheiat/)).toBeDefined());
+    expect(await scena.findByRole('alert')).toHaveProperty('textContent', 'Giveaway-ul e deja încheiat.');
+    expect(scena.getByText('Încheiat')).toBeDefined();
+    expect(scena.getByRole('button', { name: 'Extrage câștigătorul' })).toHaveProperty('disabled', true);
   });
 });

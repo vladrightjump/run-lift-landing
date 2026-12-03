@@ -9,9 +9,9 @@ import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
 import { AdminGiveawayVisibility } from './AdminGiveawayVisibility';
+import { ScenaGiveaway } from './ScenaGiveaway';
 import {
   confirmaGiveaway,
-  extrageGiveaway,
   incheieGiveaway,
   loadGiveaway,
   mesajRefuzGiveaway,
@@ -48,7 +48,6 @@ const STARE: Record<StareGiveaway, string> = {
 type Confirmare =
   | { fel: 'stergere'; participare: ParticipareGiveaway }
   | { fel: 'oprire'; id: string; titlu: string }
-  | { fel: 'reextragere'; nume: string; confirmat: boolean }
   | { fel: 'incheiere'; faraAcord: number; cuAcord: number };
 
 const profilInstagram = (cont: string) => `https://www.instagram.com/${cont}/`;
@@ -57,24 +56,42 @@ const profilInstagram = (cont: string) => `https://www.instagram.com/${cont}/`;
 const extrasaAcum = (participari: ParticipareGiveaway[]) =>
   participari.find((p) => p.extrasa_la !== null && p.inlocuita_la === null) ?? null;
 
-export const EcranGiveaway = () => (
+type Props = {
+  scena: boolean;
+  onEcran: (ecran: 'giveaway' | 'giveaway-extragere') => void;
+};
+
+const scrieCampaniaInAdresa = (id: string | null) => {
+  const adresa = new URL(window.location.href);
+  if (id === null) adresa.searchParams.delete('giveaway');
+  else adresa.searchParams.set('giveaway', id);
+  if (adresa.href !== window.location.href) window.history.replaceState(window.history.state, '', adresa);
+};
+
+export const EcranGiveaway = ({ scena, onEcran }: Props) => (
   <div className={styles['admin-giveaway']} data-css="admin-giveaway">
-    <AdminGiveawayVisibility />
-    <CampanieGiveaway />
+    {!scena && <AdminGiveawayVisibility />}
+    <CampanieGiveaway scena={scena} onEcran={onEcran} />
   </div>
 );
 
-const CampanieGiveaway = () => {
+const CampanieGiveaway = ({ scena, onEcran }: Props) => {
   const { token, onAuthError, showToast } = useSesiuneAdmin();
   // `null` = giveaway-ul curent, ales de server. Selectorul apare abia când există două.
-  const [ales, setAles] = useState<string | null>(null);
+  const [ales, setAles] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get('giveaway')
+  );
+  const alegeCampania = (id: string | null) => {
+    scrieCampaniaInAdresa(id);
+    setAles(id);
+  };
   const incarca = useCallback(
     (t: string, signal: AbortSignal) => loadGiveaway(t, ales, signal),
     [ales]
   );
   // Lista vine cu toate contactele: un minut între citiri e destul pentru un număr.
   const { date, eroare, reincarca } = useAdminResource<DateGiveaway>(incarca, 60_000, {
-    queryKey: ['site', 'giveaway', ales],
+    queryKey: ['site', 'giveaway', ales], resetKey: ales,
   });
   const scrie = useAdminMutation((lucru: (t: string) => Promise<unknown>) => lucru(token));
   const [ocupat, setOcupat] = useState(false);
@@ -114,14 +131,43 @@ const CampanieGiveaway = () => {
   const { giveaway, giveaways, participari } = date;
   if (!giveaway) {
     return (
-      <p className={styles['admin-giveaway-gol']} data-css="admin-giveaway-gol">
-        Niciun giveaway încă. Apare aici după ce e lansat primul.
-      </p>
+      <div className={styles['admin-giveaway-gol']} data-css="admin-giveaway-gol">
+        {ales ? (
+          <>
+            <p>Campania selectată nu mai este disponibilă.</p>
+            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => alegeCampania(null)}>
+              Deschide campania curentă
+            </button>
+          </>
+        ) : <p>Niciun giveaway încă. Apare aici după ce e lansat primul.</p>}
+      </div>
     );
   }
 
-  const cuAcord = participari.filter((p) => p.acord_contact).length;
   const extrasa = extrasaAcum(participari);
+
+  if (scena) {
+    return (
+      <ScenaGiveaway
+        key={giveaway.id}
+        giveaway={giveaway}
+        extrasId={extrasa?.id ?? null}
+        instagram={giveaway.castigator?.instagram ?? extrasa?.instagram ?? null}
+        eligibile={participari.filter((p) => p.extrasa_la === null).length}
+        stare={STARE[giveaway.stare]}
+        reincarca={reincarca}
+        onInapoi={() => onEcran('giveaway')}
+      />
+    );
+  }
+
+  const deschideScena = () => {
+    // Păstrează și campania pe care a selectat-o implicit serverul, dacă
+    // organizatorul deschide scena și apoi reîncarcă pagina.
+    alegeCampania(giveaway.id);
+    onEcran('giveaway-extragere');
+  };
+  const cuAcord = participari.filter((p) => p.acord_contact).length;
 
   const exportCsv = () => {
     const antet = ['Nr', 'Nume', 'Telefon', 'Email', 'Instagram', 'Înscris la', 'Acord de contact', 'Extragere'];
@@ -149,8 +195,6 @@ const CampanieGiveaway = () => {
       void fa((t) => stergeParticipare(t, c.participare.id), 'Participarea a fost ștearsă.');
     } else if (c.fel === 'oprire') {
       void fa((t) => opresteInscrierile(t, c.id), 'Înscrierile au fost închise.');
-    } else if (c.fel === 'reextragere') {
-      void fa((t) => extrageGiveaway(t, giveaway.id), 'Extragerea s-a făcut.');
     } else {
       void fa((t) => incheieGiveaway(t, giveaway.id), 'Giveaway-ul a fost încheiat.');
     }
@@ -161,7 +205,7 @@ const CampanieGiveaway = () => {
       {giveaways.length > 1 && (
         <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
           Giveaway
-          <select value={giveaway.id} onChange={(e) => setAles(e.target.value)}>
+          <select value={giveaway.id} onChange={(e) => alegeCampania(e.target.value)}>
             {giveaways.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.titlu} · {STARE[g.stare]}
@@ -195,8 +239,7 @@ const CampanieGiveaway = () => {
           ramase={participari.length}
           ocupat={ocupat}
           onOpreste={() => setConfirmare({ fel: 'oprire', id: giveaway.id, titlu: giveaway.titlu })}
-          onExtrage={() => void fa((t) => extrageGiveaway(t, giveaway.id), 'Extragerea s-a făcut.')}
-          onReextrage={(nume) => setConfirmare({ fel: 'reextragere', nume, confirmat: giveaway.stare === 'confirmat' })}
+          onDeschideScena={deschideScena}
           onConfirma={() => void fa((t) => confirmaGiveaway(t, giveaway.id), 'Câștigătorul a fost confirmat.')}
           onIncheie={() => setConfirmare({ fel: 'incheiere', faraAcord: participari.length - cuAcord, cuAcord })}
         />
@@ -287,8 +330,7 @@ type PropsPanou = {
   ramase: number;
   ocupat: boolean;
   onOpreste: () => void;
-  onExtrage: () => void;
-  onReextrage: (nume: string) => void;
+  onDeschideScena: () => void;
   onConfirma: () => void;
   onIncheie: () => void;
 };
@@ -297,7 +339,7 @@ type PropsPanou = {
  * Starea giveaway-ului și doar pașii pe care starea îi permite. Tabelul de
  * stări e în plan (High-Level Technical Design).
  */
-const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onExtrage, onReextrage, onConfirma, onIncheie }: PropsPanou) => {
+const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onDeschideScena, onConfirma, onIncheie }: PropsPanou) => {
   const { stare, castigator } = giveaway;
 
   if (stare === 'programat') {
@@ -327,8 +369,8 @@ const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onExtrag
       <>
         <p>Înscrierile s-au închis pe {momentComplet(giveaway.ends_at)}. Șterge întâi participările nevalide, apoi extrage.</p>
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onExtrage}>
-            Extrage câștigătorul
+          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onDeschideScena}>
+            Deschide extragerea
           </button>
         </div>
       </>
@@ -344,8 +386,8 @@ const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onExtrag
           <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onConfirma}>
             Confirmă câștigătorul
           </button>
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={() => onReextrage(extrasa.nume)}>
-            Reextrage
+          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onDeschideScena}>
+            Deschide extragerea
           </button>
         </div>
       </>
@@ -361,8 +403,8 @@ const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onExtrag
           <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onIncheie}>
             Încheie giveaway-ul
           </button>
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={() => onReextrage(castigator.nume)}>
-            Reextrage
+          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onDeschideScena}>
+            Deschide extragerea
           </button>
         </div>
       </>
@@ -402,7 +444,6 @@ const Persoana = ({ nume, instagram, telefon, email }: { nume: string; instagram
 const TEXTE = {
   stergere: { renunta: 'Păstrează', confirma: 'Șterge definitiv' },
   oprire: { titlu: 'Închizi înscrierile?', renunta: 'Renunță', confirma: 'Închide acum' },
-  reextragere: { titlu: 'Reextragi?', renunta: 'Renunță', confirma: 'Reextrage acum' },
   incheiere: { titlu: 'Închei giveaway-ul?', renunta: 'Nu încă', confirma: 'Încheie definitiv' },
 };
 
@@ -416,14 +457,6 @@ const DialogConfirmare = ({ confirmare: c, onRenunta, onConfirma }: { confirmare
       )}
       {c.fel === 'oprire' && (
         <p>Formularul pentru {c.titlu} se închide imediat. Participările existente rămân în listă pentru extragere.</p>
-      )}
-      {c.fel === 'reextragere' && (
-        <p>
-          {c.confirmat
-            ? `Reextragerea anulează confirmarea lui ${c.nume}, care nu mai poate fi ales după aceea.`
-            : `${c.nume} nu mai poate fi ales după aceea.`}{' '}
-          Se alege altă persoană, la întâmplare, dintre cele care n-au fost încă extrase.
-        </p>
       )}
       {c.fel === 'incheiere' && (
         <p>

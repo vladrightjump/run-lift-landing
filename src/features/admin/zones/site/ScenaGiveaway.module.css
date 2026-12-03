@@ -1,0 +1,261 @@
+.scena {
+  --accent-scena: var(--pa-accent, #c9f24b);
+  --text-scena: #f4f4ed;
+  --muted-scena: #b6bab0;
+  --linie-scena: #353930;
+  container-type: inline-size;
+  min-inline-size: 0;
+  overflow: clip;
+  border: 1px solid var(--linie-scena);
+  border-radius: 18px;
+  color: var(--text-scena);
+  background: #171a15;
+  font-family: Archivo, sans-serif;
+}
+
+.antet,
+.subsol {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px clamp(16px, 3vw, 36px);
+}
+
+.antet { border-bottom: 1px solid var(--linie-scena); }
+.subsol { border-top: 1px solid var(--linie-scena); min-block-size: 88px; }
+
+.marca {
+  flex: none;
+  font: 400 19px/1 Anton, sans-serif;
+  letter-spacing: 0.07em;
+}
+
+.marca span { color: var(--accent-scena); }
+
+.inapoi,
+.principal,
+.secundar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-block-size: 44px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+  font: 700 14px/1.25 Archivo, sans-serif;
+  cursor: pointer;
+}
+
+.inapoi {
+  justify-content: flex-start;
+  padding-inline: 0;
+  color: var(--muted-scena);
+}
+
+.inapoi:hover:not(:disabled) { color: var(--text-scena); }
+.principal { background: var(--accent-scena); color: #171a12; }
+.principal:hover:not(:disabled) { background: #ddfa8d; }
+.secundar { border-color: #69705e; }
+.secundar:hover { background: #333a2a; }
+
+.principal:disabled,
+.inapoi:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.inapoi:focus-visible,
+.principal:focus-visible,
+.secundar:focus-visible {
+  outline: 2px solid var(--accent-scena);
+  outline-offset: 4px;
+}
+
+.continut {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.context {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 30px;
+  padding: clamp(25px, 4vw, 50px) clamp(16px, 3vw, 36px);
+}
+
+.campanie {
+  margin: 0 0 14px;
+  color: var(--accent-scena);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.titlu {
+  margin: 0;
+  font: 400 clamp(30px, 3.9vw, 64px)/1.03 Anton, sans-serif;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+
+.detalii { display: grid; gap: 12px; margin: 0; }
+.detalii > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linie-scena);
+}
+
+.detalii dt { color: var(--muted-scena); font-size: 13px; }
+.detalii dd { margin: 0; text-align: end; }
+.numar { font: 400 30px/1 Anton, sans-serif; font-variant-numeric: tabular-nums; }
+.stare { font-size: 13px; font-weight: 700; }
+
+.platou {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-block-size: 330px;
+  overflow: hidden;
+  padding: 36px 22px;
+  border-inline-start: 1px solid var(--linie-scena);
+  background: #21271a;
+}
+
+.pista {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.pista i {
+  --decalaj: 0px;
+  position: absolute;
+  top: calc(58% + var(--decalaj));
+  left: -12%;
+  width: 130%;
+  height: 84%;
+  border-top: 1px solid #495536;
+  border-right: 1px solid #495536;
+  border-top-right-radius: 52% 80%;
+  transform: rotate(-24deg);
+  transform-origin: 20% 0;
+}
+
+.pista i:nth-child(2) { --decalaj: 22px; }
+.pista i:nth-child(3) { --decalaj: 44px; }
+.pista i:nth-child(4) { --decalaj: 66px; }
+
+.pista i::after {
+  position: absolute;
+  top: -2px;
+  left: 16%;
+  width: 27%;
+  height: 3px;
+  background: var(--accent-scena);
+  opacity: 0.28;
+  content: '';
+}
+
+.pista i:nth-child(2)::after { left: 30%; width: 18%; }
+.pista i:nth-child(3)::after { left: 48%; width: 16%; }
+.pista i:nth-child(4)::after { left: 64%; width: 11%; }
+
+.rezultat {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  align-self: center;
+  gap: 12px;
+  min-block-size: 145px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-align: center;
+  text-shadow: 0 2px 22px #171a15, 0 2px 8px #171a15;
+}
+
+.simbol {
+  display: grid;
+  width: 52px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #69774c;
+  border-radius: 50%;
+  color: var(--accent-scena);
+  background: #252f1b;
+}
+
+.etichetaRezultat {
+  margin: 0;
+  color: var(--text-scena);
+  font: 400 clamp(23px, 2.6vw, 40px)/1.12 Anton, sans-serif;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+
+.cont {
+  max-inline-size: 100%;
+  margin: 0;
+  color: var(--accent-scena);
+  font-size: clamp(20px, 3vw, 43px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.mesaje { color: var(--muted-scena); font-size: 14px; }
+.mesaje p { margin: 0; max-inline-size: 48ch; line-height: 1.45; }
+.mesaje .eroare { color: #ffb9aa; }
+.actiuni { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+
+.platou[data-rezultat='true'] .rezultat { animation: dezvaluie 440ms ease-out both; }
+.platou[data-extrage='true'] .pista i::after { animation: cursa 760ms ease-in-out infinite; }
+.platou[data-extrage='true'] .pista i:nth-child(2)::after { animation-delay: 80ms; }
+.platou[data-extrage='true'] .pista i:nth-child(3)::after { animation-delay: 150ms; }
+.platou[data-extrage='true'] .pista i:nth-child(4)::after { animation-delay: 200ms; }
+
+@keyframes cursa {
+  0% { opacity: 0; transform: translateX(-165%); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(185%); }
+}
+
+@keyframes dezvaluie {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@container (max-width: 640px) {
+  .continut { grid-template-columns: 1fr; }
+  .antet, .subsol { padding-block: 12px; }
+  .context { gap: 16px; padding-block: 18px; }
+  .campanie { margin-block-end: 10px; }
+  .titlu { font-size: clamp(32px, 10cqi, 56px); }
+  .detalii { gap: 8px; }
+  .detalii > div { padding-top: 8px; }
+  .platou {
+    min-block-size: 168px;
+    padding-block: 16px;
+    border-inline-start: 0;
+    border-top: 1px solid var(--linie-scena);
+  }
+  .subsol { align-items: stretch; flex-direction: column; }
+  .actiuni > button { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platou[data-rezultat='true'] .rezultat,
+  .platou[data-extrage='true'] .pista i::after { animation: none; }
+}
