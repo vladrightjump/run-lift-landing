@@ -47,6 +47,14 @@ Testele aplică ambele migrări peste instantaneul din `supabase/schema/runlift.
 
 Campaniile se lansează cu un rând în `runlift.giveaways` și conținutul din cod. [Ghidul de lansare](GHID-GIVEAWAY.md)
 
+### Extragerea din ecranul dedicat
+
+| Versiune | Nume | Schema | Ce face |
+|---|---|---|---|
+| 20261203055417 | `runlift_giveaway_extragere_verificata` | runlift | Verifică sub blocaj că persoana extrasă și starea confirmării coincid cu ce a văzut organizatorul. [SQL](supabase/sql/supabase-migration-giveaway-extragere-verificata.sql) |
+
+Aplicată în producție pe 3 decembrie 2026, înainte de publicarea adminului.
+
 ### Vizibilitatea butonului Giveaway pe pagina principală
 
 | Versiune | Nume | Schema | Ce face |

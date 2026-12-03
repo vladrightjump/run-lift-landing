@@ -247,7 +247,12 @@ export const ZONE: ZonaRegistru[] = [
           {
             cheie: 'giveaway',
             eticheta: 'Giveaway',
-            descriere: 'Participările la giveaway-ul de pe Instagram, extragerea și încheierea',
+            descriere: 'Participările la giveaway-ul de pe Instagram, verificarea și încheierea',
+          },
+          {
+            cheie: 'giveaway-extragere',
+            eticheta: 'Extragere',
+            descriere: 'Alege aleatoriu o participare din campania selectată',
           },
         ],
       },

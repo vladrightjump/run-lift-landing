@@ -66,9 +66,17 @@ export const stergeParticipare = (token: string, id: string): Promise<void> =>
 export const opresteInscrierile = (token: string, giveawayId: string): Promise<void> =>
   rpc<void>('admin_giveaway_opreste_inscrierile', { p_token: token, p_giveaway_id: giveawayId });
 
-/** Prima extragere și reextragerea. Alegerea se face pe server. */
-export const extrageGiveaway = (token: string, giveawayId: string): Promise<string> =>
-  rpc<string>('admin_giveaway_extrage', { p_token: token, p_giveaway_id: giveawayId });
+export type StareExtragere = { extrasId: string | null; confirmat: boolean };
+
+/** Alegerea se face pe server, dacă starea văzută de organizator mai este actuală. */
+export const extrageGiveaway = (
+  token: string,
+  giveawayId: string,
+  vazut: StareExtragere,
+): Promise<string> =>
+  rpc<string>('admin_giveaway_extrage_verificat', {
+    p_token: token, p_giveaway_id: giveawayId, p_extras_id: vazut.extrasId, p_confirmat: vazut.confirmat,
+  });
 
 export const confirmaGiveaway = (token: string, giveawayId: string): Promise<void> =>
   rpc<void>('admin_giveaway_confirma', { p_token: token, p_giveaway_id: giveawayId });
@@ -84,6 +92,10 @@ export const incheieGiveaway = (token: string, giveawayId: string): Promise<numb
  */
 export const mesajRefuzGiveaway = (err: unknown): string => {
   const text = err instanceof Error ? err.message : String(err);
+  if (text.includes('giveaway_extragere_schimbata')) return 'Extragerea s-a schimbat între timp. Verifică rezultatul actual.';
+  if (text.includes('PGRST202') && text.includes('admin_giveaway_extrage_verificat')) {
+    return 'Ecranul de extragere va fi disponibil după aplicarea migrării.';
+  }
   if (text.includes('fara_participari')) return 'Nu mai e nicio participare de extras.';
   if (text.includes('giveaway_deschis')) return 'Extragerea se poate face abia după ce se închid înscrierile.';
   if (text.includes('giveaway_neinceput')) return 'Înscrierile nu au început încă.';

@@ -234,7 +234,7 @@ test('organizatorul închide înscrierile, extrage, confirmă și încheie givea
   installAdminResponses(network, {
     admin_giveaway_date: () => stare,
     admin_giveaway_opreste_inscrierile: scrie('opreste', dateGiveaway({ participari: [ana, ion] }), null),
-    admin_giveaway_extrage: scrie('extrage', dateGiveaway({ giveaway: { stare: 'extras' }, participari: [ana, ionExtras] }), 'p-ion'),
+    admin_giveaway_extrage_verificat: scrie('extrage', dateGiveaway({ giveaway: { stare: 'extras' }, participari: [ana, ionExtras] }), 'p-ion'),
     admin_giveaway_confirma: scrie('confirma', dateGiveaway({ giveaway: { stare: 'confirmat', castigator }, participari: [ana, ionExtras] }), null),
     admin_giveaway_incheie: scrie(
       'incheie',
@@ -254,11 +254,19 @@ test('organizatorul închide înscrierile, extrage, confirmă și încheie givea
   await oprire.click();
   await dialog.getByRole('button', { name: 'Renunță' }).click();
   expect(scrieri).toHaveLength(0);
-  await expect(panou.getByRole('button', { name: 'Extrage câștigătorul' })).toHaveCount(0);
+  await expect(panou.getByRole('button', { name: 'Deschide extragerea' })).toHaveCount(0);
   await oprire.click();
   await dialog.getByRole('button', { name: 'Închide acum' }).click();
 
-  await panou.getByRole('button', { name: 'Extrage câștigătorul' }).click();
+  await panou.getByRole('button', { name: 'Deschide extragerea' }).click();
+  await expect(page).toHaveURL(/\?giveaway=gw-1#giveaway-extragere$/);
+  const scena = page.getByRole('region', { name: /Extragerea giveaway-ului/ });
+  await expect(scena.getByText('Gata de extragere')).toBeVisible();
+  await scena.getByRole('button', { name: 'Extrage câștigătorul' }).click();
+  await expect(scena.getByText('Se alege o participare…')).toBeVisible();
+  await expect(scena.getByText('@ion.r')).toBeVisible();
+  await expect(scena.getByText('Ion Rusu')).toHaveCount(0);
+  await scena.getByRole('button', { name: 'Verifică participarea' }).click();
   await expect(panou.getByRole('heading', { name: 'Persoană extrasă' })).toBeVisible();
   await expect(panou.getByText('Ion Rusu', { exact: true })).toBeVisible();
 
@@ -278,8 +286,48 @@ test('organizatorul închide înscrierile, extrage, confirmă și încheie givea
 
   expect(scrieri).toEqual([
     { rpc: 'opreste', corp: { p_token: 'token-e2e', p_giveaway_id: 'gw-1' } },
-    { rpc: 'extrage', corp: { p_token: 'token-e2e', p_giveaway_id: 'gw-1' } },
+    { rpc: 'extrage', corp: { p_token: 'token-e2e', p_giveaway_id: 'gw-1', p_extras_id: null, p_confirmat: false } },
     { rpc: 'confirma', corp: { p_token: 'token-e2e', p_giveaway_id: 'gw-1' } },
     { rpc: 'incheie', corp: { p_token: 'token-e2e', p_giveaway_id: 'gw-1' } },
   ]);
+});
+
+test('pe mobil scena reîncarcă aceeași campanie și respectă mișcarea redusă', async ({ page, network }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const id = 'gw-vechi';
+  const vechi = { id, slug: 'bitonic-2026', titlu: 'Run + Lift × BITONIC', stare: 'inchis' as const };
+  const nou = { id: 'gw-nou', slug: 'iarna', titlu: 'Giveaway de iarnă', stare: 'deschis' as const };
+  const participant = participareGiveaway({ id: 'p-ana', instagram: 'ana.run' });
+  let extras = false;
+  installAdminResponses(network, {
+    admin_giveaway_date: (corp: { p_giveaway_id?: string }) => corp.p_giveaway_id === id
+      ? dateGiveaway({
+        giveaway: { ...vechi, stare: extras ? 'extras' : 'inchis' },
+        giveaways: [nou, vechi],
+        participari: [extras ? { ...participant, extrasa_la: '2026-12-01T10:00:00Z' } : participant],
+      })
+      : dateGiveaway({ giveaway: nou, giveaways: [nou, vechi] }),
+    admin_giveaway_extrage_verificat: () => {
+      extras = true;
+      return participant.id;
+    },
+  });
+  await page.addInitScript(() => localStorage.setItem('runlift_admin_token', 'token-e2e'));
+  await page.goto('/admin#giveaway');
+  await page.getByRole('combobox', { name: 'Giveaway', exact: true }).selectOption(id);
+  await page.getByRole('button', { name: 'Deschide extragerea' }).click();
+  await expect(page).toHaveURL(/\?giveaway=gw-vechi#giveaway-extragere$/);
+  await page.reload();
+
+  const scena = page.getByRole('region', { name: /Extragerea giveaway-ului/ });
+  await expect(scena.getByText(vechi.titlu)).toBeVisible();
+  await expect(scena.getByText(nou.titlu)).toHaveCount(0);
+  await expect(scena.getByText('Gata de extragere')).toBeVisible();
+  const incape = await scena.evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth);
+  expect(incape).toBeTruthy();
+  await scena.getByRole('button', { name: 'Extrage câștigătorul' }).click();
+  const rezultat = scena.getByRole('status');
+  await expect(rezultat.getByText('@ana.run')).toBeVisible();
+  await expect(rezultat).toHaveCSS('animation-name', 'none');
 });

@@ -16,6 +16,6 @@
 ## Extrage și confirmă câștigătorul
 
 1. Pentru o campanie fără termen fix, anunță când se închid înscrierile pe Instagram. La ora anunțată, apasă **Închide înscrierile** în `/admin#giveaway` și confirmă. Formularul se închide la confirmare.
-2. După închiderea înscrierilor, extrage o participare din `/admin#giveaway`.
-3. Verifică pe Instagram dacă persoana extrasă urmărește ambele conturi și contacteaz-o. Confirmă câștigătorul în admin. Dacă persoana extrasă nu îndeplinește condițiile sau nu poate fi contactată, folosește butonul de reextragere.
+2. După închiderea înscrierilor, apasă **Deschide extragerea** în `/admin#giveaway`. Pornește extragerea și revino în Giveaway pentru verificare.
+3. Verifică pe Instagram dacă persoana extrasă urmărește ambele conturi și contacteaz-o. Confirmă câștigătorul în admin. Dacă persoana extrasă nu îndeplinește condițiile sau nu poate fi contactată, revino în ecranul de extragere și alege **Reextrage**.
 4. După predarea premiului și anunțul pe Instagram, încheie giveaway-ul. Adminul șterge participările fără acord de contact și salvează totalul și câștigătorul confirmat.

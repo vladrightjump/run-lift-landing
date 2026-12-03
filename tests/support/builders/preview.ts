@@ -278,7 +278,7 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
       participari: participariGiveaway,
     },
     admin_giveaway_sterge: null,
-    admin_giveaway_extrage: 'gw-p-5',
+    admin_giveaway_extrage_verificat: 'gw-p-5',
     admin_giveaway_confirma: null,
     admin_giveaway_incheie: 0,
     admin_list_registrations: inscrieri,

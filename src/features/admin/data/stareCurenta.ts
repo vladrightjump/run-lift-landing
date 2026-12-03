@@ -40,6 +40,7 @@ export type EcranAdmin =
   | 'coming-soon'
   // Giveaway-ul de pe Instagram: participările, extragerea și încheierea.
   | 'giveaway'
+  | 'giveaway-extragere'
   // Grupul de antrenament din parc (fostul gym-app): botul de Telegram,
   // prezențele și membrii. Nu țin de nicio ediție.
   | 'grup-prezente'
