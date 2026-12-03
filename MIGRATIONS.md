@@ -49,9 +49,11 @@ Campaniile se lansează cu un rând în `runlift.giveaways` și conținutul din 
 
 ### Extragerea din ecranul dedicat
 
-Aplicați [migrarea pentru extragerea verificată](supabase/sql/supabase-migration-giveaway-extragere-verificata.sql)
-după cele două migrări de mai sus și înainte de publicarea adminului. RPC-ul verifică sub blocaj
-că persoana extrasă și starea confirmării coincid cu ce a văzut organizatorul.
+| Versiune | Nume | Schema | Ce face |
+|---|---|---|---|
+| 20261203055417 | `runlift_giveaway_extragere_verificata` | runlift | Verifică sub blocaj că persoana extrasă și starea confirmării coincid cu ce a văzut organizatorul. [SQL](supabase/sql/supabase-migration-giveaway-extragere-verificata.sql) |
+
+Aplicată în producție pe 3 decembrie 2026, înainte de publicarea adminului.
 
 ### Vizibilitatea butonului Giveaway pe pagina principală
 
