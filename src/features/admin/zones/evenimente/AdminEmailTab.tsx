@@ -1,5 +1,6 @@
 import shared1 from './EvenimenteStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
+import controlStyles from '../../../../shared/ui/ControlStyles.module.css';
 import styles from './AdminEmailTab.module.css';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
@@ -405,7 +406,8 @@ export const AdminEmailTab = ({
                 <button
                   key={t.nume}
                   type="button"
-                  className={`${styles['admin-email-template']}${i === activeTemplate ? ' active' : ''}`} data-css={`admin-email-template${i === activeTemplate ? ' active' : ''}`}
+                  className={controlStyles['admin-buton-compact']} data-css="admin-email-template"
+                  aria-pressed={i === activeTemplate}
                   onClick={() => {
                     setActiveTemplate(i);
                     setSubject(t.subiect);

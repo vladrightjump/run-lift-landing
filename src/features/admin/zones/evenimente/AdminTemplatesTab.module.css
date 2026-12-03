@@ -30,7 +30,6 @@
   .admin-tpl-dirty {
     flex: 1; font-size: 12px; font-weight: 600; color: var(--pa-accent-text);
   }
-  .admin-tpl-actions button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .admin-tpl-msg {
     margin: 0 0 16px; padding: 11px 14px; font-size: 13px;
     border: 1px solid var(--pa-accent-text); color: var(--pa-accent-text); background: var(--pa-accent-soft);

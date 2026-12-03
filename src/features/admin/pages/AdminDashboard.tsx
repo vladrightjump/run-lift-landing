@@ -787,7 +787,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
                       </button>
                       <button
                         type="button"
-                        className={shared1['admin-btn-delete']} data-css="admin-btn-delete"
+                        className={adminStyles['admin-btn-delete']} data-css="admin-btn-delete"
                         title="Șterge înscrierea"
                         disabled={randuriOcupate.has(r.id)}
                         onClick={() => setConfirmRow(r)}

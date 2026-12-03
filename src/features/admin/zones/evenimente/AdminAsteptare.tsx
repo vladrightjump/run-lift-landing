@@ -80,7 +80,7 @@ export const AdminAsteptare = ({
                   </button>
                   <button
                     type="button"
-                    className={shared1['admin-btn-delete']} data-css="admin-btn-delete"
+                    className={adminStyles['admin-btn-delete']} data-css="admin-btn-delete"
                     title="Șterge din lista de așteptare"
                     disabled={ocupate.has(w.id)}
                     onClick={() => onDelete(w)}

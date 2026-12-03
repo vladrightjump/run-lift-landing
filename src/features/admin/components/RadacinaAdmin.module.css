@@ -51,6 +51,9 @@
     --pa-control-h-sm: 36px;
     --pa-control-px: 14px;
     --pa-control-font: 14px;
+    --pa-control-font-sm: 13px;
+    --pa-control-label: 13px;
+    --pa-control-choice: 18px;
     --pa-textarea-min: 96px;
     --pa-font: Archivo, system-ui, sans-serif;
     --pa-font-display: Anton, sans-serif;
@@ -62,9 +65,22 @@
   }
   .admin-app ::selection { background: var(--pa-accent); color: var(--pa-accent-ink); }
   .admin-app :focus-visible { outline: 2px solid var(--pa-focus); outline-offset: 2px; }
-  .admin-app :where(button, input, select, textarea) { border-radius: var(--pa-r); }
-  .admin-app :where(button) { transition: background-color var(--pa-dur-fast) ease, border-color var(--pa-dur-fast) ease, color var(--pa-dur-fast) ease, translate var(--pa-dur-fast) ease; }
-  .admin-app :where(button:not(:disabled)):active { translate: 0 1px; }
+  .admin-app :where(button, input, select, textarea, summary) { border-radius: var(--pa-r); }
+  .admin-app :where(button, summary, a[data-css~="admin-btn-outline"], a[data-css~="admin-btn-ghost"]) {
+    transition: background-color var(--pa-dur-fast) var(--pa-ease), border-color var(--pa-dur-fast) var(--pa-ease),
+      color var(--pa-dur-fast) var(--pa-ease), filter var(--pa-dur-fast) var(--pa-ease);
+  }
+  .admin-app :where(button) {
+    box-sizing: border-box; min-height: var(--pa-control-h-sm);
+    font-family: var(--pa-font); font-size: var(--pa-control-font); line-height: 1.2;
+  }
+  .admin-app :where(button, summary):where(:not(:disabled, [aria-disabled="true"])) { cursor: pointer; }
+  .admin-app :where(button, summary, a[data-css~="admin-btn-outline"], a[data-css~="admin-btn-ghost"]):where(:active:not(:disabled, [aria-disabled="true"])) {
+    filter: brightness(0.92);
+  }
+  .admin-app :where(button):where(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
+  .admin-app :where(summary) { min-height: var(--pa-control-h); align-content: center; }
+  .admin-app :where(summary:hover) { color: var(--pa-accent-text); }
   .admin-app :where(input, textarea, select)::placeholder { color: var(--pa-muted-2); }
   .admin-app { color-scheme: light; }
   .admin-app :where(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea),
@@ -111,44 +127,70 @@
     cursor: not-allowed;
   }
   .admin-app :where(input, textarea)[readonly] { background-color: var(--pa-surface-2); border-color: var(--pa-line); }
-  .admin-app :where(input[type=checkbox], input[type=radio]) { accent-color: var(--pa-accent-text); }
+  .admin-app :where(input[type=checkbox], input[type=radio]) {
+    inline-size: var(--pa-control-choice); block-size: var(--pa-control-choice);
+    flex: none; margin: 0; vertical-align: middle;
+    accent-color: var(--pa-accent-text); cursor: pointer;
+  }
+  .admin-app :where(label:has(> input:is([type=checkbox], [type=radio]))) {
+    min-block-size: var(--pa-control-h); cursor: pointer;
+  }
+  .admin-app :where(label:has(> input:is([type=checkbox], [type=radio]):disabled)) {
+    color: var(--pa-muted); cursor: not-allowed;
+  }
+  .admin-app :where(input[type=checkbox], input[type=radio]):disabled { cursor: not-allowed; }
+  @media (forced-colors: active) {
+    .admin-app :is(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select, textarea):focus-visible {
+      outline: 2px solid Highlight; outline-offset: 2px;
+    }
+  }
   @media (max-width: 760px) {
     .admin-app :where(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea),
     .admin-app :global([data-css~="field"]) input {
       font-size: 16px;
     }
   }
-  .admin-app :where(:global([data-css~="admin-btn-accent"]), :global([data-css~="admin-btn-outline"]), :global([data-css~="admin-btn-ghost"]), :global([data-css~="admin-btn-delete"]), :global([data-css~="admin-btn-promote"]), :global([data-css~="admin-table-actions"]) > button:not([class])) {
+  .admin-app :where(
+    :global([data-css~="admin-btn-accent"]), :global([data-css~="admin-btn-outline"]),
+    :global([data-css~="admin-btn-ghost"]), :global([data-css~="admin-btn-delete"]), :global([data-css~="admin-btn-promote"]),
+    :global([data-css~="admin-confirm-delete"]), :global([data-css~="admin-confirm-cancel"]),
+    :global([data-css~="admin-table-actions"]) > button:not([class])
+  ) {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    box-sizing: border-box; min-height: var(--pa-control-h); padding: 0 16px;
+    box-sizing: border-box; min-height: var(--pa-control-h); padding: 0 var(--pa-control-px);
     border: 1px solid transparent; border-radius: var(--pa-r); cursor: pointer;
-    font-family: var(--pa-font); font-size: 14px; font-weight: 600; line-height: 1.2;
+    font-family: var(--pa-font); font-size: var(--pa-control-font); font-weight: 600; line-height: 1.2;
     text-decoration: none; white-space: nowrap;
-    transition: background-color var(--pa-dur-fast) var(--pa-ease), border-color var(--pa-dur-fast) var(--pa-ease), color var(--pa-dur-fast) var(--pa-ease), translate var(--pa-dur-fast) var(--pa-ease);
   }
-  .admin-app :where(:global([data-css~="admin-btn-delete"]), :global([data-css~="admin-btn-promote"]), :global([data-css~="admin-table-actions"]) > button:not([class])) {
-    min-height: var(--pa-control-h-sm); padding: 0 12px; font-size: 13px;
+  .admin-app :where(
+    :global([data-css~="admin-btn-delete"]), :global([data-css~="admin-btn-promote"]),
+    :global([data-css~="admin-table-actions"]) > button:not([class])
+  ) {
+    min-height: var(--pa-control-h-sm); padding: 0 12px; font-size: var(--pa-control-font-sm);
   }
-  .admin-app :global([data-css~="admin-table-actions"]) > button:not([class]) { background: transparent; border-color: var(--pa-line); color: var(--pa-text-2); }
-  .admin-app :global([data-css~="admin-table-actions"]) > button:not([class]):hover:not(:disabled) { border-color: var(--pa-accent-text); color: var(--pa-accent-text); }
-  .admin-app :is(:global([data-css~="admin-btn-accent"]), :global([data-css~="admin-btn-outline"]), :global([data-css~="admin-btn-ghost"]), :global([data-css~="admin-btn-delete"]), :global([data-css~="admin-btn-promote"]), :global([data-css~="btn-submit"]), :global([data-css~="admin-table-actions"]) > button:not([class])):disabled {
+  .admin-app :global([data-css~="admin-table-actions"]) > button:not([class]) {
+    background: transparent; border-color: var(--pa-line); color: var(--pa-text-2);
+  }
+  .admin-app :global([data-css~="admin-table-actions"]) > button:not([class]):hover:not(:disabled) {
+    background: var(--pa-surface-2); border-color: var(--pa-line-control); color: var(--pa-text);
+  }
+  .admin-app :is(
+    :global([data-css~="admin-btn-accent"]), :global([data-css~="admin-btn-outline"]),
+    :global([data-css~="admin-btn-ghost"]), :global([data-css~="admin-btn-delete"]), :global([data-css~="admin-btn-promote"]),
+    :global([data-css~="admin-confirm-delete"]), :global([data-css~="admin-confirm-cancel"]),
+    :global([data-css~="admin-table-actions"]) > button:not([class]),
+    :global([data-css~="admin-chip"]), :global([data-css~="admin-buton"]), :global([data-css~="admin-buton-icon"])
+  ):disabled {
     background: var(--pa-surface-3); color: var(--pa-muted-2); border-color: var(--pa-line);
-    cursor: not-allowed; box-shadow: none; transform: none;
+    cursor: not-allowed; opacity: 1; box-shadow: none; transform: none;
   }
   .admin-app :global([data-css~="admin-btn-link"]):disabled { color: var(--pa-muted-2); text-decoration: none; cursor: not-allowed; }
-  .admin-app :global([data-css~="btn-submit"]) {
-    background: var(--pa-accent); color: var(--pa-accent-ink); border-radius: var(--pa-r);
-    font-family: var(--pa-font); font-weight: 700; letter-spacing: 0; text-transform: none;
-  }
-  .admin-app :global([data-css~="btn-submit"]):hover:not(:disabled) { background: var(--pa-accent-hover); box-shadow: none; transform: none; }
-  .admin-app :global([data-css~="btn-submit"]):active { transform: none; }
-  .admin-app :global([data-css~="field"]) > :global([data-css~="label"]) { color: var(--pa-text); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .admin-app :global([data-css~="field"]) > :global([data-css~="label"]) { color: var(--pa-text); font-size: var(--pa-control-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
   .admin-app :global([data-css~="field"]) :global([data-css~="muted"]) { color: var(--pa-muted); }
   .admin-app :global([data-css~="countdown-dot"]) { background: var(--pa-graph); }
   .admin-app :global([data-css~="spinner"]) { border-color: var(--pa-line); border-top-color: var(--pa-graph); }
   .admin-app :global([data-css~="form-loading"]) :global([data-css~="label"]) { color: var(--pa-muted); letter-spacing: 0; text-transform: none; }
   .admin-app :global([data-css~="checkbox"]) { color: var(--pa-text); }
-  .admin-app :global([data-css~="checkbox"]) input[type="checkbox"] { accent-color: var(--pa-graph); }
   .admin-app :global([data-css~="slots-label"]) { color: var(--pa-muted); letter-spacing: 0; text-transform: none; }
   @media (prefers-reduced-motion: reduce) {
     .admin-app *, .admin-app *::before, .admin-app *::after {
@@ -158,4 +200,4 @@
   }
   /* Rolul terțiar. */
   .admin-btn-ghost { background: transparent; border-color: var(--pa-line); color: var(--pa-text-2); }
-  .admin-btn-ghost:hover:not(:disabled) { border-color: var(--pa-accent-text); color: var(--pa-accent-text); }
+  .admin-btn-ghost:hover:not(:disabled) { background: var(--pa-surface-2); border-color: var(--pa-line-control); color: var(--pa-text); }

@@ -6,6 +6,11 @@
   .admin-sala-necunoscuti { border-color: var(--pa-warn); }
   .admin-sala-cont select { max-width: 220px; }
   .admin-sala-aniversare { box-sizing: border-box; }
+  .admin-sala-aniversare :global([data-css~="admin-table-actions"]) { justify-content: flex-end; }
+  @media (max-width: 420px) {
+    .admin-sala-aniversare :global([data-css~="admin-btn-ghost"]) { flex: 1; }
+    .admin-sala-aniversare :global([data-css~="admin-btn-accent"]) { flex: 0 0 100%; }
+  }
   .admin-sala-formular { display: grid; gap: 8px; min-width: 0; }
   .admin-sala-formular > :global([data-css~="admin-config-eticheta"]):not(:first-child) { margin-top: 10px; }
   .admin-sala-formular > :where(:global([data-css~="admin-sala-bifa"]), :global([data-css~="admin-table-actions"])) { margin-top: 12px; }

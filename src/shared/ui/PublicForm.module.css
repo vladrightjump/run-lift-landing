@@ -3,12 +3,6 @@
     width: 8px; height: 8px; border-radius: 50%; background: var(--e3-accent);
     animation: dot-blink 1.4s ease-in-out infinite;
   }
-.btn-submit {
-    background: var(--e3-accent); color: var(--e3-bg); border: none; cursor: pointer;
-    font-family: Anton, sans-serif; font-size: 20px; letter-spacing: 1.5px;
-    text-transform: uppercase; padding: 18px; margin-top: 4px;
-    transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-  }
 .field { display: grid; gap: 8px; }
 .field > .label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--e3-muted); }
 .field input[type="text"], .field input[type="tel"], .field input[type="email"], .field input[type="date"] {
@@ -54,18 +48,6 @@
 .form-loading .label {
     font-family: Anton, sans-serif; font-size: 22px;
     text-transform: uppercase; letter-spacing: 1.5px; color: var(--e3-muted-strong);
-  }
-.btn-submit:disabled {
-    background: var(--e3-border) !important;
-    color: var(--e3-muted-dim) !important;
-    cursor: not-allowed !important;
-    transform: none !important;
-    box-shadow: none !important;
-  }
-.btn-submit:disabled:hover {
-    background: var(--e3-border) !important;
-    transform: none !important;
-    box-shadow: none !important;
   }
   @keyframes dot-blink {
     0%, 100% { opacity: 1; transform: scale(1); }

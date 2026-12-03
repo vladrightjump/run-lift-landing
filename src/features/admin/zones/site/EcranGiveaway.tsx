@@ -284,7 +284,7 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
                   </span>
                   <button
                     type="button"
-                    className={styles['admin-giveaway-sterge']}
+                    className={adminStyles['admin-btn-delete']}
                     data-css="admin-btn-delete admin-giveaway-sterge"
                     disabled={ocupat}
                     aria-label={`Șterge participarea lui ${p.nume}`}

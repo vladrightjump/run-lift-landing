@@ -3,6 +3,9 @@ import { installAdminResponses } from '../support/admin';
 import type { Page } from '@playwright/test';
 import type { NetworkFixture } from '@msw/playwright';
 import { adminControlsData } from '../support/builders/admin';
+import { dateGiveaway, participareGiveaway } from '../support/builders/giveaway';
+import { trialBrowserData } from '../support/builders/trialBrowser';
+import { TOATE_ECRANELE } from '../../src/features/admin/navigatie/adminNavigatie';
 
 /**
  * Garda pentru limbajul comun al controalelor din admin (planul
@@ -18,7 +21,13 @@ import { adminControlsData } from '../support/builders/admin';
  */
 
 /** Câte un rând în fiecare listă, ca acțiunile de pe rând să existe pe ecran. */
-const RASPUNSURI = adminControlsData();
+const RASPUNSURI = {
+  ...adminControlsData(),
+  admin_trial_data: trialBrowserData(false),
+  admin_giveaway_date: dateGiveaway({ participari: [participareGiveaway()] }),
+  admin_sala_birthdays_status: [{ member_id: 'ana', source: 'telegram' }],
+  admin_sala_read_birthday: { day: 12, month: 2, source: 'telegram', enabled: false },
+};
 
 const cuRaspunsuri = (network: NetworkFixture) => installAdminResponses(network, RASPUNSURI);
 
@@ -204,10 +213,15 @@ test.describe('autentificarea', () => {
 
     // Clicul pe „Arată" mergea pe `main` doar la a doua încercare: apăsarea
     // muta butonul sub cursor (vezi `translate` din `src/features/admin/components/RadacinaAdmin.module.css`).
-    await page.getByRole('button', { name: 'Arată' }).click();
+    const arata = page.getByRole('button', { name: 'Arată' });
+    await expect(arata).toHaveCSS('min-height', '36px');
+    await arata.click();
     await expect(page.locator('input[name="parola"]')).toHaveAttribute('type', 'text');
     // Cursorul departe de câmpuri, ca hover-ul să nu schimbe marginea.
     await page.mouse.move(0, 0);
+    const trimite = page.getByRole('button', { name: 'Intră în cont' });
+    await expect(trimite).toHaveCSS('background-color', await jeton(page, '--pa-ink'));
+    await expect(trimite).toHaveCSS('min-height', '44px');
     for (const camp of [utilizator, page.locator('input[name="parola"]')]) {
       await expect(camp).toHaveCSS('border-top-color', control);
       await expect(camp).toHaveCSS('background-color', intrare);
@@ -297,6 +311,172 @@ test.describe('butoanele', () => {
     }
     expect(roluri.size, `roluri dezactivate văzute: ${[...roluri].join(', ')}`).toBeGreaterThanOrEqual(2);
     expect([...fundaluri]).toHaveLength(1);
+  });
+});
+
+const CONTROALE = 'button, summary, select, textarea, input:not([type=hidden], [type=file]), a[data-css*="admin-btn-"]';
+
+for (const mobil of [false, true]) {
+  test.describe(mobil ? 'admin la 375px, cu atingere' : 'admin la 1280px', () => {
+    test.use({ viewport: { width: mobil ? 375 : 1280, height: 900 }, hasTouch: mobil });
+
+    test('controalele din toate ecranele înregistrate', async ({ page, network }) => {
+      test.setTimeout(60_000);
+      for (const ecran of TOATE_ECRANELE) {
+        await test.step(ecran.cheie, async () => {
+          const fragment = `#${ecran.cheie}`;
+          const campanie = ecran.cheie === 'giveaway-extragere' ? '?giveaway=gw-1' : '';
+          await deschideAdminul(page, network, campanie + fragment);
+          expect(new URL(page.url()).hash).toBe(fragment);
+
+          const continut = page.getByRole('main');
+          if (ecran.cheie === 'acum') {
+            await expect(continut.getByRole('heading', { name: 'Acum', exact: true })).toBeVisible();
+          } else {
+            await expect(continut.getByText(ecran.descriere, { exact: true })).toBeVisible();
+          }
+          if (campanie) {
+            await expect(continut.getByRole('button', { name: 'Extrage câștigătorul' })).toBeEnabled();
+          }
+
+          const controale = await page.locator('[data-css~="admin-app"]').locator(CONTROALE).evaluateAll((elemente) =>
+            elemente.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible').map((el) => {
+              const { width, height } = el.getBoundingClientRect();
+              const alegere = el.matches('input:is([type=checkbox], [type=radio])');
+              return {
+                nume: el.getAttribute('data-css') || el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40) || el.tagName,
+                width, height, alegere,
+                camp: !alegere && el.matches('input, select, textarea'),
+                font: parseFloat(getComputedStyle(el).fontSize),
+                compact: Boolean(el.closest('[data-css~="admin-ordonabila-pozitie"]')),
+              };
+            }));
+          // Ecranele informative pot să nu aibă câmpuri. Navigarea rămâne prezentă.
+          expect(controale.length).toBeGreaterThan(0);
+          for (const control of controale) {
+            if (control.alegere) {
+              expect(control.width, control.nume).toBe(18);
+              expect(control.height, control.nume).toBe(18);
+            } else {
+              const minim = control.camp && !control.compact ? 44 : 36;
+              expect(control.height, control.nume).toBeGreaterThanOrEqual(minim - 0.5);
+              if (mobil && control.camp) expect(control.font, control.nume).toBeGreaterThanOrEqual(16);
+            }
+          }
+        });
+      }
+    });
+
+    test('editorul de aniversări preia dimensiunile și rolurile comune', async ({ page, network }) => {
+      await deschideAdminul(page, network, '#grup-membri');
+      const membru = page.getByRole('listitem').filter({ has: page.getByText('Ana', { exact: true }) });
+      const deschide = membru.getByRole('button', { name: 'Zi de naștere' });
+      await deschide.click();
+      const dialog = page.getByRole('dialog', { name: 'Zi de naștere: Ana' });
+      const zi = dialog.getByLabel('Zi', { exact: true });
+      const luna = dialog.getByLabel('Lună', { exact: true });
+      await expect(zi).toHaveValue('12');
+      await expect(luna).toHaveValue('2');
+      for (const camp of [zi, luna]) {
+        await expect(camp).toHaveCSS('height', '44px');
+        await expect(camp).toHaveCSS('font-size', mobil ? '16px' : '14px');
+      }
+      const salveaza = dialog.getByRole('button', { name: 'Salvează' });
+      await expect(salveaza).toBeDisabled();
+      await expect(salveaza).toHaveCSS('background-color', await jeton(page, '--pa-surface-3'));
+      if (mobil) {
+        const latime = await zi.evaluate((el) => getComputedStyle(el).width);
+        await expect(salveaza).toHaveCSS('width', latime);
+      }
+      await zi.fill('13');
+      await expect(salveaza).toBeEnabled();
+      await expect(salveaza).toHaveCSS('background-color', await jeton(page, '--pa-ink'));
+      await dialog.getByRole('button', { name: 'Renunță' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(deschide).toBeFocused();
+    });
+  });
+}
+
+test.describe('alegeri și feedback', () => {
+  test('confirmarea unei ștergeri folosește stilul adminului și întoarce focusul', async ({ page, network }) => {
+    await deschideAdminul(page, network, '#participanti');
+    const sterge = page.getByTitle('Șterge înscrierea', { exact: true });
+    await sterge.press('Enter');
+    const dialog = page.getByRole('alertdialog', { name: 'Ștergi înscrierea?' });
+    const confirma = dialog.getByRole('button', { name: 'Da, șterge' });
+    const anuleaza = dialog.getByRole('button', { name: 'Anulează' });
+    await expect(dialog).toHaveCSS('background-color', await jeton(page, '--pa-pop'));
+    await expect(confirma).toHaveCSS('background-color', await jeton(page, '--pa-danger-solid'));
+    await expect(confirma).toHaveCSS('min-height', '44px');
+    await expect(anuleaza).toHaveCSS('min-height', '44px');
+    await expect(confirma).toBeFocused();
+    await anuleaza.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(sterge).toBeFocused();
+  });
+
+  test('bifa și grupul radio răspund la tastatură și arată focusul', async ({ page, network }) => {
+    await deschideAdminul(page, network, '#email');
+    const grup = page.getByRole('group', { name: 'Cui trimiți' });
+    const participanti = grup.getByRole('radio', { name: /^Participanți/ });
+    const asteptare = grup.getByRole('radio', { name: /^Listă de așteptare/ });
+    await expect(participanti).toBeChecked();
+    await participanti.press('ArrowDown');
+    await expect(asteptare).toBeChecked();
+    await expect(asteptare).toBeFocused();
+    const rand = asteptare.locator('..');
+    await expect(rand).toHaveCSS('outline-width', '2px');
+    await expect(rand).toHaveCSS('background-color', await jeton(page, '--pa-accent-soft'));
+    await expect(asteptare).toHaveCSS('outline-style', 'none');
+
+    await deschideAdminul(page, network, '#grup-bot');
+    const bifa = page.getByRole('checkbox', { name: 'Reminder automat' });
+    await expect(bifa).toBeChecked();
+    await bifa.press('Space');
+    await expect(bifa).not.toBeChecked();
+    await expect(bifa).toHaveCSS('outline-width', '2px');
+    await page.locator('label').filter({ hasText: 'Reminder automat' }).click();
+    await expect(bifa).toBeChecked();
+  });
+
+  test('cu mișcare redusă, apăsarea e stabilă, iar linkul poate fi selectat', async ({ page, network }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await deschideAdminul(page, network, '#grup-bot');
+    const zile = page.getByRole('group', { name: 'Zilele sondajului' });
+    const marti = zile.getByRole('button', { name: 'Ma', exact: true });
+    await marti.scrollIntoViewIfNeeded();
+    await expect(marti).toHaveAttribute('aria-pressed', 'false');
+    expect(await marti.evaluate((el) => Math.max(...getComputedStyle(el).transitionDuration.split(',').map(parseFloat))))
+      .toBeLessThan(0.001);
+    const initial = await marti.boundingBox();
+    expect(initial).not.toBeNull();
+    if (!initial) throw new Error('Butonul nu are coordonate');
+    await page.mouse.move(initial.x + initial.width / 2, initial.y + initial.height / 2);
+    await page.mouse.down();
+    expect(await marti.boundingBox()).toEqual(initial);
+    await page.mouse.up();
+    await expect(marti).toHaveAttribute('aria-pressed', 'true');
+    await expect(marti).toHaveCSS('background-color', await jeton(page, '--pa-accent'));
+    expect(await marti.boundingBox()).toEqual(initial);
+
+    const link = page.getByRole('textbox', { name: 'Link de distribuit' });
+    await expect(link).toHaveAttribute('readonly', '');
+    await expect(link).toHaveCSS('background-color', await jeton(page, '--pa-surface-2'));
+    await link.focus();
+    await expect(link).toBeFocused();
+    await link.selectText();
+    expect(await link.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, (await link.inputValue()).length]);
+  });
+
+  test('scena folosește aceeași scară și un focus lizibil pe fundal închis', async ({ page, network }) => {
+    await deschideAdminul(page, network, '?giveaway=gw-1#giveaway-extragere');
+    const extrage = page.getByRole('button', { name: 'Extrage câștigătorul' });
+    await expect(extrage).toHaveCSS('min-height', '44px');
+    await expect(extrage).toHaveCSS('background-color', await jeton(page, '--pa-accent'));
+    await page.keyboard.press('Tab');
+    await expect(extrage).toBeFocused();
+    await expect(extrage).toHaveCSS('outline-color', await jeton(page, '--pa-accent'));
   });
 });
 

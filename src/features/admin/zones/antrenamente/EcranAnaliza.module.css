@@ -7,10 +7,13 @@
     padding: 8px 0; border-bottom: 1px solid var(--pa-line); overflow-x: auto;
   }
   .admin-sala-bara {
-    flex: 1 1 10px; max-width: 56px; height: 100%; padding: 0; border: 0; background: transparent;
+    flex: 1 1 24px; min-width: 24px; max-width: 56px; height: 100%; padding: 0; border: 0; background: transparent;
     display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; opacity: 0.7;
+    transition: opacity var(--pa-dur-fast) var(--pa-ease), filter var(--pa-dur-fast) var(--pa-ease);
   }
-  .admin-sala-bara:global(.activ), .admin-sala-bara:hover { opacity: 1; outline: 1px solid var(--pa-muted-2); }
+  .admin-sala-bara[aria-pressed="true"], .admin-sala-bara:hover { opacity: 1; }
+  .admin-sala-bara[aria-pressed="true"] { outline: 1px solid var(--pa-muted-2); outline-offset: -1px; }
+  .admin-sala-bara:focus-visible { opacity: 1; outline: 2px solid var(--pa-focus); outline-offset: -2px; }
   .admin-sala-bara-vin { display: block; background: var(--pa-accent); }
   .admin-sala-bara-nu { display: block; background: var(--pa-graph-warn); }
   .admin-sala-bara-tacere { display: block; background: var(--pa-muted-2); }

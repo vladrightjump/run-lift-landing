@@ -104,7 +104,7 @@ export const AdminLogin = ({ onLogin }: Props) => {
             </p>
           )}
 
-          <button type="submit" className={`${publicForm['btn-submit']} ` + styles['admin-auth-submit']} data-css={"btn-submit admin-auth-submit"} disabled={checking}>
+          <button type="submit" className={`${shared1['admin-btn-accent']} ${styles['admin-auth-submit']}`} data-css="admin-btn-accent admin-auth-submit" disabled={checking}>
             {checking ? 'Se verifică…' : 'Intră în cont'}
           </button>
         </form>

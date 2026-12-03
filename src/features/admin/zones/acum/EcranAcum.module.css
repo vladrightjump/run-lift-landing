@@ -46,8 +46,7 @@
   }
   .admin-sapt-ev b { font-size: 13px; font-weight: 700; }
   .admin-sapt-ev span { color: var(--pa-muted); }
-  button.admin-sapt-ev { cursor: pointer; transition: border-color var(--pa-dur-fast) ease, transform var(--pa-dur-fast) ease; }
-  button.admin-sapt-ev:hover { border-color: var(--pa-line-strong); transform: translateY(-1px); }
+  button.admin-sapt-ev:hover { border-color: var(--pa-line-control); background: var(--pa-surface-2); }
   .admin-sapt-ev--antrenament { border-left: 3px solid var(--pa-graph); }
   .admin-sapt-ev--cursa { border-left: 3px solid var(--pa-graph-warn); }
   .admin-sapt-ev--termen { border-left: 3px solid var(--pa-danger); }
@@ -93,14 +92,13 @@
   /* Butonul obișnuit și legătura cu săgeată. */
   .admin-buton {
     flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 44px; padding: 0 16px; cursor: pointer; white-space: nowrap;
-    background: var(--pa-surface); border: 1px solid var(--pa-line); color: var(--pa-text);
-    font-family: var(--pa-font); font-size: 15px; font-weight: 600;
+    min-height: var(--pa-control-h); padding: 0 var(--pa-control-px); white-space: nowrap;
+    background: var(--pa-surface); border: 1px solid var(--pa-line-control); color: var(--pa-text);
+    font-size: var(--pa-control-font); font-weight: 600;
   }
   .admin-buton:hover:not(:disabled) { border-color: var(--pa-line-strong); background: var(--pa-surface-2); }
-  .admin-buton:disabled { opacity: 0.55; cursor: not-allowed; }
   .admin-link {
-    justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0;
+    justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: var(--pa-control-h); padding: 0;
     border: 0; background: none; cursor: pointer;
     font-family: var(--pa-font); font-size: 14.5px; font-weight: 600; color: var(--pa-accent-text);
   }
