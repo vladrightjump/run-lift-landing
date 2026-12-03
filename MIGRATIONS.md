@@ -47,6 +47,12 @@ Testele aplică ambele migrări peste instantaneul din `supabase/schema/runlift.
 
 Campaniile se lansează cu un rând în `runlift.giveaways` și conținutul din cod. [Ghidul de lansare](GHID-GIVEAWAY.md)
 
+### Extragerea din ecranul dedicat
+
+Aplicați [migrarea pentru extragerea verificată](supabase/sql/supabase-migration-giveaway-extragere-verificata.sql)
+după cele două migrări de mai sus și înainte de publicarea adminului. RPC-ul verifică sub blocaj
+că persoana extrasă și starea confirmării coincid cu ce a văzut organizatorul.
+
 ### Vizibilitatea butonului Giveaway pe pagina principală
 
 | Versiune | Nume | Schema | Ce face |

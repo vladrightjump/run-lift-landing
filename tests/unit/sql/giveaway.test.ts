@@ -339,6 +339,41 @@ describe('drepturile pe tabelele giveaway-ului', () => {
   });
 });
 
+describe('extragerea din ecranul dedicat', () => {
+  const extrageVerificat = async (g: string, anterior: string | null, confirmat = false, token = ADMIN_TOKEN) =>
+    (await rpc<{ id: string }>('select runlift.admin_giveaway_extrage_verificat($1, $2, $3, $4) id', [
+      token, g, anterior, confirmat,
+    ])).rows[0].id;
+
+  it('refuză sesiunea invalidă și extragerea înainte de închidere', async () => {
+    const g = await giveaway('scena', 'deschis');
+    await inscrie();
+    await expect(extrageVerificat(g, null, false, TOKEN_INVENTAT)).rejects.toThrow('invalid_token');
+    await expect(extrageVerificat(g, null)).rejects.toThrow('giveaway_deschis');
+    expect(await jurnal()).toHaveLength(0);
+  });
+
+  it('refuză o extragere bazată pe un rezultat sau o confirmare învechită', async () => {
+    const g = await giveaway('scena', 'deschis');
+    const participari = [await inscrie(), await inscrie(), await inscrie()];
+    await inchide(g);
+
+    const extras = await extrageVerificat(g, null);
+    expect(participari).toContain(extras);
+    await expect(extrageVerificat(g, null)).rejects.toThrow('giveaway_extragere_schimbata');
+    await confirma(g);
+    await expect(extrageVerificat(g, extras)).rejects.toThrow('giveaway_extragere_schimbata');
+    expect((await date(g)).giveaway?.stare).toBe('confirmat');
+
+    const urmator = await extrageVerificat(g, extras, true);
+    expect(participari.filter(id => id !== extras)).toContain(urmator);
+    await expect(extrageVerificat(g, extras, true)).rejects.toThrow('giveaway_extragere_schimbata');
+    expect((await jurnal()).map(eveniment => eveniment.tip)).toEqual([
+      'giveaway_extragere', 'giveaway_confirmare', 'giveaway_extragere',
+    ]);
+  });
+});
+
 describe('funcțiile adminului', () => {
   it('fiecare refuză un token inventat și nu schimbă nimic', async () => {
     const g = await giveaway('toamna', 'deschis');

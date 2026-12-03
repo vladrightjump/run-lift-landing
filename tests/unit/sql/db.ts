@@ -42,6 +42,7 @@ const MIGRARI_NEAPLICATE = [
   'supabase/sql/supabase-migration-sala-aniversari.sql',
   'supabase/sql/supabase-migration-giveaway.sql',
   'supabase/sql/supabase-migration-giveaway-inchidere-manuala.sql',
+  'supabase/sql/supabase-migration-giveaway-extragere-verificata.sql',
 ].map((f) =>
   readFileSync(resolve(__dirname, '../../..', f), 'utf8'),
 );
