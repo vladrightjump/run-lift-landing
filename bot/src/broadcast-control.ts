@@ -2,19 +2,19 @@
 // Tokens are consumed before I/O: an ambiguous Telegram response is never retried.
 import { randomUUID } from 'node:crypto';
 import type { TextIn, CallbackIn } from './control.js';
+import { memberFormLinks, type MemberFormLinks } from './lib/feedback-invitation.js';
 import { ensureFormsAvailable } from './lib/member-form-data.js';
 import { organizerIds } from './lib/organizers.js';
-import { sendMessage, sendGeneralPoll, getChat, getMe, answerCallbackQuery, type InlineKeyboard } from './lib/telegram.js';
+import { sendMessage, sendGeneralPoll, getTelegramGroupChat, getMe, answerCallbackQuery, type InlineKeyboard } from './lib/telegram.js';
 
-type InviteLinks = { text: string; url: string }[][];
-type Content = { kind: 'message'; text: string; links?: InviteLinks }
+type Content = { kind: 'message'; text: string; links?: MemberFormLinks }
   | { kind: 'poll'; question: string; options: string[] };
 type BroadcastRequest = Content | { kind: 'form-invite' };
 interface Destination { id: string; title: string }
 interface Deps {
   authorized(id: number): boolean;
   destination(): Promise<Destination>;
-  prepareFormInvite?(): Promise<{ text: string; links: InviteLinks } | undefined>;
+  prepareFormInvite?(): Promise<{ text: string; links: MemberFormLinks } | undefined>;
   reply(id: number, text: string, keyboard?: InlineKeyboard): Promise<unknown>;
   answer(id: string, text?: string): Promise<unknown>;
   publish(group: string, content: Content): Promise<{ ok: boolean }>;
@@ -123,23 +123,18 @@ export const broadcastControl = createBroadcastControl({
   async destination() {
     const id = process.env.TELEGRAM_GROUP_CHAT_ID;
     if (!id) throw new Error('Grupul nu este configurat');
-    const r = await getChat(id);
-    if (!r.ok || !r.result || !['group','supergroup'].includes(r.result.type)) throw new Error('Grupul nu poate fi verificat');
-    return {id, title:r.result.title ?? id};
+    const chat = await getTelegramGroupChat(id);
+    if (!chat) throw new Error('Grupul nu poate fi verificat');
+    return {id, title:chat.title ?? id};
   },
   async prepareFormInvite() {
     try {
       await ensureFormsAvailable();
-      const bot = await getMe();
-      const username = bot.result?.username;
-      if (!bot.ok || !username || !/^[a-z][\w]{4,31}$/i.test(username)) return undefined;
-      const url = 'https://t.me/' + username + '?start=';
+      const links = memberFormLinks(await getMe(), true);
+      if (!links) return undefined;
       return {
         text: 'Salut! Vrem să aflăm cum te simți în grup și ce ți-ar plăcea să facem mai des. Poți să ne lași feedback sau să îți completezi profilul de antrenament. Ambele se deschid în privat.',
-        links: [
-          [{ text: 'Dă feedback', url: url + 'feedback' }],
-          [{ text: 'Completează profilul', url: url + 'profil' }],
-        ],
+        links,
       };
     } catch {
       console.error('[member-forms] group invitation unavailable');

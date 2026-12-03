@@ -1,0 +1,139 @@
+import { HttpResponse } from 'msw';
+import { test, expect } from '../support/playwright';
+import { installAdminResponses } from '../support/admin';
+import { dateFeedback } from '../support/builders/feedback';
+import { dateSala, membruSala } from '../support/builders/sala';
+import { rpcHandler } from '../support/handlers';
+import type { InvitatieFeedback } from '../../src/features/admin/zones/antrenamente/feedbackApi';
+
+const sugestie = 'Mi-ar plăcea mai multe ieșiri de grup.';
+type Cerere = { p_token: string; p_request: string; p_member_id: string | null };
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('runlift_admin_token', 'token-e2e'));
+});
+
+test('agregă feedbackul pe perioadă și trimite în grup doar după confirmare', async ({ page, network }) => {
+  const cereri: Cerere[] = [];
+  installAdminResponses(network, {
+    admin_sala_feedback_dashboard: ({ p_days }: { p_days: number }) => dateFeedback({
+      total: p_days === 90 ? 5 : 2,
+      feelings: p_days === 90 ? [3, 1, 1, 0] : [1, 1, 0, 0],
+      topics: [2, 1, 0, 0, 0, 0],
+      comment_count: 1,
+      comments: [{ comment: sugestie, submitted_on: '2026-10-06' }],
+      invites: cereri.map((c): InvitatieFeedback => ({
+        id: c.p_request, member_id: null, recipient: 'Grupul din parc',
+        status: 'sent', result: 'telegram_accepted', created_at: '2026-10-07T10:00:00Z',
+      })),
+    }),
+    admin_sala_feedback_invite: (cerere: Cerere) => {
+      cereri.push(cerere);
+      return cerere.p_request;
+    },
+  });
+  await page.goto('/admin#grup-feedback');
+  await expect(page.getByText('100%', { exact: true })).toBeVisible();
+  await expect(page.getByText(sugestie)).toBeVisible();
+  await expect(page.getByText('Fără nume')).toBeVisible();
+  await page.getByRole('button', { name: '90 de zile' }).click();
+  await expect(page.getByRole('button', { name: '90 de zile' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('80%', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cere feedback' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cere feedback în Telegram' });
+  await expect(dialog.getByRole('radio', { name: 'Tot grupul' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await expect(dialog.getByText('Grupul din parc')).toBeVisible();
+  await expect(dialog.getByText('Mesaj în grup', { exact: false })).toBeVisible();
+  expect(cereri).toHaveLength(0);
+  await dialog.getByRole('button', { name: 'Înapoi' }).click();
+  await expect(dialog.getByRole('button', { name: 'Previzualizează' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Invitații recente' }).getByText('Trimisă', { exact: true })).toBeVisible();
+  expect(cereri).toEqual([{ p_token: 'token-e2e', p_request: expect.any(String), p_member_id: null }]);
+});
+
+test('alege un membru eligibil și reîncearcă aceeași invitație privată pe mobil', async ({ page, network }) => {
+  const cereri: Cerere[] = [];
+  const invitatii = new Map<string, InvitatieFeedback>();
+  const membri = [
+    membruSala('ana', { telegram_user_id: 31, telegram_username: 'ana_run', telegram_membership: 'in_group', bot_dm_enabled: true, join_date: '2026-10-06' }),
+    membruSala('ion', { telegram_user_id: 32, telegram_membership: 'in_group', bot_dm_enabled: true }),
+    membruSala('maria', { telegram_user_id: 33, telegram_membership: 'in_group' }),
+    membruSala('fost', { telegram_user_id: 34, telegram_membership: 'left', bot_dm_enabled: true }),
+  ];
+  installAdminResponses(network, {
+    admin_sala_date: dateSala({ membri }),
+    admin_sala_feedback_dashboard: () => dateFeedback({ invites: [...invitatii.values()] }),
+  });
+  network.use(rpcHandler('admin_sala_feedback_invite', async ({ request }) => {
+    const cerere = await request.json() as Cerere;
+    cereri.push(cerere);
+    invitatii.set(cerere.p_request, {
+      id: cerere.p_request, member_id: cerere.p_member_id, recipient: 'Ana', status: 'pending',
+      result: null, created_at: '2026-10-07T10:00:00Z',
+    });
+    if (cereri.length <= 2) return HttpResponse.json({ code: 'PGRST000' }, { status: 504 });
+    return HttpResponse.json(cerere.p_request);
+  }));
+  await page.setViewportSize({ width: 375, height: 720 });
+  await page.goto('/admin#grup-feedback');
+  await page.getByRole('button', { name: 'Cere feedback' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('radio', { name: 'Un membru' }).check();
+  const membriSelect = dialog.getByRole('combobox');
+  await expect(membriSelect.getByRole('option')).toHaveText(['Alege un membru', 'Ana (@ana_run)', 'Ion']);
+  await expect(dialog.getByRole('button', { name: 'Previzualizează' })).toBeDisabled();
+  await membriSelect.selectOption('ana');
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await expect(dialog.getByText('Ana', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Mesaj privat', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Poți reîncerca aceeași invitație');
+  await dialog.getByRole('button', { name: 'Înapoi' }).click();
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Poți reîncerca aceeași invitație');
+  expect(cereri[1]).toEqual(cereri[0]);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Cere feedback' }).click();
+  await dialog.getByRole('radio', { name: 'Un membru' }).check();
+  await membriSelect.selectOption('ana');
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
+  await expect(dialog).toBeHidden();
+  const istoric = page.getByRole('region', { name: 'Invitații recente' });
+  await expect(istoric.getByText('În coadă', { exact: true })).toBeVisible();
+  await expect(istoric.getByRole('listitem')).toHaveCount(1);
+  expect(cereri).toHaveLength(3);
+  expect(cereri[0]).toMatchObject({ p_token: 'token-e2e', p_member_id: 'ana' });
+  expect(cereri[2]).toEqual(cereri[0]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.getByRole('button', { name: 'Cere feedback' }).click();
+  await dialog.getByRole('radio', { name: 'Un membru' }).check();
+  await membriSelect.selectOption('ana');
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
+  await expect(istoric.getByRole('listitem')).toHaveCount(2);
+  expect(cereri).toHaveLength(4);
+  expect(cereri[3].p_request).not.toBe(cereri[0].p_request);
+});
+
+test('profilul separă obiectivul și participarea de sugestiile anonime', async ({ page, network }) => {
+  installAdminResponses(network, {
+    admin_sala_feedback_profile: { display_name: 'Maria', training_goal: 'Primii 5 km fără pauză' },
+    admin_sala_feedback_dashboard: dateFeedback({ comments: [{ comment: sugestie, submitted_on: '2026-10-06' }] }),
+  });
+  await page.goto('/admin#grup-membri');
+  await page.getByRole('button', { name: 'Profil pentru Maria' }).click();
+  const profil = page.getByRole('dialog', { name: 'Profil membru' });
+  await expect(profil.getByText('Primii 5 km fără pauză')).toBeVisible();
+  await expect(profil.getByText('Răspunsuri înregistrate')).toBeVisible();
+  await expect(profil.getByRole('table').getByRole('row', { name: /6 oct.*Vine/ })).toBeVisible();
+  await expect(profil.getByText(sugestie)).toHaveCount(0);
+});

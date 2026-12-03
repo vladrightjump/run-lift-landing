@@ -582,6 +582,24 @@ opt-in (`npm run test:integration`) verifică relația care poate încă să se 
 
 [Aplicați migrarea](supabase/sql/supabase-migration-sala-feedback.sql) în proiectul Supabase folosit de grupul din parc. Tabelele și funcțiile sunt accesibile doar rolului de serviciu. Răspunsurile de feedback nu conțin identificatori de membri. Profilurile și răspunsurile sunt în tabele separate. Testele încarcă migrarea peste instantaneele schemei.
 
+### Feedback și invitații din admin — NEAPLICAT
+
+Aplicați [migrarea pentru admin](supabase/sql/supabase-migration-sala-feedback-admin.sql)
+după [migrarea de feedback](supabase/sql/supabase-migration-sala-feedback.sql) și înainte de
+activarea procesului Telegram pentru invitații. Migrarea adaugă raportul anonim, citirea
+profilului după contul Telegram legat și coada de invitații. Funcțiile din `runlift` cer un
+token de organizator. Numai rolul de serviciu poate prelua și actualiza invitații prin
+funcțiile din `public`.
+
+Invitațiile în așteptare expiră după 30 de minute. O trimitere fără rezultat după cinci minute
+apare drept neconfirmată, iar botul nu o preia din nou. Testele folosesc baza locală PGlite
+și date fictive.
+
+Înainte de a scoate migrările din lista de încărcare a testelor, adăugați în
+`scripts/schema-snapshot-sala.sql` obiectele de feedback din `public` și funcțiile
+`claim_telegram_feedback_invite` și `finish_telegram_feedback_invite`. Regenerați ambele
+instantanee de schemă.
+
 ### Urări aniversare în Telegram — NEAPLICAT
 
 Aplicați [migrarea pentru aniversări](supabase/sql/supabase-migration-sala-aniversari.sql)

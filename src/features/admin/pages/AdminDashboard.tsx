@@ -28,6 +28,7 @@ import { FurnizorSesiuneAdmin } from '../data/adminSession';
 import { AdminAntrenamentTab } from '../zones/antrenamente/AdminAntrenamentTab';
 import { EcranPrezente } from '../zones/antrenamente/EcranPrezente';
 import { EcranMembri } from '../zones/antrenamente/EcranMembri';
+import { EcranFeedback } from '../zones/antrenamente/EcranFeedback';
 import { EcranAnaliza } from '../zones/antrenamente/EcranAnaliza';
 import { EcranGhidBot } from '../zones/antrenamente/EcranGhidBot';
 import { EcranProbe } from '../zones/antrenamente/EcranProbe';
@@ -224,6 +225,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
     sabloane: null,
     'grup-prezente': null,
     'grup-membri': null,
+    'grup-feedback': null,
     'grup-probe': null,
     'grup-analiza': null,
     'grup-bot': null,
@@ -605,6 +607,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
         {tab === 'grup-prezente' && <EcranPrezente />}
         {tab === 'grup-probe' && <EcranProbe />}
         {tab === 'grup-membri' && <EcranMembri />}
+        {tab === 'grup-feedback' && <EcranFeedback />}
         {tab === 'grup-analiza' && <EcranAnaliza />}
         {tab === 'grup-ghid' && <EcranGhidBot onEcran={schimbaTab} />}
         {tab === 'grup-bot' && <EcranBot inregistreazaGardaIesire={inregistreazaGardaIesire} />}

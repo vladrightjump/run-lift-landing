@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, within, fireEvent, waitFor } from '@testing-library/react';
 import { FurnizorSesiuneAdmin } from '../../data/adminSession';
 import { EcranMembri } from './EcranMembri';
+import type { SalaAntrenament } from './api';
 import { comandaSala, dateSala, membruSala } from '../../../../../tests/support/builders/sala';
 
 const api = vi.hoisted(() => ({
@@ -20,6 +21,8 @@ vi.mock('./api', async (orig) => ({
   ...(await orig<typeof import('./api')>()),
   ...api,
 }));
+const incarcaProfilFeedback = vi.hoisted(() => vi.fn());
+vi.mock('./feedbackApi', () => ({ incarcaProfilFeedback }));
 
 const randeaza = () =>
   render(
@@ -34,8 +37,72 @@ beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   Object.values(api).forEach((f) => f.mockResolvedValue(undefined));
   api.incarcaSituatieAniversari.mockResolvedValue([]);
+  incarcaProfilFeedback.mockReset();
 });
 afterEach(cleanup);
+
+describe('Activitatea din profilul unui membru', () => {
+  const sesiune = (id: string, session_date: string, peste: Partial<SalaAntrenament> = {}): SalaAntrenament => ({
+    id, session_date, starts_at: '06:30', location: 'Parc', status: 'done',
+    poll_sent: true, poll_roster: ['ion'], ...peste,
+  });
+
+  const deschide = async () => {
+    await screen.findByText('Ion');
+    const buton = within(randul('Ion')).getByRole('button', { name: /Profil/ });
+    buton.focus();
+    fireEvent.click(buton);
+    return { buton, dialog: within(screen.getByRole('dialog')) };
+  };
+
+  it('arată numele preferat, obiectivul și răspunsurile eligibile din ultimele 30 de zile', async () => {
+    api.incarcaSala.mockResolvedValue(dateSala({
+      antrenamente: [
+        sesiune('azi', '2026-10-07', { poll_roster: [] }),
+        sesiune('recent', '2026-10-05', { poll_roster: null }),
+        sesiune('anulat', '2026-10-04', { status: 'cancelled' }),
+        sesiune('manual', '2026-10-03', { poll_sent: false }),
+        sesiune('neeligibil', '2026-10-02', { poll_roster: ['ana'] }),
+        sesiune('fara-raspuns', '2026-10-01'),
+        sesiune('limita', '2026-09-08'),
+        sesiune('vechi', '2026-09-07'),
+        sesiune('viitor', '2026-10-08'),
+      ],
+      raspunsuri: ([
+        ['azi', 'yes', '2026-10-06T15:00:00Z'],
+        ['recent', 'no', '2026-10-06T22:30:00Z'],
+        ['manual', 'yes', '2026-10-07T08:00:00Z'],
+      ] as const).map(([session_id, response, responded_at]) => ({
+        session_id, response, responded_at, member_id: 'ion', is_first_training: false,
+      })),
+    }));
+    incarcaProfilFeedback.mockResolvedValue({ display_name: 'Ionuț', training_goal: 'Primii 5 km fără pauză' });
+    randeaza();
+    const { buton, dialog } = await deschide();
+    expect(await dialog.findByRole('heading', { name: 'Ionuț' })).toBeTruthy();
+    expect(dialog.getByText('Primii 5 km fără pauză')).toBeTruthy();
+    const tabel = within(dialog.getByRole('table'));
+    expect(tabel.getAllByRole('row')).toHaveLength(5);
+    expect(tabel.getByRole('row', { name: /7 oct.*Vine/ })).toBeTruthy();
+    expect(tabel.getByRole('row', { name: /5 oct.*Nu vine/ })).toBeTruthy();
+    expect(tabel.getByRole('row', { name: /8 sep.*Fără răspuns/ })).toBeTruthy();
+    expect(dialog.getByText('2 / 4')).toBeTruthy();
+    expect(dialog.getByText(/7 oct.*01:30/)).toBeTruthy();
+    expect(incarcaProfilFeedback).toHaveBeenCalledExactlyOnceWith('tok', 'ion', expect.any(AbortSignal));
+    fireEvent.keyDown(dialog.getByRole('button', { name: 'Închide' }), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(buton);
+  });
+
+  it('păstrează răspunsurile disponibile când lipsește migrarea pentru profil', async () => {
+    api.incarcaSala.mockResolvedValue(dateSala());
+    incarcaProfilFeedback.mockResolvedValue('migrare_lipsa');
+    randeaza();
+    const { dialog } = await deschide();
+    expect(await dialog.findByText(/după aplicarea migrării pentru profiluri/)).toBeTruthy();
+    expect(dialog.getByRole('row', { name: /6 oct.*Fără răspuns/ })).toBeTruthy();
+  });
+});
 
 describe('Membrii grupului', () => {
   it('caută după utilizatorul de Telegram', async () => {

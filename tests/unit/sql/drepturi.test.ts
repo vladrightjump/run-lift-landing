@@ -105,7 +105,8 @@ describe('funcțiile de admin cer un token de sesiune', () => {
                 + (select count(*) from public.attendance_log)
                 + (select count(*) from public.bot_config)
                 + (select count(*) from public.bot_actions)
-                + (select count(*) from public.telegram_unmatched) as n`
+                + (select count(*) from public.telegram_unmatched)
+                + (select count(*) from runlift.telegram_feedback_invites) as n`
         )
       ).rows[0].n;
 
@@ -190,6 +191,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
       'admin_sala_comanda', 'admin_sala_scoate_din_grup', 'admin_sala_salveaza_membru',
       'admin_sala_leaga_cont', 'admin_sala_membru_din_cont', 'admin_sala_uneste',
       'admin_sala_read_birthday', 'admin_sala_set_birthday', 'admin_sala_birthdays_status',
+      'admin_sala_feedback_dashboard', 'admin_sala_feedback_profile', 'admin_sala_feedback_invite',
       // Giveaway-ul: participările, închiderea înscrierilor, extragerea și încheierea.
       'admin_giveaway_date', 'admin_giveaway_sterge', 'admin_giveaway_extrage', 'admin_giveaway_extrage_verificat',
       'admin_giveaway_opreste_inscrierile', 'admin_giveaway_confirma', 'admin_giveaway_incheie',
