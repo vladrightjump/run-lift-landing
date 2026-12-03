@@ -52,11 +52,35 @@ export async function incarcaProfilFeedback(
   }
 }
 
-export async function cereFeedback(token: string, id: string, memberId: string | null): Promise<void> {
+const cereriNerezolvate = new Map<string, string>();
+
+export async function cereFeedback(token: string, memberId: string | null): Promise<void> {
+  const cheie = 'runlift_feedback_pending:' + (memberId ?? 'grup');
+  let id = cereriNerezolvate.get(cheie);
+  if (!id) {
+    // Refolosește cererea după o confirmare pierdută, inclusiv după reîncărcarea tabului.
+    try {
+      id = sessionStorage.getItem(cheie) ?? crypto.randomUUID();
+      sessionStorage.setItem(cheie, id);
+    } catch {
+      id ??= crypto.randomUUID();
+    }
+    cereriNerezolvate.set(cheie, id);
+  }
+
   const trimis = await rpc<string>('admin_sala_feedback_invite', {
     p_token: token, p_request: id, p_member_id: memberId,
   });
   if (trimis !== id) throw new Error('Invitație neconfirmată');
+
+  if (cereriNerezolvate.get(cheie) === id) {
+    cereriNerezolvate.delete(cheie);
+    try {
+      sessionStorage.removeItem(cheie);
+    } catch {
+      // Fără stocare în browser, păstrăm cererile nerezolvate în memorie.
+    }
+  }
 }
 
 export function mesajRefuzInvitatie(err: unknown): string | null {

@@ -169,7 +169,7 @@ const IstoricInvitatii = ({ invitatii }: { invitatii: InvitatieFeedback[] }) => 
 );
 
 type Audienta = 'grup' | 'membru';
-type Confirmare = { id: string; memberId: string | null; destinatar: string };
+type Confirmare = { memberId: string | null; destinatar: string };
 const AUDIENTE: { valoare: Audienta; eticheta: string }[] = [
   { valoare: 'grup', eticheta: 'Tot grupul' },
   { valoare: 'membru', eticheta: 'Un membru' },
@@ -204,7 +204,6 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis }: {
     const ales = audienta === 'membru' ? membru : undefined;
     if (audienta === 'membru' && !ales) return;
     setConfirmare({
-      id: crypto.randomUUID(),
       memberId: ales?.id ?? null,
       destinatar: ales?.full_name ?? DESTINATAR_GRUP,
     });
@@ -216,7 +215,7 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis }: {
     setOcupat(true);
     setMesaj('');
     try {
-      await trimite(token, confirmare.id, confirmare.memberId);
+      await trimite(token, confirmare.memberId);
       onInchide();
       onTrimis();
       showToast({ kind: 'success', msg: 'Invitația a fost înregistrată. Verifică starea în „Invitații recente”.' });

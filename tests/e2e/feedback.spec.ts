@@ -76,7 +76,7 @@ test('alege un membru eligibil și reîncearcă aceeași invitație privată pe 
       id: cerere.p_request, member_id: cerere.p_member_id, recipient: 'Ana', status: 'pending',
       result: null, created_at: '2026-10-07T10:00:00Z',
     });
-    if (cereri.length === 1) return HttpResponse.json({ code: 'PGRST000' }, { status: 504 });
+    if (cereri.length <= 2) return HttpResponse.json({ code: 'PGRST000' }, { status: 504 });
     return HttpResponse.json(cerere.p_request);
   }));
   await page.setViewportSize({ width: 375, height: 720 });
@@ -93,15 +93,35 @@ test('alege un membru eligibil și reîncearcă aceeași invitație privată pe 
   await expect(dialog.getByText('Mesaj privat', { exact: false })).toBeVisible();
   await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Poți reîncerca aceeași invitație');
+  await dialog.getByRole('button', { name: 'Înapoi' }).click();
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Poți reîncerca aceeași invitație');
+  expect(cereri[1]).toEqual(cereri[0]);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Cere feedback' }).click();
+  await dialog.getByRole('radio', { name: 'Un membru' }).check();
+  await membriSelect.selectOption('ana');
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
   await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
   await expect(dialog).toBeHidden();
   const istoric = page.getByRole('region', { name: 'Invitații recente' });
   await expect(istoric.getByText('În coadă', { exact: true })).toBeVisible();
   await expect(istoric.getByRole('listitem')).toHaveCount(1);
-  expect(cereri).toHaveLength(2);
+  expect(cereri).toHaveLength(3);
   expect(cereri[0]).toMatchObject({ p_token: 'token-e2e', p_member_id: 'ana' });
-  expect(cereri[1]).toEqual(cereri[0]);
+  expect(cereri[2]).toEqual(cereri[0]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.getByRole('button', { name: 'Cere feedback' }).click();
+  await dialog.getByRole('radio', { name: 'Un membru' }).check();
+  await membriSelect.selectOption('ana');
+  await dialog.getByRole('button', { name: 'Previzualizează' }).click();
+  await dialog.getByRole('button', { name: 'Trimite invitația' }).click();
+  await expect(istoric.getByRole('listitem')).toHaveCount(2);
+  expect(cereri).toHaveLength(4);
+  expect(cereri[3].p_request).not.toBe(cereri[0].p_request);
 });
 
 test('profilul separă obiectivul și participarea de sugestiile anonime', async ({ page, network }) => {
