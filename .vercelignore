@@ -1,11 +1,12 @@
 # Botul rulează pe Railway. Site-ul are nevoie doar de textele comune
-# importate de editorul mesajelor și de testul de paritate; păstrăm dependențele lor.
+# importate de previzualizări și de testul de paritate; păstrăm dependențele lor.
 bot/*
 !bot/src/
 bot/src/*
 !bot/src/lib/
 bot/src/lib/*
 !bot/src/lib/trial-copy.ts
+!bot/src/lib/feedback-invitation.ts
 !bot/src/lib/poll-text.ts
 !bot/src/lib/sessions.ts
 
