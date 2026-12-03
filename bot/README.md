@@ -299,6 +299,16 @@ Ciornele expiră după 15 minute de inactivitate și se pierd la repornirea proc
 poate redeschide formularul din meniu. Formularele cer apartenență la grup la deschidere și la
 salvare. Publicarea invitației cere migrarea și administratorul autorizat în bot.
 
+După [migrarea pentru Feedback în admin](../supabase/sql/supabase-migration-sala-feedback-admin.sql),
+organizatorul poate confirma o invitație din **Antrenamente → Feedback** pentru grup sau
+pentru un membru legat care permite mesaje directe. Botul verifică grupul configurat și,
+pentru o trimitere în privat, apartenența actuală a membrului. Invitația din admin deschide
+sondajul privat prin butonul **Dă feedback**.
+
+Botul preia până la cinci invitații pe minut când `BOT_SCHEDULER` permite procesarea cozilor.
+După o întrerupere sau un răspuns Telegram ambiguu, invitația apare neconfirmată în admin.
+Verifică dacă mesajul a ajuns înainte de a confirma o invitație nouă.
+
 ## Urări aniversare
 
 După publicarea noii versiuni de bot și admin, aplicați

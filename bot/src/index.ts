@@ -11,6 +11,7 @@ import { morningSummary } from "./jobs/morning-summary.js";
 import { processCommands } from "./jobs/process-commands.js";
 import { inactivityAlert } from "./jobs/inactivity-alert.js";
 import { createBirthdayScheduler } from "./jobs/birthday-greetings.js";
+import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
 import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, ymdInTz } from "./lib/tz.js";
 import { readBotConfig } from "./lib/config.js";
 import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue } from "./lib/schedule.js";
@@ -80,8 +81,10 @@ app.listen(PORT, () => {
 //                      also on a day with an extra training (summaryDue)
 //   auto-reminder    — 2h before today's training, by its own start time
 //                      (reminderDue), at most once per training
+//   feedback-invites — processes confirmed invitations from admin independently
 const claimScheduledRun = localScheduleClaims();
 const scheduleBirthdayGreetings = createBirthdayScheduler();
+const processFeedbackInvites = createFeedbackInviteWorker();
 // Trainings already auto-reminded while this process runs (KTD12).
 const remindedSessions = new Set<string>();
 // The local day the inactivity check last ran in this process.
@@ -96,6 +99,10 @@ if (schedulerEnabled()) cron.schedule(
   "* * * * *",
   async () => {
     try {
+      const feedbackStarted = performance.now();
+      void processFeedbackInvites(process.env.TELEGRAM_GROUP_CHAT_ID)
+        .catch((err) => unreportedFailure("feedback_invite.run_worker", feedbackStarted, err));
+
       // Always drain the command queue (kick, etc.), even if scheduling is off.
       await processCommands().catch((err) => console.error("[commands]", err));
 

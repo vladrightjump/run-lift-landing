@@ -7,6 +7,7 @@ import { reel } from './builders/reels';
 import { workout } from './builders/workouts';
 import { publicStats, publicHomepage, publicTrialConfig } from './builders/public';
 import { dateGiveaway } from './builders/giveaway';
+import { dateFeedback } from './builders/feedback';
 
 /** Override a named RPC without changing the shared endpoint matching. */
 export const rpcHandler = (name: string, resolver: HttpResponseResolver) =>
@@ -44,6 +45,8 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     admin_list_weekly_workout: [workout()],
     admin_sala_date: dateSala(),
     admin_sala_birthdays_status: [],
+    admin_sala_feedback_dashboard: dateFeedback(),
+    admin_sala_feedback_profile: null,
     admin_sala_voturi: { posted_at: null, votes: [] },
     admin_sala_rezumat: null,
     admin_trial_data: trialData(),

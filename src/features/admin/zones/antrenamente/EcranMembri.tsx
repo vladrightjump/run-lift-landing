@@ -25,6 +25,7 @@ import { prezentePeMembru } from './analiza';
 import { dataScurta } from './sondaj';
 import { useSala } from './useSala';
 import { DialogZiNastere } from './DialogZiNastere';
+import { DialogProfilMembru } from './DialogProfilMembru';
 
 /**
  * Membrii grupului — lista ținută la zi (R8, R9, F2).
@@ -97,6 +98,7 @@ export const EcranMembri = () => {
   const [filtru, setFiltru] = useState<Filtru>('toti');
   const [filtruAniversari, setFiltruAniversari] = useState<FiltruAniversari>('toate');
   const [apartenenta, setApartenenta] = useState<Apartenenta>('in_group');
+  const [profilId, setProfilId] = useState<string | null>(null);
   const [deEditat, setDeEditat] = useState<SalaMembru | null>(null);
   const [aniversare, setAniversare] = useState<{ id: string; nume: string; telegramId: number } | null>(null);
   const [unire, setUnire] = useState(false);
@@ -121,6 +123,7 @@ export const EcranMembri = () => {
   }
 
   const scoateri = ultimeleScoateri(date.scoateri);
+  const membruProfil = date.membri.find((m) => m.id === profilId);
   // Eșecurile membrilor curenți rămân vizibile indiferent de starea sportivă.
   // Persoanele confirmate ca ieșite și avertizările lor se consultă în arhivă.
   const esuate = date.membri.filter((m) => scoateri.get(m.id)?.status === 'failed' &&
@@ -300,6 +303,15 @@ export const EcranMembri = () => {
                     )}
                   </span>
                   <span className={sharedSala['admin-sala-actiuni']} data-css="admin-sala-actiuni">
+                    <button
+                      type="button"
+                      className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                      aria-label={`Profil pentru ${m.full_name}`}
+                      aria-haspopup="dialog"
+                      onClick={() => setProfilId(m.id)}
+                    >
+                      Profil
+                    </button>
                     <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setDeEditat(m)}>
                       Editează
                     </button>
@@ -333,6 +345,15 @@ export const EcranMembri = () => {
           </button>
         </div>
       </section>
+
+      {membruProfil && (
+        <DialogProfilMembru
+          key={membruProfil.id}
+          membru={membruProfil}
+          dateSala={date}
+          onInchide={() => setProfilId(null)}
+        />
+      )}
 
       {deEditat && (
         <DialogMembru

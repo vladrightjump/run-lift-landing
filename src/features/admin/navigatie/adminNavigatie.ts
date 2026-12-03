@@ -97,6 +97,15 @@ export const ZONE: ZonaRegistru[] = [
         ],
       },
       {
+        cheie: 'feedback',
+        eticheta: 'Feedback',
+        ecrane: [{
+          cheie: 'grup-feedback',
+          eticheta: 'Feedback',
+          descriere: 'Răspunsuri anonime și invitații la sondajul din Telegram',
+        }],
+      },
+      {
         cheie: 'probe',
         eticheta: 'Persoane noi',
         ecrane: [{ cheie: 'grup-probe', eticheta: 'Persoane noi', descriere: 'Probele programate, prezența și continuarea în grup' }],

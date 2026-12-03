@@ -1,0 +1,88 @@
+.dialog {
+  box-sizing: border-box;
+  width: min(570px, calc(100vw - 32px));
+  overscroll-behavior: contain;
+}
+
+.antet, .titluActivitate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.antet h3, .titluActivitate h3 {
+  margin: 0;
+  color: var(--pa-text);
+  overflow-wrap: anywhere;
+}
+
+.antet h3 { font-size: 21px; line-height: 1.25; }
+
+.avatar {
+  flex: 0 0 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--pa-accent-text);
+  background: var(--pa-accent-soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.obiectiv {
+  border-left: 3px solid var(--pa-graph);
+  background: var(--pa-surface-2);
+  padding: 10px 12px;
+}
+
+.obiectiv span, .titluActivitate span, .indicatori dt {
+  color: var(--pa-muted);
+  font-size: 12px;
+}
+
+.obiectiv p.scop {
+  color: var(--pa-text);
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.obiectiv button { margin-top: 8px; }
+.titluActivitate { justify-content: space-between; flex-wrap: wrap; row-gap: 2px; }
+.titluActivitate h3 { font-size: 17px; }
+
+.indicatori {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.indicatori > div { border-top: 1px solid var(--pa-line); padding-top: 8px; }
+.indicatori dt { font-weight: 600; line-height: 1.3; }
+.indicatori dd {
+  margin: 4px 0 0;
+  color: var(--pa-text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.istoric { width: 100%; border-collapse: collapse; font-size: 13px; }
+.istoric :is(th, td) {
+  border-bottom: 1px solid var(--pa-line-soft);
+  padding: 7px 0;
+  text-align: left;
+}
+.istoric thead th { color: var(--pa-muted); font-weight: 600; }
+.istoric tbody th { font-weight: 500; }
+.istoric :is(th, td):last-child { text-align: right; padding-left: 8px; }
+.istoric [data-raspuns="yes"] { color: var(--pa-ok-text); font-weight: 700; }
+.istoric [data-raspuns="none"] { color: var(--pa-muted); }
+.actiuni { display: flex; justify-content: flex-end; }
+
+@media (max-width: 420px) {
+  .dialog { padding: 16px; }
+  .indicatori { gap: 8px; }
+  .indicatori dd { font-size: 16px; }
+}

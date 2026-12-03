@@ -195,5 +195,9 @@ export const getChat = (chatId: string | number) =>
   call<{ id: number; type: string; title?: string; birthdate?: { day: number; month: number; year?: number } }>(
     'getChat', { chat_id: chatId },
   );
+export async function getTelegramGroupChat(chatId: string) {
+  const { ok, result } = await getChat(chatId);
+  return ok && (result?.type === 'group' || result?.type === 'supergroup') ? result : undefined;
+}
 export const sendGeneralPoll = (chatId: string, question: string, options: string[]) =>
   call<SentMessage>('sendPoll', {chat_id:chatId, question, options:options.map(text=>({text})), type:'regular', is_anonymous:true, allows_multiple_answers:false});

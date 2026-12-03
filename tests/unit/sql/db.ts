@@ -39,6 +39,7 @@ const MIGRARI_NEAPLICATE = [
   'supabase/sql/supabase-migration-prima-proba.sql',
   'supabase/sql/supabase-migration-sala-analiza-sondaje.sql',
   'supabase/sql/supabase-migration-sala-feedback.sql',
+  'supabase/sql/supabase-migration-sala-feedback-admin.sql',
   'supabase/sql/supabase-migration-sala-aniversari.sql',
   'supabase/sql/supabase-migration-giveaway.sql',
   'supabase/sql/supabase-migration-giveaway-inchidere-manuala.sql',
@@ -89,6 +90,7 @@ const TABELE = [
   'weekly_workout',
   'training_reels',
   'homepage_settings',
+  'telegram_feedback_invites',
   'giveaway_entries',
   'giveaways',
 ];
