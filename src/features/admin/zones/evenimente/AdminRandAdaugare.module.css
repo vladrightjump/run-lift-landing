@@ -7,15 +7,15 @@
   .admin-add-field { display: grid; gap: 6px; flex: 1; min-width: 130px; }
   .admin-add-field:global(.grow) { flex: 1.4; min-width: 160px; }
   .admin-add-field span {
-    font-size: 11px; font-weight: 700; color: var(--pa-muted);
+    font-size: var(--pa-control-label); font-weight: 600; color: var(--pa-text-2);
   }
   .admin-add-field input { width: 100%; }
   .admin-add-cancel {
-    background: transparent; border: none; cursor: pointer;
-    font-family: Archivo, sans-serif; font-size: 12px; font-weight: 600; color: var(--pa-muted);
-    text-decoration: underline; padding: 11px 6px; transition: color 0.2s ease;
+    min-height: var(--pa-control-h); padding: 0 var(--pa-control-px);
+    background: transparent; border: 1px solid transparent; color: var(--pa-muted);
+    font-size: var(--pa-control-font); font-weight: 600;
   }
-  .admin-add-cancel:hover { color: var(--pa-danger); }
+  .admin-add-cancel:hover { background: var(--pa-surface); color: var(--pa-text); }
 
 @keyframes row-in {
     from { opacity: 0; transform: translateY(-6px); }

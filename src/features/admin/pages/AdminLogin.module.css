@@ -29,18 +29,19 @@
   .admin-password-wrap { position: relative; }
   .admin-password-wrap input { padding-right: 88px !important; }
   .admin-password-toggle {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    background: transparent; border: none; cursor: pointer;
-    font-family: Archivo, sans-serif; font-size: 11px; font-weight: 700; color: var(--pa-muted);
-    padding: 6px 8px; transition: color 0.2s ease;
+    position: absolute; inset: 4px 4px 4px auto;
+    min-width: var(--pa-control-h); min-height: var(--pa-control-h-sm);
+    background: transparent; border: 0;
+    font-size: var(--pa-control-font-sm); font-weight: 600; color: var(--pa-muted);
+    padding: 0 9px;
   }
-  .admin-password-toggle:hover { color: var(--pa-accent-text); }
+  .admin-password-toggle:hover { background: var(--pa-surface-2); color: var(--pa-text); }
   .admin-auth-error {
     margin: 0; font-size: 14px; color: var(--pa-danger);
     display: flex; align-items: center; gap: 8px;
   }
   .admin-auth-error .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pa-danger-solid); flex-shrink: 0; }
-  .admin-auth-submit { font-size: 17px; padding: 15px; margin-top: 0; }
+  .admin-auth-submit { width: 100%; margin-top: 0; }
   .admin-auth-countdown {
     margin: 24px 0 0; text-align: center; font-size: 13px; color: var(--pa-muted-2);
     display: flex; align-items: center; justify-content: center; gap: 8px;

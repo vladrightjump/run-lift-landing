@@ -183,7 +183,7 @@ export const EcranAnaliza = () => {
                     key={s.id}
                     type="button"
                     role="listitem"
-                    className={`${styles['admin-sala-bara']}${i === indexAles ? ' activ' : ''}`} data-css="admin-sala-bara"
+                    className={styles['admin-sala-bara']} data-css="admin-sala-bara"
                     aria-label={`${ziSiData(s.session_date)}: ${b.yes} vin, ${b.no} nu, ${b.none} fără răspuns`}
                     aria-pressed={i === indexAles}
                     onClick={() => setAles(i)}

@@ -19,7 +19,7 @@ import styles from './Suprapunere.module.css';
  * Pe telefon, un popover mic lângă deget e greu de nimerit și se ascunde sub
  * tastatură; foaia de jos stă unde ajunge degetul mare.
  *
- * Se randează în rădăcina adminului (`.admin-app`), nu în `body`: acolo stau
+ * Se randează în rădăcina adminului (`data-css="admin-app"`): acolo stau
  * jetoanele temei, iar un strămoș cu `backdrop-filter` (antetul) n-are cum să
  * prindă un `position: fixed` care nu e înăuntrul lui.
  */
@@ -168,6 +168,6 @@ export const Suprapunere = ({
   );
 
   const radacina =
-    typeof document === 'undefined' ? null : (document.querySelector('.admin-app') ?? document.body);
+    typeof document === 'undefined' ? null : (document.querySelector('[data-css~="admin-app"]') ?? document.body);
   return radacina ? createPortal(continut, radacina) : continut;
 };

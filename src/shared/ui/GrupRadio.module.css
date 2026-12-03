@@ -1,18 +1,26 @@
   /* Grupul radio: o alegere dintre putine variante exclusive. */
-  .admin-radio { border: none; margin: 0; padding: 0; }
+  .admin-radio { min-inline-size: 0; border: none; margin: 0; padding: 0; }
+  .admin-radio legend { margin-bottom: 8px; }
   .admin-radio-optiune {
-    display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
-    padding: 8px 10px; border: 1px solid var(--pa-line);
-    background: var(--pa-surface); margin-top: 6px;
+    display: flex; align-items: center; gap: 10px; box-sizing: border-box;
+    padding: 9px 12px; border: 1px solid var(--pa-line-control); border-radius: var(--pa-r);
+    background: var(--pa-surface);
+    transition: background-color var(--pa-dur-fast) var(--pa-ease), border-color var(--pa-dur-fast) var(--pa-ease);
   }
-  .admin-radio-optiune:hover { border-color: var(--pa-accent-text); }
+  .admin-radio-optiune:has(input:enabled:not(:checked)):hover {
+    background: var(--pa-surface-2); border-color: var(--pa-text-2);
+  }
+  .admin-radio-optiune:has(input:checked) {
+    background: var(--pa-accent-soft); border-color: var(--pa-accent-text);
+  }
+  .admin-radio-optiune:has(input:disabled) { background: var(--pa-surface-2); border-color: var(--pa-line); }
   .admin-radio-optiune:has(input:focus-visible) {
-    outline: 2px solid var(--pa-accent-text); outline-offset: 2px;
+    outline: 2px solid var(--pa-focus); outline-offset: 2px;
   }
-  .admin-radio-optiune:has(input:checked) { border-color: var(--pa-accent-text); }
+  .admin-radio-optiune input:focus-visible { outline: none; }
   .admin-radio-text { display: grid; gap: 2px; }
   .admin-radio-nume {
-    font-family: Archivo, sans-serif; font-size: 13px; font-weight: 700;
+    font-size: var(--pa-control-label); font-weight: 600;
     color: var(--pa-text);
   }
   .admin-radio-descriere { font-size: 12px; color: var(--pa-muted-2); }

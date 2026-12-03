@@ -44,10 +44,4 @@
     .admin-sala-zi { font-size: 26px; }
   }
   .admin-sala textarea { width: 100%; }
-  .admin-sala-filtru {
-    background: transparent; border: 1px solid var(--pa-line); color: var(--pa-text-2); cursor: pointer;
-    font-family: Archivo, sans-serif; font-size: 12px; font-weight: 600; padding: 7px 11px; min-height: 34px;
-    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
-  }
-  .admin-sala-filtru:hover { border-color: var(--pa-accent-text); color: var(--pa-accent-text); }
-  .admin-sala-filtru:global(.activ) { background: var(--pa-accent); border-color: var(--pa-accent-text); color: var(--pa-accent-ink); }
+  .admin-sala-filtru { composes: admin-buton-compact from '../../../../shared/ui/ControlStyles.module.css'; }

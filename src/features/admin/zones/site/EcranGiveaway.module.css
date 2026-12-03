@@ -42,9 +42,4 @@
 .admin-giveaway-semn { font-size: 13px; font-weight: 700; color: var(--pa-accent-text); }
 .admin-giveaway-semn-vechi { font-size: 13px; color: var(--pa-muted); }
 
-.admin-giveaway-sterge { background: transparent; border-color: var(--pa-danger); color: var(--pa-danger); }
-.admin-giveaway-sterge:hover:not(:disabled) {
-  background: var(--pa-danger-solid); border-color: var(--pa-danger-solid); color: var(--pa-surface);
-}
-
 .admin-giveaway-gol { padding: 36px 24px; text-align: center; font-size: 15px; color: var(--pa-muted); }
