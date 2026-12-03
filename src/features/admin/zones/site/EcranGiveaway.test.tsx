@@ -34,6 +34,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const ana = () =>
@@ -72,6 +73,21 @@ describe('ecranul Giveaway — lista', () => {
     admin();
     await screen.findByText(/Niciun giveaway încă/);
     expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull();
+  });
+
+  it('revine la campania curentă dacă cea din link nu mai există', async () => {
+    window.history.replaceState(null, '', '/admin?giveaway=campanie-stearsa');
+    const indisponibil = raspunde('admin_giveaway_date', { body: dateGiveaway({ giveaway: null }) });
+    admin();
+
+    const buton = await screen.findByRole('button', { name: 'Deschide campania curentă' });
+    expect(indisponibil.corpuri[0]).toEqual({ p_token: 'token', p_giveaway_id: 'campanie-stearsa' });
+    const curent = raspunde('admin_giveaway_date', { body: dateGiveaway({ participari: [ana()] }) });
+    fireEvent.click(buton);
+
+    expect(await screen.findByText('Ana Popescu')).toBeDefined();
+    expect(curent.corpuri[0]).toEqual({ p_token: 'token', p_giveaway_id: null });
+    expect(window.location.search).toBe('');
   });
 
   it('cu un singur giveaway nu arată selectorul', async () => {
@@ -206,6 +222,7 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
   };
 
   it('deschide scena și dezvăluie doar contul extras de server', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     raspunde('admin_giveaway_date', { body: dateGiveaway({ participari: [ana(), ion()] }) });
     const cerere = deferred<void>();
     const extrageri = raspunde('admin_giveaway_extrage_verificat', { body: 'p-ion', asteapta: cerere.promise });
@@ -233,7 +250,8 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
     });
     cerere.resolve();
 
-    expect(await scena.findByText('@ion.r')).toBeDefined();
+    expect(scena.queryByText('@ion.r')).toBeNull();
+    expect(await scena.findByText('@ion.r', undefined, { timeout: 3000 })).toBeDefined();
     expect(scena.queryByText('@ana.run')).toBeNull();
     expect(extrageri.corpuri).toEqual([{
       p_token: 'token', p_giveaway_id: 'gw-1', p_extras_id: null, p_confirmat: false,
@@ -257,7 +275,16 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
     fireEvent.click(scena.getByRole('button', { name: 'Reextrage' }));
     expect(extrageri.numar).toBe(0);
     expect(dialog().getByText(/participările care nu au mai fost extrase/)).toBeDefined();
+    fireEvent.click(dialog().getByRole('button', { name: 'Renunță' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(scena.getByText('@ion.r')).toBeDefined();
 
+    fireEvent.click(scena.getByRole('button', { name: 'Reextrage' }));
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(extrageri.numar).toBe(0);
+
+    fireEvent.click(scena.getByRole('button', { name: 'Reextrage' }));
     raspunde('admin_giveaway_date', {
       body: dateGiveaway({
         giveaway: { stare: 'extras' },
