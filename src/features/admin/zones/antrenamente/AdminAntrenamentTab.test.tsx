@@ -65,10 +65,10 @@ const programDe = (n: number): AdminWorkoutRow[] =>
     rand({ id: `s${i + 1}`, numar: i + 1, titlu: `S${i + 1}`, corp: `corp ${i + 1}` })
   );
 
-const randeaza = () =>
+const randeaza = (inregistreazaGardaIesire = vi.fn()) =>
   render(
     <FurnizorSesiuneAdmin token="t" onAuthError={onAuthError} showToast={showToast}>
-      <AdminAntrenamentTab />
+      <AdminAntrenamentTab inregistreazaGardaIesire={inregistreazaGardaIesire} />
     </FurnizorSesiuneAdmin>
   );
 
@@ -129,6 +129,18 @@ describe('la deschidere', () => {
     randeaza();
     await waitFor(() => expect(butonAdauga().textContent).toBe('+ Săptămâna 1'));
     expect(camp(/Titlu/).value).toBe('');
+  });
+
+  it('o listă care nu s-a încărcat se poate reîncerca fără a pierde schița', async () => {
+    listWeeklyWorkout.mockRejectedValueOnce(new Error('indisponibil'));
+    randeaza();
+    await screen.findByRole('alert');
+    fireEvent.change(camp(/Antrenamentul/), { target: { value: 'schiță în așteptare' } });
+    expect(butonSalveaza().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Reîncearcă' }));
+    await screen.findByRole('button', { name: 'S1' });
+    expect(camp(/Antrenamentul/).value).toBe('schiță în așteptare');
+    expect(butonSalveaza().disabled).toBe(false);
   });
 
   it('numără la singular când programul are o singură săptămână', async () => {
@@ -201,6 +213,7 @@ describe('editarea unei săptămâni', () => {
     saveWeeklyWorkout.mockRejectedValue(new Error('workout_empty'));
     listWeeklyWorkout.mockResolvedValue([]);
     randeaza();
+    await screen.findByText('Programul e gol. Compune prima săptămână în editor.');
 
     fireEvent.change(camp(/Titlu/), { target: { value: 'Tempo' } });
     fireEvent.click(butonSalveaza());
@@ -217,6 +230,7 @@ describe('editarea unei săptămâni', () => {
   it('vizibilitatea e independentă de conținut — ascunsă cu text se salvează', async () => {
     listWeeklyWorkout.mockResolvedValue([]);
     randeaza();
+    await screen.findByText('Programul e gol. Compune prima săptămână în editor.');
 
     fireEvent.change(camp(/Antrenamentul/), { target: { value: 'de săptămâna viitoare' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ascunsă' }));
@@ -391,7 +405,108 @@ describe('previzualizarea', () => {
   });
 });
 
+describe('compunerea pe faze și reutilizarea programului', () => {
+  it('previzualizează, salvează și redeschide fazele fără să confunde instrucțiunile cu titlurile', async () => {
+    const corp = 'ÎNCĂLZIRE\n  10 min ușor\n\nALERGARE\n  6 × 400 m\n  \n  REVENIRE\n  60 s între repetări';
+    listWeeklyWorkout.mockResolvedValueOnce(programDe(3)).mockResolvedValue([
+      ...programDe(3),
+      rand({ id: 'nou', numar: 4, titlu: 'Intervale', corp, vizibil: false }),
+    ]);
+    randeaza();
+    await screen.findByRole('button', { name: 'S1' });
+    fireEvent.change(camp(/Titlu/), { target: { value: 'Intervale' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pe faze' }));
+    fireEvent.change(screen.getByLabelText('Încălzire'), { target: { value: '10 min ușor' } });
+    fireEvent.change(screen.getByLabelText('Alergare'), {
+      target: { value: '6 × 400 m\n\nREVENIRE\n60 s între repetări' },
+    });
+
+    expect(screen.getByRole('region', { name: 'Așa se va vedea pe pagină' }).textContent).toContain(corp);
+    fireEvent.click(butonSalveaza());
+    await waitFor(() => expect(saveWeeklyWorkout).toHaveBeenCalledWith('t', null, 'Intervale', corp, false));
+    fireEvent.click(await screen.findByRole('button', { name: 'Intervale' }));
+    expect((screen.getByLabelText('Alergare') as HTMLTextAreaElement).value).toBe('6 × 400 m\n\nREVENIRE\n60 s între repetări');
+    expect((screen.getByLabelText('Revenire') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('duce textul unei săptămâni vechi în Notițe când organizatorul alege fazele', async () => {
+    randeaza();
+    fireEvent.click(await screen.findByRole('button', { name: 'S2' }));
+    expect(camp(/Antrenamentul/).value).toBe('corp 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Pe faze' }));
+    expect((screen.getByLabelText('Notițe') as HTMLTextAreaElement).value).toBe('corp 2');
+    expect(saveWeeklyWorkout).not.toHaveBeenCalled();
+  });
+
+  it('pornește din ultima săptămână fără să scrie peste o schiță sau peste sursă', async () => {
+    randeaza();
+    await screen.findByRole('button', { name: 'S3' });
+    fireEvent.change(camp(/Antrenamentul/), { target: { value: 'schiță proprie' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copiază Săptămâna 3' }));
+    expect(camp(/Antrenamentul/).value).toBe('schiță proprie');
+    fireEvent.click(screen.getByRole('button', { name: 'Renunț la text' }));
+    expect(camp(/Titlu/).value).toBe('S3');
+    expect(camp(/Antrenamentul/).value).toBe('corp 3');
+    expect(saveWeeklyWorkout).not.toHaveBeenCalled();
+
+    fireEvent.click(butonSalveaza());
+    await waitFor(() => expect(saveWeeklyWorkout).toHaveBeenCalledWith('t', null, 'S3', 'corp 3', false));
+  });
+
+  it('păstrează editarea mai nouă după prima salvare', async () => {
+    let confirma: (id: string) => void = () => {};
+    saveWeeklyWorkout.mockReturnValueOnce(new Promise<string>((resolve) => { confirma = resolve; }));
+    randeaza();
+    await screen.findByRole('button', { name: 'S1' });
+    fireEvent.change(camp(/Antrenamentul/), { target: { value: 'prima variantă' } });
+    fireEvent.click(butonSalveaza());
+    await waitFor(() => expect(saveWeeklyWorkout).toHaveBeenCalled());
+
+    fireEvent.change(camp(/Antrenamentul/), { target: { value: 'varianta continuată' } });
+    confirma('nou');
+    await waitFor(() => expect(showToast).toHaveBeenCalled());
+    expect(camp(/Antrenamentul/).value).toBe('varianta continuată');
+    expect(screen.getByText('Nesalvat')).toBeDefined();
+
+    fireEvent.click(butonSalveaza());
+    await waitFor(() => expect(saveWeeklyWorkout).toHaveBeenLastCalledWith('t', 'nou', '', 'varianta continuată', false));
+  });
+});
+
 describe('textul nesalvat', () => {
+  it('avertizează la reîncărcare doar cât timp există o schiță nesalvată', async () => {
+    randeaza();
+    await screen.findByRole('button', { name: 'S1' });
+    const reincearcaPagina = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(reincearcaPagina()).toBe(true);
+
+    fireEvent.change(camp(/Antrenamentul/), { target: { value: 'schiță nouă' } });
+    expect(reincearcaPagina()).toBe(false);
+
+    fireEvent.click(butonSalveaza());
+    await waitFor(() => expect(reincearcaPagina()).toBe(true));
+  });
+
+  it('o schimbare de vizibilitate în curs nu poate schimba schița altei săptămâni', async () => {
+    const saptamani = programDe(3).map((s) => ({ ...s, vizibil: false }));
+    listWeeklyWorkout.mockResolvedValueOnce(saptamani).mockResolvedValue([
+      { ...saptamani[0], vizibil: true }, ...saptamani.slice(1),
+    ]);
+    let confirma: (id: string) => void = () => {};
+    saveWeeklyWorkout.mockReturnValueOnce(new Promise<string>((resolve) => { confirma = resolve; }));
+    randeaza();
+    fireEvent.click(await screen.findByRole('button', { name: 'S1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arată săptămâna 1' }));
+    await waitFor(() => expect(saveWeeklyWorkout).toHaveBeenCalledWith('t', 's1', 'S1', 'corp 1', true));
+    const cealalta = screen.getByRole('button', { name: 'S2' });
+    expect(cealalta.closest('fieldset')?.disabled).toBe(true);
+
+    confirma('s1');
+    await waitFor(() => expect(cealalta.closest('fieldset')?.disabled).toBe(false));
+    fireEvent.click(cealalta);
+    expect(screen.getByRole('button', { name: 'Ascunsă' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('schimbarea săptămânii cu text atins cere confirmare, și nu o face încă', async () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S1' })).toBeDefined());
@@ -634,6 +749,27 @@ describe('versiunile anterioare', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revino la ea' }));
 
     await waitFor(() => expect(restoreWeeklyWorkout).toHaveBeenCalledWith('t', 'v2'));
+  });
+
+  it('restaurarea cere acord pentru o schiță și o păstrează când serverul refuză', async () => {
+    listWeeklyWorkout.mockResolvedValue(cuVersiune());
+    restoreWeeklyWorkout.mockRejectedValueOnce(new Error('indisponibil'));
+    const raspuns = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    try {
+      randeaza();
+      fireEvent.click(await screen.findByRole('button', { name: 'S2' }));
+      fireEvent.change(camp(/Antrenamentul/), { target: { value: 'schiță nouă' } });
+      const revino = screen.getByRole('button', { name: 'Revino la ea' });
+
+      fireEvent.click(revino);
+      expect(restoreWeeklyWorkout).not.toHaveBeenCalled();
+      fireEvent.click(revino);
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' })));
+      expect(camp(/Antrenamentul/).value).toBe('schiță nouă');
+      expect(screen.getByText('Nesalvat')).toBeDefined();
+    } finally {
+      raspuns.mockRestore();
+    }
   });
 
   it('după revenire, editorul arată textul RESTAURAT, nu pe cel înlocuit', async () => {

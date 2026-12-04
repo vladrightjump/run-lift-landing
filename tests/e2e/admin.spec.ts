@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import type { NetworkFixture } from '@msw/playwright';
 import { participant, logEntry } from '../support/builders/registrations';
 import { adminNavigationData } from '../support/builders/admin';
+import { workout } from '../support/builders/workouts';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 
 /**
@@ -96,6 +97,8 @@ test.describe('navigarea între ecrane', () => {
     await page.goto('/admin#antrenament');
 
     await expect(page.getByRole('heading', { name: 'Antrenamentele' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Antrenamente', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Zone și ecrane' }).getByRole('button', { name: 'Program', exact: true })).toHaveAttribute('aria-current', 'page');
   });
 
   test('calea de întoarcere duce acasă de pe orice ecran', async ({ page, network }) => {
@@ -150,6 +153,58 @@ test.describe('navigarea între ecrane', () => {
     await zone.getByRole('button', { name: 'Site', exact: true }).click();
     await expect(page).toHaveURL(/#clipuri$/);
   });
+});
+
+test('programul pe faze se previzualizează, se publică și se redeschide', async ({ page, network }) => {
+  const saptamani = [workout()];
+  await deschideAdminul(page, network, '#antrenament', {
+    ...RASPUNSURI,
+    admin_list_weekly_workout: () => saptamani,
+    admin_save_weekly_workout: (date: { p_titlu: string; p_corp: string; p_vizibil: boolean }) => {
+      const rand = workout({
+        id: 'w2', numar: 2, titlu: date.p_titlu, corp: date.p_corp, vizibil: date.p_vizibil,
+      });
+      saptamani.push(rand);
+      return rand.id;
+    },
+    public_weekly_workouts: () => saptamani.filter(({ vizibil }) => vizibil).map(({ numar, titlu, corp }) => ({ numar, titlu, corp })),
+  });
+
+  await page.getByRole('button', { name: 'Bază aerobă' }).waitFor();
+  await page.getByLabel('Titlu', { exact: true }).fill('Intervale și forță');
+  await page.getByRole('button', { name: 'Pe faze' }).click();
+  await page.getByLabel('Încălzire').fill('10 min alergare ușoară');
+  await page.getByLabel('Alergare').fill('6 × 400 m, cu 60 s pauză');
+  await page.getByLabel('Forță').fill('3 × 8 genuflexiuni');
+  const previzualizare = page.getByRole('region', { name: 'Așa se va vedea pe pagină' });
+  await expect(previzualizare).toContainText('6 × 400 m, cu 60 s pauză');
+  await expect(previzualizare).toContainText('3 × 8 genuflexiuni');
+
+  await page.getByRole('button', { name: 'Publică', exact: true }).click();
+  await page.getByRole('button', { name: 'Intervale și forță' }).click();
+  await expect(page.getByLabel('Alergare')).toHaveValue('6 × 400 m, cu 60 s pauză');
+  await page.goto('/antrenament#s2');
+  await expect(page.getByRole('heading', { name: 'Intervale și forță' })).toBeVisible();
+  await expect(page.getByText(/3 × 8 genuflexiuni/)).toBeVisible();
+});
+
+test('programul încape pe telefon și păstrează schița la refuzul schimbării filei', async ({ page, network }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await deschideAdminul(page, network, '#antrenament');
+  const file = page.getByRole('navigation', { name: 'Ecrane din Antrenamente' });
+  await expect(file.getByRole('button', { name: 'Program' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Pe faze' }).click();
+  await page.getByLabel('Alergare').fill('6 × 400 m, cu 60 s pauză');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await file.getByRole('button', { name: 'Feedback' }).click();
+  await expect(page).toHaveURL(/#antrenament$/);
+  await expect(page.getByLabel('Alergare')).toHaveValue('6 × 400 m, cu 60 s pauză');
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await file.getByRole('button', { name: 'Feedback' }).click();
+  await expect(page).toHaveURL(/#grup-feedback$/);
 });
 
 test.describe('dialogul de prezență', () => {

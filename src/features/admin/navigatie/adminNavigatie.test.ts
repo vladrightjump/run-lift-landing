@@ -71,8 +71,13 @@ describe('adresele (R5, KTD3)', () => {
     expect(zonaEcranului('grup-prezente')).toBe('antrenamente');
     expect(zonaEcranului('desfasurare')).toBe('evenimente');
     expect(zonaEcranului('participanti')).toBe('evenimente');
-    expect(zonaEcranului('antrenament')).toBe('site');
     expect(zonaEcranului('coming-soon')).toBe('site');
+  });
+
+  it('păstrează cheia editorului și mută Program în Antrenamente', () => {
+    expect(esteEcran('antrenament')).toBe(true);
+    expect(zonaEcranului('antrenament')).toBe('antrenamente');
+    expect(filaEcranului('antrenament').eticheta).toBe('Program');
   });
 
   it('`giveaway` e o filă a zonei Site', () => {

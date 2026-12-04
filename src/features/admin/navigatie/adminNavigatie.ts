@@ -61,7 +61,7 @@ export const ZONE: ZonaRegistru[] = [
   {
     cheie: 'antrenamente',
     eticheta: 'Antrenamente',
-    intrebare: 'Cine vine la antrenament?',
+    intrebare: 'Ce pregătim și cum merge grupul?',
     file: [
       {
         cheie: 'urmatorul',
@@ -71,6 +71,17 @@ export const ZONE: ZonaRegistru[] = [
             cheie: 'grup-prezente',
             eticheta: 'Următorul',
             descriere: 'Antrenamentul următor: cine vine, cine nu și cine n-a răspuns la sondaj',
+          },
+        ],
+      },
+      {
+        cheie: 'program',
+        eticheta: 'Program',
+        ecrane: [
+          {
+            cheie: 'antrenament',
+            eticheta: 'Program',
+            descriere: 'Pregătește și publică antrenamentul săptămânii',
           },
         ],
       },
@@ -216,17 +227,6 @@ export const ZONE: ZonaRegistru[] = [
     eticheta: 'Site',
     intrebare: 'Cum arată pagina?',
     file: [
-      {
-        cheie: 'program',
-        eticheta: 'Program săptămânal',
-        ecrane: [
-          {
-            cheie: 'antrenament',
-            eticheta: 'Program săptămânal',
-            descriere: 'Programul pe săptămâni — ce scrie pe pagina de antrenament',
-          },
-        ],
-      },
       {
         cheie: 'clipuri',
         eticheta: 'Clipuri',

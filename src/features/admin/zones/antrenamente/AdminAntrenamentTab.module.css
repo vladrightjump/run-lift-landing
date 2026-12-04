@@ -4,3 +4,65 @@
      Doua clase (0,2,0) bat clasa cardului din modulul lui (0,1,0). */
 
   :global([data-css~="admin-previz"]) .admin-previz-saptamana { width: auto; max-width: 680px; margin: 0; animation: none; }
+
+.atelier-program, .editor-program { align-items: start; min-width: 0; }
+.editor-program { display: grid; gap: 18px; }
+.editor-program > :global([data-css~="admin-previz"]) { margin-top: 0; }
+
+@media (min-width: 1120px) {
+  .atelier-program { grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.65fr); }
+}
+
+.lista-stare { display: grid; justify-items: start; gap: 10px; }
+.lista-program {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  max-block-size: 22rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 2px 4px;
+}
+.lista-program li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 10px 10px;
+  border: 1px solid var(--pa-line);
+  border-radius: var(--pa-r);
+  background: var(--pa-input);
+  transition: background-color var(--pa-dur-fast) var(--pa-ease), border-color var(--pa-dur-fast) var(--pa-ease);
+}
+.lista-program li[data-selectata] { background: var(--pa-surface-2); border-color: var(--pa-accent-text); }
+.alege-saptamana {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stare-saptamana { color: var(--pa-muted); font-weight: 600; font-size: 12px; }
+.stare-saptamana[data-vizibila] { color: var(--pa-accent-text); }
+.actiuni-saptamana { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.actiuni-saptamana button { padding-inline: 8px; }
+
+.editor-corp { display: grid; gap: 14px; margin-top: 18px; }
+.bara-format { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.numar-faze { color: var(--pa-muted); font-size: 13px; font-weight: 650; }
+.faze-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.faze-editor .camp-faza {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--pa-line);
+  border-radius: var(--pa-r);
+  background: var(--pa-surface-2);
+  transition: border-color var(--pa-dur-fast) var(--pa-ease);
+}
+.faze-editor .camp-faza:has(textarea:not(:placeholder-shown)) { border-color: var(--pa-accent-text); }
+.camp-faza[data-notite] { grid-column: 1 / -1; }
+.camp-faza textarea { width: 100%; }
+
+@media (max-width: 600px) {
+  .faze-editor { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lista-program li, .faze-editor .camp-faza { transition: none; }
+}
