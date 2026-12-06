@@ -1,4 +1,4 @@
-
+  .admin-livrare-panou { grid-template-columns: minmax(0, 1fr); }
   .admin-livrare:global([data-css~="admin-table"]) { min-width: 940px; }
   .admin-livrare :global([data-css~="admin-row-head"]) {
     display: grid; grid-template-columns: 110px 1.4fr 1fr 1.6fr 130px;

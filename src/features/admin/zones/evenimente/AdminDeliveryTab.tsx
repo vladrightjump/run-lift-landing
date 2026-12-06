@@ -299,7 +299,7 @@ export const AdminDeliveryTab = ({
   };
 
   return (
-    <section className={adminStyles['admin-table-section']} data-css="admin-table-section">
+    <section className={`${adminStyles['admin-table-section']} ${styles['admin-livrare-panou']}`} data-css="admin-table-section">
       <div className={adminStyles['admin-stats']} data-css="admin-stats">
         <div className={adminStyles['admin-stat']} data-css="admin-stat">
           <span className={adminStyles['admin-stat-label']} data-css="admin-stat-label">Emailuri trimise</span>

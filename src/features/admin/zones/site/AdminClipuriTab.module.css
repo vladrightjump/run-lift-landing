@@ -6,3 +6,12 @@
     width: 100%; aspect-ratio: 9 / 16; border: 0; display: block; background: var(--pa-input);
   }
   .admin-previz-legenda { font-size: 13px; color: var(--pa-text); }
+  .admin-clip-rand:global([data-css~="admin-row"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 640px) {
+    .admin-clip-rand:global([data-css~="admin-row"]) { grid-template-columns: minmax(0, 1fr); }
+  }
