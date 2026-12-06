@@ -59,7 +59,8 @@ export const DialogProfilMembru = ({
   );
   const profil = date?.profil;
   const profilSalvat = profil === 'migrare_lipsa' ? null : profil;
-  const nume = profilSalvat?.display_name.trim() || membru.full_name;
+  const nume = profilSalvat?.full_name?.trim() || profilSalvat?.display_name.trim() || membru.full_name;
+  const dataNasterii = profilSalvat?.birth_date;
   const obiectiv = profilSalvat?.training_goal?.trim();
   const initiale = nume.trim().split(/\s+/).slice(0, 2).map((parte) => [...parte][0]).join('').toUpperCase();
   const stareProfil = !contLegat ? 'Leagă un cont Telegram pentru a vedea profilul completat de membru.'
@@ -80,6 +81,7 @@ export const DialogProfilMembru = ({
           </p>
         </div>
       </header>
+      {dataNasterii && <p>Data nașterii <time dateTime={dataNasterii}>{dataScurta(dataNasterii)} {dataNasterii.slice(0, 4)}</time></p>}
       <div className={styles.obiectiv}>
         <span>Obiectiv de antrenament</span>
         {obiectiv ? <p className={styles.scop}>{obiectiv}</p> : <p role="status">{stareProfil}</p>}

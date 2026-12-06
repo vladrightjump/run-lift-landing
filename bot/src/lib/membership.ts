@@ -1,5 +1,6 @@
+import { memberFormDeepLink } from './feedback-invitation.js';
 import { createAdminClient } from './supabase.js';
-import { getChatMember, type TelegramMember } from './telegram.js';
+import { getChatMember, getMe, sendMessage, type TelegramMember } from './telegram.js';
 
 export type MembershipState = 'in_group' | 'left' | 'kicked';
 export function membershipState(member: TelegramMember): MembershipState {
@@ -27,6 +28,35 @@ export async function recordMembership(chatId: string | number, member: Telegram
     const result = await createAdminClient().rpc('trial_convert', { p_telegram_id: member.user.id });
     if (result.error && !['PGRST202', '42883', '42P01'].includes(result.error.code)) throw result.error;
   }
+}
+
+export async function recordMembershipUpdate(
+  chatId: number, member: TelegramMember, timestamp: number, joined: boolean,
+): Promise<void> {
+  if (String(chatId) !== process.env.TELEGRAM_GROUP_CHAT_ID || member.user.is_bot) return;
+  await recordMembership(chatId, member, new Date(timestamp * 1000).toISOString());
+  if (!joined) return;
+
+  const link = memberFormDeepLink(await getMe(), 'profil');
+  if (!link) throw new Error('Profile welcome link unavailable');
+  const { data: claimed, error } = await createAdminClient().rpc('claim_telegram_profile_welcome', {
+    p_user_id: member.user.id, p_chat_id: String(chatId),
+  });
+  if (error && ['PGRST202', '42883'].includes(error.code)) return;
+  if (error) throw error;
+  if (!claimed) return;
+
+  // A timed-out Telegram send may still succeed. Never resend a claimed welcome.
+  const sent = await sendMessage(chatId,
+    'Bine ai venit la Runlift! Poți completa profilul tău de antrenament în conversația privată cu botul.',
+    { reply_markup: { inline_keyboard: [[{ text: 'Completează profilul', url: link }]] } },
+  ).catch(() => null);
+  if (sent?.error_code === 429) {
+    const retry = await createAdminClient().rpc('release_telegram_profile_welcome', { p_user_id: member.user.id });
+    if (retry.error) throw retry.error;
+    throw new Error('Profile welcome rate limited');
+  }
+  if (!sent?.ok) console.error('[membership] welcome delivery not confirmed');
 }
 
 // One bounded batch per tick, including existing members who never rejoin.

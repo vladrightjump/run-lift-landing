@@ -15,6 +15,7 @@ it('new members start unknown; updates preserve training status and ignore stale
   await observe('in_group', '2026-10-08T10:00:00Z');
   await observe('left', '2026-10-08T11:00:00Z');
   await observe('in_group', '2026-10-08T10:00:00Z');
+  await observe('in_group', '2026-10-08T10:59:59.999Z');
   expect((await db.query<{ state: string }>(`select state from public.telegram_group_memberships`)).rows[0].state).toBe('left');
   expect((await db.query<{ status: string }>(`select status from public.members`)).rows[0].status).toBe('active');
   await observe('in_group', '2026-10-08T12:00:00Z');
@@ -27,6 +28,56 @@ it('unknown entrants are available to link, departed ones do not remain in the u
   await observe('left', '2026-10-08T11:00:00Z');
   const result = await db.query<{ d: { necunoscuti: unknown[] } }>(`select runlift.admin_sala_date($1) as d`, [ADMIN_TOKEN]);
   expect(result.rows[0].d.necunoscuti).toHaveLength(0);
+});
+
+it('only an active entrant in the configured chat can be claimed, and a welcome is claimed once', async () => {
+  const claim = (chat: string) => caRol(db, 'service_role', () => db.query<{ claimed: boolean }>(
+    'select public.claim_telegram_profile_welcome(1234, $1) as claimed', [chat],
+  ));
+  expect((await claim('-100')).rows).toEqual([{ claimed: false }]);
+  await observe('in_group', '2026-10-08T10:00:00Z');
+  expect((await claim('-999')).rows).toEqual([{ claimed: false }]);
+  expect((await claim('-100')).rows).toEqual([{ claimed: true }]);
+  expect((await claim('-100')).rows).toEqual([{ claimed: false }]);
+  await expect(caRol(db, 'anon', () => db.query("select public.claim_telegram_profile_welcome(1234, '-100')")))
+    .rejects.toThrow(/permission denied/);
+});
+
+it('keeps the submitted profile attached to the Telegram ID before and after admin matching', async () => {
+  await observe('in_group', '2026-10-08T10:00:00Z');
+  await caRol(db, 'service_role', () => db.query(
+    "select public.telegram_save_onboarding_profile(1234, 'Ana Exemplu', 'Primii 5 km', '2000-02-29')",
+  ));
+  const readUnlinked = (token: string | null) => caRol(db, 'anon', () => db.query<{ profil: unknown }>(
+    'select runlift.admin_sala_onboarding_profile($1, 1234) as profil', [token],
+  ));
+  await expect(readUnlinked(null)).rejects.toThrow('invalid_token');
+  expect((await readUnlinked(ADMIN_TOKEN)).rows[0].profil).toEqual({
+    full_name: 'Ana Exemplu', training_goal: 'Primii 5 km', birth_date: '2000-02-29',
+  });
+  const { rows: [member] } = await db.query<{ id: string }>(
+    "insert into public.members (full_name) values ('Ana Exemplu') returning id",
+  );
+  await db.query('select runlift.admin_sala_leaga_cont($1, 1234, $2)', [ADMIN_TOKEN, member.id]);
+  await db.query("select public.record_telegram_membership(1235, '-100', 'in_group', now(), null, 'Dan', null)");
+  await expect(db.query('select runlift.admin_sala_leaga_cont($1, 1235, $2)', [ADMIN_TOKEN, member.id]))
+    .rejects.toThrow('membru_are_telegram');
+  const readLinked = () => db.query<{ profil: unknown }>(
+    'select runlift.admin_sala_feedback_profile($1, $2) as profil', [ADMIN_TOKEN, member.id],
+  );
+  expect((await readUnlinked(ADMIN_TOKEN)).rows[0].profil).toBeNull();
+  expect((await readLinked()).rows[0].profil).toMatchObject({ full_name: 'Ana Exemplu', birth_date: '2000-02-29' });
+
+  const candidates = () => db.query("select * from public.telegram_birthday_candidates('2028-02-29')");
+  expect((await candidates()).rows).toHaveLength(0);
+  await db.query("select public.telegram_change_birthday(1234, 'enable', null, null, false, null)");
+  expect((await candidates()).rows).toHaveLength(1);
+  await db.query("select public.telegram_change_birthday(1234, 'clear', null, null, false, null)");
+  expect((await candidates()).rows).toHaveLength(0);
+  await db.query("select public.telegram_save_onboarding_profile(1234, 'Ana Exemplu', 'Alt obiectiv', '2000-02-29', false, 1)");
+  await expect(db.query("select public.telegram_save_onboarding_profile(1234, 'Ana Exemplu', null, '1999-03-01', true, 1)"))
+    .rejects.toThrow('birthday_profile_changed');
+  expect((await readLinked()).rows[0].profil).not.toHaveProperty('birth_date');
 });
 it('an API error preserves the verified state and schedules a later retry', async () => {
   await observe('in_group', '2026-10-08T10:00:00Z');

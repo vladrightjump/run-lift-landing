@@ -3,7 +3,7 @@ import { broadcastControl } from './broadcast-control.js';
 import { FORM_ORGANIZER_COMMANDS, handleFormReport } from './member-form-reports.js';
 import { MEMBER_COMMANDS, memberForms } from './member-forms.js';
 import { trialCallback, trialJoinRequest, trialPrivateMessage, trialOrganizerText, missingTrialSchema } from './lib/trial.js';
-import { recordMembership } from "./lib/membership.js";
+import { membershipState, recordMembershipUpdate } from "./lib/membership.js";
 import { memberControl, memberControlDeps } from "./member-control.js";
 import { inactivityCallback, inactivityControlDeps } from "./inactivity-control.js";
 import type { TelegramMember } from "./lib/telegram.js";
@@ -45,7 +45,7 @@ interface TgChat {
 export interface TgUpdate {
   update_id?: number;
   chat_join_request?: { chat: TgChat; from: TgUser; invite_link?: { invite_link: string } };
-  chat_member?: { chat: TgChat; date: number; new_chat_member: TelegramMember };
+  chat_member?: { chat: TgChat; date: number; old_chat_member?: TelegramMember; new_chat_member: TelegramMember };
   callback_query?: {
     id: string;
     from: TgUser;
@@ -54,6 +54,7 @@ export interface TgUpdate {
   };
   message?: {
     message_id?: number;
+    date?: number;
     from?: TgUser;
     chat: TgChat;
     text?: string;
@@ -155,7 +156,9 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
     if (update.chat_join_request) { await trialJoinRequest(update.chat_join_request); return true; }
     if (update.chat_member) {
       const change = update.chat_member;
-      await recordMembership(change.chat.id, change.new_chat_member, new Date(change.date * 1000).toISOString());
+      const joined = change.old_chat_member !== undefined && membershipState(change.old_chat_member) !== 'in_group' &&
+        membershipState(change.new_chat_member) === 'in_group';
+      await recordMembershipUpdate(change.chat.id, change.new_chat_member, change.date, joined);
       return true;
     }
     const cb = update.callback_query;
@@ -498,34 +501,12 @@ export function isValidName(name: string): boolean {
   return !name.startsWith("/") && name.length >= 2 && name.length <= 80;
 }
 
-// Handles private-chat messages: the /start onboarding + the name reply that
-// creates a member. Group messages are ignored.
 async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
-  // Group join capture: anyone added to the group lands in the unmatched list
-  // automatically (unless already a linked member), so admins see newcomers.
-  if (msg.new_chat_members?.length && msg.chat.type !== "private") {
-    if (String(msg.chat.id) !== process.env.TELEGRAM_GROUP_CHAT_ID) return;
-    const supabase = createAdminClient();
-    for (const u of msg.new_chat_members) {
-      if (!u?.id || u.is_bot) continue;
-      const { data: existing } = await supabase
-        .from("members")
-        .select("id")
-        .eq("telegram_user_id", u.id)
-        .maybeSingle();
-      if (existing) continue; // already known
-      await supabase.from("telegram_unmatched").upsert(
-        {
-          telegram_user_id: u.id,
-          username: u.username ?? null,
-          first_name: u.first_name ?? null,
-          last_name: u.last_name ?? null,
-        },
-        { onConflict: "telegram_user_id" },
-      );
-      console.log(
-        `[join] captured new group member tg ${u.id} (@${u.username ?? "-"})`,
-      );
+  if (msg.new_chat_members?.length && (msg.chat.type === 'group' || msg.chat.type === 'supergroup')) {
+    if (msg.date === undefined) return;
+    for (const user of msg.new_chat_members) {
+      // An explicit membership update wins when both events share the same second.
+      await recordMembershipUpdate(msg.chat.id, { status: 'member', user }, msg.date - 0.001, true);
     }
     return;
   }

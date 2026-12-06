@@ -290,10 +290,20 @@ confirmare. Invitația se publică doar când organizatorul apasă **Trimite în
 - **Dă feedback** deschide sondajul privat. Membrii îl pot deschide și din meniul de comenzi cu
   `/feedback`. Răspunsurile și comentariile se salvează fără legătură cu profilul Telegram.
 - **Completează profilul** deschide `/profil`. Membrul verifică numele și scrie în
-  cuvintele lui ce vrea să obțină la antrenament.
+  cuvintele lui ce vrea să obțină la antrenament. Cu migrarea nouă, confirmă numele
+  complet și poate adăuga data nașterii. Data apare numai în conversația privată și în
+  profilul autorizat din admin. Ziua și luna servesc la urări după activarea din `/aniversare`.
 - Organizatorii citesc totalurile și comentariile cu `/feedback_rezultate` și profilurile cu
   `/profiluri`. Adaugă un număr după comandă pentru altă pagină. Pentru un profil marcat
   **De legat**, folosește ID-ul Telegram în secțiunea **Membri** din admin.
+
+După [migrarea pentru profilurile Telegram](../supabase/sql/supabase-migration-sala-profil-telegram.sql),
+botul înregistrează intrarea din `chat_member` sau din mesajul de serviciu. Telegram trimite
+actualizările `chat_member` unui bot administrator abonat la acest tip de eveniment. Un cont
+nou primește un link de profil în grup, iar întrebările apar după ce deschide botul în privat.
+Botul păstrează o singură invitație per cont și reîncearcă dacă Telegram respinge explicit
+trimiterea din cauza limitei de trafic. Pentru un rezultat de livrare incert, persoana poate
+deschide `/profil` direct. Sincronizarea periodică reverifică ID-urile deja cunoscute.
 
 Ciornele expiră după 15 minute de inactivitate și se pierd la repornirea procesului. Un membru
 poate redeschide formularul din meniu. Formularele cer apartenență la grup la deschidere și la
@@ -304,6 +314,10 @@ organizatorul poate confirma o invitație din **Antrenamente → Feedback** pent
 pentru un membru legat care permite mesaje directe. Botul verifică grupul configurat și,
 pentru o trimitere în privat, apartenența actuală a membrului. Invitația din admin deschide
 sondajul privat prin butonul **Dă feedback**.
+
+Cu [migrarea pentru mesaje personalizate](../supabase/sql/supabase-migration-sala-feedback-personalizat.sql),
+o invitație individuală poate folosi textul scris și previzualizat de organizator. Publicați în
+ordinea migrări, bot, apoi admin, ca botul să preia invitațiile personalizate când apar în panou.
 
 Botul preia până la cinci invitații pe minut când `BOT_SCHEDULER` permite procesarea cozilor.
 După o întrerupere sau un răspuns Telegram ambiguu, invitația apare neconfirmată în admin.

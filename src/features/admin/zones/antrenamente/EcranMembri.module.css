@@ -5,6 +5,8 @@
   .admin-sala-cauta { flex: 1 1 220px; min-width: 0; }
   .admin-sala-necunoscuti { border-color: var(--pa-warn); }
   .admin-sala-cont select { max-width: 220px; }
+  .admin-sala-profil-telegram { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
+  .admin-sala-profil-telegram p { margin: 0 0 8px; }
   .admin-sala-aniversare { box-sizing: border-box; }
   .admin-sala-aniversare :global([data-css~="admin-table-actions"]) { justify-content: flex-end; }
   @media (max-width: 420px) {

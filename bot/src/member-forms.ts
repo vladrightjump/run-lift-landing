@@ -6,6 +6,7 @@ import {
   type FeedbackFields, type ProfileFields, type Topic,
 } from './lib/member-form-data.js';
 import { answerCallbackQuery, editMessageText, sendMessage, type InlineKeyboard } from './lib/telegram.js';
+import { todayInTz } from './lib/tz.js';
 
 export const MEMBER_COMMANDS = [
   { command: 'feedback', description: 'Spune-ne cum e în grup' },
@@ -34,7 +35,10 @@ type FeedbackDraft = DraftBase & {
 };
 type ProfileDraft = DraftBase & {
   kind: 'profil';
-  step: 'name' | 'goal' | 'preview';
+  step: 'name' | 'birthday' | 'goal' | 'preview';
+  supportsBirthDate: boolean;
+  birthRevision: number;
+  initialBirthDate: string | null;
   fields: ProfileFields;
 };
 type Draft = FeedbackDraft | ProfileDraft;
@@ -90,10 +94,23 @@ export function sendFormText(chatId: number | string, text: string, keyboard?: I
   });
 }
 
-function profilePreview(fields: ProfileFields): string {
+function parseBirthDate(value: string): string | null {
+  const parts = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
+  if (!parts) return null;
+  const [, day, month, year] = parts;
+  const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  if (iso < '1900-01-01' || iso > todayInTz()) return null;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+const formatBirthDate = (date: string) => date.split('-').reverse().join('.');
+
+function profilePreview({ fields, supportsBirthDate }: ProfileDraft): string {
   return [
     'Verifică profilul înainte de salvare.',
-    'Nume: ' + fields.display_name,
+    'Nume complet: ' + fields.display_name,
+    ...(supportsBirthDate ? ['Data nașterii: ' + (fields.birth_date ? formatBirthDate(fields.birth_date) : 'nespecificată')] : []),
     'Obiectiv: ' + (fields.training_goal ?? 'nespecificat'),
   ].join('\n');
 }
@@ -132,15 +149,19 @@ function prompt(draft: Draft): { text: string; keyboard: InlineKeyboard } {
   const { fields } = draft;
   switch (draft.step) {
     case 'name':
-      return show('Cum vrei să îți spunem? Scrie numele aici.' +
+      return show('Scrie numele tău complet. Organizatorii îl folosesc pentru a găsi fișa ta de membru.' +
         (fields.display_name ? '\n\nNumele propus: ' + fields.display_name : ''),
       fields.display_name.trim().length >= 2 && fields.display_name.length <= 80
         ? [[key('Păstrează numele', 'keep')]] : []);
+    case 'birthday':
+      return show('Opțional, scrie data nașterii în format ZZ.LL.AAAA. O pot vedea organizatorii în profil. Pentru urări în grup, poți activa separat opțiunea /aniversare.' +
+        (fields.birth_date ? '\n\nData salvată: ' + formatBirthDate(fields.birth_date) : ''),
+      [...(fields.birth_date ? [[key('Păstrează data', 'keep')]] : []), [key('Fără dată', 'skip')]]);
     case 'goal':
       return show('Ce vrei să obții prin antrenament? Scrie în cuvintele tale sau sari peste.\n\nDe exemplu, „Vreau să alerg 5 km fără să mă opresc”.',
         [...(fields.training_goal ? [[key('Păstrează obiectivul', 'keep')]] : []), [key('Fără obiectiv', 'skip')]]);
     case 'preview':
-      return show(profilePreview(fields), [[key('Salvează profilul', 'save'), key('Modifică', 'edit')]]);
+      return show(profilePreview(draft), [[key('Salvează profilul', 'save'), key('Modifică', 'edit')]]);
   }
 }
 
@@ -172,9 +193,13 @@ async function openForm(input: PrivateText, kind: Draft['kind']): Promise<void> 
   }
   await ensureFormsAvailable();
   const base: DraftBase = { group, token: '', expires: Date.now() + DRAFT_TTL_MS, lastMessageId: input.messageId };
-  const draft: Draft = kind === 'feedback'
-    ? { ...base, kind, step: 'feeling', submissionId: randomUUID(), fields: { feeling: 0, topics: [], comment: null } }
-    : { ...base, kind, step: 'name', fields: await readMemberProfile(id, input.fromName) };
+  let draft: Draft;
+  if (kind === 'feedback') {
+    draft = { ...base, kind, step: 'feeling', submissionId: randomUUID(), fields: { feeling: 0, topics: [], comment: null } };
+  } else {
+    const profile = await readMemberProfile(id, input.fromName);
+    draft = { ...base, kind, step: 'name', ...profile, initialBirthDate: profile.fields.birth_date };
+  }
   drafts.set(id, draft);
   await showPrompt(id, draft);
 }
@@ -193,6 +218,13 @@ async function applyText(id: number, draft: Draft, value: string): Promise<void>
       if (name.length < 2 || name.length > 80) note = 'Numele trebuie să aibă între 2 și 80 de caractere.';
       else {
         draft.fields.display_name = name;
+        draft.step = draft.supportsBirthDate ? 'birthday' : 'goal';
+      }
+    } else if (draft.step === 'birthday') {
+      const date = parseBirthDate(value);
+      if (!date) note = 'Introdu o dată validă în format ZZ.LL.AAAA, de exemplu 29.02.2000.';
+      else {
+        draft.fields.birth_date = date;
         draft.step = 'goal';
       }
     } else if (draft.step === 'goal') {
@@ -225,7 +257,11 @@ function advanceFeedback(draft: FeedbackDraft, action: string): string | undefin
 
 function advanceProfile(draft: ProfileDraft, action: string): void {
   const { fields } = draft;
-  if (draft.step === 'name' && action === 'keep') draft.step = 'goal';
+  if (draft.step === 'name' && action === 'keep') draft.step = draft.supportsBirthDate ? 'birthday' : 'goal';
+  else if (draft.step === 'birthday' && (action === 'keep' || action === 'skip')) {
+    if (action === 'skip') fields.birth_date = null;
+    draft.step = 'goal';
+  }
   else if (draft.step === 'goal' && (action === 'keep' || action === 'skip')) {
     if (action === 'skip') fields.training_goal = null;
     draft.step = 'preview';
@@ -240,8 +276,14 @@ async function submit(id: number, draft: Draft): Promise<void> {
       return;
     }
     if (draft.kind === 'feedback') await saveFeedback(draft.submissionId, draft.fields);
-    else await saveMemberProfile(id, draft.fields);
-  } catch {
+    else await saveMemberProfile(id, draft.fields, draft.supportsBirthDate
+      ? { initialDate: draft.initialBirthDate, revision: draft.birthRevision } : undefined);
+  } catch (error) {
+    if (error && typeof error === 'object' && 'message' in error && error.message === 'birthday_profile_changed') {
+      drafts.delete(id);
+      await sendFormText(id, 'Data nașterii a fost schimbată între timp. Redeschide /profil ca să vezi datele actuale.');
+      return;
+    }
     console.error('[member-forms] submission unavailable');
     await showPrompt(id, draft, { note: 'Salvarea nu a putut fi confirmată. Încearcă din nou.' });
     return;
@@ -267,7 +309,7 @@ async function closeForm(id: number): Promise<void> {
 
 function expectsText(draft: Draft): boolean {
   return draft.kind === 'feedback' ? draft.step === 'comment'
-    : draft.step === 'name' || draft.step === 'goal';
+    : draft.step === 'name' || draft.step === 'birthday' || draft.step === 'goal';
 }
 
 export const memberForms = {

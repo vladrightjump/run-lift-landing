@@ -36,6 +36,8 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
  * instantaneelor, scoate-o din listă: instantaneul o conține deja.
  */
 const MIGRARI_NEAPLICATE: string[] = [
+  'supabase/sql/supabase-migration-sala-profil-telegram.sql',
+  'supabase/sql/supabase-migration-sala-feedback-personalizat.sql',
 ].map((f) =>
   readFileSync(resolve(__dirname, '../../..', f), 'utf8'),
 );
@@ -89,6 +91,7 @@ const TABELE = [
 
 /** Tabelele grupului de antrenament, din `public`. */
 const TABELE_SALA = [
+  'telegram_profile_welcomes',
   'trial_events', 'trial_reply_drafts', 'trial_invitations', 'trial_messages', 'trial_questions', 'trial_bookings', 'trial_prospects', 'trial_config',
   'members',
   'payments',

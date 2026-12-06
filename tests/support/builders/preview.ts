@@ -1,6 +1,8 @@
 import { textSaptamana } from '../../../src/features/antrenament/index';
 import { SNAPSHOT_CONFIG } from '../../../src/shared/content/eventConfig';
 import type { AdminReelRow } from '../../../src/features/admin/zones/site/api';
+import type { InvitatieFeedback } from '../../../src/features/admin/zones/antrenamente/feedbackApi';
+import { dateFeedback } from './feedback';
 
 /** Existing preview dataset; the clock is injectable for repeatable screenshots. */
 export function adminPreviewData(now = Date.now()): Record<string, unknown> {
@@ -184,6 +186,7 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     telegram_username: i % 3 === 0 ? `${prenume.toLowerCase()}_${i}` : null,
     bot_dm_enabled: i < 3,
     join_date: cuZileInUrma(120 - i).slice(0, 10),
+    telegram_membership: i === 13 ? 'left' as const : i === 11 ? 'unknown' as const : 'in_group' as const,
   }));
   // Antrenamentul de mâine (sondajul a plecat) și opt trecute, câte două pe săptămână.
   const antrenamenteGrup = [1, -2, -5, -9, -12, -16, -19, -23, -26].map((z, i) => ({
@@ -219,15 +222,16 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     poll_yes_label: null,
     poll_no_label: null,
   };
+  const nouVenit = { telegram_user_id: 909_001, username: 'alergator_nou', first_name: 'Dan', last_name: null, created_at: cuOreInUrma(30) };
+  const profilNou = { full_name: 'Dan Exemplu', training_goal: 'Să alerg 5 km fără pauză.', birth_date: '2000-02-29' };
+  const invitatii: InvitatieFeedback[] = [];
   const sala = {
     azi: zi(0),
     config: configGrup,
     membri: membriGrup,
     antrenamente: antrenamenteGrup,
     raspunsuri: raspunsuriGrup,
-    necunoscuti: [
-      { telegram_user_id: 909_001, username: 'alergator_nou', first_name: 'Dan', last_name: null, created_at: cuOreInUrma(30) },
-    ],
+    necunoscuti: [nouVenit],
     comenzi: [
       { id: 'c1', action: 'kick_member', member_id: 'm-13', status: 'done', result: 'kicked', created_at: cuZileInUrma(4), processed_at: cuZileInUrma(4) },
       { id: 'c2', action: 'send_poll', member_id: null, status: 'done', result: null, created_at: cuZileInUrma(2), processed_at: cuZileInUrma(2) },
@@ -300,6 +304,27 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     admin_sala_date: sala,
     admin_sala_birthdays_status: [],
     admin_sala_rezumat: rezumatSala,
+    admin_sala_onboarding_profile: ({ p_telegram_id }: Record<string, unknown>) =>
+      p_telegram_id === nouVenit.telegram_user_id ? profilNou : null,
+    admin_sala_feedback_profile: ({ p_member_id }: Record<string, unknown>) => {
+      const membru = sala.membri.find(m => m.id === p_member_id);
+      return membru ? { display_name: membru.full_name, training_goal: 'Să termin prima cursă de 10 km.' } : null;
+    },
+    admin_sala_feedback_dashboard: ({ p_days }: Record<string, unknown>) => dateFeedback({
+      from_date: zi(p_days === 90 ? -89 : -29), through_date: zi(0), total: 12,
+      feelings: [5, 4, 2, 1], topics: [7, 4, 5, 2, 1, 0], comment_count: 1,
+      comments: [{ comment: 'Mi-ar plăcea o sesiune de tehnică a alergării.', submitted_on: zi(-1) }],
+      invites: invitatii,
+    }),
+    admin_sala_feedback_invite: ({ p_member_id, p_request }: Record<string, unknown>) => {
+      if (typeof p_request !== 'string') return null;
+      const membru = sala.membri.find(m => m.id === p_member_id);
+      if (!invitatii.some(invite => invite.id === p_request)) {
+        invitatii.unshift({ id: p_request, member_id: membru?.id ?? null, recipient: membru?.full_name ?? 'Grupul din parc',
+          status: 'sent', result: 'telegram_accepted', created_at: cuOreInUrma(0) });
+      }
+      return p_request;
+    },
     admin_login: 'token-preview',
     admin_logout: null,
     // The old preview returned null for existing RPCs without seeded data.

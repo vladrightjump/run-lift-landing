@@ -5,15 +5,20 @@ export const FEEDBACK_INVITE_TEXT = {
 export const FEEDBACK_INVITE_BUTTON = 'Dă feedback';
 
 export type MemberFormLinks = { text: string; url: string }[][];
+type BotIdentity = { ok: boolean; result?: { username?: string } };
 
-export function memberFormLinks(
-  bot: { ok: boolean; result?: { username?: string } },
-  includeProfile = false,
-): MemberFormLinks | undefined {
+export function memberFormDeepLink(bot: BotIdentity, form: 'feedback' | 'profil'): string | undefined {
   const username = bot.result?.username;
-  if (!bot.ok || typeof username !== 'string' || !/^[a-z][\w]{4,31}$/i.test(username)) return undefined;
-  const url = 'https://t.me/' + username + '?start=';
-  const links = [[{ text: FEEDBACK_INVITE_BUTTON, url: url + 'feedback' }]];
-  if (includeProfile) links.push([{ text: 'Completează profilul', url: url + 'profil' }]);
+  if (bot.ok && typeof username === 'string' && /^[a-z][\w]{4,31}$/i.test(username)) {
+    return `https://t.me/${username}?start=${form}`;
+  }
+}
+
+export function memberFormLinks(bot: BotIdentity, includeProfile = false): MemberFormLinks | undefined {
+  const feedback = memberFormDeepLink(bot, 'feedback');
+  if (!feedback) return undefined;
+  const links = [[{ text: FEEDBACK_INVITE_BUTTON, url: feedback }]];
+  const profile = includeProfile && memberFormDeepLink(bot, 'profil');
+  if (profile) links.push([{ text: 'Completează profilul', url: profile }]);
   return links;
 }

@@ -2,7 +2,7 @@ import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranMembri.module.css';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   incarcaSituatieAniversari,
   leagaCont,
@@ -26,6 +26,7 @@ import { dataScurta } from './sondaj';
 import { useSala } from './useSala';
 import { DialogZiNastere } from './DialogZiNastere';
 import { DialogProfilMembru } from './DialogProfilMembru';
+import { incarcaProfilTelegram } from './feedbackApi';
 
 /**
  * Membrii grupului — lista ținută la zi (R8, R9, F2).
@@ -168,8 +169,8 @@ export const EcranMembri = () => {
                 onLeaga={(membru) =>
                   void fa((t) => leagaCont(t, c.telegram_user_id, membru.id), `Contul e legat de ${membru.full_name}.`)
                 }
-                onMembruNou={() =>
-                  void fa((t) => membruDinCont(t, c.telegram_user_id, numeCont(c)), `${numeCont(c)} e membru nou.`)
+                onMembruNou={(nume) =>
+                  void fa((t) => membruDinCont(t, c.telegram_user_id, nume), `${nume} e membru nou.`)
                 }
               />
             ))}
@@ -409,23 +410,39 @@ type PropsCont = {
   membri: SalaMembru[];
   ocupat: boolean;
   onLeaga: (m: SalaMembru) => void;
-  onMembruNou: () => void;
+  onMembruNou: (nume: string) => void;
 };
 
 const ContNelegat = ({ telegramId, nume, utilizator, membri, ocupat, onLeaga, onMembruNou }: PropsCont) => {
   const [ales, setAles] = useState('');
+  const [deschis, setDeschis] = useState(false);
+  const incarca = useCallback(async (token: string, signal: AbortSignal) => ({
+    profil: await incarcaProfilTelegram(token, telegramId, signal),
+  }), [telegramId]);
+  const { date, eroare, reincarca } = useAdminResource(incarca, null, {
+    queryKey: ['antrenamente', 'profil-telegram', telegramId], enabled: deschis,
+  });
+  const profil = date?.profil === 'migrare_lipsa' ? null : date?.profil;
+  const numeConfirmat = profil?.full_name?.trim();
   const membru = membri.find((m) => m.id === ales);
+  const sugestii = numeConfirmat ? membri.filter((m) =>
+    m.full_name.trim().replace(/\s+/g, ' ').localeCompare(numeConfirmat, 'ro', { sensitivity: 'accent' }) === 0) : [];
   const idDetaliu = 'sala-telegram-' + telegramId;
+  const idProfil = 'sala-profil-telegram-' + telegramId;
   return (
     <li className={sharedSala['admin-sala-rand'] + ' ' + styles['admin-sala-cont']} data-css="admin-sala-rand admin-sala-cont">
       <span className={sharedSala['admin-sala-nume']} data-css="admin-sala-nume">
-        {nume}
+        {numeConfirmat || nume}
         {utilizator && <span className={sharedSala['admin-sala-detaliu']} data-css="admin-sala-detaliu"> @{utilizator}</span>}
         <span id={idDetaliu} className={sharedSala['admin-sala-detaliu']} data-css="admin-sala-detaliu"> ID Telegram {telegramId}</span>
       </span>
       <span className={sharedSala['admin-sala-actiuni']} data-css="admin-sala-actiuni">
+        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          aria-expanded={deschis} aria-controls={idProfil} onClick={() => setDeschis((curent) => !curent)}>
+          Profil Telegram
+        </button>
         <select
-          aria-label={`Membrul de care se leagă contul lui ${nume}`}
+          aria-label={`Membrul de care se leagă contul lui ${numeConfirmat || nume}`}
           aria-describedby={idDetaliu}
           value={ales}
           onChange={(e) => setAles(e.target.value)}
@@ -445,10 +462,35 @@ const ContNelegat = ({ telegramId, nume, utilizator, membri, ocupat, onLeaga, on
         >
           Leagă
         </button>
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onMembruNou}>
+        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat}
+          onClick={() => onMembruNou(numeConfirmat || nume)}>
           Membru nou
         </button>
       </span>
+      <div id={idProfil} className={styles['admin-sala-profil-telegram']} hidden={!deschis}>
+        {profil ? (
+          <>
+            <p>Nume complet <strong>{numeConfirmat || '—'}</strong></p>
+            <p>Obiectiv de antrenament <strong>{profil.training_goal ?? '—'}</strong></p>
+            <p>Data nașterii {profil.birth_date
+              ? <time dateTime={profil.birth_date}>{dataScurta(profil.birth_date)} {profil.birth_date.slice(0, 4)}</time> : '—'}</p>
+            {sugestii.length === 1 && (
+              <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                onClick={() => setAles(sugestii[0].id)}>
+                Selectează fișa lui {sugestii[0].full_name}
+              </button>
+            )}
+          </>
+        ) : (
+          <p role="status">{eroare ? 'Profilul nu s-a putut încărca.' : !date ? 'Se încarcă profilul…'
+            : date.profil === 'migrare_lipsa' ? 'Profilurile Telegram vor fi disponibile după actualizarea bazei de date.'
+              : 'Membrul nu a completat încă profilul în Telegram.'}</p>
+        )}
+        {eroare && (
+          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+            onClick={() => void reincarca()}>Încearcă din nou</button>
+        )}
+      </div>
     </li>
   );
 };
