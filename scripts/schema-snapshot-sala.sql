@@ -22,14 +22,19 @@ with obiecte as (
     'bot_config', 'bot_actions', 'telegram_unmatched', 'telegram_group_memberships',
     'trial_config', 'trial_prospects', 'trial_bookings', 'trial_messages',
     'trial_questions', 'trial_invitations', 'trial_reply_drafts', 'trial_events',
-    'inactivity_reviews'
+    'inactivity_reviews', 'telegram_feedback', 'telegram_member_profiles',
+    'telegram_birthday_preferences', 'telegram_birthday_deliveries'
   ]) as nume
 ), vederi_grup as (
   select unnest(array['member_attendance_stats', 'monthly_summary', 'telegram_training_members', 'telegram_training_stats']) as nume
 ), functii_grup as (
-  select unnest(array['merge_members', 'record_telegram_membership', 'telegram_membership_candidates', 'telegram_membership_retry', 'queue_telegram_kick']) as nume
+  select unnest(array['merge_members', 'record_telegram_membership', 'telegram_membership_candidates', 'telegram_membership_retry', 'queue_telegram_kick',
+    'claim_telegram_feedback_invite', 'finish_telegram_feedback_invite',
+    'telegram_save_member_profile', 'telegram_feedback_report', 'telegram_profiles_report',
+    'telegram_save_training_profile', 'telegram_change_birthday']) as nume
   union select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-   where n.nspname='public' and (left(p.proname,6)='trial_' or left(p.proname,11)='inactivity_')
+   where n.nspname='public' and (left(p.proname,6)='trial_' or left(p.proname,11)='inactivity_'
+     or left(p.proname,18)='telegram_birthday_' or p.proname in ('telegram_claim_birthday', 'telegram_finish_birthday'))
 ), coloane as (
   select c.relname, string_agg('  ' || quote_ident(a.attname) || ' ' || format_type(a.atttypid, a.atttypmod)
        || coalesce(' default ' || pg_get_expr(d.adbin, d.adrelid), '')
@@ -43,11 +48,18 @@ with obiecte as (
 ), tabele as (
   select string_agg('create table public.' || quote_ident(relname) || E' (\n' || cols || E'\n);\n', E'\n' order by relname) t from coloane
 ), constrangeri as (
+  -- CHECK-urile vin după funcții (`constrangeri_check`): unele cheamă funcții din
+  -- `functii_grup` (`telegram_birthday_date_valid`), iar PGlite le validează la creare.
   select string_agg('alter table public.' || quote_ident(c.relname) || ' add constraint ' || quote_ident(con.conname)
        || ' ' || pg_get_constraintdef(con.oid) || E';\n', ''
        order by case when con.contype in ('p', 'u') then 0 else 1 end, c.relname, con.conname) t
     from pg_constraint con join pg_class c on c.oid = con.conrelid join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'public' and c.relname in (select nume from obiecte)
+   where n.nspname = 'public' and c.relname in (select nume from obiecte) and con.contype <> 'c'
+), constrangeri_check as (
+  select coalesce(string_agg('alter table public.' || quote_ident(c.relname) || ' add constraint ' || quote_ident(con.conname)
+       || ' ' || pg_get_constraintdef(con.oid) || E';\n', '' order by c.relname, con.conname), '') t
+    from pg_constraint con join pg_class c on c.oid = con.conrelid join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname in (select nume from obiecte) and con.contype = 'c'
 ), indexuri as (
   select coalesce(string_agg(pg_get_indexdef(i.indexrelid) || E';\n', '' order by i.indexrelid::regclass::text), '') t
     from pg_index i join pg_class c on c.oid = i.indrelid join pg_namespace n on n.oid = c.relnamespace
@@ -98,6 +110,6 @@ with obiecte as (
   from pg_policies p where p.schemaname = 'public' and p.tablename in (select nume from obiecte)
 )
 select (select t from tabele) || E'\n' || (select t from constrangeri) || E'\n' || (select t from indexuri)
-    || E'\n' || (select t from vederi) || E'\n' || (select t from functii) || (select t from triggere)
+    || E'\n' || (select t from vederi) || E'\n' || (select t from functii) || E'\n' || (select t from constrangeri_check) || (select t from triggere)
     || E'\n' || (select t from drepturi_functii) || E'\n\n' || (select t from drepturi_relatii)
     || E'\n\n' || (select t from politici) || E'\n' as ddl;

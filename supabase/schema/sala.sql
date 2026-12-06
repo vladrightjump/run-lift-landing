@@ -9,7 +9,7 @@
 -- NU se aplică nicăieri: nu e o migrare. Ăsta e „ce e acum în producție",
 -- regenerat după fiecare migrare care atinge tabelele grupului — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 12 octombrie 2026 (alerta de inactivitate și istoricul probelor).
+-- Ultima regenerare: 6 decembrie 2026 (analiza sondajelor, feedbackul din Telegram, aniversările).
 
 create table public.attendance (
   id uuid default gen_random_uuid() not null,
@@ -105,6 +105,30 @@ create table public.payments (
   created_at timestamp with time zone default now() not null
 );
 
+create table public.telegram_birthday_deliveries (
+  telegram_user_id bigint not null,
+  greeting_year integer not null,
+  outcome text default 'claimed'::text not null
+);
+
+create table public.telegram_birthday_preferences (
+  telegram_user_id bigint not null,
+  day integer,
+  month integer,
+  source text,
+  enabled boolean default false not null,
+  import_blocked boolean default false not null,
+  revision bigint default 0 not null
+);
+
+create table public.telegram_feedback (
+  id uuid not null,
+  feeling integer not null,
+  topics text[] not null,
+  comment text,
+  submitted_on date default ((now() AT TIME ZONE 'Europe/Chisinau'::text))::date not null
+);
+
 create table public.telegram_group_memberships (
   telegram_user_id bigint not null,
   chat_id text not null,
@@ -112,6 +136,15 @@ create table public.telegram_group_memberships (
   observed_at timestamp with time zone,
   next_check_at timestamp with time zone default now() not null,
   check_failed boolean default false not null
+);
+
+create table public.telegram_member_profiles (
+  telegram_user_id bigint not null,
+  display_name text not null,
+  birth_day integer,
+  birth_month integer,
+  birthday_greeting boolean default false not null,
+  training_goal text
 );
 
 create table public.telegram_unmatched (
@@ -130,7 +163,9 @@ create table public.training_sessions (
   poll_message_id bigint,
   status text default 'scheduled'::text not null,
   created_at timestamp with time zone default now() not null,
-  poll_wording jsonb
+  poll_wording jsonb,
+  poll_recorded_at timestamp with time zone,
+  poll_roster uuid[]
 );
 
 create table public.trial_bookings (
@@ -252,7 +287,11 @@ alter table public.inactivity_reviews add constraint inactivity_reviews_pkey PRI
 alter table public.members add constraint members_pkey PRIMARY KEY (id);
 alter table public.members add constraint members_telegram_user_id_key UNIQUE (telegram_user_id);
 alter table public.payments add constraint payments_pkey PRIMARY KEY (id);
+alter table public.telegram_birthday_deliveries add constraint telegram_birthday_deliveries_pkey PRIMARY KEY (telegram_user_id, greeting_year);
+alter table public.telegram_birthday_preferences add constraint telegram_birthday_preferences_pkey PRIMARY KEY (telegram_user_id);
+alter table public.telegram_feedback add constraint telegram_feedback_pkey PRIMARY KEY (id);
 alter table public.telegram_group_memberships add constraint telegram_group_memberships_pkey PRIMARY KEY (telegram_user_id);
+alter table public.telegram_member_profiles add constraint telegram_member_profiles_pkey PRIMARY KEY (telegram_user_id);
 alter table public.telegram_unmatched add constraint telegram_unmatched_pkey PRIMARY KEY (telegram_user_id);
 alter table public.training_sessions add constraint training_sessions_pkey PRIMARY KEY (id);
 alter table public.training_sessions add constraint training_sessions_session_date_key UNIQUE (session_date);
@@ -268,43 +307,22 @@ alter table public.trial_prospects add constraint trial_prospects_telegram_user_
 alter table public.trial_questions add constraint trial_questions_pkey PRIMARY KEY (id);
 alter table public.trial_reply_drafts add constraint trial_reply_drafts_pkey PRIMARY KEY (telegram_user_id);
 alter table public.attendance add constraint attendance_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
-alter table public.attendance add constraint attendance_response_check CHECK ((response = ANY (ARRAY['yes'::text, 'no'::text])));
 alter table public.attendance add constraint attendance_session_id_fkey FOREIGN KEY (session_id) REFERENCES training_sessions(id) ON DELETE CASCADE;
-alter table public.attendance_log add constraint attendance_log_response_check CHECK ((response = ANY (ARRAY['yes'::text, 'no'::text, 'clear'::text])));
 alter table public.attendance_log add constraint attendance_log_session_id_fkey FOREIGN KEY (session_id) REFERENCES training_sessions(id) ON DELETE SET NULL;
-alter table public.attendance_log add constraint attendance_log_source_check CHECK ((source = ANY (ARRAY['telegram'::text, 'manual'::text])));
-alter table public.bot_actions add constraint bot_actions_action_check CHECK ((action = ANY (ARRAY['kick_member'::text, 'send_poll'::text, 'send_summary'::text, 'send_reminder'::text, 'send_message'::text, 'cancel_session'::text, 'reactivate_session'::text, 'move_session'::text, 'add_session'::text])));
 alter table public.bot_actions add constraint bot_actions_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE SET NULL;
-alter table public.bot_actions add constraint bot_actions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'done'::text, 'failed'::text])));
-alter table public.bot_config add constraint bot_config_singleton CHECK ((id = 1));
 alter table public.inactivity_reviews add constraint inactivity_reviews_bot_action_id_fkey FOREIGN KEY (bot_action_id) REFERENCES bot_actions(id);
 alter table public.inactivity_reviews add constraint inactivity_reviews_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
-alter table public.inactivity_reviews add constraint inactivity_reviews_status_check CHECK ((status = ANY (ARRAY['open'::text, 'postponed'::text, 'kick_queued'::text, 'kicked'::text, 'kick_failed'::text, 'kept'::text, 'returned'::text, 'left'::text, 'refused'::text])));
-alter table public.members add constraint members_membership_type_check CHECK ((membership_type = ANY (ARRAY['Lunar'::text, 'Anual'::text, 'O zi'::text])));
-alter table public.members add constraint members_status_check CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'cancelled'::text])));
-alter table public.payments add constraint payments_amount_check CHECK ((amount > (0)::numeric));
 alter table public.payments add constraint payments_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE SET NULL;
-alter table public.payments add constraint payments_payment_method_check CHECK ((payment_method = ANY (ARRAY['Numerar'::text, 'Card'::text, 'Transfer bancar'::text, 'Altele'::text])));
-alter table public.payments add constraint payments_payment_type_check CHECK ((payment_type = ANY (ARRAY['Abonament nou'::text, 'Reînnoire'::text, 'Acces 1 zi'::text])));
 alter table public.payments add constraint payments_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES auth.users(id);
-alter table public.telegram_group_memberships add constraint telegram_group_memberships_state_check CHECK ((state = ANY (ARRAY['unknown'::text, 'in_group'::text, 'left'::text, 'kicked'::text])));
-alter table public.training_sessions add constraint training_sessions_status_check CHECK ((status = ANY (ARRAY['scheduled'::text, 'done'::text, 'cancelled'::text])));
-alter table public.trial_bookings add constraint trial_bookings_continuation_check CHECK ((continuation = ANY (ARRAY['yes'::text, 'no'::text])));
 alter table public.trial_bookings add constraint trial_bookings_prospect_id_fkey FOREIGN KEY (prospect_id) REFERENCES trial_prospects(id);
 alter table public.trial_bookings add constraint trial_bookings_session_id_fkey FOREIGN KEY (session_id) REFERENCES training_sessions(id);
-alter table public.trial_bookings add constraint trial_bookings_status_check CHECK ((status = ANY (ARRAY['scheduled'::text, 'awaiting_attendance'::text, 'attended'::text, 'absent'::text, 'cancelled'::text, 'closed'::text])));
-alter table public.trial_config add constraint trial_config_duration_minutes_check CHECK (((duration_minutes >= 15) AND (duration_minutes <= 480)));
-alter table public.trial_config add constraint trial_config_id_check CHECK ((id = 1));
 alter table public.trial_events add constraint trial_events_prospect_id_fkey FOREIGN KEY (prospect_id) REFERENCES trial_prospects(id) ON DELETE CASCADE;
 alter table public.trial_invitations add constraint trial_invitations_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES trial_bookings(id);
 alter table public.trial_invitations add constraint trial_invitations_prospect_id_fkey FOREIGN KEY (prospect_id) REFERENCES trial_prospects(id);
 alter table public.trial_messages add constraint trial_messages_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES trial_bookings(id);
 alter table public.trial_messages add constraint trial_messages_prospect_id_fkey FOREIGN KEY (prospect_id) REFERENCES trial_prospects(id);
-alter table public.trial_messages add constraint trial_messages_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'processing'::text, 'sent'::text, 'failed'::text, 'ambiguous'::text, 'cancelled'::text])));
 alter table public.trial_prospects add constraint trial_prospects_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
-alter table public.trial_questions add constraint trial_questions_body_check CHECK (((length(body) >= 1) AND (length(body) <= 4000)));
 alter table public.trial_questions add constraint trial_questions_prospect_id_fkey FOREIGN KEY (prospect_id) REFERENCES trial_prospects(id);
-alter table public.trial_questions add constraint trial_questions_status_check CHECK ((status = ANY (ARRAY['open'::text, 'queued'::text, 'answered'::text])));
 alter table public.trial_reply_drafts add constraint trial_reply_drafts_question_id_fkey FOREIGN KEY (question_id) REFERENCES trial_questions(id);
 
 CREATE INDEX attendance_log_session_idx ON public.attendance_log USING btree (session_id, created_at);
@@ -314,6 +332,7 @@ CREATE INDEX bot_actions_pending_idx ON public.bot_actions USING btree (created_
 CREATE INDEX idx_payments_date ON public.payments USING btree (payment_date);
 CREATE INDEX idx_payments_member ON public.payments USING btree (member_id);
 CREATE UNIQUE INDEX inactivity_reviews_active ON public.inactivity_reviews USING btree (member_id) WHERE (status = ANY (ARRAY['open'::text, 'postponed'::text, 'kick_queued'::text]));
+CREATE INDEX telegram_feedback_submitted_on_idx ON public.telegram_feedback USING btree (submitted_on);
 CREATE INDEX trial_events_prospect ON public.trial_events USING btree (prospect_id, occurred_at, seq);
 CREATE INDEX trial_messages_due ON public.trial_messages USING btree (due_at) WHERE (status = 'pending'::text);
 CREATE UNIQUE INDEX trial_one_open_booking ON public.trial_bookings USING btree (prospect_id) WHERE (status = ANY (ARRAY['scheduled'::text, 'awaiting_attendance'::text, 'attended'::text]));
@@ -377,6 +396,83 @@ create view public.telegram_training_stats as
     s.last_attended
    FROM member_attendance_stats s
      JOIN telegram_training_members m ON m.id = s.id;
+
+CREATE OR REPLACE FUNCTION public.claim_telegram_feedback_invite()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_invite runlift.telegram_feedback_invites;
+  v_failure text;
+begin
+  loop
+    select * into v_invite
+    from runlift.telegram_feedback_invites
+    where status = 'pending' or (status = 'sending' and deadline_at <= clock_timestamp())
+    order by created_at, id
+    limit 1
+    for update skip locked;
+    if not found then return null; end if;
+
+    -- A previous worker may have sent the message after claiming it, so its invitation is terminal.
+    if v_invite.status = 'sending' then
+      update runlift.telegram_feedback_invites
+      set status = 'unconfirmed', result = 'delivery_unconfirmed'
+      where id = v_invite.id;
+      continue;
+    end if;
+
+    v_failure := null;
+    if v_invite.member_id is not null then
+      perform 1 from public.members
+      where id = v_invite.member_id and status in ('active', 'paused')
+        and bot_dm_enabled and telegram_user_id = v_invite.telegram_user_id
+      for share;
+      if not found then v_failure := 'member_unavailable'; end if;
+    end if;
+    if v_invite.deadline_at <= clock_timestamp() then v_failure := 'expired'; end if;
+
+    if v_failure is not null then
+      update runlift.telegram_feedback_invites
+      set status = 'failed', result = v_failure
+      where id = v_invite.id;
+      continue;
+    end if;
+
+    update runlift.telegram_feedback_invites
+    set status = 'sending', deadline_at = clock_timestamp() + interval '5 minutes'
+    where id = v_invite.id;
+
+    return jsonb_build_object(
+      'id', v_invite.id, 'member_id', v_invite.member_id, 'telegram_user_id', v_invite.telegram_user_id
+    );
+  end loop;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.finish_telegram_feedback_invite(p_id uuid, p_status text, p_result text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_finished_at timestamptz := clock_timestamp();
+begin
+  if p_status is null or p_status not in ('sent', 'failed', 'unconfirmed') then
+    raise exception 'invite_status_invalid';
+  end if;
+
+  update runlift.telegram_feedback_invites
+  set status = case when deadline_at <= v_finished_at then 'unconfirmed' else p_status end,
+      result = case when deadline_at <= v_finished_at then 'delivery_unconfirmed' else p_result end
+  where id = p_id and status = 'sending';
+end;
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.inactivity_anchor(p_member uuid)
  RETURNS date
@@ -724,6 +820,173 @@ begin
 end $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.telegram_birthday_candidates(p_date date)
+ RETURNS TABLE(telegram_user_id bigint, source text, display_name text, revision bigint)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select p.telegram_user_id, p.source, coalesce(profile.display_name, m.full_name), p.revision
+  from public.telegram_birthday_preferences p
+  left join public.telegram_member_profiles profile on profile.telegram_user_id = p.telegram_user_id
+  left join public.members m on m.telegram_user_id = p.telegram_user_id
+  where p.enabled and p.day = extract(day from p_date) and p.month = extract(month from p_date)
+    and not exists (
+      select 1 from public.telegram_birthday_deliveries d
+      where d.telegram_user_id = p.telegram_user_id and d.greeting_year = extract(year from p_date)
+    )
+  order by p.telegram_user_id;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_birthday_date_valid(p_day integer, p_month integer)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case when p_day is null or p_month is null then p_day is null and p_month is null
+    else p_month between 1 and 12 and p_day between 1 and case
+      when p_month = 2 then 29
+      when p_month in (4, 6, 9, 11) then 30
+      else 31 end
+  end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_birthday_preference(p_user_id bigint)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select coalesce(
+    (select to_jsonb(p) - 'telegram_user_id' from public.telegram_birthday_preferences p
+      where p.telegram_user_id = p_user_id),
+    '{"day":null,"month":null,"source":null,"enabled":false,"import_blocked":false,"revision":0}'::jsonb
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_change_birthday(p_user_id bigint, p_action text, p_day integer, p_month integer, p_lookup_ok boolean, p_expected_revision bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_pref public.telegram_birthday_preferences;
+  v_use_lookup boolean;
+begin
+  if p_action is null or p_action not in ('enable', 'disable', 'clear', 'refresh') then
+    raise exception 'birthday_action_invalid';
+  end if;
+  if not public.telegram_birthday_date_valid(p_day, p_month) then raise exception 'birthday_invalid'; end if;
+  if p_action <> 'refresh' then
+    insert into public.telegram_birthday_preferences (telegram_user_id)
+    values (p_user_id) on conflict (telegram_user_id) do nothing;
+  end if;
+  select * into v_pref from public.telegram_birthday_preferences where telegram_user_id = p_user_id for update;
+  if not found or (p_expected_revision is not null and v_pref.revision <> p_expected_revision) then
+    return public.telegram_birthday_preference(p_user_id);
+  end if;
+
+  v_use_lookup := p_lookup_ok is true and (v_pref.source is null or v_pref.source = 'telegram');
+  if p_action = 'refresh' and (not v_pref.enabled or v_pref.import_blocked or not v_use_lookup) then
+    return to_jsonb(v_pref) - 'telegram_user_id';
+  end if;
+  if p_action = 'enable' or p_action = 'refresh' then
+    update public.telegram_birthday_preferences set
+      enabled = true,
+      import_blocked = false,
+      day = case when v_use_lookup then p_day else day end,
+      month = case when v_use_lookup then p_month else month end,
+      source = case when v_use_lookup then case when p_day is not null then 'telegram' end else source end,
+      revision = revision + 1
+    where telegram_user_id = p_user_id;
+  elsif p_action = 'disable' then
+    update public.telegram_birthday_preferences set enabled = false, revision = revision + 1
+    where telegram_user_id = p_user_id;
+  else
+    update public.telegram_birthday_preferences set
+      day = null, month = null, source = null, enabled = false, import_blocked = true, revision = revision + 1
+    where telegram_user_id = p_user_id;
+    update public.telegram_member_profiles set birth_day = null, birth_month = null, birthday_greeting = false
+    where telegram_user_id = p_user_id;
+  end if;
+  return public.telegram_birthday_preference(p_user_id);
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_claim_birthday(p_user_id bigint, p_date date, p_revision bigint)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform 1 from public.telegram_birthday_preferences
+  where telegram_user_id = p_user_id and revision = p_revision and enabled
+    and day = extract(day from p_date) and month = extract(month from p_date)
+  for update;
+  if not found then return false; end if;
+
+  insert into public.telegram_birthday_deliveries (telegram_user_id, greeting_year)
+  values (p_user_id, extract(year from p_date)::integer)
+  on conflict (telegram_user_id, greeting_year) do nothing;
+  return found;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_feedback_report(p_page integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  with counts as (
+    select
+      count(*) as total,
+      count(*) filter (where feeling = 1) as feeling_1,
+      count(*) filter (where feeling = 2) as feeling_2,
+      count(*) filter (where feeling = 3) as feeling_3,
+      count(*) filter (where feeling = 4) as feeling_4,
+      count(*) filter (where 'run' = any(topics)) as run,
+      count(*) filter (where 'strength' = any(topics)) as strength,
+      count(*) filter (where 'technique' = any(topics)) as technique,
+      count(*) filter (where 'beginners' = any(topics)) as beginners,
+      count(*) filter (where 'social' = any(topics)) as social,
+      count(*) filter (where 'other' = any(topics)) as other,
+      count(comment) as comment_count
+    from public.telegram_feedback
+  ), comment_page as (
+    select comment, submitted_on, id from public.telegram_feedback where comment is not null
+    order by submitted_on desc, id desc
+    limit 5 offset ((greatest(p_page, 1)::bigint - 1) * 5)
+  )
+  select jsonb_build_object(
+    'total', total,
+    'feelings', jsonb_build_array(feeling_1, feeling_2, feeling_3, feeling_4),
+    'topics', jsonb_build_array(run, strength, technique, beginners, social, other),
+    'comment_count', comment_count,
+    'comments', coalesce(
+      (select jsonb_agg(comment order by submitted_on desc, id desc) from comment_page), '[]'::jsonb
+    )
+  ) from counts;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_finish_birthday(p_user_id bigint, p_date date, p_outcome text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  update public.telegram_birthday_deliveries set outcome = p_outcome
+  where telegram_user_id = p_user_id and greeting_year = extract(year from p_date)
+    and outcome = 'claimed' and p_outcome in ('sent', 'rejected', 'uncertain');
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.telegram_membership_candidates(p_chat_id text)
  RETURNS TABLE(telegram_user_id bigint)
  LANGUAGE plpgsql
@@ -751,6 +1014,73 @@ CREATE OR REPLACE FUNCTION public.telegram_membership_retry(p_user_id bigint, p_
 AS $function$
   update public.telegram_group_memberships set next_check_at = now() + interval '15 minutes', check_failed = true
     where telegram_user_id = p_user_id and chat_id = p_chat_id;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_profiles_report(p_page integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  with profile_page as (
+    select
+      p.telegram_user_id, p.display_name, p.training_goal, (m.id is not null) as matched
+    from public.telegram_member_profiles as p
+    left join public.members as m on m.telegram_user_id = p.telegram_user_id
+    order by matched, p.display_name, p.telegram_user_id
+    limit 5 offset ((greatest(p_page, 1)::bigint - 1) * 5)
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from public.telegram_member_profiles),
+    'profiles', coalesce(
+      (select jsonb_agg(profile_page order by matched, display_name, telegram_user_id) from profile_page), '[]'::jsonb
+    )
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_save_member_profile(p_user_id bigint, p_name text, p_day integer, p_month integer, p_greeting boolean, p_goal text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  insert into public.telegram_member_profiles
+    (telegram_user_id, display_name, birth_day, birth_month, birthday_greeting, training_goal)
+  values (p_user_id, p_name, p_day, p_month, p_greeting, p_goal)
+  on conflict (telegram_user_id) do update set
+    display_name = excluded.display_name,
+    birth_day = excluded.birth_day,
+    birth_month = excluded.birth_month,
+    birthday_greeting = excluded.birthday_greeting,
+    training_goal = excluded.training_goal;
+
+  if not exists (select 1 from public.members where telegram_user_id = p_user_id) then
+    -- Add the account to the existing linking queue without exposing form fields there.
+    insert into public.telegram_unmatched (telegram_user_id)
+    values (p_user_id) on conflict (telegram_user_id) do nothing;
+  end if;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.telegram_save_training_profile(p_user_id bigint, p_name text, p_goal text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  insert into public.telegram_member_profiles (telegram_user_id, display_name, training_goal)
+  values (p_user_id, p_name, p_goal)
+  on conflict (telegram_user_id) do update
+  set display_name = excluded.display_name, training_goal = excluded.training_goal;
+
+  if not exists (select 1 from public.members where telegram_user_id = p_user_id) then
+    insert into public.telegram_unmatched (telegram_user_id)
+    values (p_user_id) on conflict (telegram_user_id) do nothing;
+  end if;
+end;
 $function$
 ;
 
@@ -1204,11 +1534,53 @@ begin
  end loop;
 end $function$
 ;
+
+alter table public.attendance add constraint attendance_response_check CHECK ((response = ANY (ARRAY['yes'::text, 'no'::text])));
+alter table public.attendance_log add constraint attendance_log_response_check CHECK ((response = ANY (ARRAY['yes'::text, 'no'::text, 'clear'::text])));
+alter table public.attendance_log add constraint attendance_log_source_check CHECK ((source = ANY (ARRAY['telegram'::text, 'manual'::text])));
+alter table public.bot_actions add constraint bot_actions_action_check CHECK ((action = ANY (ARRAY['kick_member'::text, 'send_poll'::text, 'send_summary'::text, 'send_reminder'::text, 'send_message'::text, 'cancel_session'::text, 'reactivate_session'::text, 'move_session'::text, 'add_session'::text])));
+alter table public.bot_actions add constraint bot_actions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'done'::text, 'failed'::text])));
+alter table public.bot_config add constraint bot_config_singleton CHECK ((id = 1));
+alter table public.inactivity_reviews add constraint inactivity_reviews_status_check CHECK ((status = ANY (ARRAY['open'::text, 'postponed'::text, 'kick_queued'::text, 'kicked'::text, 'kick_failed'::text, 'kept'::text, 'returned'::text, 'left'::text, 'refused'::text])));
+alter table public.members add constraint members_membership_type_check CHECK ((membership_type = ANY (ARRAY['Lunar'::text, 'Anual'::text, 'O zi'::text])));
+alter table public.members add constraint members_status_check CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'cancelled'::text])));
+alter table public.payments add constraint payments_amount_check CHECK ((amount > (0)::numeric));
+alter table public.payments add constraint payments_payment_method_check CHECK ((payment_method = ANY (ARRAY['Numerar'::text, 'Card'::text, 'Transfer bancar'::text, 'Altele'::text])));
+alter table public.payments add constraint payments_payment_type_check CHECK ((payment_type = ANY (ARRAY['Abonament nou'::text, 'Reînnoire'::text, 'Acces 1 zi'::text])));
+alter table public.telegram_birthday_deliveries add constraint telegram_birthday_deliveries_outcome_check CHECK ((outcome = ANY (ARRAY['claimed'::text, 'sent'::text, 'rejected'::text, 'uncertain'::text])));
+alter table public.telegram_birthday_preferences add constraint telegram_birthday_preferences_check CHECK (telegram_birthday_date_valid(day, month));
+alter table public.telegram_birthday_preferences add constraint telegram_birthday_preferences_check1 CHECK (((day IS NULL) = (source IS NULL)));
+alter table public.telegram_birthday_preferences add constraint telegram_birthday_preferences_source_check CHECK ((source = ANY (ARRAY['telegram'::text, 'manual'::text, 'legacy'::text])));
+alter table public.telegram_feedback add constraint telegram_feedback_comment_check CHECK (((char_length(btrim(comment)) >= 1) AND (char_length(btrim(comment)) <= 600)));
+alter table public.telegram_feedback add constraint telegram_feedback_feeling_check CHECK (((feeling >= 1) AND (feeling <= 4)));
+alter table public.telegram_feedback add constraint telegram_feedback_topics_check CHECK ((((cardinality(topics) >= 1) AND (cardinality(topics) <= 6)) AND (array_position(topics, NULL::text) IS NULL) AND (topics <@ ARRAY['run'::text, 'strength'::text, 'technique'::text, 'beginners'::text, 'social'::text, 'other'::text])));
+alter table public.telegram_group_memberships add constraint telegram_group_memberships_state_check CHECK ((state = ANY (ARRAY['unknown'::text, 'in_group'::text, 'left'::text, 'kicked'::text])));
+alter table public.telegram_member_profiles add constraint telegram_member_profiles_check CHECK ((((birth_day IS NULL) AND (birth_month IS NULL) AND (NOT birthday_greeting)) OR ((birth_day IS NOT NULL) AND (birth_month IS NOT NULL) AND ((birth_month >= 1) AND (birth_month <= 12)) AND ((birth_day >= 1) AND (birth_day <=
+CASE
+    WHEN (birth_month = 2) THEN 29
+    WHEN (birth_month = ANY (ARRAY[4, 6, 9, 11])) THEN 30
+    ELSE 31
+END)))));
+alter table public.telegram_member_profiles add constraint telegram_member_profiles_display_name_check CHECK (((char_length(btrim(display_name)) >= 2) AND (char_length(btrim(display_name)) <= 80)));
+alter table public.telegram_member_profiles add constraint telegram_member_profiles_training_goal_check CHECK (((char_length(btrim(training_goal)) >= 1) AND (char_length(btrim(training_goal)) <= 500)));
+alter table public.training_sessions add constraint training_sessions_status_check CHECK ((status = ANY (ARRAY['scheduled'::text, 'done'::text, 'cancelled'::text])));
+alter table public.trial_bookings add constraint trial_bookings_continuation_check CHECK ((continuation = ANY (ARRAY['yes'::text, 'no'::text])));
+alter table public.trial_bookings add constraint trial_bookings_status_check CHECK ((status = ANY (ARRAY['scheduled'::text, 'awaiting_attendance'::text, 'attended'::text, 'absent'::text, 'cancelled'::text, 'closed'::text])));
+alter table public.trial_config add constraint trial_config_duration_minutes_check CHECK (((duration_minutes >= 15) AND (duration_minutes <= 480)));
+alter table public.trial_config add constraint trial_config_id_check CHECK ((id = 1));
+alter table public.trial_messages add constraint trial_messages_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'processing'::text, 'sent'::text, 'failed'::text, 'ambiguous'::text, 'cancelled'::text])));
+alter table public.trial_questions add constraint trial_questions_body_check CHECK (((length(body) >= 1) AND (length(body) <= 4000)));
+alter table public.trial_questions add constraint trial_questions_status_check CHECK ((status = ANY (ARRAY['open'::text, 'queued'::text, 'answered'::text])));
+CREATE TRIGGER sala_capture_poll BEFORE UPDATE OF poll_message_id ON public.training_sessions FOR EACH ROW WHEN (((old.poll_message_id IS NULL) AND (new.poll_message_id IS NOT NULL) AND (old.poll_roster IS NULL))) EXECUTE FUNCTION runlift.sala_capture_poll();
 CREATE TRIGGER trial_events_booking AFTER INSERT OR UPDATE ON public.trial_bookings FOR EACH ROW EXECUTE FUNCTION trial_event_booking();
 CREATE TRIGGER trial_events_message AFTER UPDATE ON public.trial_messages FOR EACH ROW EXECUTE FUNCTION trial_event_message();
 CREATE TRIGGER trial_events_prospect AFTER INSERT OR UPDATE ON public.trial_prospects FOR EACH ROW EXECUTE FUNCTION trial_event_prospect();
 CREATE TRIGGER trial_events_question AFTER INSERT ON public.trial_questions FOR EACH ROW EXECUTE FUNCTION trial_event_question();
 
+revoke all on function public.claim_telegram_feedback_invite() from public, anon, authenticated, service_role;
+grant execute on function public.claim_telegram_feedback_invite() to service_role;
+revoke all on function public.finish_telegram_feedback_invite(p_id uuid, p_status text, p_result text) from public, anon, authenticated, service_role;
+grant execute on function public.finish_telegram_feedback_invite(p_id uuid, p_status text, p_result text) to service_role;
 revoke all on function public.inactivity_anchor(p_member uuid) from public, anon, authenticated, service_role;
 grant execute on function public.inactivity_anchor(p_member uuid) to service_role;
 revoke all on function public.inactivity_candidates(p_today date) from public, anon, authenticated, service_role;
@@ -1235,10 +1607,30 @@ revoke all on function public.queue_telegram_kick(p_member uuid, p_expected_id b
 grant execute on function public.queue_telegram_kick(p_member uuid, p_expected_id bigint, p_chat_id text, p_actor bigint, p_name text) to service_role;
 revoke all on function public.record_telegram_membership(p_user_id bigint, p_chat_id text, p_state text, p_observed_at timestamp with time zone, p_username text, p_first_name text, p_last_name text) from public, anon, authenticated, service_role;
 grant execute on function public.record_telegram_membership(p_user_id bigint, p_chat_id text, p_state text, p_observed_at timestamp with time zone, p_username text, p_first_name text, p_last_name text) to service_role;
+revoke all on function public.telegram_birthday_candidates(p_date date) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_birthday_candidates(p_date date) to service_role;
+revoke all on function public.telegram_birthday_date_valid(p_day integer, p_month integer) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_birthday_date_valid(p_day integer, p_month integer) to service_role;
+revoke all on function public.telegram_birthday_preference(p_user_id bigint) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_birthday_preference(p_user_id bigint) to service_role;
+revoke all on function public.telegram_change_birthday(p_user_id bigint, p_action text, p_day integer, p_month integer, p_lookup_ok boolean, p_expected_revision bigint) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_change_birthday(p_user_id bigint, p_action text, p_day integer, p_month integer, p_lookup_ok boolean, p_expected_revision bigint) to service_role;
+revoke all on function public.telegram_claim_birthday(p_user_id bigint, p_date date, p_revision bigint) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_claim_birthday(p_user_id bigint, p_date date, p_revision bigint) to service_role;
+revoke all on function public.telegram_feedback_report(p_page integer) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_feedback_report(p_page integer) to service_role;
+revoke all on function public.telegram_finish_birthday(p_user_id bigint, p_date date, p_outcome text) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_finish_birthday(p_user_id bigint, p_date date, p_outcome text) to service_role;
 revoke all on function public.telegram_membership_candidates(p_chat_id text) from public, anon, authenticated, service_role;
 grant execute on function public.telegram_membership_candidates(p_chat_id text) to service_role;
 revoke all on function public.telegram_membership_retry(p_user_id bigint, p_chat_id text) from public, anon, authenticated, service_role;
 grant execute on function public.telegram_membership_retry(p_user_id bigint, p_chat_id text) to service_role;
+revoke all on function public.telegram_profiles_report(p_page integer) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_profiles_report(p_page integer) to service_role;
+revoke all on function public.telegram_save_member_profile(p_user_id bigint, p_name text, p_day integer, p_month integer, p_greeting boolean, p_goal text) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_save_member_profile(p_user_id bigint, p_name text, p_day integer, p_month integer, p_greeting boolean, p_goal text) to service_role;
+revoke all on function public.telegram_save_training_profile(p_user_id bigint, p_name text, p_goal text) from public, anon, authenticated, service_role;
+grant execute on function public.telegram_save_training_profile(p_user_id bigint, p_name text, p_goal text) to service_role;
 revoke all on function public.trial_attendance(p_booking uuid, p_version integer, p_attended boolean, p_actor bigint) from public, anon, authenticated, service_role;
 grant execute on function public.trial_attendance(p_booking uuid, p_version integer, p_attended boolean, p_actor bigint) to service_role;
 revoke all on function public.trial_book(p_telegram_id bigint, p_date date, p_conditions jsonb) from public, anon, authenticated, service_role;
@@ -1390,12 +1782,31 @@ grant insert on table public.payments to service_role;
 grant update on table public.payments to service_role;
 grant delete on table public.payments to service_role;
 alter table public.payments enable row level security;
+revoke all on table public.telegram_birthday_deliveries from public, anon, authenticated, service_role;
+grant select on table public.telegram_birthday_deliveries to service_role;
+grant insert on table public.telegram_birthday_deliveries to service_role;
+grant update on table public.telegram_birthday_deliveries to service_role;
+alter table public.telegram_birthday_deliveries enable row level security;
+revoke all on table public.telegram_birthday_preferences from public, anon, authenticated, service_role;
+grant select on table public.telegram_birthday_preferences to service_role;
+grant insert on table public.telegram_birthday_preferences to service_role;
+grant update on table public.telegram_birthday_preferences to service_role;
+alter table public.telegram_birthday_preferences enable row level security;
+revoke all on table public.telegram_feedback from public, anon, authenticated, service_role;
+grant select on table public.telegram_feedback to service_role;
+grant insert on table public.telegram_feedback to service_role;
+alter table public.telegram_feedback enable row level security;
 revoke all on table public.telegram_group_memberships from public, anon, authenticated, service_role;
 grant select on table public.telegram_group_memberships to service_role;
 grant insert on table public.telegram_group_memberships to service_role;
 grant update on table public.telegram_group_memberships to service_role;
 grant delete on table public.telegram_group_memberships to service_role;
 alter table public.telegram_group_memberships enable row level security;
+revoke all on table public.telegram_member_profiles from public, anon, authenticated, service_role;
+grant select on table public.telegram_member_profiles to service_role;
+grant insert on table public.telegram_member_profiles to service_role;
+grant update on table public.telegram_member_profiles to service_role;
+alter table public.telegram_member_profiles enable row level security;
 revoke all on table public.telegram_training_members from public, anon, authenticated, service_role;
 grant select on table public.telegram_training_members to service_role;
 grant insert on table public.telegram_training_members to service_role;
