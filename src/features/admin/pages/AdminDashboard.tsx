@@ -16,6 +16,7 @@ import { AdminLaunchTab } from '../zones/evenimente/AdminLaunchTab';
 import { AdminEventTab } from '../zones/evenimente/AdminEventTab';
 import { AdminComingSoonTab } from '../zones/site/AdminComingSoonTab';
 import { AdminClipuriTab } from '../zones/site/AdminClipuriTab';
+import { AdminPagesTab } from '../zones/site/AdminPagesTab';
 import { EcranGiveaway } from '../zones/site/EcranGiveaway';
 import { EcranAcum } from '../zones/acum/EcranAcum';
 import { FurnizorSala } from '../zones/antrenamente';
@@ -219,6 +220,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
     eveniment: null,
     clipuri: null,
     antrenament: null,
+    pagini: null,
     'coming-soon': null,
     giveaway: null,
     'giveaway-extragere': null,
@@ -647,6 +649,8 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
         {tab === 'clipuri' && (
           <AdminClipuriTab inregistreazaGardaIesire={inregistreazaGardaIesire} />
         )}
+
+        {tab === 'pagini' && <AdminPagesTab inregistreazaGardaIesire={inregistreazaGardaIesire} />}
 
         {tab === 'coming-soon' && (
           <AdminComingSoonTab

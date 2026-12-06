@@ -71,6 +71,7 @@ const continut: Record<EcranRegistru['cheie'], (ecran: Locator) => Locator> = {
   eveniment: (ecran) => ecran.getByRole('button', { name: `Editează ediția ${editie}` }),
   lansare: textVizibil('abonat@exemplu.md'),
   clipuri: textVizibil('Marți seara, în parc'),
+  pagini: (ecran) => ecran.getByRole('button', { name: 'Adaugă bloc' }),
   'coming-soon': (ecran) => ecran.getByRole('heading', { name: 'Coming Soon' }),
   giveaway: textVizibil('Andrei Dima'),
   'giveaway-extragere': (ecran) => ecran.getByRole('heading', { name: /Extragerea giveaway-ului/ }),

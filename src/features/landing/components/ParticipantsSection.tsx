@@ -16,12 +16,14 @@ type Props = {
    * ziua cursei nu mai există secțiunea de înscriere spre care să trimită.
    */
   canSignUp?: boolean;
+  /** Pagina de înscriere înlocuiește ancora dacă formularul a fost scos din compoziție. */
+  signupHref?: string;
   /** Numărul afișat al secțiunii — se schimbă când ordinea secțiunilor se schimbă. */
   num?: string;
 };
 
 /** Secțiunea „Cine vine": lista publică de participanți + contorul listei de așteptare. */
-export const ParticipantsSection = ({ stats, canSignUp = true, num = '04' }: Props) => {
+export const ParticipantsSection = ({ stats, canSignUp = true, signupHref = '#inscriere', num = '04' }: Props) => {
   const TOTAL_SLOTS = useEventConfig().slots.total;
   const participants = stats?.participants ?? [];
   const mine = new Set(getMySignups());
@@ -59,7 +61,7 @@ export const ParticipantsSection = ({ stats, canSignUp = true, num = '04' }: Pro
             {canSignUp ? (
               <>
                 Încă nimeni înscris. Fii primul!{' '}
-                <a href="#inscriere">Înscrie-te</a>
+                <a href={signupHref}>Înscrie-te</a>
               </>
             ) : (
               'Nicio înscriere pentru ediția asta.'

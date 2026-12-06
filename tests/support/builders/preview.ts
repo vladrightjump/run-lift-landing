@@ -1,5 +1,6 @@
 import { textSaptamana } from '../../../src/features/antrenament/index';
 import { SNAPSHOT_CONFIG } from '../../../src/shared/content/eventConfig';
+import { initialPageBlocks, newEditorialBlock, parsePageBlocks, SITE_PAGES, type PageDocument, type PageId } from '../../../src/shared/content/sitePages';
 import type { AdminReelRow } from '../../../src/features/admin/zones/site/api';
 import type { InvitatieFeedback } from '../../../src/features/admin/zones/antrenamente/feedbackApi';
 import { dateFeedback } from './feedback';
@@ -9,6 +10,22 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
   const ACUM = now;
   const cuOreInUrma = (h: number) => new Date(ACUM - h * 3_600_000).toISOString();
   const cuZileInUrma = (z: number) => new Date(ACUM - z * 86_400_000).toISOString();
+  const base = initialPageBlocks('event', SNAPSHOT_CONFIG.layout);
+  const pagini: Record<PageId, PageDocument> = {
+    event: {
+      revision: 1, published: base, published_at: cuZileInUrma(4),
+      draft: [
+        { ...newEditorialBlock('banner', 'campanie-demo'), eyebrow: 'Run + Lift · Chișinău',
+          title: 'Ne vedem în parc.', body: 'O dimineață de alergare și forță. Vino să ne cunoști la următorul antrenament.',
+          label: 'Descoperă antrenamentul', href: '/antrenament', motion: 'slide', image: 'hero' },
+        ...base,
+        { ...newEditorialBlock('story', 'vizita-demo'), title: 'Prima vizită', eyebrow: 'Antrenament de grup',
+          body: 'Găsești ritmul tău și te antrenezi lângă oameni care te susțin.', image: 'community', tone: 'light', href: '/despre-noi', label: 'Despre grup' },
+      ],
+    },
+    launch: { revision: 0, draft: null, published: null, published_at: null },
+    waiting: { revision: 0, draft: null, published: null, published_at: null },
+  };
 
   const NUME: [string, string][] = [
     ['Cernei', 'Andrei'], ['Rusu', 'Maria'], ['Vlah', 'Dumitru'], ['Postică', 'Ana'],
@@ -299,6 +316,19 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     admin_list_launch_notifications: lansare,
     admin_list_email_templates: sabloane,
     admin_get_event_config: [configPublicat],
+    admin_read_site_page: ({ p_page }: Record<string, unknown>) =>
+      typeof p_page === 'string' && Object.hasOwn(SITE_PAGES, p_page) ? pagini[p_page as PageId] : null,
+    admin_write_site_page: ({ p_page, p_revision, p_blocks, p_publish }: Record<string, unknown>) => {
+      if (typeof p_page !== 'string' || !Object.hasOwn(SITE_PAGES, p_page)) return null;
+      const page = p_page as PageId;
+      const prior = pagini[page];
+      const blocks = parsePageBlocks(p_blocks, page);
+      if (!blocks || p_revision !== prior.revision) return null;
+      const next = { revision: prior.revision + 1, draft: blocks, published: p_publish ? blocks : prior.published,
+        published_at: p_publish ? cuOreInUrma(0) : prior.published_at };
+      pagini[page] = next;
+      return next;
+    },
     admin_list_training_reels: clipuri,
     admin_list_weekly_workout: antrenamente,
     admin_sala_date: sala,

@@ -37,6 +37,7 @@ export type EcranAdmin =
   | 'eveniment'
   | 'clipuri'
   | 'antrenament'
+  | 'pagini'
   | 'coming-soon'
   // Giveaway-ul de pe Instagram: participările, extragerea și încheierea.
   | 'giveaway'

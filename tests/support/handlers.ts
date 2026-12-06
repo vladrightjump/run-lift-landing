@@ -41,6 +41,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     admin_list_launch_notifications: [],
     admin_list_email_templates: [],
     admin_get_event_config: [],
+    admin_read_site_page: { revision: 0, draft: null, published: null, published_at: null },
     admin_list_training_reels: [reel()],
     admin_list_weekly_workout: [workout()],
     admin_sala_date: dateSala(),

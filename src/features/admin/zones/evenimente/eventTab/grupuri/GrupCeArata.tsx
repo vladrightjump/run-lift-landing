@@ -48,8 +48,8 @@ export const GrupCeArata = ({ ciorna, seteaza }: Props) => {
       <div className={styles['admin-config-lista']} data-css="admin-config-lista">
         <span className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta">Secțiunile paginii</span>
         <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
-          Ordinea de aici e ordinea de pe pagină. Numerele (01, 02…) se recalculează singure — o
-          secțiune ascunsă nu lasă gaură.
+          Ordinea de aici este cea implicită. După prima publicare a ediției active din Site → Pagini,
+          compoziția publicată acolo stabilește ordinea și vizibilitatea secțiunilor.
         </p>
         <ol className={adminStyles['admin-layout-list']} data-css="admin-layout-list">
           {ciorna.layout.map((s, i) => (
