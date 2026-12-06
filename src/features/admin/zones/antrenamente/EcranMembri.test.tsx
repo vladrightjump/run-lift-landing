@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, within, fireEvent, waitFor } from '@testing-library/react';
+import { HttpResponse } from 'msw';
 import { FurnizorSesiuneAdmin } from '../../data/adminSession';
 import { EcranMembri } from './EcranMembri';
 import type { SalaAntrenament } from './api';
 import { comandaSala, dateSala, membruSala } from '../../../../../tests/support/builders/sala';
+import { rpcHandler } from '../../../../../tests/support/handlers';
+import { server } from '../../../../../tests/support/vitest.setup';
 
 const api = vi.hoisted(() => ({
   incarcaSala: vi.fn(),
@@ -22,7 +25,7 @@ vi.mock('./api', async (orig) => ({
   ...api,
 }));
 const incarcaProfilFeedback = vi.hoisted(() => vi.fn());
-vi.mock('./feedbackApi', () => ({ incarcaProfilFeedback }));
+vi.mock('./feedbackApi', async (orig) => ({ ...(await orig<typeof import('./feedbackApi')>()), incarcaProfilFeedback }));
 
 const randeaza = () =>
   render(
@@ -242,6 +245,31 @@ describe('Membrii grupului', () => {
     fireEvent.change(screen.getByLabelText('Membrul de care se leagă contul lui Dan'), { target: { value: 'fara' } });
     fireEvent.click(screen.getByRole('button', { name: 'Leagă' }));
     await waitFor(() => expect(api.leagaCont).toHaveBeenCalledWith('tok', 909, 'fara'));
+  });
+
+  it('reîncearcă profilul unui nou venit și cere confirmarea potrivirii sugerate', async () => {
+    const baza = dateSala();
+    api.incarcaSala.mockResolvedValue(dateSala({
+      membri: baza.membri.map(m => m.id === 'fara' ? { ...m, full_name: 'Dan Exemplu' } : m),
+      necunoscuti: [{ telegram_user_id: 909, username: 'nou', first_name: 'Dan', last_name: null, created_at: 'x' }],
+    }));
+    let cereri = 0;
+    server.use(rpcHandler('admin_sala_onboarding_profile', async ({ request }) => {
+      expect(await request.json()).toEqual({ p_token: 'tok', p_telegram_id: 909 });
+      if (++cereri === 1) return HttpResponse.json({ message: 'Indisponibil' }, { status: 500 });
+      return HttpResponse.json({ full_name: 'Dan Exemplu', training_goal: 'Primii 5 km', birth_date: '2000-02-29' });
+    }));
+    randeaza();
+    const profil = await screen.findByRole('button', { name: 'Profil Telegram' });
+    expect(cereri).toBe(0);
+    fireEvent.click(profil);
+    expect(await screen.findByText('Profilul nu s-a putut încărca.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    expect(await screen.findByText('Primii 5 km')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Selectează fișa lui Dan Exemplu' }));
+    expect(api.leagaCont).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Leagă' }));
+    await waitFor(() => expect(api.leagaCont).toHaveBeenCalledExactlyOnceWith('tok', 909, 'fara'));
   });
 
   it('unirea nu se poate confirma cu același membru pe ambele poziții', async () => {

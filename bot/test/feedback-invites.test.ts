@@ -14,7 +14,7 @@ const CLAIM = 'claim_telegram_feedback_invite';
 const FINISH = 'finish_telegram_feedback_invite';
 const groupInvite = { id: 'group-invite', member_id: null, telegram_user_id: null };
 const privateInvite = { id: 'member-invite', member_id: 'member', telegram_user_id: 42 };
-type Invite = { id: string; member_id: string | null; telegram_user_id: number | null };
+type Invite = { id: string; member_id: string | null; telegram_user_id: number | null; message?: string };
 type Call = { method: string; body: Record<string, unknown> };
 
 function fixture(invites: Invite[], options: {
@@ -22,6 +22,7 @@ function fixture(invites: Invite[], options: {
   username?: string;
   memberStatus?: string;
   missingSchema?: boolean;
+  standardOnlySchema?: boolean;
   finishError?: boolean;
   claimGate?: Promise<unknown>;
   send?: () => Response;
@@ -38,7 +39,8 @@ function fixture(invites: Invite[], options: {
     switch (method) {
       case CLAIM:
         await options.claimGate;
-        return options.missingSchema ? json({ code: 'PGRST202' }, 404) : json(queue.shift() ?? null);
+        return options.missingSchema || (options.standardOnlySchema && body.p_include_custom)
+          ? json({ code: 'PGRST202' }, 404) : json(queue.shift() ?? null);
       case FINISH:
         return options.finishError ? json({ code: '42501' }, 403) : json(null);
       case 'getMe':
@@ -73,11 +75,13 @@ test('claims before sending to the verified group or solely to the linked curren
       chat_id: GROUP,
       text: 'Salut! Vrem să aflăm cum te simți în grup și ce ți-ar plăcea să facem mai des. Răspunsurile la sondaj se salvează fără nume.',
       reply_markup: links,
+      link_preview_options: { is_disabled: true },
     },
     {
       chat_id: 42,
       text: 'Salut! Ne-ar ajuta să știm cum te simți la antrenamente și ce ai vrea să facem mai des. Răspunsurile la sondaj se salvează fără nume.',
       reply_markup: links,
+      link_preview_options: { is_disabled: true },
     },
   ]);
   assert.deepEqual(f.outcomes(), [
@@ -98,6 +102,22 @@ test('never sends to a mismatched group, a private configured chat, or a member 
   await createFeedbackInviteWorker()(GROUP);
   assert.deepEqual(f.sends(), []);
   assert.deepEqual(f.outcomes(), [{ p_id: privateInvite.id, p_status: 'failed', p_result: 'member_unavailable' }]);
+});
+
+test('sends personalized text verbatim to a verified private chat and keeps the anonymous survey link', async () => {
+  const message = 'Salut, Ana!\nCum ți s-au părut <intervalele> de joi? https://example.test/antrenament';
+  const f = fixture([{ ...privateInvite, message }, { ...groupInvite, message }]);
+  await createFeedbackInviteWorker()(GROUP);
+
+  assert.deepEqual(f.calls.find(call => call.method === CLAIM)?.body, { p_include_custom: true });
+  assert.deepEqual(f.sends()[0], {
+    chat_id: 42,
+    text: message,
+    reply_markup: { inline_keyboard: [[{ text: 'Dă feedback', url: 'https://t.me/RunLiftBot?start=feedback' }]] },
+    link_preview_options: { is_disabled: true },
+  });
+  assert.equal(f.sends()[1]?.chat_id, GROUP);
+  assert.notEqual(f.sends()[1]?.text, message);
 });
 
 test('rejects an unsafe Telegram bot username before starting delivery', async () => {
@@ -128,13 +148,23 @@ test('an unavailable queue makes no Telegram calls and a failed finish never rep
   const missing = fixture([groupInvite], { missingSchema: true });
   const tick = createFeedbackInviteWorker();
   await tick(GROUP);
-  assert.deepEqual(missing.calls.map(call => call.method), [CLAIM]);
+  assert.deepEqual(missing.calls.map(call => call.method), [CLAIM, CLAIM]);
 
   const f = fixture([groupInvite], { finishError: true });
   await tick(GROUP);
   await tick(GROUP);
   assert.equal(f.sends().length, 1);
   assert.equal(f.outcomes().length, 1);
+});
+
+test('the existing standard queue remains usable before the new SQL is applied', async () => {
+  const f = fixture([privateInvite], { standardOnlySchema: true });
+  await createFeedbackInviteWorker()(GROUP);
+  assert.deepEqual(f.calls.filter(call => call.method === CLAIM).slice(0, 2).map(call => call.body), [
+    { p_include_custom: true }, {},
+  ]);
+  assert.equal(f.sends().length, 1);
+  assert.match(String(f.sends()[0].text), /fără nume/);
 });
 
 test('a tick has a bounded batch and declines another tick while its claim is pending', async () => {

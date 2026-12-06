@@ -23,7 +23,7 @@ with obiecte as (
     'trial_config', 'trial_prospects', 'trial_bookings', 'trial_messages',
     'trial_questions', 'trial_invitations', 'trial_reply_drafts', 'trial_events',
     'inactivity_reviews', 'telegram_feedback', 'telegram_member_profiles',
-    'telegram_birthday_preferences', 'telegram_birthday_deliveries'
+    'telegram_birthday_preferences', 'telegram_birthday_deliveries', 'telegram_profile_welcomes'
   ]) as nume
 ), vederi_grup as (
   select unnest(array['member_attendance_stats', 'monthly_summary', 'telegram_training_members', 'telegram_training_stats']) as nume
@@ -31,7 +31,9 @@ with obiecte as (
   select unnest(array['merge_members', 'record_telegram_membership', 'telegram_membership_candidates', 'telegram_membership_retry', 'queue_telegram_kick',
     'claim_telegram_feedback_invite', 'finish_telegram_feedback_invite',
     'telegram_save_member_profile', 'telegram_feedback_report', 'telegram_profiles_report',
-    'telegram_save_training_profile', 'telegram_change_birthday']) as nume
+    'telegram_save_training_profile', 'telegram_change_birthday', 'claim_telegram_profile_welcome',
+    'release_telegram_profile_welcome', 'telegram_clear_obsolete_birth_date',
+    'telegram_read_onboarding_profile', 'telegram_save_onboarding_profile']) as nume
   union select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='public' and (left(p.proname,6)='trial_' or left(p.proname,11)='inactivity_'
      or left(p.proname,18)='telegram_birthday_' or p.proname in ('telegram_claim_birthday', 'telegram_finish_birthday'))

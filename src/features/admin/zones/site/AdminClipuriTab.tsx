@@ -328,7 +328,7 @@ export const AdminClipuriTab = ({ inregistreazaGardaIesire }: Props) => {
             id: r.id,
             nume: r.caption,
             continut: (
-              <div className={adminStyles['admin-row']} data-css="admin-row">
+              <div className={`${adminStyles['admin-row']} ${styles['admin-clip-rand']}`} data-css="admin-row">
                 <div className={adminStyles['admin-cell-name']} data-css="admin-cell-name">
                   <strong>{r.caption}</strong>
                   {/* `div`, nu `span`: pe un element inline identificatorul se

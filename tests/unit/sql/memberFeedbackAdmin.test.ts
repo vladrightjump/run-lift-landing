@@ -10,9 +10,11 @@ beforeAll(async () => { db = await porneste(); });
 beforeEach(async () => { await reseteaza(db); });
 afterAll(async () => { await db?.close(); });
 
-const invite = (request: string, member: string | null = null) => caRol(db, 'anon', async () => {
+const invite = (request: string, member: string | null = null, message?: string, telegramId: number | null = 70123) => caRol(db, 'anon', async () => {
   const { rows } = await db.query<{ id: string }>(
-    'select runlift.admin_sala_feedback_invite($1, $2, $3) as id', [ADMIN_TOKEN, request, member],
+    message === undefined ? 'select runlift.admin_sala_feedback_invite($1, $2, $3) as id'
+      : 'select runlift.admin_sala_feedback_invite($1, $2, $3, $4, $5) as id',
+    message === undefined ? [ADMIN_TOKEN, request, member] : [ADMIN_TOKEN, request, member, message, telegramId],
   );
   return rows[0].id;
 });
@@ -133,6 +135,44 @@ describe('Organizer Telegram feedback', () => {
       { id: PRIVATE_REQUEST, member_id: MEMBER_ID, recipient: 'Ana Test', status: 'sending', result: null, created_at: expect.any(String) },
       { id: GROUP_REQUEST, member_id: null, recipient: 'Grupul din parc', status: 'sent', result: 'telegram_accepted', created_at: expect.any(String) },
     ]);
+  });
+
+  it('binds a private request ID to the trimmed message and limits custom claims to the updated worker', async () => {
+    await seedMember();
+    const message = 'Salut, Ana!\nCe ți-a plăcut joi?';
+    expect(await invite(PRIVATE_REQUEST, MEMBER_ID, ' \n' + message + '\u00a0\t')).toBe(PRIVATE_REQUEST);
+    expect(await invite(PRIVATE_REQUEST, MEMBER_ID, message)).toBe(PRIVATE_REQUEST);
+    await expect(invite(PRIVATE_REQUEST, MEMBER_ID, 'Alt mesaj')).rejects.toThrow(/invite_request_conflict/);
+    await expect(invite(PRIVATE_REQUEST, MEMBER_ID)).rejects.toThrow(/invite_request_conflict/);
+    await expect(invite(GROUP_REQUEST, null, message)).rejects.toThrow(/invite_message_requires_member/);
+    await expect(invite(GROUP_REQUEST, MEMBER_ID, '😀'.repeat(601))).rejects.toThrow(/invite_message_too_long/);
+    expect(await invite(GROUP_REQUEST, null, '\n\t \u00a0', null)).toBe(GROUP_REQUEST);
+    expect(await invite(GROUP_REQUEST)).toBe(GROUP_REQUEST);
+    expect(await claim()).toEqual({ id: GROUP_REQUEST, member_id: null, telegram_user_id: null });
+    expect(await claim()).toBeNull();
+    const personal = await caRol(db, 'service_role', () => db.query<{ invite: unknown }>(
+      'select public.claim_telegram_feedback_invite(true) as invite',
+    ));
+    expect(personal.rows[0].invite).toEqual({ id: PRIVATE_REQUEST, member_id: MEMBER_ID, telegram_user_id: 70123, message });
+    expect(JSON.stringify(await dashboard())).not.toContain('Salut, Ana!');
+  });
+
+  it('requires the Telegram account from the preview and prevents relinking from changing the recipient', async () => {
+    await seedMember();
+    const message = 'Salut, Ana!';
+    await expect(invite(PRIVATE_REQUEST, MEMBER_ID, message, null)).rejects.toThrow(/invite_recipient_required/);
+    await db.query('update public.members set telegram_user_id = 70124 where id = $1', [MEMBER_ID]);
+    await expect(invite(PRIVATE_REQUEST, MEMBER_ID, message)).rejects.toThrow(/invite_recipient_changed/);
+    expect((await dashboard()).invites).toEqual([]);
+    expect(await invite(PRIVATE_REQUEST, MEMBER_ID, message, 70124)).toBe(PRIVATE_REQUEST);
+    await db.query('update public.members set telegram_user_id = 70125 where id = $1', [MEMBER_ID]);
+    expect(await invite(PRIVATE_REQUEST, MEMBER_ID, message, 70124)).toBe(PRIVATE_REQUEST);
+    await expect(invite(PRIVATE_REQUEST, MEMBER_ID, message, 70125)).rejects.toThrow(/invite_request_conflict/);
+    await caRol(db, 'service_role', async () => {
+      const { rows } = await db.query<{ invite: unknown }>('select public.claim_telegram_feedback_invite(true) as invite');
+      expect(rows[0].invite).toBeNull();
+    });
+    expect((await dashboard()).invites).toMatchObject([{ id: PRIVATE_REQUEST, status: 'failed', result: 'member_unavailable' }]);
   });
 
   it('rejects ineligible recipients at enqueue and refuses an account changed since confirmation', async () => {

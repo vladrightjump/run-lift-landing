@@ -55,9 +55,10 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
   };
   return [
     ...Object.entries(defaults).map(([name, body]) => rpcHandler(name,
-      async () => {
+      async ({ request }) => {
         if (latencyMs) await delay(latencyMs);
-        return new HttpResponse(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+        const response = typeof body === 'function' ? body(await request.json()) : body;
+        return new HttpResponse(JSON.stringify(response), { headers: { 'Content-Type': 'application/json' } });
       }
     )),
     ...['registrations', 'event_waitlist', 'launch_notifications'].map((table) =>

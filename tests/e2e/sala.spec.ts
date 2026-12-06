@@ -16,6 +16,56 @@ import type { Locator, Page } from '@playwright/test';
 
 const SALA = salaBrowser();
 
+test('profilul unui nou venit ajută la asociere și rămâne accesibil după legarea contului', async ({ page, network }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await deschideAdminul(page, network, '#grup-membri');
+  const idTelegram = 3300;
+  const membruId = 'm4';
+  const profil = { full_name: 'Dan Fără Cont', birth_date: '2000-02-29', training_goal: 'Alerg 5 km fără pauză' };
+  const cont = { telegram_user_id: idTelegram, username: 'dan_fixture', first_name: 'Dan', last_name: null, created_at: '2026-11-01T09:00:00Z' };
+  let legat = false;
+  let citiriProfil = 0;
+  network.use(
+    rpcHandler('admin_sala_date', () => HttpResponse.json({
+      ...SALA, necunoscuti: legat ? [] : [cont], membri: SALA.membri.map(m => legat && m.id === membruId
+        ? { ...m, telegram_user_id: idTelegram, telegram_membership: 'in_group' } : m),
+    })),
+    rpcHandler('admin_sala_onboarding_profile', async ({ request }) => {
+      expect(await request.json()).toEqual({ p_token: 'token-e2e', p_telegram_id: idTelegram });
+      citiriProfil += 1;
+      return HttpResponse.json(profil);
+    }),
+    rpcHandler('admin_sala_leaga_cont', async ({ request }) => {
+      expect(await request.json()).toEqual({ p_token: 'token-e2e', p_telegram_id: idTelegram, p_membru: membruId });
+      legat = true;
+      return HttpResponse.json(null);
+    }),
+    rpcHandler('admin_sala_feedback_profile', async ({ request }) => {
+      expect(await request.json()).toEqual({ p_token: 'token-e2e', p_member_id: membruId });
+      return HttpResponse.json({ display_name: 'Dan', ...profil });
+    }),
+  );
+  await page.reload();
+  const nelegate = page.getByRole('region', { name: /Conturi de Telegram nelegate/ });
+  const contNou = nelegate.getByRole('listitem').filter({ hasText: 'ID Telegram 3300' });
+  await expect(contNou).toBeVisible();
+  expect(citiriProfil).toBe(0);
+  await contNou.getByRole('button', { name: 'Profil Telegram' }).click();
+  await expect(contNou.getByText(profil.training_goal)).toBeVisible();
+  await expect(contNou.locator('time')).toHaveAttribute('datetime', profil.birth_date);
+  await contNou.getByRole('button', { name: 'Selectează fișa lui Dan Fără Cont' }).click();
+  await expect(contNou.getByRole('combobox')).toHaveValue(membruId);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  expect(legat).toBe(false);
+  await contNou.getByRole('button', { name: 'Leagă', exact: true }).click();
+  await expect(nelegate).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Profil pentru Dan Fără Cont' }).click();
+  const profilDeschis = page.getByRole('dialog', { name: 'Profil membru' });
+  await expect(profilDeschis.getByText(profil.training_goal)).toBeVisible();
+  await expect(profilDeschis.locator(`time[datetime="${profil.birth_date}"]`)).toBeVisible();
+});
+
 test.describe('grupul din parc', () => {
   for (const [buton, filtru, nume] of [
     [/^1\s*vin$/, 'Vin', 'Ana Rusu'],

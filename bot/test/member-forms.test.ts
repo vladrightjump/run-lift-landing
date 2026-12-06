@@ -22,6 +22,7 @@ function fixture(user: number) {
   let storage = true;
   let failSave = false;
   let birthdaySchema = true;
+  let onboardingSchema = true;
   let priorProfile: Record<string, unknown> | undefined;
   const calls: Call[] = [];
   const response = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
@@ -40,6 +41,10 @@ function fixture(user: number) {
       return response({ ok: true, result });
     }
     if (!storage) return response({ code: '42P01', message: 'missing relation' }, 404);
+    if (name === 'telegram_read_onboarding_profile') {
+      return onboardingSchema ? response(priorProfile ?? null)
+        : response({ code: 'PGRST202', message: 'missing function' }, 404);
+    }
     if (!birthdaySchema && name === 'telegram_save_training_profile') {
       return response({ code: 'PGRST202', message: 'missing function' }, 404);
     }
@@ -75,7 +80,7 @@ function fixture(user: number) {
   });
   return { calls, message, latest, pick, tap, depart: () => { membership = 'left'; },
     disableStorage: () => { storage = false; }, failNextFeedbackSave: () => { failSave = true; },
-    disableBirthdaySchema: () => { birthdaySchema = false; },
+    disableBirthdaySchema: () => { birthdaySchema = false; onboardingSchema = false; },
     setPriorProfile: (value: Record<string, unknown>) => { priorProfile = value; },
   };
 }
@@ -109,19 +114,38 @@ test('submits feedback without identity and ignores stale or repeated save taps'
   assert.match(f.latest().body.text!, /Mulțumim/);
 });
 
-test('prefills the name and asks only for the training goal before saving', async () => {
+test('privately confirms full name, a valid date of birth, and training goal before saving', async () => {
   const f = fixture(44);
   await f.message('/start profil');
   await f.tap(f.pick('Păstrează numele'));
+  assert.match(f.latest().body.text!, /data nașterii/i);
+  await f.message('29.02.2023');
+  assert.match(f.latest().body.text!, /dată validă/i);
+  await f.message('29.02.2000');
   assert.match(f.latest().body.text!, /Ce vrei să obții/);
   await f.message('5 km fără oprire');
   assert.match(f.latest().body.text!, /Ana Popescu/);
-  assert.ok(!f.calls.some(call => call.name === 'telegram_save_training_profile'));
+  assert.match(f.latest().body.text!, /29\.02\.2000/);
+  assert.ok(!f.calls.some(call => call.name === 'telegram_save_onboarding_profile'));
   await f.tap(f.pick('Salvează profilul'));
-  assert.deepEqual(f.calls.find(call => call.name === 'telegram_save_training_profile')?.body, {
-    p_user_id: 44, p_name: 'Ana Popescu', p_goal: '5 km fără oprire',
+  assert.deepEqual(f.calls.find(call => call.name === 'telegram_save_onboarding_profile')?.body, {
+    p_user_id: 44, p_name: 'Ana Popescu', p_goal: '5 km fără oprire', p_birth_date: '2000-02-29',
+    p_change_birthday: true, p_expected_birthday_revision: 0,
   });
   assert.ok(!f.calls.some(call => ['telegram_save_member_profile', 'getChat'].includes(call.name)));
+});
+
+test('saves a training profile when the member skips both optional answers', async () => {
+  const f = fixture(48);
+  await f.message('/profil');
+  await f.message('Ana Exemplu');
+  await f.tap(f.pick('Fără dată'));
+  await f.tap(f.pick('Fără obiectiv'));
+  await f.tap(f.pick('Salvează profilul'));
+  assert.deepEqual(f.calls.find(call => call.name === 'telegram_save_onboarding_profile')?.body, {
+    p_user_id: 48, p_name: 'Ana Exemplu', p_goal: null, p_birth_date: null,
+    p_change_birthday: false, p_expected_birthday_revision: 0,
+  });
 });
 
 test('pre-migration profile saves preserve a previously entered birthday and consent', async () => {

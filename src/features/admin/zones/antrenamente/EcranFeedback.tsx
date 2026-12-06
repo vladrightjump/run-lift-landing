@@ -10,7 +10,7 @@ import adminRoot from '../../components/RadacinaAdmin.module.css';
 import sharedSala from './SalaStyles.module.css';
 import styles from './EcranFeedback.module.css';
 import type { SalaMembru } from './api';
-import { cereFeedback, incarcaFeedback, mesajRefuzInvitatie, type FeedbackAdmin, type InvitatieFeedback, type PerioadaFeedback } from './feedbackApi';
+import { cereFeedback, destinatarFeedbackSchimbat, incarcaFeedback, LIMITA_MESAJ_INVITATIE, mesajRefuzInvitatie, type FeedbackAdmin, type InvitatieFeedback, type PerioadaFeedback } from './feedbackApi';
 import { dataScurta } from './sondaj';
 import { useSala } from './useSala';
 
@@ -42,7 +42,7 @@ const poatePrimi = (m: SalaMembru) =>
   m.telegram_membership !== 'left' && m.telegram_membership !== 'kicked';
 
 export const EcranFeedback = () => {
-  const { date: sala } = useSala();
+  const { date: sala, reincarca: reincarcaMembri } = useSala();
   const [perioada, setPerioada] = useState<PerioadaFeedback>(30);
   const [invita, setInvita] = useState(false);
   const incarca = useCallback((token: string, signal: AbortSignal) => incarcaFeedback(token, perioada, signal), [perioada]);
@@ -78,7 +78,8 @@ export const EcranFeedback = () => {
         <>
           <RezumatFeedback date={raport} />
           <IstoricInvitatii invitatii={raport.invites} />
-          {invita && <DialogInvitatie membri={sala?.membri ?? []} onInchide={() => setInvita(false)} onTrimis={() => void reincarca()} />}
+          {invita && <DialogInvitatie membri={sala?.membri ?? []} onInchide={() => setInvita(false)}
+            onTrimis={() => void reincarca()} onDestinatarSchimbat={() => void reincarcaMembri()} />}
         </>
       ) : (
         <div className={adminStyles['admin-banner']} data-css="admin-banner">
@@ -169,14 +170,20 @@ const IstoricInvitatii = ({ invitatii }: { invitatii: InvitatieFeedback[] }) => 
 );
 
 type Audienta = 'grup' | 'membru';
-type Confirmare = { memberId: string | null; destinatar: string };
+type Confirmare = {
+  memberId: string | null;
+  destinatar: string;
+  telegramId: number | null;
+  utilizatorTelegram: string | null;
+  mesajPersonalizat: string | null;
+};
 const AUDIENTE: { valoare: Audienta; eticheta: string }[] = [
   { valoare: 'grup', eticheta: 'Tot grupul' },
   { valoare: 'membru', eticheta: 'Un membru' },
 ];
 
-const DialogInvitatie = ({ membri, onInchide, onTrimis }: {
-  membri: SalaMembru[]; onInchide: () => void; onTrimis: () => void;
+const DialogInvitatie = ({ membri, onInchide, onTrimis, onDestinatarSchimbat }: {
+  membri: SalaMembru[]; onInchide: () => void; onTrimis: () => void; onDestinatarSchimbat: () => void;
 }) => {
   const { token, onAuthError, showToast } = useSesiuneAdmin();
   const trimite = useAdminMutation(cereFeedback);
@@ -189,8 +196,14 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis }: {
   const [confirmare, setConfirmare] = useState<Confirmare | null>(null);
   const [ocupat, setOcupat] = useState(false);
   const [mesaj, setMesaj] = useState('');
+  const [textPersonalizat, setTextPersonalizat] = useState('');
+  const [destinatarSchimbat, setDestinatarSchimbat] = useState(false);
   const optiuni = membri.filter(poatePrimi).sort((a, b) => b.join_date.localeCompare(a.join_date) || a.full_name.localeCompare(b.full_name, 'ro'));
   const membru = optiuni.find((m) => m.id === membruId);
+  const textConfirmat = textPersonalizat.trim();
+  const caractere = [...textConfirmat].length;
+  const mesajPreaLung = caractere > LIMITA_MESAJ_INVITATIE;
+  const sePoatePrevizualiza = audienta === 'grup' || (!!membru && !mesajPreaLung);
 
   useLayoutEffect(() => {
     if (confirmare) inapoi.current?.focus();
@@ -201,26 +214,35 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis }: {
   }, [confirmare]);
 
   const pregateste = () => {
+    if (!sePoatePrevizualiza) return;
     const ales = audienta === 'membru' ? membru : undefined;
-    if (audienta === 'membru' && !ales) return;
+    setDestinatarSchimbat(false);
     setConfirmare({
       memberId: ales?.id ?? null,
       destinatar: ales?.full_name ?? DESTINATAR_GRUP,
+      telegramId: ales?.telegram_user_id ?? null,
+      utilizatorTelegram: ales?.telegram_username ?? null,
+      mesajPersonalizat: ales ? textConfirmat || null : null,
     });
   };
 
   const confirma = async () => {
-    if (!confirmare || inCurs.current) return;
+    if (!confirmare || inCurs.current || destinatarSchimbat) return;
     inCurs.current = true;
     setOcupat(true);
     setMesaj('');
     try {
-      await trimite(token, confirmare.memberId);
+      await trimite(token, confirmare.memberId, confirmare.mesajPersonalizat, confirmare.telegramId);
       onInchide();
       onTrimis();
       showToast({ kind: 'success', msg: 'Invitația a fost înregistrată. Verifică starea în „Invitații recente”.' });
     } catch (err) {
       if (!onAuthError(err)) {
+        if (destinatarFeedbackSchimbat(err)) {
+          setDestinatarSchimbat(true);
+          setMembruId('');
+          onDestinatarSchimbat();
+        }
         setMesaj(mesajRefuzInvitatie(err) ?? 'Nu am putut confirma adăugarea în coadă. Poți reîncerca aceeași invitație.');
       }
     } finally {
@@ -233,16 +255,19 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis }: {
     <Dialog titlu="Cere feedback în Telegram" onInchide={() => { if (!inCurs.current) onInchide(); }}>
       {confirmare ? (
         <>
-          <p><strong>{confirmare.destinatar}</strong> · {confirmare.memberId ? 'Mesaj privat' : 'Mesaj în grup'}</p>
+          <p><strong>{confirmare.destinatar}</strong>
+            {confirmare.utilizatorTelegram && <> (@{confirmare.utilizatorTelegram})</>}
+            {' · '}{confirmare.memberId ? 'Mesaj privat' : 'Mesaj în grup'}
+          </p>
           <blockquote className={styles['admin-feedback-previzualizare']}>
-            {FEEDBACK_INVITE_TEXT[confirmare.memberId ? 'private' : 'group']}
+            <span>{confirmare.mesajPersonalizat ?? FEEDBACK_INVITE_TEXT[confirmare.memberId ? 'private' : 'group']}</span>
             <strong>{FEEDBACK_INVITE_BUTTON}</strong>
           </blockquote>
           {mesaj && <p role="alert">{mesaj}</p>}
           <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
             <button ref={inapoi} type="button" className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel" disabled={ocupat}
               onClick={() => { revine.current = true; setMesaj(''); setConfirmare(null); }}>Înapoi</button>
-            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat}
+            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat || destinatarSchimbat}
               onClick={() => void confirma()}>{ocupat ? 'Se adaugă în coadă…' : 'Trimite invitația'}</button>
           </div>
         </>
@@ -250,21 +275,38 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis }: {
         <>
           <GrupRadio eticheta="Destinatar" valoare={audienta} optiuni={AUDIENTE} onSchimba={setAudienta} />
           {audienta === 'membru' && (
-            <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
-              Membru
-              <select value={membru ? membruId : ''} disabled={!optiuni.length} onChange={(e) => setMembruId(e.target.value)}>
-                <option value="">Alege un membru</option>
-                {optiuni.map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.telegram_username ? ' (@' + m.telegram_username + ')' : ''}</option>)}
-              </select>
-              <span className={adminStyles['admin-config-ajutor']} data-css="admin-config-ajutor">
-                Membrul trebuie să aibă Telegram legat și mesajele private activate.
-              </span>
-            </label>
+            <>
+              <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
+                Membru
+                <select value={membru ? membruId : ''} disabled={!optiuni.length} onChange={(e) => {
+                  setMembruId(e.target.value);
+                  setTextPersonalizat('');
+                }}>
+                  <option value="">Alege un membru</option>
+                  {optiuni.map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.telegram_username ? ' (@' + m.telegram_username + ')' : ''}</option>)}
+                </select>
+                <span className={adminStyles['admin-config-ajutor']} data-css="admin-config-ajutor">
+                  Membrul trebuie să aibă Telegram legat și mesajele private activate.
+                </span>
+              </label>
+              {membru && (
+                <div className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
+                  <label htmlFor="admin-feedback-mesaj" className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta">Mesaj personalizat (opțional)</label>
+                  <textarea id="admin-feedback-mesaj" rows={4} value={textPersonalizat}
+                    aria-describedby="admin-feedback-mesaj-ajutor" aria-invalid={mesajPreaLung || undefined}
+                    onChange={(e) => setTextPersonalizat(e.target.value)} />
+                  <span id="admin-feedback-mesaj-ajutor" className={adminStyles['admin-config-ajutor']} data-css="admin-config-ajutor">
+                    {mesajPreaLung ? 'Scurtează mesajul. ' : 'Lasă gol pentru mesajul standard. '}
+                    {caractere}/{LIMITA_MESAJ_INVITATIE} caractere
+                  </span>
+                </div>
+              )}
+            </>
           )}
           <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
             <button type="button" className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel" onClick={onInchide}>Renunță</button>
             <button ref={previzualizare} type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
-              disabled={audienta === 'membru' && !membru} onClick={pregateste}>Previzualizează</button>
+              disabled={!sePoatePrevizualiza} onClick={pregateste}>Previzualizează</button>
           </div>
         </>
       )}

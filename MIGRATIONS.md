@@ -31,6 +31,15 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Migrări pregătite — profiluri Telegram și feedback personalizat
+
+Aplicați [profilurile Telegram](supabase/sql/supabase-migration-sala-profil-telegram.sql), apoi
+[feedbackul personalizat](supabase/sql/supabase-migration-sala-feedback-personalizat.sql), după
+`sala_11_aniversari` și `sala_12_feedback_admin`. Publicați apoi botul și panoul admin.
+Botul vechi poate prelua invitațiile standard. Invitațiile cu text personalizat sunt preluate
+doar de botul actualizat. După aplicare, regenerați instantaneele de schemă și scoateți cele
+două migrări din suprapunerea folosită de testele locale.
+
 ## Migrări aplicate — prima probă, analiza sondajelor, feedback și aniversări (6 decembrie 2026)
 
 Aplicate în producție pe 6 decembrie 2026 prin MCP `apply_migration`, în ordinea din tabel.

@@ -7,7 +7,7 @@ import { getMe, getTelegramGroupChat, sendMessage } from '../lib/telegram.js';
 
 const INVITES_PER_TICK = 5;
 
-type FeedbackInvite = { id: string; member_id: string | null; telegram_user_id: number | null };
+type FeedbackInvite = { id: string; member_id: string | null; telegram_user_id: number | null; message?: string };
 type Unavailable = 'group_unavailable' | 'member_unavailable' | 'feedback_link_unavailable';
 type Outcome = { status: 'sent'; result: 'telegram_accepted' }
   | { status: 'failed'; result: Unavailable | 'telegram_rejected' }
@@ -25,10 +25,22 @@ function isMissingQueue(error: unknown): boolean {
     ['PGRST202', '42883', '42P01'].includes(String(error.code));
 }
 
+async function claimFeedbackInvite() {
+  try {
+    return await inviteRpc<FeedbackInvite | null>('claim_telegram_feedback_invite', { p_include_custom: true });
+  } catch (error) {
+    if (!isMissingQueue(error)) throw error;
+    // Until the SQL migration is present, the earlier queue only contains standard invitations.
+    return inviteRpc<FeedbackInvite | null>('claim_telegram_feedback_invite');
+  }
+}
+
 async function sendInvite(chatId: string | number, text: string, links: MemberFormLinks): Promise<Outcome> {
   const started = performance.now();
   try {
-    const response = await sendMessage(chatId, text, { reply_markup: { inline_keyboard: links } });
+    const response = await sendMessage(chatId, text, {
+      reply_markup: { inline_keyboard: links }, link_preview_options: { is_disabled: true },
+    });
     const messageId = response.result?.message_id;
     if (response.ok && typeof messageId === 'number' && Number.isSafeInteger(messageId) && messageId > 0) {
       return { status: 'sent', result: 'telegram_accepted' };
@@ -68,7 +80,7 @@ async function deliverInvite(group: string | undefined, invite: FeedbackInvite):
         !(await currentTelegramMember(group, userId))) {
       return { status: 'failed', result: unavailable };
     }
-    return sendInvite(userId, FEEDBACK_INVITE_TEXT.private, links);
+    return sendInvite(userId, invite.message ?? FEEDBACK_INVITE_TEXT.private, links);
   } catch (error) {
     botFailure('feedback_invite.prepare', 'telegram', started, error);
     return { status: 'failed', result: unavailable };
@@ -86,7 +98,7 @@ export function createFeedbackInviteWorker() {
         let invite: FeedbackInvite | null;
         const started = performance.now();
         try {
-          invite = await inviteRpc<FeedbackInvite | null>('claim_telegram_feedback_invite');
+          invite = await claimFeedbackInvite();
         } catch (error) {
           if (!isMissingQueue(error)) botFailure('feedback_invite.claim', 'supabase', started, error, 'retry');
           return;

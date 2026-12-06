@@ -45,6 +45,7 @@
 .admin-feedback-previzualizare {
   display: grid; gap: 6px; margin: 0; padding: 10px 12px;
   border-left: 3px solid var(--pa-graph); background: var(--pa-surface-2);
+  white-space: pre-wrap; overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
   .admin-feedback-grila { grid-template-columns: 1fr; }

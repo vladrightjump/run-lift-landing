@@ -59,8 +59,10 @@ it('poate reîncărca raportul după un răspuns invalid și schimbă perioada p
 it('menține invitația privată la refuz, apoi actualizează istoricul după confirmare', async () => {
   let raport = dateFeedback();
   const trimite = vi.fn(async ({ request }: { request: Request }) => {
-    const cerere = await request.json() as { p_request: string; p_member_id: string };
+    const cerere = await request.json() as { p_request: string; p_member_id: string; p_message: string; p_expected_telegram_user_id: number };
     expect(cerere.p_member_id).toBe('ana');
+    expect(cerere.p_message).toBe('Salut, Ana!\nCum ți s-au părut intervalele?');
+    expect(cerere.p_expected_telegram_user_id).toBe(31);
     if (trimite.mock.calls.length === 1) {
       return HttpResponse.json({ message: 'invite_recipient_ineligible' }, { status: 400 });
     }
@@ -72,7 +74,7 @@ it('menține invitația privată la refuz, apoi actualizează istoricul după co
   });
   server.use(
     rpcHandler('admin_sala_date', () => HttpResponse.json(dateSala({ membri: [
-      membruSala('ana', { bot_dm_enabled: true }),
+      membruSala('ana', { bot_dm_enabled: true, telegram_user_id: 31 }),
       membruSala('ion', { bot_dm_enabled: true, join_date: '2026-08-07' }),
       membruSala('maria'),
     ] }))),
@@ -84,6 +86,7 @@ it('menține invitația privată la refuz, apoi actualizează istoricul după co
   fireEvent.click(butonInvitatie());
   const dialog = within(screen.getByRole('dialog'));
   const previzualizeaza = () => dialog.getByRole('button', { name: 'Previzualizează' });
+  expect(dialog.queryByRole('textbox', { name: /Mesaj personalizat/ })).toBeNull();
   fireEvent.click(previzualizeaza());
   fireEvent.click(dialog.getByRole('button', { name: 'Înapoi' }));
   expect(document.activeElement).toBe(previzualizeaza());
@@ -91,7 +94,13 @@ it('menține invitația privată la refuz, apoi actualizează istoricul după co
   await dialog.findByRole('option', { name: 'Ana' });
   expect(dialog.queryByRole('option', { name: 'Maria' })).toBeNull();
   fireEvent.change(dialog.getByRole('combobox'), { target: { value: 'ana' } });
+  const text = dialog.getByRole('textbox', { name: /Mesaj personalizat/ });
+  fireEvent.change(text, { target: { value: '😀'.repeat(601) } });
+  expect((previzualizeaza() as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(text, { target: { value: '  Salut, Ana!\nCum ți s-au părut intervalele?  ' } });
   fireEvent.click(previzualizeaza());
+  expect(dialog.getByText('Salut, Ana! Cum ți s-au părut intervalele?')).toBeTruthy();
+  expect(dialog.getByText('Dă feedback')).toBeTruthy();
   expect(trimite).not.toHaveBeenCalled();
   const confirma = () => dialog.getByRole('button', { name: 'Trimite invitația' });
   fireEvent.click(confirma());
