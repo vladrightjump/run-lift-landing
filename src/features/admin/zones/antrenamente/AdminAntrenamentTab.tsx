@@ -1,8 +1,9 @@
 import adminStyles from '../../components/AdminStyles.module.css';
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './AdminAntrenamentTab.module.css';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { ArrowSquareOutIcon, CopyIcon, EyeIcon, ListBulletsIcon } from '@phosphor-icons/react';
 import {
   listWeeklyWorkout,
   saveWeeklyWorkout,
@@ -16,9 +17,11 @@ import { InvelisEditare } from '../../components/InvelisEditare';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
-import { CardSaptamana } from '../../../antrenament/index';
+import { continutSaptamana, textSaptamana, type ContinutSaptamana } from '../../../antrenament/index';
 import { Dialog } from '../../../../shared/ui/Dialog';
-import { InvalidTokenError } from '../../../../shared/lib/rpc';
+import { EditorCorpSaptamana } from './EditorCorpSaptamana';
+import { MeniuActiuni } from '../../../../shared/ui/MeniuActiuni';
+import { DialogPrevizualizareSaptamana, PrevizualizareSaptamana } from './PrevizualizareSaptamana';
 
 /**
  * Programul antrenamentelor — scrii săptămâna următoare, o pornești, copiezi linkul.
@@ -40,6 +43,8 @@ import { InvalidTokenError } from '../../../../shared/lib/rpc';
  */
 
 const LINK = '/antrenament';
+const CONTINUT_GOL: ContinutSaptamana = { mod: 'faze', faze: {} };
+const MESAJ_IESIRE = 'Antrenamentul are modificări nesalvate. Dacă pleci acum, se pierd. Continui?';
 
 /** Momentul salvării, scurt. Primește un timestamptz din DB (cu fus), nu ISO
  *  local — de asta nu e `candScurt` din `reperele.ts`, care cere altceva. */
@@ -53,28 +58,22 @@ const candSalvat = (iso: string): string =>
 
 /** Ce e deschis în editor: o săptămână existentă, sau una nouă încă nescrisă. */
 type Deschis = { fel: 'noua' } | { fel: 'existenta'; id: string };
+type TintaEditor = Deschis | { fel: 'copie'; sursa: AdminWorkoutRow };
+type Props = { inregistreazaGardaIesire: (garda: (() => boolean) | null) => void };
 
-export const AdminAntrenamentTab = () => {
+export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
   const { token, onAuthError, showToast } = useSesiuneAdmin();
   const client = useQueryClient();
-  const resource = useAdminResource(useCallback(async (t: string, signal: AbortSignal) => {
-    try {
-      return await listWeeklyWorkout(t, signal);
-    } catch (error) {
-      // Ca înainte, o listă nereîncărcată se golește; sesiunea expirată rămâne
-      // în grija cache-ului Query și a callback-ului comun de autentificare.
-      if (error instanceof InvalidTokenError) throw error;
-      return [];
-    }
-  }, []), null, { queryKey: ['antrenamente', 'weekly'] });
-  const randuri = resource.date ?? (resource.eroare ? [] : null);
+  const resource = useAdminResource(listWeeklyWorkout, null, { queryKey: ['antrenamente', 'weekly'] });
+  const randuri = resource.date;
   const save = useAdminMutation(saveWeeklyWorkout);
   const move = useAdminMutation(moveWeeklyWorkout);
   const remove = useAdminMutation(deleteWeeklyWorkout);
   const restore = useAdminMutation(restoreWeeklyWorkout);
   const [deschis, setDeschis] = useState<Deschis>({ fel: 'noua' });
   const [titlu, setTitlu] = useState('');
-  const [corp, setCorp] = useState('');
+  const [continut, setContinut] = useState<ContinutSaptamana>(CONTINUT_GOL);
+  const corp = textSaptamana(continut);
   const [vizibil, setVizibil] = useState(false);
   /**
    * Dacă săptămâna deschisă se vede acum pe pagină, după ultima scriere de aici.
@@ -86,8 +85,18 @@ export const AdminAntrenamentTab = () => {
    */
   const [pePagina, setPePagina] = useState(false);
   const [salveaza, setSalveaza] = useState(false);
+  const [operatieProgram, setOperatieProgram] = useState<'lista' | 'editor' | null>(null);
+  const ocupat = salveaza || operatieProgram !== null;
+  const biblioteca = useRef<HTMLFieldSetElement>(null);
+  const titluEditor = useRef<HTMLInputElement>(null);
+  const [previzDeschisa, setPrevizDeschisa] = useState(false);
+  const [revizieEditor, setRevizieEditor] = useState(0);
+  const deschidePreviz = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus();
+    setPrevizDeschisa(true);
+  };
   const [deSters, setDeSters] = useState<AdminWorkoutRow | null>(null);
-  const [deParasit, setDeParasit] = useState<Deschis | null>(null);
+  const [deParasit, setDeParasit] = useState<TintaEditor | null>(null);
   /**
    * Oglinda lui `atinsRef`, pentru randare.
    *
@@ -125,6 +134,21 @@ export const AdminAntrenamentTab = () => {
    */
   const generatieRef = useRef(0);
 
+  useEffect(() => {
+    inregistreazaGardaIesire(() => !atinsRef.current || window.confirm(MESAJ_IESIRE));
+    return () => inregistreazaGardaIesire(null);
+  }, [inregistreazaGardaIesire]);
+
+  useEffect(() => {
+    if (!atins) return;
+    const avertizeaza = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', avertizeaza);
+    return () => window.removeEventListener('beforeunload', avertizeaza);
+  }, [atins]);
+
   const incarca = useCallback(async () => {
     const queryKey = ['admin-resource', token, 'antrenamente', 'weekly'];
     await client.cancelQueries({ queryKey });
@@ -137,12 +161,14 @@ export const AdminAntrenamentTab = () => {
     .sort((a, b) => a.numar - b.numar);
 
   const urmatorul = program.length + 1;
+  const ultimaSaptamana = program.at(-1);
 
   const saptamanaDeschisa =
     deschis.fel === 'existenta' ? (program.find((s) => s.id === deschis.id) ?? null) : null;
 
   /** Numărul săptămânii din editor — cel pe care-l va primi, dacă e nouă. */
-  const numarDeschis = deschis.fel === 'noua' ? urmatorul : (saptamanaDeschisa?.numar ?? '—');
+  const numarDeschis = randuri === null ? '—'
+    : deschis.fel === 'noua' ? urmatorul : (saptamanaDeschisa?.numar ?? '—');
 
   /** Versiunile înlocuite ale săptămânii deschise — nu ale întregului program. */
   const istoric =
@@ -153,40 +179,51 @@ export const AdminAntrenamentTab = () => {
         );
 
   const puneInEditor = (s: AdminWorkoutRow | null) => {
+    setRevizieEditor((revizie) => revizie + 1);
     atinsRef.current = false;
     setAtins(false);
     if (s === null) {
       setDeschis({ fel: 'noua' });
       setTitlu('');
-      setCorp('');
+      setContinut((curent) => curent.mod === 'text' ? { mod: 'text', text: '' } : CONTINUT_GOL);
       setVizibil(false);
       setPePagina(false);
       return;
     }
     setDeschis({ fel: 'existenta', id: s.id });
     setTitlu(s.titlu);
-    setCorp(s.corp);
+    setContinut(continutSaptamana(s.corp));
     setVizibil(s.vizibil);
     setPePagina(s.vizibil);
   };
 
+  const deschideTinta = (tinta: TintaEditor) => {
+    // Pe telefon, lista e sub editor. La alegerea unei săptămâni, focusul
+    // revine în editor după ce React a închis eventuala confirmare.
+    window.requestAnimationFrame(() => titluEditor.current?.focus());
+    if (tinta.fel === 'copie') {
+      puneInEditor(null);
+      setTitlu(tinta.sursa.titlu);
+      atinge(setContinut)(continutSaptamana(tinta.sursa.corp));
+      return;
+    }
+    puneInEditor(tinta.fel === 'noua' ? null : program.find((s) => s.id === tinta.id) ?? null);
+  };
+
   /** Deschide altceva în editor, dar nu peste text netrimis fără să întrebe. */
-  const cereDeschiderea = (s: AdminWorkoutRow | null) => {
-    const tinta: Deschis = s === null ? { fel: 'noua' } : { fel: 'existenta', id: s.id };
+  const cereDeschiderea = (tinta: TintaEditor) => {
     if (atinsRef.current) {
       setDeParasit(tinta);
       return;
     }
-    puneInEditor(s);
+    deschideTinta(tinta);
   };
 
   const confirmaParasirea = () => {
     if (deParasit === null) return;
     const tinta = deParasit;
     setDeParasit(null);
-    puneInEditor(
-      tinta.fel === 'noua' ? null : (program.find((s) => s.id === tinta.id) ?? null)
-    );
+    deschideTinta(tinta);
   };
 
   const trimite = async (vizibilDupa: boolean) => {
@@ -224,7 +261,8 @@ export const AdminAntrenamentTab = () => {
       // Golim garda de text nesalvat DOAR dacă nimeni n-a mai scris între timp.
       // Altfel ce s-a tastat în timpul salvării ar fi trecut drept salvat, iar
       // schimbarea săptămânii l-ar fi aruncat fără să întrebe.
-      if (generatieRef.current === generatia) {
+      const faraEditariNoi = generatieRef.current === generatia;
+      if (faraEditariNoi) {
         atinsRef.current = false;
         setAtins(false);
       }
@@ -240,10 +278,10 @@ export const AdminAntrenamentTab = () => {
               : 'Salvat. Săptămâna rămâne ascunsă.',
       });
       // După o săptămână nouă, editorul se pregătește pentru următoarea.
-      if (deschis.fel === 'noua') puneInEditor(null);
+      if (deschis.fel === 'noua' && faraEditariNoi) puneInEditor(null);
       else {
         setDeschis({ fel: 'existenta', id: idNou });
-        setVizibil(vizibilDupa);
+        if (faraEditariNoi) setVizibil(vizibilDupa);
         setPePagina(vizibilDupa);
       }
       incarca();
@@ -254,45 +292,46 @@ export const AdminAntrenamentTab = () => {
     }
   };
 
-  const muta = async (s: AdminWorkoutRow, directie: -1 | 1) => {
+  const modificaProgramul = async (zona: 'lista' | 'editor', scrie: () => Promise<void>) => {
+    // Ține selecția și vizibilitatea stabile până știm ce rând a fost scris.
+    setOperatieProgram(zona);
     try {
-      await move(token, s.id, directie);
-      incarca();
+      await scrie();
+      await incarca();
     } catch (err) {
       if (!onAuthError(err)) showToast({ kind: 'error', msg: mesajRefuzAntrenament(err) });
+    } finally {
+      setOperatieProgram(null);
     }
   };
 
-  const comutaVizibilitatea = async (s: AdminWorkoutRow) => {
-    try {
+  const muta = (s: AdminWorkoutRow, directie: -1 | 1) =>
+    modificaProgramul('lista', async () => { await move(token, s.id, directie); });
+
+  const comutaVizibilitatea = (s: AdminWorkoutRow) =>
+    modificaProgramul('lista', async () => {
       await save(token, s.id, s.titlu, s.corp, !s.vizibil);
       if (deschis.fel === 'existenta' && deschis.id === s.id) {
         setVizibil(!s.vizibil);
         setPePagina(!s.vizibil);
       }
-      incarca();
-    } catch (err) {
-      if (!onAuthError(err)) showToast({ kind: 'error', msg: mesajRefuzAntrenament(err) });
-    }
-  };
+    });
 
   const confirmaStergerea = async () => {
     if (deSters === null) return;
     const s = deSters;
     setDeSters(null);
-    try {
+    await modificaProgramul('editor', async () => {
       await remove(token, s.id);
       // Ștergerea renumerotează tot ce urmează, deci editorul nu mai poate ține
       // o săptămână care s-ar putea să nu mai fie aceeași.
       if (deschis.fel === 'existenta' && deschis.id === s.id) puneInEditor(null);
       showToast({ kind: 'success', msg: `Săptămâna ${s.numar} a fost ștearsă.` });
-      incarca();
-    } catch (err) {
-      if (!onAuthError(err)) showToast({ kind: 'error', msg: mesajRefuzAntrenament(err) });
-    }
+    });
   };
 
   const revinoLa = async (id: string) => {
+    if (atinsRef.current && !window.confirm('Restaurarea versiunii înlocuiește modificările nesalvate. Continui?')) return;
     /**
      * Versiunea la care revenim, citită ÎNAINTE de cerere.
      *
@@ -303,17 +342,14 @@ export const AdminAntrenamentTab = () => {
      * fi scris înapoi peste restaurare.
      */
     const versiune = (randuri ?? []).find((r) => r.id === id) ?? null;
-    try {
+    await modificaProgramul('editor', async () => {
       await restore(token, id);
       showToast({ kind: 'success', msg: 'Versiunea aceea e din nou publicată.' });
       // Rândul acela e acum cel publicat al săptămânii. `puneInEditor` golește și
       // garda de text nesalvat.
       if (versiune) puneInEditor({ ...versiune, status: 'published' });
       else setDeschis({ fel: 'existenta', id });
-      incarca();
-    } catch (err) {
-      if (!onAuthError(err)) showToast({ kind: 'error', msg: mesajRefuzAntrenament(err) });
-    }
+    });
   };
 
   const copiaza = () => {
@@ -333,43 +369,26 @@ export const AdminAntrenamentTab = () => {
     set(v);
   };
 
-  const vizibile = program.filter((s) => s.vizibil);
-  const curenta = vizibile.length === 0 ? null : vizibile[vizibile.length - 1];
-
-  const rezumat = (
-      <div className={adminStyles['admin-stats']} data-css="admin-stats">
-        <div className={adminStyles['admin-stat']} data-css="admin-stat">
-          <span className={adminStyles['admin-stat-label']} data-css="admin-stat-label">Programul are</span>
-          <span className={adminStyles['admin-stat-value']} data-css="admin-stat-value">
-            {program.length} {program.length === 1 ? 'săptămână' : 'săptămâni'}
-          </span>
-        </div>
-        <div className={adminStyles['admin-stat']} data-css="admin-stat">
-          <span className={adminStyles['admin-stat-label']} data-css="admin-stat-label">Pe pagină se vede</span>
-          <span className={`${adminStyles['admin-stat-value']}${curenta ? ` ${adminStyles['accent']}` : ''}`} data-css={`admin-stat-value${curenta ? ' accent' : ''}`}>
-            {curenta ? `Săptămâna ${curenta.numar}` : 'nimic'}
-          </span>
-        </div>
-        <div className={adminStyles['admin-stat']} data-css="admin-stat">
-          <span className={adminStyles['admin-stat-label']} data-css="admin-stat-label">Ascunse</span>
-          <span className={adminStyles['admin-stat-value']} data-css="admin-stat-value">{program.length - vizibile.length}</span>
-        </div>
-      </div>
-  );
+  const curenta = program.filter((saptamana) => saptamana.vizibil).at(-1);
+  const saptamanaPreviz = { numar: numarDeschis, titlu, corp };
 
   return (
     <InvelisEditare
-      titlu="Antrenamentele"
-      descriere="Programul săptămânal — ce scrie pe pagina de antrenament. Nu ține de nicio ediție: se schimbă săptămânal și rămâne valabil între ele."
-      rezumat={rezumat}
+      titlu="Program săptămânal"
       actiuni={
         <>
+          <button type="button" className={styles['salt-biblioteca']} onClick={() => biblioteca.current?.focus()}>
+            <ListBulletsIcon size={17} aria-hidden="true" /> Săptămâni
+          </button>
           <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={copiaza}>
-            Copiază linkul
+            <CopyIcon size={17} aria-hidden="true" /> Copiază linkul
           </button>
           <a className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" href={LINK} target="_blank" rel="noopener noreferrer">
-            Vezi pagina ↗
+            <ArrowSquareOutIcon size={17} aria-hidden="true" /> Vezi pagina
           </a>
+          <button type="button" className={styles['deschide-previz']} aria-haspopup="dialog" onClick={deschidePreviz}>
+            <EyeIcon size={19} aria-hidden="true" /> Previzualizează
+          </button>
         </>
       }
       bara={{
@@ -382,8 +401,20 @@ export const AdminAntrenamentTab = () => {
         nesalvat: atins,
         probleme: [],
         refuz: null,
-        ocupat: salveaza,
-        poatePublica: titlu.trim() !== '' || corp.trim() !== '',
+        ocupat,
+        poatePublica: randuri !== null && (titlu.trim() !== '' || corp.trim() !== ''),
+        previzLocala: (
+          <button
+            type="button"
+            className={`${adminRoot['admin-btn-ghost']} ${styles['previz-bara-mobil']}`}
+            data-css="admin-btn-ghost"
+            aria-label="Previzualizează ciorna"
+            aria-haspopup="dialog"
+            onClick={deschidePreviz}
+          >
+            <EyeIcon size={17} aria-hidden="true" /> Previzualizează
+          </button>
+        ),
         /* „Publică" înseamnă aici salvează ȘI arată săptămâna asta.
            Săptămânile sînt un program, iar `vizibil` alege care se vede —
            deci verbul nu putea însemna același lucru ca pe clipuri fără să se
@@ -392,162 +423,147 @@ export const AdminAntrenamentTab = () => {
         // previzualizare. Rămâne doar dacă săptămâna nu se vede — sau dacă tocmai
         // a fost trecută pe „Ascunsă", când salvarea n-arată nimic nimănui.
         onSalveaza:
-          (saptamanaDeschisa?.vizibil ?? pePagina) && vizibil ? undefined : () => trimite(vizibil),
+          pePagina && vizibil ? undefined : () => trimite(vizibil),
         onPublica: () => trimite(true),
         seSalveaza: salveaza,
         sePublica: false,
       }}
     >
 
-      <div className={adminStyles['admin-config-form']} data-css="admin-config-form">
-        <fieldset className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
-          <legend>Programul</legend>
-          <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
-            Ordinea de aici e ordinea din care alege vizitatorul. Numerele se pun singure și
-            rămân 1, 2, 3… fără goluri — o săptămână ascunsă își păstrează numărul, ca un link
-            trimis spre ea să nu ducă altundeva.
-          </p>
+      <div className={`${adminStyles['admin-config-form']} ${styles['atelier-program']}`} data-css="admin-config-form">
+        <div className={styles['editor-program']}>
+          <fieldset className={styles.compozitie} disabled={operatieProgram === 'editor'}>
+            <legend>
+              {`Săptămâna ${numarDeschis}${deschis.fel === 'noua' ? ' (nouă)' : ''}`}
+            </legend>
+            <div className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
+              <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="an-titlu">
+                Titlu
+              </label>
+              <input
+                ref={titluEditor}
+                id="an-titlu"
+                type="text"
+                autoComplete="off"
+                placeholder="De ex. Intervale și forță"
+                value={titlu}
+                onChange={(e) => atinge(setTitlu)(e.target.value)}
+              />
+            </div>
+
+            <EditorCorpSaptamana
+              key={revizieEditor}
+              continut={continut}
+              onSchimba={(nou) => {
+                if (textSaptamana(nou) === corp) setContinut(nou);
+                else atinge(setContinut)(nou);
+              }}
+            />
+          </fieldset>
+
+          <fieldset className={styles.vizibilitate} disabled={operatieProgram !== null}>
+            <legend>Vizibilitatea săptămânii</legend>
+            <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
+              {vizibil ? 'Săptămâna devine vizibilă după publicare.' : 'Săptămâna rămâne privată dacă o salvezi ca ascunsă.'}
+            </p>
+            <div className={adminStyles['admin-cs-comutator']} data-css="admin-cs-comutator">
+              {(
+                [
+                  [true, 'Vizibilă'],
+                  [false, 'Ascunsă'],
+                ] as const
+              ).map(([val, eticheta]) => (
+                <button
+                  key={eticheta}
+                  type="button"
+                  className={`${adminStyles['admin-sursa-tab']}${vizibil === val ? ' activ' : ''}`} data-css={`admin-sursa-tab${vizibil === val ? ' activ' : ''}`}
+                  aria-pressed={vizibil === val}
+                  onClick={() => atinge(setVizibil)(val)}
+                >
+                  {eticheta}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+        </div>
+        <fieldset ref={biblioteca} tabIndex={-1} className={styles.biblioteca} disabled={ocupat}>
+          <legend>Săptămâni</legend>
+          {randuri !== null && (
+            <div className={styles['rezumat-biblioteca']}>
+              <span>{program.length} {program.length === 1 ? 'săptămână' : 'săptămâni'}</span>
+              <p>Pe site acum <strong>{curenta ? `Săptămâna ${curenta.numar}` : 'nimic'}</strong></p>
+            </div>
+          )}
+
+          {randuri === null && (resource.eroare ? (
+            <div className={styles['lista-stare']}>
+              <p role="alert" className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Nu am putut încărca programul.</p>
+              <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => void resource.reincarca()}>Reîncearcă</button>
+            </div>
+          ) : (
+            <p role="status" className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Se încarcă programul…</p>
+          ))}
+          {randuri !== null && program.length === 0 && (
+            <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Programul e gol. Compune prima săptămână în editor.</p>
+          )}
 
           {program.length > 0 && (
-            <ol className={adminStyles['admin-layout-list']} data-css="admin-layout-list">
+            <ol className={styles['lista-program']} aria-label="Săptămânile din program">
               {program.map((s, i) => (
-                <li key={s.id} className={s.vizibil ? '' : 'ascunsa'}>
-                  <span className={adminStyles['admin-layout-nr']} data-css="admin-layout-nr">{String(s.numar).padStart(2, '0')}</span>
-                  <button
-                    type="button"
-                    className={`${adminStyles['admin-layout-nume']} ${adminStyles['admin-btn-link']}`} data-css="admin-layout-nume admin-btn-link"
-                    onClick={() => cereDeschiderea(s)}
-                    aria-current={
-                      deschis.fel === 'existenta' && deschis.id === s.id ? 'true' : undefined
-                    }
-                  >
-                    {s.titlu || '(fără titlu)'}
-                  </button>
-                  <button
-                    type="button"
-                    className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-                    onClick={() => void muta(s, -1)}
-                    disabled={i === 0}
-                    aria-label={`Mută săptămâna ${s.numar} mai sus`}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-                    onClick={() => void muta(s, 1)}
-                    disabled={i === program.length - 1}
-                    aria-label={`Mută săptămâna ${s.numar} mai jos`}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-                    onClick={() => void comutaVizibilitatea(s)}
-                    aria-label={`${s.vizibil ? 'Ascunde' : 'Arată'} săptămâna ${s.numar}`}
-                  >
-                    {s.vizibil ? 'Ascunde' : 'Arată'}
-                  </button>
-                  <button
-                    type="button"
-                    className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-                    onClick={() => setDeSters(s)}
-                    aria-label={`Șterge săptămâna ${s.numar}`}
-                  >
-                    Șterge
-                  </button>
+                <li key={s.id} data-selectata={deschis.fel === 'existenta' && deschis.id === s.id || undefined}>
+                  <span className={styles['numar-saptamana']} aria-hidden="true">{String(s.numar).padStart(2, '0')}</span>
+                  <div className={styles['info-saptamana']}>
+                    <button
+                      type="button"
+                      className={`${adminStyles['admin-layout-nume']} ${adminStyles['admin-btn-link']} ${styles['alege-saptamana']}`}
+                      data-css="admin-layout-nume admin-btn-link"
+                      onClick={() => cereDeschiderea({ fel: 'existenta', id: s.id })}
+                      aria-current={deschis.fel === 'existenta' && deschis.id === s.id ? 'true' : undefined}
+                    >
+                      {s.titlu || '(fără titlu)'}
+                    </button>
+                    <span className={styles['stare-saptamana']} data-vizibila={s.vizibil || undefined}>
+                      {s.id === curenta?.id ? 'Curentă pe site' : s.vizibil ? 'Vizibilă' : 'Ascunsă'}
+                    </span>
+                  </div>
+                  <MeniuActiuni eticheta={`Acțiuni săptămâna ${s.numar}`} elemente={[
+                    { eticheta: `Mută săptămâna ${s.numar} mai sus`, icon: 'sus', dezactivat: i === 0, onAlege: () => void muta(s, -1) },
+                    { eticheta: `Mută săptămâna ${s.numar} mai jos`, icon: 'jos', dezactivat: i === program.length - 1, onAlege: () => void muta(s, 1) },
+                    { eticheta: `${s.vizibil ? 'Ascunde' : 'Arată'} săptămâna ${s.numar}`, onAlege: () => void comutaVizibilitatea(s) },
+                    { eticheta: `Șterge săptămâna ${s.numar}`, icon: 'sterge', distructiv: true, separatInainte: true, onAlege: () => setDeSters(s) },
+                  ]} />
                 </li>
               ))}
             </ol>
           )}
 
-          <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
+          <div className={styles['actiuni-biblioteca']}>
             <button
               type="button"
               className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-              onClick={() => cereDeschiderea(null)}
-              disabled={deschis.fel === 'noua'}
+              onClick={() => cereDeschiderea({ fel: 'noua' })}
+              disabled={randuri === null || deschis.fel === 'noua'}
             >
               + Săptămâna {urmatorul}
             </button>
-          </div>
-        </fieldset>
-
-        <fieldset className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
-          <legend>
-            {`Săptămâna ${numarDeschis}${deschis.fel === 'noua' ? ' (nouă)' : ''}`}
-          </legend>
-          <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
-            Rândurile pe care le scrii aici sunt rândurile de pe pagină — nu e nevoie de nicio
-            formatare. Numărul îl pune serverul; tu scrii doar titlul și antrenamentul.
-          </p>
-
-          <div className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
-            <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="an-titlu">
-              Titlu
-            </label>
-            <input
-              id="an-titlu"
-              type="text"
-              autoComplete="off"
-              value={titlu}
-              onChange={(e) => atinge(setTitlu)(e.target.value)}
-            />
-          </div>
-
-          <div className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
-            <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="an-corp">
-              Antrenamentul
-            </label>
-            <textarea
-              id="an-corp"
-              rows={10}
-              value={corp}
-              onChange={(e) => atinge(setCorp)(e.target.value)}
-            />
-          </div>
-        </fieldset>
-
-        <fieldset className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
-          <legend>Vizibilitatea săptămânii</legend>
-          <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
-            Ascunsă, textul rămâne salvat și săptămâna lipsește de pe pagină — așa scrii din
-            timp antrenamentul de săptămâna viitoare. Vizibilă peste un text gol nu se poate.
-          </p>
-          <div className={adminStyles['admin-cs-comutator']} data-css="admin-cs-comutator">
-            {(
-              [
-                [true, 'Vizibilă'],
-                [false, 'Ascunsă'],
-              ] as const
-            ).map(([val, eticheta]) => (
+            {ultimaSaptamana && (
               <button
-                key={eticheta}
                 type="button"
-                className={`${adminStyles['admin-sursa-tab']}${vizibil === val ? ' activ' : ''}`} data-css={`admin-sursa-tab${vizibil === val ? ' activ' : ''}`}
-                aria-pressed={vizibil === val}
-                onClick={() => atinge(setVizibil)(val)}
+                className={adminRoot['admin-btn-ghost']}
+                data-css="admin-btn-ghost"
+                onClick={() => cereDeschiderea({ fel: 'copie', sursa: ultimaSaptamana })}
               >
-                {eticheta}
+                Copiază Săptămâna {ultimaSaptamana.numar}
               </button>
-            ))}
+            )}
           </div>
         </fieldset>
 
-        {/* Previzualizarea e vie, în editor: textul nesalvat, în același card
-            ca pe `/antrenament`. Pe o săptămână vizibilă e singurul loc în care
-            vezi editarea înainte de „Publică", fiindcă n-are o ciornă separată. */}
-        {(titlu.trim() !== '' || corp.trim() !== '') && (
-          <section className={adminStyles['admin-previz']} data-css="admin-previz" aria-label="Așa se va vedea pe pagină">
-            <span className={adminStyles['admin-previz-eticheta']} data-css="admin-previz-eticheta" aria-hidden="true">
-              Așa se va vedea pe pagină
-            </span>
-            <CardSaptamana numar={numarDeschis} titlu={titlu} corp={corp} nivelTitlu="h3" className={styles['admin-previz-saptamana']} data-css="admin-previz-saptamana" />
-          </section>
-        )}
-
+        <PrevizualizareSaptamana saptamana={saptamanaPreviz} onDeschide={deschidePreviz} />
       </div>
+
+      {previzDeschisa && <DialogPrevizualizareSaptamana saptamana={saptamanaPreviz} onInchide={() => setPrevizDeschisa(false)} />}
 
       {istoric.length > 0 && saptamanaDeschisa && (
         <div className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
@@ -568,6 +584,7 @@ export const AdminAntrenamentTab = () => {
                     type="button"
                     className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
                     onClick={() => void revinoLa(v.id)}
+                    disabled={ocupat}
                   >
                     Revino la ea
                   </button>

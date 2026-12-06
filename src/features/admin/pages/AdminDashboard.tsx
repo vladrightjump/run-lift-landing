@@ -599,7 +599,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
           />
         )}
 
-        {tab === 'antrenament' && <AdminAntrenamentTab />}
+        {tab === 'antrenament' && <AdminAntrenamentTab inregistreazaGardaIesire={inregistreazaGardaIesire} />}
 
         {/* Grupul din parc. Ecranele își iau singure datele (un singur bloc,
             vezi `sala/useSala.ts`): nu țin de ediția deschisă și n-au de ce să

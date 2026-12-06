@@ -6,3 +6,5 @@
 export { rutaAntrenament } from './route';
 export { CardSaptamana } from './components/CardSaptamana';
 export { CardAntrenament } from './components/CardAntrenament';
+export { continutSaptamana, FAZE_SAPTAMANA, textSaptamana } from './data/continutSaptamana';
+export type { CheieFaza, ContinutSaptamana } from './data/continutSaptamana';

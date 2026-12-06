@@ -162,10 +162,10 @@ etichetă: un buton scris „Antrenamentul săptămânii" ar fi cerut încredere
 Tace complet dacă programul e gol sau cererea pică — e decor pe un ecran al cărui rost e
 formularul de notificare. Cod: `src/features/antrenament/components/CardAntrenament.tsx`.
 
-Se scrie din `/admin`, din blocul „în fiecare săptămână" de sub linia de timp. Ecranul e lista
-programului plus editorul săptămânii deschise; numărul îl pune serverul, iar butonul de adăugare
-îl arată dinainte („+ Săptămâna 10"). Săptămânile se mută cu ↑ ↓, se ascund una câte una și se
-pot șterge. Nu trece prin ciornă → publică, fiindcă nu ține de ediție.
+Se scrie în **Antrenamente → Program** (`/admin#antrenament`). Editorul acceptă text liber și
+faze ghidate. Poți prelua ultima săptămână ca punct de plecare pentru una nouă, ascunsă implicit,
+și vezi conținutul în același card ca pe pagina publică. Numărul îl pune serverul. Săptămânile
+se mută cu ↑ ↓, se ascund una câte una și se pot șterge. Programul e independent de ediție.
 
 Vizibilitatea e per săptămână și independentă de text, deci antrenamentul de săptămâna viitoare
 poate fi scris din timp și ținut ascuns; **vizibil peste un text gol** e refuzat de server. Fără
