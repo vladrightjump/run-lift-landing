@@ -65,15 +65,29 @@ const programDe = (n: number): AdminWorkoutRow[] =>
     rand({ id: `s${i + 1}`, numar: i + 1, titlu: `S${i + 1}`, corp: `corp ${i + 1}` })
   );
 
-const randeaza = (inregistreazaGardaIesire = vi.fn()) =>
-  render(
+const randeaza = (inregistreazaGardaIesire = vi.fn(), peFaze = false) => {
+  const rezultat = render(
     <FurnizorSesiuneAdmin token="t" onAuthError={onAuthError} showToast={showToast}>
       <AdminAntrenamentTab inregistreazaGardaIesire={inregistreazaGardaIesire} />
     </FurnizorSesiuneAdmin>
   );
+  if (!peFaze) fireEvent.click(screen.getByRole('button', { name: 'Text liber' }));
+  return rezultat;
+};
 
 const camp = (eticheta: RegExp): HTMLInputElement | HTMLTextAreaElement =>
   screen.getByLabelText(eticheta) as HTMLInputElement | HTMLTextAreaElement;
+
+const faza = (nume: string) => {
+  const buton = screen.getByRole('button', { name: nume });
+  if (buton.getAttribute('aria-expanded') === 'false') fireEvent.click(buton);
+  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: nume });
+};
+
+const actiuneSaptamana = (numar: number, name: string | RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name: `Acțiuni săptămâna ${numar}` }));
+  return screen.getByRole<HTMLButtonElement>('menuitem', { name });
+};
 
 const butonSalveaza = (): HTMLButtonElement =>
   screen.getByRole('button', {
@@ -416,17 +430,17 @@ describe('compunerea pe faze și reutilizarea programului', () => {
     await screen.findByRole('button', { name: 'S1' });
     fireEvent.change(camp(/Titlu/), { target: { value: 'Intervale' } });
     fireEvent.click(screen.getByRole('button', { name: 'Pe faze' }));
-    fireEvent.change(screen.getByLabelText('Încălzire'), { target: { value: '10 min ușor' } });
-    fireEvent.change(screen.getByLabelText('Alergare'), {
+    fireEvent.change(faza('Încălzire'), { target: { value: '10 min ușor' } });
+    fireEvent.change(faza('Alergare'), {
       target: { value: '6 × 400 m\n\nREVENIRE\n60 s între repetări' },
     });
 
-    expect(screen.getByRole('region', { name: 'Așa se va vedea pe pagină' }).textContent).toContain(corp);
+    expect(screen.getByRole('region', { name: 'Așa se va vedea pe pagină' }).textContent).toContain('6 × 400 m\n\nREVENIRE\n60 s între repetări');
     fireEvent.click(butonSalveaza());
     await waitFor(() => expect(saveWeeklyWorkout).toHaveBeenCalledWith('t', null, 'Intervale', corp, false));
     fireEvent.click(await screen.findByRole('button', { name: 'Intervale' }));
-    expect((screen.getByLabelText('Alergare') as HTMLTextAreaElement).value).toBe('6 × 400 m\n\nREVENIRE\n60 s între repetări');
-    expect((screen.getByLabelText('Revenire') as HTMLTextAreaElement).value).toBe('');
+    expect((faza('Alergare') as HTMLTextAreaElement).value).toBe('6 × 400 m\n\nREVENIRE\n60 s între repetări');
+    expect((faza('Revenire') as HTMLTextAreaElement).value).toBe('');
   });
 
   it('duce textul unei săptămâni vechi în Notițe când organizatorul alege fazele', async () => {
@@ -434,7 +448,9 @@ describe('compunerea pe faze și reutilizarea programului', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'S2' }));
     expect(camp(/Antrenamentul/).value).toBe('corp 2');
     fireEvent.click(screen.getByRole('button', { name: 'Pe faze' }));
-    expect((screen.getByLabelText('Notițe') as HTMLTextAreaElement).value).toBe('corp 2');
+    expect((faza('Notițe') as HTMLTextAreaElement).value).toBe('corp 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Text liber' }));
+    expect(camp(/Antrenamentul/).value).toBe('corp 2');
     expect(saveWeeklyWorkout).not.toHaveBeenCalled();
   });
 
@@ -496,7 +512,7 @@ describe('textul nesalvat', () => {
     saveWeeklyWorkout.mockReturnValueOnce(new Promise<string>((resolve) => { confirma = resolve; }));
     randeaza();
     fireEvent.click(await screen.findByRole('button', { name: 'S1' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Arată săptămâna 1' }));
+    fireEvent.click(actiuneSaptamana(1, 'Arată săptămâna 1'));
     await waitFor(() => expect(saveWeeklyWorkout).toHaveBeenCalledWith('t', 's1', 'S1', 'corp 1', true));
     const cealalta = screen.getByRole('button', { name: 'S2' });
     expect(cealalta.closest('fieldset')?.disabled).toBe(true);
@@ -602,7 +618,7 @@ describe('ordinea', () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S2' })).toBeDefined());
 
-    fireEvent.click(screen.getByRole('button', { name: /Mută săptămâna 2 mai sus/ }));
+    fireEvent.click(actiuneSaptamana(2, /Mută săptămâna 2 mai sus/));
 
     await waitFor(() => expect(moveWeeklyWorkout).toHaveBeenCalledWith('t', 's2', -1));
   });
@@ -611,7 +627,7 @@ describe('ordinea', () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S2' })).toBeDefined());
 
-    fireEvent.click(screen.getByRole('button', { name: /Mută săptămâna 2 mai jos/ }));
+    fireEvent.click(actiuneSaptamana(2, /Mută săptămâna 2 mai jos/));
 
     await waitFor(() => expect(moveWeeklyWorkout).toHaveBeenCalledWith('t', 's2', 1));
   });
@@ -620,12 +636,11 @@ describe('ordinea', () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S1' })).toBeDefined());
 
+    const maiSus = actiuneSaptamana(1, /Mută săptămâna 1 mai sus/);
+    expect(maiSus.disabled).toBe(true);
+    fireEvent.keyDown(maiSus, { key: 'Escape' });
     expect(
-      (screen.getByRole('button', { name: /Mută săptămâna 1 mai sus/ }) as HTMLButtonElement)
-        .disabled
-    ).toBe(true);
-    expect(
-      (screen.getByRole('button', { name: /Mută săptămâna 3 mai jos/ }) as HTMLButtonElement)
+      (actiuneSaptamana(3, /Mută săptămâna 3 mai jos/) as HTMLButtonElement)
         .disabled
     ).toBe(true);
   });
@@ -635,11 +650,8 @@ describe('vizibilitatea din listă', () => {
   it('„Ascunde" trimite aceeași săptămână cu vizibilitatea întoarsă', async () => {
     listWeeklyWorkout.mockResolvedValue([rand({ id: 's1', numar: 1, titlu: 'S1', corp: 'c1' })]);
     randeaza();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Ascunde săptămâna 1/ })).toBeDefined()
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Ascunde săptămâna 1/ }));
+    await screen.findByRole('button', { name: 'Acțiuni săptămâna 1' });
+    fireEvent.click(actiuneSaptamana(1, /Ascunde săptămâna 1/));
 
     await waitFor(() =>
       expect(saveWeeklyWorkout).toHaveBeenCalledWith('t', 's1', 'S1', 'c1', false)
@@ -649,9 +661,8 @@ describe('vizibilitatea din listă', () => {
   it('o săptămână ascunsă arată „Arată", nu „Ascunde"', async () => {
     listWeeklyWorkout.mockResolvedValue([rand({ id: 's1', vizibil: false })]);
     randeaza();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Arată săptămâna 1/ })).toBeDefined()
-    );
+    await screen.findByRole('button', { name: 'Acțiuni săptămâna 1' });
+    expect(actiuneSaptamana(1, /Arată săptămâna 1/)).toBeDefined();
   });
 });
 
@@ -660,7 +671,7 @@ describe('ștergerea', () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S2' })).toBeDefined());
 
-    fireEvent.click(screen.getByRole('button', { name: /Șterge săptămâna 2/ }));
+    fireEvent.click(actiuneSaptamana(2, /Șterge săptămâna 2/));
 
     expect(screen.getByRole('alertdialog', { name: /Ștergi Săptămâna 2/ })).toBeDefined();
     expect(deleteWeeklyWorkout).not.toHaveBeenCalled();
@@ -670,7 +681,7 @@ describe('ștergerea', () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S2' })).toBeDefined());
 
-    fireEvent.click(screen.getByRole('button', { name: /Șterge săptămâna 2/ }));
+    fireEvent.click(actiuneSaptamana(2, /Șterge săptămâna 2/));
     fireEvent.click(screen.getByRole('button', { name: 'Nu șterge' }));
 
     expect(deleteWeeklyWorkout).not.toHaveBeenCalled();
@@ -681,7 +692,7 @@ describe('ștergerea', () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S2' })).toBeDefined());
 
-    fireEvent.click(screen.getByRole('button', { name: /Șterge săptămâna 2/ }));
+    fireEvent.click(actiuneSaptamana(2, /Șterge săptămâna 2/));
     fireEvent.click(screen.getByRole('button', { name: 'Șterge săptămâna' }));
 
     await waitFor(() => expect(deleteWeeklyWorkout).toHaveBeenCalledWith('t', 's2'));
@@ -691,7 +702,7 @@ describe('ștergerea', () => {
     randeaza();
     await waitFor(() => expect(screen.getByRole('button', { name: 'S2' })).toBeDefined());
 
-    fireEvent.click(screen.getByRole('button', { name: /Șterge săptămâna 2/ }));
+    fireEvent.click(actiuneSaptamana(2, /Șterge săptămâna 2/));
 
     const dialog = screen.getByRole('alertdialog');
     expect(dialog.textContent).toMatch(/renumerotează/);

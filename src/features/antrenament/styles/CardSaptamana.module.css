@@ -1,22 +1,21 @@
 /*
  * Cardul unei săptămâni: pe `/antrenament` și în previzualizarea din editorul
- * adminului. Editorul își ajustează lățimea și animația din `AdminAntrenamentTab.module.css`
- * (`.admin-previz .admin-previz-saptamana`, prin `className`), cu specificitate mai mare decât regulile de aici.
+ * adminului. Spațierea și tipografia depind de lățimea cardului, ca măsurile
+ * din previzualizare să coincidă cu cele de pe site la aceeași lățime.
  */
   .card {
-    /* Lățimea conținutului; padding-ul și bordura se adaugă (content-box). Pe
-       telefon, `100%` singur făcea cardul cu 22px mai lat decât ecranul, iar
-       `.cs-root` îi tăia marginea dreaptă. Pe desktop rămâne 680px. */
     width: min(680px, 100% - 2 * clamp(20px, 4vw, 32px) - 2px);
-    margin: 8px auto 0;
     padding: clamp(20px, 4vw, 32px);
+    margin: 8px auto 0;
     background: var(--e3-surface);
+    text-align: center;
     border: 1px solid var(--e3-border);
     animation: fade-up 0.6s ease-out 0.15s both;
   }
+  .card[data-structurat] .interior { padding: clamp(17px, 4.5cqi, 34px); }
   /* Numărul săptămânii, deasupra titlului: cine deschide un link `#s1` trebuie
      să vadă imediat UNDE a aterizat în program, nu doar ce scrie acolo. */
-  .eticheta {
+  .card .eticheta {
     margin: 0 0 6px;
     font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase;
     color: var(--e3-muted);
@@ -25,17 +24,66 @@
     margin: 0 0 14px;
     font-family: 'Anton', sans-serif; font-weight: 400;
     font-size: clamp(22px, 4vw, 30px); letter-spacing: 0.4px;
+    overflow-wrap: anywhere;
     text-transform: uppercase; color: var(--e3-accent);
   }
   /* `pre-wrap`: rândurile pe care le tastează organizatorul SUNT formatul.
      `break-word` ca un URL lipit în antrenament să nu lărgească pagina. */
-  .corp {
+  .card .corp {
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: break-word;
     font-size: clamp(15px, 2.2vw, 17px); line-height: 1.6;
     color: var(--e3-text);
   }
+
+  .card[data-structurat] {
+    box-sizing: border-box;
+    container-type: inline-size;
+    padding: 0;
+    width: min(744px, 100%);
+    text-align: left;
+    background: var(--e3-bg);
+    border-top: 2px solid var(--e3-accent);
+  }
+  .card[data-structurat] .titlu {
+    margin-bottom: 22px;
+    color: var(--e3-text);
+    font-size: clamp(27px, 8cqi, 50px);
+    line-height: 1.13;
+    overflow-wrap: anywhere;
+  }
+  .card[data-structurat] .eticheta { color: var(--e3-accent); }
+  .faze { margin: 0; padding: 0; list-style: none; }
+  .faza {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    border-top: 1px solid var(--e3-border);
+    padding: 14px 0;
+  }
+  .pas {
+    border-radius: 5px;
+    padding: 4px 6px;
+    background: var(--e3-accent-dim);
+    color: var(--e3-accent);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .continut-faza :is(h3, h4), .notite :is(h3, h4) {
+    margin: 1px 0 4px;
+    color: var(--e3-text);
+    font: 750 15px/1.4 Archivo, sans-serif;
+  }
+  .card .continut-faza .corp, .card .notite .corp { font-size: 14px; color: var(--e3-muted-strong); }
+  .notite { border-top: 1px solid var(--e3-border); padding-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+}
 
 @keyframes fade-up {
     from { opacity: 0; transform: translateY(14px); }

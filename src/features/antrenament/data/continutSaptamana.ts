@@ -6,7 +6,7 @@ export const FAZE_SAPTAMANA = [
   { cheie: 'notite', eticheta: 'Notițe', exemplu: 'Echipament, variante sau instrucțiuni pentru grup' },
 ] as const;
 
-type CheieFaza = typeof FAZE_SAPTAMANA[number]['cheie'];
+export type CheieFaza = typeof FAZE_SAPTAMANA[number]['cheie'];
 type Faze = Partial<Record<CheieFaza, string>>;
 
 export type ContinutSaptamana = { mod: 'text'; text: string } | { mod: 'faze'; faze: Faze };

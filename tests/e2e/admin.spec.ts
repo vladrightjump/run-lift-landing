@@ -96,7 +96,7 @@ test.describe('navigarea între ecrane', () => {
 
     await page.goto('/admin#antrenament');
 
-    await expect(page.getByRole('heading', { name: 'Antrenamentele' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Program săptămânal' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Antrenamente', exact: true })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Zone și ecrane' }).getByRole('button', { name: 'Program', exact: true })).toHaveAttribute('aria-current', 'page');
   });
@@ -172,20 +172,42 @@ test('programul pe faze se previzualizează, se publică și se redeschide', asy
 
   await page.getByRole('button', { name: 'Bază aerobă' }).waitFor();
   await page.getByLabel('Titlu', { exact: true }).fill('Intervale și forță');
-  await page.getByRole('button', { name: 'Pe faze' }).click();
-  await page.getByLabel('Încălzire').fill('10 min alergare ușoară');
-  await page.getByLabel('Alergare').fill('6 × 400 m, cu 60 s pauză');
-  await page.getByLabel('Forță').fill('3 × 8 genuflexiuni');
-  const previzualizare = page.getByRole('region', { name: 'Așa se va vedea pe pagină' });
-  await expect(previzualizare).toContainText('6 × 400 m, cu 60 s pauză');
-  await expect(previzualizare).toContainText('3 × 8 genuflexiuni');
+  await expect(page.getByRole('button', { name: 'Pe faze' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('textbox', { name: 'Încălzire', exact: true }).fill('10 min alergare ușoară');
+  await page.getByRole('button', { name: 'Alergare', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Alergare', exact: true }).fill('Menține ritmul constant.');
+  await page.getByRole('button', { name: 'Adaugă intervale' }).click();
+  await expect(page.getByRole('button', { name: 'Inserează' })).toBeDisabled();
+  await page.getByLabel('Repetări', { exact: true }).fill('6');
+  await page.getByLabel('Distanță (m)').fill('400');
+  await page.getByLabel('Pauză (s)').fill('60');
+  await page.getByRole('button', { name: 'Inserează' }).click();
+  await page.getByRole('button', { name: 'Forță', exact: true }).click();
+  await page.getByRole('button', { name: 'Adaugă exercițiu' }).click();
+  await page.getByLabel('Exercițiu', { exact: true }).fill('Genuflexiuni');
+  await page.getByLabel('Serii', { exact: true }).fill('3');
+  await page.getByLabel('Repetări', { exact: true }).fill('8');
+  await page.getByRole('button', { name: 'Inserează' }).click();
+  const deschidePrevizualizare = page.getByRole('button', { name: 'Previzualizează', exact: true });
+  await deschidePrevizualizare.click();
+  const previzualizare = page.getByRole('dialog', { name: 'Previzualizare sportiv' });
+  await expect(previzualizare).toContainText('6 × 400 m · pauză 60 s');
+  await expect(previzualizare).toContainText('Genuflexiuni · 3 × 8');
+  const ecran = previzualizare.getByLabel('Cardul din previzualizare');
+  await expect.poll(async () => (await ecran.boundingBox())?.width).toBeLessThanOrEqual(390);
+  await previzualizare.getByRole('button', { name: 'Desktop' }).click();
+  await expect.poll(async () => (await ecran.boundingBox())?.width).toBeGreaterThan(600);
+  expect(saptamani).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await expect(deschidePrevizualizare).toBeFocused();
 
   await page.getByRole('button', { name: 'Publică', exact: true }).click();
   await page.getByRole('button', { name: 'Intervale și forță' }).click();
-  await expect(page.getByLabel('Alergare')).toHaveValue('6 × 400 m, cu 60 s pauză');
+  await page.getByRole('button', { name: 'Alergare', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Alergare', exact: true })).toHaveValue('Menține ritmul constant.\n6 × 400 m · pauză 60 s');
   await page.goto('/antrenament#s2');
   await expect(page.getByRole('heading', { name: 'Intervale și forță' })).toBeVisible();
-  await expect(page.getByText(/3 × 8 genuflexiuni/)).toBeVisible();
+  await expect(page.getByText(/Genuflexiuni · 3 × 8/)).toBeVisible();
 });
 
 test('programul încape pe telefon și păstrează schița la refuzul schimbării filei', async ({ page, network }) => {
@@ -194,13 +216,22 @@ test('programul încape pe telefon și păstrează schița la refuzul schimbări
   const file = page.getByRole('navigation', { name: 'Ecrane din Antrenamente' });
   await expect(file.getByRole('button', { name: 'Program' })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('button', { name: 'Pe faze' }).click();
-  await page.getByLabel('Alergare').fill('6 × 400 m, cu 60 s pauză');
+  await page.getByRole('button', { name: 'Alergare', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Alergare', exact: true }).fill('6 × 400 m, cu 60 s pauză');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  const previzualizeaza = page.getByRole('button', { name: 'Previzualizează ciorna' });
+  await previzualizeaza.click();
+  const dialog = page.getByRole('dialog', { name: 'Previzualizare sportiv' });
+  await expect(dialog).toContainText('6 × 400 m, cu 60 s pauză');
+  await expect(dialog.getByRole('button', { name: 'Desktop' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(previzualizeaza).toBeFocused();
 
   page.once('dialog', (dialog) => dialog.dismiss());
   await file.getByRole('button', { name: 'Feedback' }).click();
   await expect(page).toHaveURL(/#antrenament$/);
-  await expect(page.getByLabel('Alergare')).toHaveValue('6 × 400 m, cu 60 s pauză');
+  await expect(page.getByRole('textbox', { name: 'Alergare', exact: true })).toHaveValue('6 × 400 m, cu 60 s pauză');
 
   page.once('dialog', (dialog) => dialog.accept());
   await file.getByRole('button', { name: 'Feedback' }).click();

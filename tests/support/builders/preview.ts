@@ -1,3 +1,4 @@
+import { textSaptamana } from '../../../src/features/antrenament/index';
 import { SNAPSHOT_CONFIG } from '../../../src/shared/content/eventConfig';
 import type { AdminReelRow } from '../../../src/features/admin/zones/site/api';
 
@@ -142,7 +143,12 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
       numar: 2,
       status: 'published' as const,
       titlu: 'Forță și tempo',
-      corp: '5 × 3 min tempo\nGenuflexiuni 4 × 12\nPlank 3 × 45s',
+      corp: textSaptamana({ mod: 'faze', faze: {
+        incalzire: '10 min alergare ușoară și mobilitate de șold.',
+        alergare: '6 × 400 m · pauză 60 s\nMenține ritmul constant pe fiecare repetare.',
+        forta: 'Genuflexiuni · 3 × 8\nPlanșă · 3 × 30 s',
+        revenire: '5 min mers ușor.',
+      } }),
       vizibil: true,
       creat_la: cuZileInUrma(14),
     },

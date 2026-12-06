@@ -23,6 +23,8 @@ export type StareBara = {
   refuz?: string | null;
   ocupat: boolean;
   poatePublica: boolean;
+  /** Acțiune care deschide previzualizarea din starea locală a editorului. */
+  previzLocala?: ReactNode;
   /** Lipsește pe ecranele care n-au ce previzualiza. */
   onPreviz?: () => void;
   urlPreviz?: string;
@@ -127,6 +129,7 @@ export const InvelisEditare = ({
         </span>
 
         <div className={styles['admin-bara-butoane']} data-css={"admin-bara-butoane"}>
+          {bara.previzLocala}
           {/* Cu diferențe nesalvate previzualizarea SCRIE întâi, deci e un
               buton; fără ele rămâne ce era, o ancoră — cu Cmd-click și click
               de mijloc cu tot. */}
