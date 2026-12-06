@@ -3,7 +3,7 @@
 Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
 (gym-app + botul de Telegram) care împarte același proiect Supabase.
 
-Ultima actualizare: 12 octombrie 2026.
+Ultima actualizare: 6 decembrie 2026.
 
 ---
 
@@ -31,6 +31,32 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Migrări aplicate — prima probă, analiza sondajelor, feedback și aniversări (6 decembrie 2026)
+
+Aplicate în producție pe 6 decembrie 2026 prin MCP `apply_migration`, în ordinea din tabel.
+Botul rula deja ultimul `main` pe Railway (`266ae9c`), condiția migrării de aniversări.
+Toate doar adaugă: tabele noi, coloane nullabile și `create or replace`.
+
+| Versiune | Nume | Schema | Ce face |
+|---|---|---|---|
+| 20261206200154 | `runlift_prima_proba` | runlift | `public_trial_config()` întoarce și `next_session`: primul antrenament din următoarele 14 zile, cu ora și locul. [SQL](supabase/sql/supabase-migration-prima-proba.sql) |
+| 20261206200214 | `sala_09_analiza_sondaje` | runlift + public | `training_sessions.poll_recorded_at` + `poll_roster`, completate de triggerul `sala_capture_poll` la primul sondaj trimis. `admin_sala_date` trimite `poll_roster`; `admin_sala_voturi` aduce jurnalul de voturi al unui antrenament. [SQL](supabase/sql/supabase-migration-sala-analiza-sondaje.sql) |
+| 20261206200231 | `sala_10_feedback` | public | Tabelele `telegram_feedback` și `telegram_member_profiles` și funcțiile botului, toate doar pentru rolul de serviciu. [SQL](supabase/sql/supabase-migration-sala-feedback.sql) |
+| 20261206200306 | `sala_11_aniversari` | runlift + public | Tabelele `telegram_birthday_preferences` și `telegram_birthday_deliveries`, funcțiile botului și RPC-urile `admin_sala_*_birthday*`. Datele preluate din profiluri au fost 0 rânduri. [SQL](supabase/sql/supabase-migration-sala-aniversari.sql) |
+| 20261206200335 | `sala_12_feedback_admin` | runlift + public | Coada `runlift.telegram_feedback_invites`, raportul `admin_sala_feedback_dashboard`, profilul și invitațiile din admin, plus `claim_`/`finish_telegram_feedback_invite` pentru bot. [SQL](supabase/sql/supabase-migration-sala-feedback-admin.sql) |
+
+Verificat după aplicare: tabelele noi au RLS pornit, iar `anon` și `authenticated` nu au drepturi pe ele;
+`anon` nu poate chema funcțiile botului din `public`. Ca `anon`, cititul din `telegram_feedback` e
+refuzat. `public_trial_config()` întoarce `next_session`. `get_advisors`: nicio clasă nouă de
+problemă (funcțiile `admin_*` noi au același avertisment ca celelalte, protejate prin token).
+
+Instantaneele `runlift.sql` și `sala.sql` au fost regenerate. `scripts/schema-snapshot-sala.sql`
+include acum tabelele și funcțiile de feedback și aniversări, iar constrângerile CHECK sunt scrise
+după funcții, fiindcă `telegram_birthday_preferences` cheamă `telegram_birthday_date_valid`.
+`MIGRARI_NEAPLICATE` e golită, inclusiv de migrările giveaway-ului, care erau deja live.
+
+---
+
 ## Migrări aplicate — giveaway-ul de pe Instagram (15–18 noiembrie 2026)
 
 | Versiune | Nume | Schema | Ce face |
@@ -38,7 +64,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 | 20261115053811 | `runlift_giveaway` | runlift | Tabelele, garda de înscriere și fluxul de extragere. [SQL](supabase/sql/supabase-migration-giveaway.sql) |
 | 20261118195302 | `runlift_giveaway_inchidere_manuala` | runlift | Adaugă oprirea înscrierilor din admin și sincronizează oprirea cu înscrierile în curs. [SQL](supabase/sql/supabase-migration-giveaway-inchidere-manuala.sql) |
 
-Testele aplică ambele migrări peste instantaneul din `supabase/schema/runlift.sql` prin `MIGRARI_NEAPLICATE`. [Planul de implementare](docs/plans/2026-11-14-0736-feat-giveaway-instagram-plan.md)
+Din 6 decembrie 2026, ambele sunt în instantaneul `supabase/schema/runlift.sql`. [Planul de implementare](docs/plans/2026-11-14-0736-feat-giveaway-instagram-plan.md)
 
 - `runlift.giveaways` (un rând pe giveaway: `slug`, titlu, perioadă, copia câștigătorului, totalul de la încheiere) și `runlift.giveaway_entries` (participările). RLS pornit, fără politici; `anon` și `authenticated` n-au niciun drept, `service_role` are doar INSERT pe participări.
 - Triggerul `giveaway_entries_guard_trg`: serverul atribuie giveaway-ul curent și refuză înscrierea din afara perioadei (`giveaway_neinceput`, `giveaway_inchis`, `fara_giveaway`). Trei indexuri unice pe giveaway (telefon canonic, email, cont de Instagram) opresc dublurile.
@@ -578,11 +604,11 @@ tranzacție cele **șase** valori din `app_config` pe care le citesc guard-urile
 opt-in (`npm run test:integration`) verifică relația care poate încă să se rupă: scalarele din
 `app_config` trebuie să urmeze documentul publicat.
 
-### Feedback și profiluri în Telegram — NEAPLICAT
+### Feedback și profiluri în Telegram — APLICAT 6 decembrie 2026
 
 [Aplicați migrarea](supabase/sql/supabase-migration-sala-feedback.sql) în proiectul Supabase folosit de grupul din parc. Tabelele și funcțiile sunt accesibile doar rolului de serviciu. Răspunsurile de feedback nu conțin identificatori de membri. Profilurile și răspunsurile sunt în tabele separate. Testele încarcă migrarea peste instantaneele schemei.
 
-### Feedback și invitații din admin — NEAPLICAT
+### Feedback și invitații din admin — APLICAT 6 decembrie 2026
 
 Aplicați [migrarea pentru admin](supabase/sql/supabase-migration-sala-feedback-admin.sql)
 după [migrarea de feedback](supabase/sql/supabase-migration-sala-feedback.sql) și înainte de
@@ -600,7 +626,7 @@ apare drept neconfirmată, iar botul nu o preia din nou. Testele folosesc baza l
 `claim_telegram_feedback_invite` și `finish_telegram_feedback_invite`. Regenerați ambele
 instantanee de schemă.
 
-### Urări aniversare în Telegram — NEAPLICAT
+### Urări aniversare în Telegram — APLICAT 6 decembrie 2026
 
 Aplicați [migrarea pentru aniversări](supabase/sql/supabase-migration-sala-aniversari.sql)
 după migrarea de feedback și după actualizarea botului. Migrarea preia datele și opțiunile deja
