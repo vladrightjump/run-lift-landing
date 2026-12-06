@@ -8,7 +8,7 @@
 -- `supabase-migration-*.sql`. Ăsta e „ce e acum în producție", regenerat după
 -- fiecare migrare aplicată — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 12 octombrie 2026 (cronologia probelor în `admin_trial_data`).
+-- Ultima regenerare: 6 decembrie 2026 (giveaway, prima probă, analiza sondajelor, feedbackul și aniversările în admin).
 
 CREATE OR REPLACE FUNCTION runlift.admin_add_registration(p_token uuid, p_nume text, p_telefon text, p_email text, p_force boolean DEFAULT false)
  RETURNS uuid
@@ -211,6 +211,238 @@ begin
       case c.status when 'draft' then 0 when 'published' then 1 else 2 end,
       c.published_at desc nulls last,
       c.created_at desc;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_giveaway_confirma(p_token uuid, p_giveaway_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'runlift'
+AS $function$
+declare
+  v_g     giveaways%rowtype;
+  v_extras giveaway_entries%rowtype;
+begin
+  if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  select * into v_g from giveaways where id = p_giveaway_id for update;
+  if not found then raise exception 'giveaway_inexistent'; end if;
+  if v_g.incheiat_la is not null then raise exception 'giveaway_incheiat'; end if;
+  select * into v_extras from giveaway_entries
+   where giveaway_id = v_g.id and extrasa_la is not null and inlocuita_la is null;
+  if not found then raise exception 'fara_extras'; end if;
+  if v_g.confirmat_la is not null then raise exception 'deja_confirmat'; end if;
+  update giveaways
+     set confirmat_la = now(),
+         castigator_nume = v_extras.nume,
+         castigator_instagram = v_extras.instagram,
+         castigator_extras_la = v_extras.extrasa_la
+   where id = v_g.id;
+  insert into admin_events (tip, detaliu)
+  values ('giveaway_confirmare', jsonb_build_object('giveaway', v_g.slug, 'participare', v_extras.id));
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_giveaway_date(p_token uuid, p_giveaway_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'runlift'
+AS $function$
+declare
+  v_id uuid;
+begin
+  if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  v_id := coalesce(p_giveaway_id, giveaway_curent());
+  return jsonb_build_object(
+    'giveaways', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', g.id, 'slug', g.slug, 'titlu', g.titlu, 'stare', giveaway_stare(g.id)
+      ) order by g.starts_at desc)
+      from giveaways g
+    ), '[]'::jsonb),
+    'giveaway', (
+      select jsonb_build_object(
+        'id', g.id,
+        'slug', g.slug,
+        'titlu', g.titlu,
+        'starts_at', g.starts_at,
+        'ends_at', g.ends_at,
+        'stare', giveaway_stare(g.id),
+        'castigator', case when g.confirmat_la is null then null else jsonb_build_object(
+          'nume', g.castigator_nume,
+          'instagram', g.castigator_instagram,
+          'extras_la', g.castigator_extras_la,
+          'confirmat_la', g.confirmat_la
+        ) end,
+        'incheiat_la', g.incheiat_la,
+        'total_participari', g.total_participari
+      )
+      from giveaways g where g.id = v_id
+    ),
+    'participari', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', e.id,
+        'nume', e.nume,
+        'telefon', e.telefon,
+        'email', e.email,
+        'instagram', e.instagram,
+        'acord_contact', e.acord_contact,
+        'created_at', e.created_at,
+        'extrasa_la', e.extrasa_la,
+        'inlocuita_la', e.inlocuita_la
+      ) order by e.created_at, e.id)
+      from giveaway_entries e where e.giveaway_id = v_id
+    ), '[]'::jsonb)
+  );
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_giveaway_extrage(p_token uuid, p_giveaway_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'runlift'
+AS $function$
+declare
+  v_g        giveaways%rowtype;
+  v_eligibile int;
+  v_ales     uuid;
+begin
+  if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  select * into v_g from giveaways where id = p_giveaway_id for update;
+  if not found then raise exception 'giveaway_inexistent'; end if;
+  if v_g.incheiat_la is not null then raise exception 'giveaway_incheiat'; end if;
+  if now() < v_g.ends_at then raise exception 'giveaway_deschis'; end if;
+  select count(*) into v_eligibile
+    from giveaway_entries where giveaway_id = v_g.id and extrasa_la is null;
+  if v_eligibile = 0 then raise exception 'fara_participari'; end if;
+  update giveaway_entries set inlocuita_la = now()
+   where giveaway_id = v_g.id and extrasa_la is not null and inlocuita_la is null;
+  update giveaways
+     set confirmat_la = null, castigator_nume = null,
+         castigator_instagram = null, castigator_extras_la = null
+   where id = v_g.id;
+  select id into v_ales
+    from giveaway_entries
+   where giveaway_id = v_g.id and extrasa_la is null
+   order by gen_random_uuid()
+   limit 1;
+  update giveaway_entries set extrasa_la = now() where id = v_ales;
+  insert into admin_events (tip, detaliu)
+  values ('giveaway_extragere', jsonb_build_object(
+    'giveaway', v_g.slug, 'participare', v_ales, 'din', v_eligibile
+  ));
+  return v_ales;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_giveaway_extrage_verificat(p_token uuid, p_giveaway_id uuid, p_extras_id uuid, p_confirmat boolean)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_confirmat boolean;
+  v_extras_id uuid;
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+
+  select confirmat_la is not null into v_confirmat
+  from runlift.giveaways where id = p_giveaway_id for update;
+  if not found then raise exception 'giveaway_inexistent'; end if;
+
+  select id into v_extras_id
+  from runlift.giveaway_entries
+  where giveaway_id = p_giveaway_id and extrasa_la is not null and inlocuita_la is null;
+
+  if v_extras_id is distinct from p_extras_id or v_confirmat is distinct from p_confirmat then
+    raise exception 'giveaway_extragere_schimbata';
+  end if;
+
+  return runlift.admin_giveaway_extrage(p_token, p_giveaway_id);
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_giveaway_incheie(p_token uuid, p_giveaway_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'runlift'
+AS $function$
+declare
+  v_g      giveaways%rowtype;
+  v_total  int;
+  v_sterse int;
+begin
+  if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  select * into v_g from giveaways where id = p_giveaway_id for update;
+  if not found then raise exception 'giveaway_inexistent'; end if;
+  if v_g.incheiat_la is not null then raise exception 'giveaway_incheiat'; end if;
+  if v_g.confirmat_la is null then raise exception 'fara_castigator'; end if;
+  select count(*) into v_total from giveaway_entries where giveaway_id = v_g.id;
+  delete from giveaway_entries where giveaway_id = v_g.id and not acord_contact;
+  get diagnostics v_sterse = row_count;
+  update giveaways set incheiat_la = now(), total_participari = v_total where id = v_g.id;
+  insert into admin_events (tip, detaliu)
+  values ('giveaway_incheiere', jsonb_build_object(
+    'giveaway', v_g.slug, 'total', v_total, 'sterse', v_sterse
+  ));
+  return v_sterse;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_giveaway_opreste_inscrierile(p_token uuid, p_giveaway_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_g runlift.giveaways%rowtype;
+  v_acum timestamptz;
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+
+  select * into v_g from runlift.giveaways where id = p_giveaway_id for update;
+  if not found then raise exception 'giveaway_inexistent'; end if;
+
+  v_acum := clock_timestamp();
+  if v_g.ends_at <= v_acum then return; end if;
+  if v_g.ends_at <> 'infinity' then raise exception 'giveaway_cu_termen'; end if;
+  if v_acum <= v_g.starts_at then raise exception 'giveaway_neinceput'; end if;
+
+  update runlift.giveaways set ends_at = v_acum where id = v_g.id;
+  insert into runlift.admin_events (tip, detaliu)
+  values ('giveaway_inscrieri_oprite', jsonb_build_object('giveaway', v_g.slug));
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_giveaway_sterge(p_token uuid, p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'runlift'
+AS $function$
+declare
+  v_giveaway uuid;
+begin
+  if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  delete from giveaway_entries where id = p_id returning giveaway_id into v_giveaway;
+  if v_giveaway is null then raise exception 'participare_inexistenta'; end if;
+  insert into admin_events (tip, detaliu)
+  values ('giveaway_stergere', jsonb_build_object(
+    'giveaway', (select g.slug from giveaways g where g.id = v_giveaway),
+    'participare', p_id
+  ));
 end;
 $function$
 ;
@@ -782,6 +1014,24 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.admin_sala_birthdays_status(p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('member_id', m.id, 'source', p.source) order by m.id)
+    from public.members m
+    join public.telegram_birthday_preferences p on p.telegram_user_id = m.telegram_user_id
+    where p.day is not null
+  ), '[]'::jsonb);
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.admin_sala_comanda(p_token uuid, p_actiune text, p_html text DEFAULT NULL::text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -860,7 +1110,8 @@ begin
     'antrenamente', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', t.id, 'session_date', t.session_date, 'starts_at', to_char(t.starts_at, 'HH24:MI'),
-        'location', t.location, 'status', t.status, 'poll_sent', t.poll_message_id is not null
+        'location', t.location, 'status', t.status, 'poll_sent', t.poll_message_id is not null,
+        'poll_roster', t.poll_roster
       ) order by t.session_date desc)
       from public.training_sessions t where t.session_date >= v_de_la
     ), '[]'::jsonb),
@@ -906,6 +1157,153 @@ begin
          order by k.member_id, k.created_at desc
       ) b
     ), '[]'::jsonb)
+  );
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_through date := runlift.sala_azi();
+  v_from date;
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if p_days is null or p_days not in (30, 90) then raise exception 'feedback_period_invalid'; end if;
+  v_from := v_through - (p_days - 1);
+
+  return (
+    with feedback as (
+      select id, feeling, topics, comment, submitted_on
+      from public.telegram_feedback
+      where submitted_on between v_from and v_through
+    ), counts as (
+      select
+        count(*) as total,
+        jsonb_build_array(
+          count(*) filter (where feeling = 1),
+          count(*) filter (where feeling = 2),
+          count(*) filter (where feeling = 3),
+          count(*) filter (where feeling = 4)
+        ) as feelings,
+        -- Match the survey order used by the Telegram bot.
+        jsonb_build_array(
+          count(*) filter (where 'run' = any(topics)),
+          count(*) filter (where 'strength' = any(topics)),
+          count(*) filter (where 'technique' = any(topics)),
+          count(*) filter (where 'beginners' = any(topics)),
+          count(*) filter (where 'social' = any(topics)),
+          count(*) filter (where 'other' = any(topics))
+        ) as topics,
+        count(comment) as comment_count
+      from feedback
+    ), recent_comments as (
+      select comment, submitted_on, id
+      from feedback
+      where comment is not null
+      order by submitted_on desc, id desc
+      limit 12
+    ), recent_invites as (
+      select id, member_id, recipient, status, result, created_at, deadline_at <= now() as expired
+      from runlift.telegram_feedback_invites
+      order by created_at desc, id desc
+      limit 30
+    )
+    select jsonb_build_object(
+      'total', counts.total,
+      'feelings', counts.feelings,
+      'topics', counts.topics,
+      'comment_count', counts.comment_count,
+      'comments', coalesce((
+        select jsonb_agg(jsonb_build_object('comment', comment, 'submitted_on', submitted_on)
+          order by submitted_on desc, id desc)
+        from recent_comments
+      ), '[]'::jsonb),
+      'invites', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'id', id, 'member_id', member_id, 'recipient', recipient, 'created_at', created_at,
+          'status', case
+            when expired and status = 'pending' then 'failed'
+            when expired and status = 'sending' then 'unconfirmed'
+            else status
+          end,
+          'result', case
+            when expired and status = 'pending' then 'expired'
+            when expired and status = 'sending' then 'delivery_unconfirmed'
+            else result
+          end
+        ) order by created_at desc, id desc)
+        from recent_invites
+      ), '[]'::jsonb),
+      'from_date', v_from,
+      'through_date', v_through
+    )
+    from counts
+  );
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_existing_member_id uuid;
+  v_telegram_user_id bigint;
+  v_recipient text := 'Grupul din parc';
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if p_request is null then raise exception 'invite_request_required'; end if;
+
+  -- Serialize repeats so the first confirmation decides the target and later eligibility changes
+  -- cannot cause a retry to lose the original invitation.
+  perform pg_advisory_xact_lock(hashtextextended('telegram-feedback-invite/' || p_request::text, 0));
+  select member_id into v_existing_member_id
+  from runlift.telegram_feedback_invites
+  where id = p_request;
+
+  if found then
+    if v_existing_member_id is distinct from p_member_id then
+      raise exception 'invite_request_conflict';
+    end if;
+    return p_request;
+  end if;
+
+  if p_member_id is not null then
+    select telegram_user_id, full_name into v_telegram_user_id, v_recipient
+    from public.members
+    where id = p_member_id and status in ('active', 'paused') and bot_dm_enabled and telegram_user_id is not null
+    for share;
+    if not found then raise exception 'invite_recipient_ineligible'; end if;
+  end if;
+
+  insert into runlift.telegram_feedback_invites (id, member_id, telegram_user_id, recipient)
+  values (p_request, p_member_id, v_telegram_user_id, v_recipient);
+  return p_request;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  return (
+    select jsonb_build_object('display_name', p.display_name, 'training_goal', p.training_goal)
+    from public.members m
+    join public.telegram_member_profiles p on p.telegram_user_id = m.telegram_user_id
+    where m.id = p_member_id
   );
 end;
 $function$
@@ -1004,6 +1402,23 @@ begin
   insert into public.bot_config (id, enabled, updated_at) values (1, p_pornit, now())
   on conflict (id) do update set enabled = excluded.enabled, updated_at = excluded.updated_at;
   perform sala_jurnal(p_token, 'sala_pornire', jsonb_build_object('pornit', p_pornit));
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_read_birthday(p_token uuid, p_membru uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_telegram_id bigint;
+begin
+  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  select telegram_user_id into v_telegram_id from public.members where id = p_membru;
+  if not found then raise exception 'membru_inexistent'; end if;
+  if v_telegram_id is null then raise exception 'fara_telegram'; end if;
+  return public.telegram_birthday_preference(v_telegram_id);
 end;
 $function$
 ;
@@ -1204,6 +1619,35 @@ begin
 end $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.admin_sala_set_birthday(p_token uuid, p_membru uuid, p_telegram_id bigint, p_day integer, p_month integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_telegram_id bigint;
+begin
+  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  select telegram_user_id into v_telegram_id from public.members where id = p_membru for update;
+  if not found then raise exception 'membru_inexistent'; end if;
+  if v_telegram_id is null then raise exception 'fara_telegram'; end if;
+  if v_telegram_id is distinct from p_telegram_id then raise exception 'cont_telegram_schimbat'; end if;
+  if not public.telegram_birthday_date_valid(p_day, p_month) then raise exception 'birthday_invalid'; end if;
+
+  insert into public.telegram_birthday_preferences (telegram_user_id, day, month, source, import_blocked)
+  values (v_telegram_id, p_day, p_month, case when p_day is not null then 'manual' end, p_day is null)
+  on conflict (telegram_user_id) do update set
+    day = excluded.day, month = excluded.month, source = excluded.source, import_blocked = excluded.import_blocked,
+    revision = telegram_birthday_preferences.revision + 1;
+  if p_day is null then
+    update public.telegram_member_profiles set birth_day = null, birth_month = null, birthday_greeting = false
+    where telegram_user_id = v_telegram_id;
+  end if;
+  return public.telegram_birthday_preference(v_telegram_id);
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.admin_sala_set_prezenta(p_token uuid, p_sesiune uuid, p_membru uuid, p_raspuns text)
  RETURNS void
  LANGUAGE plpgsql
@@ -1353,6 +1797,29 @@ AS $function$
 begin
   if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
   update public.telegram_group_memberships set next_check_at = now();
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_voturi(p_token uuid, p_sesiune uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  return jsonb_build_object(
+    'posted_at', (select poll_recorded_at from public.training_sessions where id = p_sesiune),
+    'votes', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'member_id', m.id, 'name', m.full_name, 'response', l.response, 'at', l.created_at
+      ) order by l.created_at, l.id)
+      from public.attendance_log l
+      join public.members m on m.id = l.member_id
+      where l.session_id = p_sesiune and l.source = 'telegram'
+        and not m.is_admin and l.response in ('yes', 'no')
+    ), '[]'::jsonb)
+  );
 end $function$
 ;
 
@@ -2281,6 +2748,96 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.giveaway_cheie_telefon(p_telefon text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case
+    when d ~ '^\+373\d{8}$' then d
+    when d ~ '^373\d{8}$' then '+' || d
+    when d ~ '^0\d{8}$' then '+373' || substr(d, 2)
+    else d
+  end
+  from (select regexp_replace(coalesce(p_telefon, ''), '[\s().-]', '', 'g') as d) x;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.giveaway_curent()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(
+    (select g.id from runlift.giveaways g
+      where g.starts_at <= now() and g.ends_at > now() order by g.starts_at desc limit 1),
+    (select g.id from runlift.giveaways g where g.starts_at > now() order by g.starts_at asc limit 1),
+    (select g.id from runlift.giveaways g order by g.ends_at desc limit 1)
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.giveaway_entries_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'runlift'
+AS $function$
+declare
+  v_id    uuid;
+  v_start timestamptz;
+  v_end   timestamptz;
+  v_acum  timestamptz;
+begin
+  v_id := giveaway_curent();
+  if v_id is null then raise exception 'fara_giveaway'; end if;
+
+  -- Înscrierile pot rula în paralel. Închiderea așteaptă cele acceptate,
+  -- iar o înscriere care prinde închiderea vede termenul actualizat.
+  select g.starts_at, g.ends_at into v_start, v_end
+    from giveaways g where g.id = v_id for share;
+  if not found then raise exception 'fara_giveaway'; end if;
+
+  v_acum := clock_timestamp();
+  if v_acum < v_start then raise exception 'giveaway_neinceput'; end if;
+  if v_acum >= v_end then raise exception 'giveaway_inchis'; end if;
+
+  new.giveaway_id := v_id;
+  new.extrasa_la := null;
+  new.inlocuita_la := null;
+  new.created_at := v_acum;
+  new.email := btrim(new.email);
+  new.instagram := lower(regexp_replace(btrim(new.instagram), '^@', ''));
+  new.telefon_cheie := giveaway_cheie_telefon(new.telefon);
+  return new;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.giveaway_stare(p_giveaway_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select case
+    when g.incheiat_la is not null then 'incheiat'
+    when now() < g.starts_at then 'programat'
+    when now() < g.ends_at then 'deschis'
+    when g.confirmat_la is not null then 'confirmat'
+    when exists (
+      select 1 from runlift.giveaway_entries e
+       where e.giveaway_id = g.id and e.extrasa_la is not null and e.inlocuita_la is null
+    ) then 'extras'
+    else 'inchis'
+  end
+  from runlift.giveaways g
+  where g.id = p_giveaway_id;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.info_lookup(p_email text)
  RETURNS TABLE(email text, nume text, prenume text, token_confirmare uuid, email_trimis_la timestamp with time zone)
  LANGUAGE sql
@@ -2436,6 +2993,29 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.public_giveaway()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select (
+    select jsonb_build_object(
+      'slug', g.slug,
+      'starts_at', g.starts_at,
+      'ends_at', g.ends_at,
+      'stare', case
+        when now() < g.starts_at then 'programat'
+        when now() < g.ends_at then 'deschis'
+        else 'inchis'
+      end
+    )
+    from runlift.giveaways g
+    where g.id = runlift.giveaway_curent()
+  );
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.public_homepage()
  RETURNS jsonb
  LANGUAGE sql
@@ -2505,7 +3085,26 @@ CREATE OR REPLACE FUNCTION runlift.public_trial_config()
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
- select jsonb_build_object('enabled',enabled and coalesce(permissions_verified_at>now()-interval '24 hours',false),'bot_username',bot_username,'contact_text',contact_text) from public.trial_config where id=1
+  with eligible as (
+    select c.*, c.enabled and coalesce(c.permissions_verified_at > now() - interval '24 hours', false) as ready
+    from public.trial_config c where c.id = 1
+  ), days as (
+    select (now() at time zone 'Europe/Chisinau')::date + n as day from generate_series(0, 13) n
+  ), schedule as (
+    select (d.day + coalesce(s.starts_at, b.training_time::time)) at time zone 'Europe/Chisinau' as starts_at,
+           coalesce(s.location, b.location) as location
+    from days d cross join public.bot_config b
+    left join public.training_sessions s on s.session_date = d.day
+    where b.id = 1 and (s.status = 'scheduled' or
+      (s.id is null and ((extract(dow from d.day)::int + 6) % 7) = any(b.poll_days)))
+  )
+  select jsonb_build_object('enabled', ready, 'bot_username', bot_username, 'contact_text', contact_text)
+    || case when ready then jsonb_build_object(
+      'bring_text', bring_text, 'trial_price', trial_price,
+      'next_session', (select jsonb_build_object('starts_at', starts_at, 'location', location)
+        from schedule where starts_at > now() order by starts_at limit 1))
+      else '{}'::jsonb end
+  from eligible;
 $function$
 ;
 
@@ -2605,6 +3204,23 @@ CREATE OR REPLACE FUNCTION runlift.sala_azi()
 AS $function$
   select (pg_catalog.now() at time zone 'Europe/Chisinau')::date;
 $function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.sala_capture_poll()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  new.poll_recorded_at := clock_timestamp();
+  new.poll_roster := array(
+    select m.id from public.members m
+    join public.telegram_group_memberships g using (telegram_user_id)
+    where m.status = 'active' and not m.is_admin and g.state = 'in_group'
+      and m.join_date <= new.session_date
+  );
+  return new;
+end $function$
 ;
 
 CREATE OR REPLACE FUNCTION runlift.sala_jurnal(p_token uuid, p_tip text, p_detaliu jsonb)
@@ -2831,6 +3447,36 @@ create table runlift.event_waitlist (
   deleted_at timestamp with time zone
 );
 
+create table runlift.giveaway_entries (
+  id uuid default gen_random_uuid() not null,
+  giveaway_id uuid not null,
+  nume text not null,
+  telefon text not null,
+  telefon_cheie text not null,
+  email text not null,
+  instagram text not null,
+  acord_regulament boolean not null,
+  acord_contact boolean default false not null,
+  extrasa_la timestamp with time zone,
+  inlocuita_la timestamp with time zone,
+  created_at timestamp with time zone default now() not null
+);
+
+create table runlift.giveaways (
+  id uuid default gen_random_uuid() not null,
+  slug text not null,
+  titlu text not null,
+  starts_at timestamp with time zone not null,
+  ends_at timestamp with time zone not null,
+  castigator_nume text,
+  castigator_instagram text,
+  castigator_extras_la timestamp with time zone,
+  confirmat_la timestamp with time zone,
+  incheiat_la timestamp with time zone,
+  total_participari integer,
+  created_at timestamp with time zone default now() not null
+);
+
 create table runlift.homepage_settings (
   id smallint default 1 not null,
   trial_first boolean default false not null,
@@ -2894,6 +3540,17 @@ create table runlift.registrations_backup (
   data_nasterii date
 );
 
+create table runlift.telegram_feedback_invites (
+  id uuid not null,
+  member_id uuid,
+  telegram_user_id bigint,
+  recipient text not null,
+  status text default 'pending'::text not null,
+  result text,
+  created_at timestamp with time zone default now() not null,
+  deadline_at timestamp with time zone default (now() + '00:30:00'::interval) not null
+);
+
 create table runlift.training_reels (
   id uuid default gen_random_uuid() not null,
   numar integer not null,
@@ -2924,14 +3581,27 @@ alter table runlift.email_log add constraint email_log_pkey PRIMARY KEY (id);
 alter table runlift.email_templates add constraint email_templates_pkey PRIMARY KEY (cheie);
 alter table runlift.event_config add constraint event_config_pkey PRIMARY KEY (id);
 alter table runlift.event_waitlist add constraint event_waitlist_pkey PRIMARY KEY (id);
+alter table runlift.giveaway_entries add constraint giveaway_entries_pkey PRIMARY KEY (id);
+alter table runlift.giveaways add constraint giveaways_pkey PRIMARY KEY (id);
+alter table runlift.giveaways add constraint giveaways_slug_key UNIQUE (slug);
 alter table runlift.homepage_settings add constraint homepage_settings_pkey PRIMARY KEY (id);
 alter table runlift.launch_notifications add constraint launch_notifications_pkey PRIMARY KEY (id);
 alter table runlift.registrations add constraint registrations_pkey PRIMARY KEY (id);
 alter table runlift.registrations_backup add constraint registrations_backup_pkey PRIMARY KEY (id);
+alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_pkey PRIMARY KEY (id);
 alter table runlift.training_reels add constraint training_reels_pkey PRIMARY KEY (id);
 alter table runlift.weekly_workout add constraint weekly_workout_pkey PRIMARY KEY (id);
 alter table runlift.admin_sessions add constraint admin_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES runlift.admin_users(id);
 alter table runlift.event_config add constraint event_config_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'superseded'::text])));
+alter table runlift.giveaway_entries add constraint giveaway_entries_acord_regulament_check CHECK (acord_regulament);
+alter table runlift.giveaway_entries add constraint giveaway_entries_email_check CHECK (((char_length(email) >= 5) AND (char_length(email) <= 254)));
+alter table runlift.giveaway_entries add constraint giveaway_entries_giveaway_id_fkey FOREIGN KEY (giveaway_id) REFERENCES runlift.giveaways(id) ON DELETE CASCADE;
+alter table runlift.giveaway_entries add constraint giveaway_entries_instagram_check CHECK ((instagram ~ '^[a-z0-9._]{1,30}$'::text));
+alter table runlift.giveaway_entries add constraint giveaway_entries_nume_check CHECK (((char_length(nume) >= 3) AND (char_length(nume) <= 120)));
+alter table runlift.giveaway_entries add constraint giveaway_entries_telefon_check CHECK (((char_length(telefon) >= 8) AND (char_length(telefon) <= 16)));
+alter table runlift.giveaways add constraint giveaways_perioada CHECK ((ends_at > starts_at));
+alter table runlift.giveaways add constraint giveaways_slug_check CHECK ((slug ~ '^[a-z0-9][a-z0-9-]{1,62}$'::text));
+alter table runlift.giveaways add constraint giveaways_titlu_check CHECK (((char_length(titlu) >= 1) AND (char_length(titlu) <= 120)));
 alter table runlift.homepage_settings add constraint homepage_settings_id_check CHECK ((id = 1));
 alter table runlift.launch_notifications add constraint launch_notifications_editie_check CHECK (((editie >= 1) AND (editie <= 100)));
 alter table runlift.launch_notifications add constraint launch_notifications_sursa_check CHECK ((sursa = ANY (ARRAY['lansare'::text, 'despre-noi'::text])));
@@ -2940,6 +3610,8 @@ alter table runlift.registrations add constraint registrations_echipa_check CHEC
 alter table runlift.registrations add constraint registrations_email_check CHECK (((email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text) AND (char_length(email) <= 254)));
 alter table runlift.registrations add constraint registrations_nume_check CHECK (((char_length(TRIM(BOTH FROM nume)) >= 3) AND (char_length(TRIM(BOTH FROM nume)) <= 100)));
 alter table runlift.registrations add constraint registrations_telefon_check CHECK ((telefon ~ '^\+?\d{8,15}$'::text));
+alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_check CHECK (((member_id IS NULL) = (telegram_user_id IS NULL)));
+alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'sending'::text, 'sent'::text, 'failed'::text, 'unconfirmed'::text])));
 alter table runlift.training_reels add constraint training_reels_caption_ok CHECK ((length(btrim(caption)) > 0));
 alter table runlift.training_reels add constraint training_reels_url_ok CHECK ((url ~ '^https://www\.instagram\.com/(reel|p)/[A-Za-z0-9_-]{5,32}/$'::text));
 alter table runlift.training_reels add constraint training_reels_youtube_ok CHECK ((youtube_id ~ '^[A-Za-z0-9_-]{11}$'::text));
@@ -2954,6 +3626,9 @@ CREATE UNIQUE INDEX event_config_o_ciorna ON runlift.event_config USING btree (e
 CREATE UNIQUE INDEX event_config_un_singur_publicat ON runlift.event_config USING btree (status) WHERE (status = 'published'::text);
 CREATE INDEX event_waitlist_editie_activi ON runlift.event_waitlist USING btree (editie) WHERE (deleted_at IS NULL);
 CREATE UNIQUE INDEX event_waitlist_email_editie_key ON runlift.event_waitlist USING btree (lower(email), editie) WHERE (deleted_at IS NULL);
+CREATE UNIQUE INDEX giveaway_entries_email_uniq ON runlift.giveaway_entries USING btree (giveaway_id, lower(email));
+CREATE UNIQUE INDEX giveaway_entries_instagram_uniq ON runlift.giveaway_entries USING btree (giveaway_id, instagram);
+CREATE UNIQUE INDEX giveaway_entries_telefon_uniq ON runlift.giveaway_entries USING btree (giveaway_id, telefon_cheie);
 CREATE INDEX launch_notifications_editie_created_idx ON runlift.launch_notifications USING btree (editie, created_at DESC);
 CREATE UNIQUE INDEX launch_notifications_email_editie_idx ON runlift.launch_notifications USING btree (lower(email), editie);
 CREATE INDEX launch_notifications_sursa_idx ON runlift.launch_notifications USING btree (sursa, editie, created_at DESC);
@@ -2961,6 +3636,8 @@ CREATE UNIQUE INDEX launch_notifications_token_idx ON runlift.launch_notificatio
 CREATE INDEX registrations_editie_activi ON runlift.registrations USING btree (editie) WHERE (deleted_at IS NULL);
 CREATE UNIQUE INDEX registrations_email_editie_key ON runlift.registrations USING btree (lower(email), editie) WHERE (deleted_at IS NULL);
 CREATE UNIQUE INDEX registrations_token_renunt_idx ON runlift.registrations USING btree (token_renunt);
+CREATE INDEX telegram_feedback_invites_created_idx ON runlift.telegram_feedback_invites USING btree (created_at, id);
+CREATE INDEX telegram_feedback_invites_open_idx ON runlift.telegram_feedback_invites USING btree (created_at, id) WHERE (status = ANY (ARRAY['pending'::text, 'sending'::text]));
 CREATE UNIQUE INDEX training_reels_un_numar ON runlift.training_reels USING btree (numar);
 CREATE UNIQUE INDEX training_reels_un_youtube ON runlift.training_reels USING btree (youtube_id);
 CREATE INDEX weekly_workout_istoric ON runlift.weekly_workout USING btree (creat_la DESC);
@@ -2968,6 +3645,7 @@ CREATE INDEX weekly_workout_program ON runlift.weekly_workout USING btree (numar
 CREATE UNIQUE INDEX weekly_workout_un_publicat_pe_numar ON runlift.weekly_workout USING btree (numar) WHERE (status = 'published'::text);
 
 CREATE TRIGGER event_waitlist_cap_trg BEFORE INSERT ON runlift.event_waitlist FOR EACH ROW EXECUTE FUNCTION runlift.event_waitlist_cap();
+CREATE TRIGGER giveaway_entries_guard_trg BEFORE INSERT ON runlift.giveaway_entries FOR EACH ROW EXECUTE FUNCTION runlift.giveaway_entries_guard();
 CREATE TRIGGER registrations_autopromote_trg AFTER UPDATE OF deleted_at ON runlift.registrations FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION runlift.auto_promote_from_waitlist();
 CREATE TRIGGER registrations_backup_trigger AFTER INSERT OR DELETE OR UPDATE ON runlift.registrations FOR EACH ROW EXECUTE FUNCTION runlift.registrations_backup_sync();
 CREATE TRIGGER registrations_forteaza_editia BEFORE INSERT ON runlift.registrations FOR EACH ROW EXECUTE FUNCTION runlift.forteaza_editia_curenta();
@@ -3007,6 +3685,34 @@ revoke all on function runlift.admin_get_event_config(p_token uuid, p_editie int
 grant execute on function runlift.admin_get_event_config(p_token uuid, p_editie integer) to anon;
 grant execute on function runlift.admin_get_event_config(p_token uuid, p_editie integer) to authenticated;
 grant execute on function runlift.admin_get_event_config(p_token uuid, p_editie integer) to service_role;
+revoke all on function runlift.admin_giveaway_confirma(p_token uuid, p_giveaway_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_giveaway_confirma(p_token uuid, p_giveaway_id uuid) to anon;
+grant execute on function runlift.admin_giveaway_confirma(p_token uuid, p_giveaway_id uuid) to authenticated;
+grant execute on function runlift.admin_giveaway_confirma(p_token uuid, p_giveaway_id uuid) to service_role;
+revoke all on function runlift.admin_giveaway_date(p_token uuid, p_giveaway_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_giveaway_date(p_token uuid, p_giveaway_id uuid) to anon;
+grant execute on function runlift.admin_giveaway_date(p_token uuid, p_giveaway_id uuid) to authenticated;
+grant execute on function runlift.admin_giveaway_date(p_token uuid, p_giveaway_id uuid) to service_role;
+revoke all on function runlift.admin_giveaway_extrage(p_token uuid, p_giveaway_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_giveaway_extrage(p_token uuid, p_giveaway_id uuid) to anon;
+grant execute on function runlift.admin_giveaway_extrage(p_token uuid, p_giveaway_id uuid) to authenticated;
+grant execute on function runlift.admin_giveaway_extrage(p_token uuid, p_giveaway_id uuid) to service_role;
+revoke all on function runlift.admin_giveaway_extrage_verificat(p_token uuid, p_giveaway_id uuid, p_extras_id uuid, p_confirmat boolean) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_giveaway_extrage_verificat(p_token uuid, p_giveaway_id uuid, p_extras_id uuid, p_confirmat boolean) to anon;
+grant execute on function runlift.admin_giveaway_extrage_verificat(p_token uuid, p_giveaway_id uuid, p_extras_id uuid, p_confirmat boolean) to authenticated;
+grant execute on function runlift.admin_giveaway_extrage_verificat(p_token uuid, p_giveaway_id uuid, p_extras_id uuid, p_confirmat boolean) to service_role;
+revoke all on function runlift.admin_giveaway_incheie(p_token uuid, p_giveaway_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_giveaway_incheie(p_token uuid, p_giveaway_id uuid) to anon;
+grant execute on function runlift.admin_giveaway_incheie(p_token uuid, p_giveaway_id uuid) to authenticated;
+grant execute on function runlift.admin_giveaway_incheie(p_token uuid, p_giveaway_id uuid) to service_role;
+revoke all on function runlift.admin_giveaway_opreste_inscrierile(p_token uuid, p_giveaway_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_giveaway_opreste_inscrierile(p_token uuid, p_giveaway_id uuid) to anon;
+grant execute on function runlift.admin_giveaway_opreste_inscrierile(p_token uuid, p_giveaway_id uuid) to authenticated;
+grant execute on function runlift.admin_giveaway_opreste_inscrierile(p_token uuid, p_giveaway_id uuid) to service_role;
+revoke all on function runlift.admin_giveaway_sterge(p_token uuid, p_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_giveaway_sterge(p_token uuid, p_id uuid) to anon;
+grant execute on function runlift.admin_giveaway_sterge(p_token uuid, p_id uuid) to authenticated;
+grant execute on function runlift.admin_giveaway_sterge(p_token uuid, p_id uuid) to service_role;
 revoke all on function runlift.admin_list_editions(p_token uuid) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_list_editions(p_token uuid) to anon;
 grant execute on function runlift.admin_list_editions(p_token uuid) to authenticated;
@@ -3081,6 +3787,10 @@ revoke all on function runlift.admin_restore_weekly_workout(p_token uuid, p_id u
 grant execute on function runlift.admin_restore_weekly_workout(p_token uuid, p_id uuid) to anon;
 grant execute on function runlift.admin_restore_weekly_workout(p_token uuid, p_id uuid) to authenticated;
 grant execute on function runlift.admin_restore_weekly_workout(p_token uuid, p_id uuid) to service_role;
+revoke all on function runlift.admin_sala_birthdays_status(p_token uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_birthdays_status(p_token uuid) to anon;
+grant execute on function runlift.admin_sala_birthdays_status(p_token uuid) to authenticated;
+grant execute on function runlift.admin_sala_birthdays_status(p_token uuid) to service_role;
 revoke all on function runlift.admin_sala_comanda(p_token uuid, p_actiune text, p_html text) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_sala_comanda(p_token uuid, p_actiune text, p_html text) to anon;
 grant execute on function runlift.admin_sala_comanda(p_token uuid, p_actiune text, p_html text) to authenticated;
@@ -3089,6 +3799,18 @@ revoke all on function runlift.admin_sala_date(p_token uuid) from public, anon, 
 grant execute on function runlift.admin_sala_date(p_token uuid) to anon;
 grant execute on function runlift.admin_sala_date(p_token uuid) to authenticated;
 grant execute on function runlift.admin_sala_date(p_token uuid) to service_role;
+revoke all on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to anon;
+grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to authenticated;
+grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to service_role;
+revoke all on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) to anon;
+grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) to authenticated;
+grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) to service_role;
+revoke all on function runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid) to anon;
+grant execute on function runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid) to authenticated;
+grant execute on function runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid) to service_role;
 revoke all on function runlift.admin_sala_leaga_cont(p_token uuid, p_telegram_id bigint, p_membru uuid) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_sala_leaga_cont(p_token uuid, p_telegram_id bigint, p_membru uuid) to anon;
 grant execute on function runlift.admin_sala_leaga_cont(p_token uuid, p_telegram_id bigint, p_membru uuid) to authenticated;
@@ -3105,6 +3827,10 @@ revoke all on function runlift.admin_sala_porneste_bot(p_token uuid, p_pornit bo
 grant execute on function runlift.admin_sala_porneste_bot(p_token uuid, p_pornit boolean) to anon;
 grant execute on function runlift.admin_sala_porneste_bot(p_token uuid, p_pornit boolean) to authenticated;
 grant execute on function runlift.admin_sala_porneste_bot(p_token uuid, p_pornit boolean) to service_role;
+revoke all on function runlift.admin_sala_read_birthday(p_token uuid, p_membru uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_read_birthday(p_token uuid, p_membru uuid) to anon;
+grant execute on function runlift.admin_sala_read_birthday(p_token uuid, p_membru uuid) to authenticated;
+grant execute on function runlift.admin_sala_read_birthday(p_token uuid, p_membru uuid) to service_role;
 revoke all on function runlift.admin_sala_rezumat(p_token uuid) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_sala_rezumat(p_token uuid) to anon;
 grant execute on function runlift.admin_sala_rezumat(p_token uuid) to authenticated;
@@ -3121,6 +3847,10 @@ revoke all on function runlift.admin_sala_scoate_din_grup(p_token uuid, p_membru
 grant execute on function runlift.admin_sala_scoate_din_grup(p_token uuid, p_membru uuid) to anon;
 grant execute on function runlift.admin_sala_scoate_din_grup(p_token uuid, p_membru uuid) to authenticated;
 grant execute on function runlift.admin_sala_scoate_din_grup(p_token uuid, p_membru uuid) to service_role;
+revoke all on function runlift.admin_sala_set_birthday(p_token uuid, p_membru uuid, p_telegram_id bigint, p_day integer, p_month integer) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_set_birthday(p_token uuid, p_membru uuid, p_telegram_id bigint, p_day integer, p_month integer) to anon;
+grant execute on function runlift.admin_sala_set_birthday(p_token uuid, p_membru uuid, p_telegram_id bigint, p_day integer, p_month integer) to authenticated;
+grant execute on function runlift.admin_sala_set_birthday(p_token uuid, p_membru uuid, p_telegram_id bigint, p_day integer, p_month integer) to service_role;
 revoke all on function runlift.admin_sala_set_prezenta(p_token uuid, p_sesiune uuid, p_membru uuid, p_raspuns text) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_sala_set_prezenta(p_token uuid, p_sesiune uuid, p_membru uuid, p_raspuns text) to anon;
 grant execute on function runlift.admin_sala_set_prezenta(p_token uuid, p_sesiune uuid, p_membru uuid, p_raspuns text) to authenticated;
@@ -3137,6 +3867,10 @@ revoke all on function runlift.admin_sala_verifica_membri(p_token uuid) from pub
 grant execute on function runlift.admin_sala_verifica_membri(p_token uuid) to anon;
 grant execute on function runlift.admin_sala_verifica_membri(p_token uuid) to authenticated;
 grant execute on function runlift.admin_sala_verifica_membri(p_token uuid) to service_role;
+revoke all on function runlift.admin_sala_voturi(p_token uuid, p_sesiune uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_voturi(p_token uuid, p_sesiune uuid) to anon;
+grant execute on function runlift.admin_sala_voturi(p_token uuid, p_sesiune uuid) to authenticated;
+grant execute on function runlift.admin_sala_voturi(p_token uuid, p_sesiune uuid) to service_role;
 revoke all on function runlift.admin_save_email_template(p_token uuid, p_cheie text, p_subiect text, p_text text) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_save_email_template(p_token uuid, p_cheie text, p_subiect text, p_text text) to anon;
 grant execute on function runlift.admin_save_email_template(p_token uuid, p_cheie text, p_subiect text, p_text text) to authenticated;
@@ -3249,6 +3983,14 @@ grant execute on function runlift.event_waitlist_cap() to authenticated;
 grant execute on function runlift.event_waitlist_cap() to service_role;
 revoke all on function runlift.forteaza_editia_curenta() from public, anon, authenticated, service_role;
 grant execute on function runlift.forteaza_editia_curenta() to service_role;
+revoke all on function runlift.giveaway_cheie_telefon(p_telefon text) from public, anon, authenticated, service_role;
+grant execute on function runlift.giveaway_cheie_telefon(p_telefon text) to service_role;
+revoke all on function runlift.giveaway_curent() from public, anon, authenticated, service_role;
+grant execute on function runlift.giveaway_curent() to service_role;
+revoke all on function runlift.giveaway_entries_guard() from public, anon, authenticated, service_role;
+grant execute on function runlift.giveaway_entries_guard() to service_role;
+revoke all on function runlift.giveaway_stare(p_giveaway_id uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.giveaway_stare(p_giveaway_id uuid) to service_role;
 revoke all on function runlift.info_lookup(p_email text) from public, anon, authenticated, service_role;
 grant execute on function runlift.info_lookup(p_email text) to anon;
 grant execute on function runlift.info_lookup(p_email text) to authenticated;
@@ -3271,6 +4013,10 @@ revoke all on function runlift.public_config() from public, anon, authenticated,
 grant execute on function runlift.public_config() to anon;
 grant execute on function runlift.public_config() to authenticated;
 grant execute on function runlift.public_config() to service_role;
+revoke all on function runlift.public_giveaway() from public, anon, authenticated, service_role;
+grant execute on function runlift.public_giveaway() to anon;
+grant execute on function runlift.public_giveaway() to authenticated;
+grant execute on function runlift.public_giveaway() to service_role;
 revoke all on function runlift.public_homepage() from public, anon, authenticated, service_role;
 grant execute on function runlift.public_homepage() to anon;
 grant execute on function runlift.public_homepage() to authenticated;
@@ -3300,6 +4046,8 @@ grant execute on function runlift.registrations_guard() to anon;
 grant execute on function runlift.registrations_guard() to authenticated;
 grant execute on function runlift.registrations_guard() to service_role;
 revoke all on function runlift.sala_azi() from public, anon, authenticated, service_role;
+revoke all on function runlift.sala_capture_poll() from public, anon, authenticated, service_role;
+grant execute on function runlift.sala_capture_poll() to service_role;
 revoke all on function runlift.sala_jurnal(p_token uuid, p_tip text, p_detaliu jsonb) from public, anon, authenticated, service_role;
 revoke all on function runlift.scrie_scalarele_editiei(p_config jsonb) from public, anon, authenticated, service_role;
 grant execute on function runlift.scrie_scalarele_editiei(p_config jsonb) to service_role;
@@ -3449,6 +4197,18 @@ grant insert on table runlift.event_waitlist to service_role;
 grant update on table runlift.event_waitlist to service_role;
 grant delete on table runlift.event_waitlist to service_role;
 alter table runlift.event_waitlist enable row level security;
+revoke all on table runlift.giveaway_entries from public, anon, authenticated, service_role;
+grant select on table runlift.giveaway_entries to service_role;
+grant insert on table runlift.giveaway_entries to service_role;
+grant update on table runlift.giveaway_entries to service_role;
+grant delete on table runlift.giveaway_entries to service_role;
+alter table runlift.giveaway_entries enable row level security;
+revoke all on table runlift.giveaways from public, anon, authenticated, service_role;
+grant select on table runlift.giveaways to service_role;
+grant insert on table runlift.giveaways to service_role;
+grant update on table runlift.giveaways to service_role;
+grant delete on table runlift.giveaways to service_role;
+alter table runlift.giveaways enable row level security;
 revoke all on table runlift.homepage_settings from public, anon, authenticated, service_role;
 grant select on table runlift.homepage_settings to service_role;
 grant insert on table runlift.homepage_settings to service_role;
@@ -3509,9 +4269,9 @@ grant insert on table runlift.registrations_backup to service_role;
 grant update on table runlift.registrations_backup to service_role;
 grant delete on table runlift.registrations_backup to service_role;
 alter table runlift.registrations_backup enable row level security;
+revoke all on table runlift.telegram_feedback_invites from public, anon, authenticated, service_role;
+alter table runlift.telegram_feedback_invites enable row level security;
 revoke all on table runlift.training_reels from public, anon, authenticated, service_role;
 alter table runlift.training_reels enable row level security;
 revoke all on table runlift.weekly_workout from public, anon, authenticated, service_role;
 alter table runlift.weekly_workout enable row level security;
-
-

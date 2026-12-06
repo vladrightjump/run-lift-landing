@@ -35,15 +35,7 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
  * de aici se poate rula de mai multe ori. După `apply_migration` și regenerarea
  * instantaneelor, scoate-o din listă: instantaneul o conține deja.
  */
-const MIGRARI_NEAPLICATE = [
-  'supabase/sql/supabase-migration-prima-proba.sql',
-  'supabase/sql/supabase-migration-sala-analiza-sondaje.sql',
-  'supabase/sql/supabase-migration-sala-feedback.sql',
-  'supabase/sql/supabase-migration-sala-feedback-admin.sql',
-  'supabase/sql/supabase-migration-sala-aniversari.sql',
-  'supabase/sql/supabase-migration-giveaway.sql',
-  'supabase/sql/supabase-migration-giveaway-inchidere-manuala.sql',
-  'supabase/sql/supabase-migration-giveaway-extragere-verificata.sql',
+const MIGRARI_NEAPLICATE: string[] = [
 ].map((f) =>
   readFileSync(resolve(__dirname, '../../..', f), 'utf8'),
 );
