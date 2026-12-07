@@ -35,13 +35,7 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
  * de aici se poate rula de mai multe ori. După `apply_migration` și regenerarea
  * instantaneelor, scoate-o din listă: instantaneul o conține deja.
  */
-const MIGRARI_NEAPLICATE: string[] = [
-  'supabase/sql/supabase-migration-sala-profil-telegram.sql',
-  'supabase/sql/supabase-migration-sala-feedback-personalizat.sql',
-  'supabase/sql/supabase-migration-site-pages.sql',
-].map((f) =>
-  readFileSync(resolve(__dirname, '../../..', f), 'utf8'),
-);
+const MIGRARI_NEAPLICATE: string[] = [];
 
 const INFRASTRUCTURA = `
   create role anon nologin;
