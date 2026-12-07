@@ -50,3 +50,10 @@ it('ordinea aleasă se salvează și se citește la următoarea deschidere', asy
   randeaza();
   await waitFor(() => expect(optiune(/Proba primul/).checked).toBe(true));
 });
+
+it('o compoziție goală publicată se comandă din Pagini', async () => {
+  server.use(rpcHandler('public_homepage', () => json({ pages: { waiting: [] } })));
+  randeaza();
+  expect(await screen.findByText(/Ordinea publicată se schimbă din Site/)).toBeTruthy();
+  expect(screen.queryByRole('radio')).toBeNull();
+});

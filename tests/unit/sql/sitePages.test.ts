@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { ADMIN_TOKEN, caRol, porneste, reseteaza, type BazaTest } from './db';
 
 type Pagina = {
@@ -26,7 +28,7 @@ const banner = (campuri: Record<string, unknown> = {}) => ({
 });
 
 const initial: Pagina = { revision: 0, draft: null, published: null, published_at: null };
-const homepageImplicit = { trial_first: false, training_location: null, giveaway_visible: true };
+const homepageImplicit = { trial_first: false, training_location: null, giveaway_visible: true, homepage_mode: 'community' };
 let db: BazaTest;
 
 beforeAll(async () => {
@@ -51,12 +53,13 @@ const scrie = (
   revizie: number | null,
   blocuri: unknown,
   publica: boolean | null,
-  token: string | null = ADMIN_TOKEN
+  token: string | null = ADMIN_TOKEN,
+  modular = true,
 ) =>
   caRol(db, 'anon', async () => {
     const r = await db.query<{ date: Pagina }>(
-      'select runlift.admin_write_site_page($1, $2, $3, $4::jsonb, $5) as date',
-      [token, pagina, revizie, JSON.stringify(blocuri), publica]
+      'select runlift.admin_write_site_page($1, $2, $3, $4::jsonb, $5, $6) as date',
+      [token, pagina, revizie, JSON.stringify(blocuri), publica, modular]
     );
     return r.rows[0].date;
   });
@@ -99,7 +102,7 @@ describe('Pagini — ciorne și publicare', () => {
       draft: [primul],
     });
     expect(await homepage()).toEqual({ ...homepageImplicit, pages: { event: [alDoilea, primul] } });
-    expect(await citeste('waiting')).toEqual(initial);
+    expect(await citeste('waiting')).toMatchObject({ ...initial, trial_first: false });
   });
 
   it('distinge o pagină goală publicată de o variantă fără publicare și păstrează câmpurile existente', async () => {
@@ -111,6 +114,7 @@ describe('Pagini — ciorne și publicare', () => {
       published: [expect.objectContaining({ visible: false })],
     });
     expect(await homepage()).toEqual({
+      ...homepageImplicit,
       trial_first: true,
       training_location: 'Parcul Râșcanu',
       giveaway_visible: false,
@@ -182,7 +186,7 @@ describe('Pagini — validarea datelor și accesul', () => {
       ['event', [banner({ body: null })]],
       ['event', [banner({ title: '🚀'.repeat(101) })]],
       ['event', [banner({ script: 'un câmp neașteptat' })]],
-      ['event', Array.from({ length: 17 }, (_, i) => banner({ id: `bloc-${i}` }))],
+      ['event', Array.from({ length: 21 }, (_, i) => banner({ id: `bloc-${i}` }))],
     ] as const) {
       await expect(scrie(pagina, 0, blocuri, false)).rejects.toThrow(/page_invalid/);
     }
@@ -205,5 +209,73 @@ describe('Pagini — validarea datelor și accesul', () => {
     await expect(scrie('event', null, [], true)).rejects.toThrow(/page_invalid/);
     await expect(scrie('event', 0, [], null)).rejects.toThrow(/page_invalid/);
     expect(await homepage()).toEqual(homepageImplicit);
+  });
+});
+
+describe('Pagini — modularitate și grup', () => {
+  it('publică separat Despre noi și Antrenament, cu permisiuni și tipuri pe pagină', async () => {
+    const story = { id: 'poveste', kind: 'about-story', visible: true, title: 'Grupul nostru', body: 'Ne întâlnim marțea.' };
+    const workout = { id: 'workout', kind: 'workout', visible: true };
+    await expect(scrie('about', 0, [workout], false)).rejects.toThrow(/page_invalid/);
+    await expect(scrie('about', 0, [{ ...story, title: null }], false)).rejects.toThrow(/page_invalid/);
+    await expect(scrie('about', 0, [{ ...story, body: 'x'.repeat(701) }], false)).rejects.toThrow(/page_invalid/);
+    await scrie('about', 0, [story], true);
+    await scrie('training', 0, [workout], false);
+    expect(await homepage()).toMatchObject({ pages: { about: [story] } });
+    expect(await citeste('training')).toMatchObject({ draft: [workout], published: null });
+    await scrie('training', 1, [workout], true);
+    expect(await homepage()).toMatchObject({ pages: { about: [story], training: [workout] } });
+  });
+
+  it('schimbă homepage-ul fără să publice ciorna grupului și cere un token de admin', async () => {
+    const set = (token: string | null, mode: string) => caRol(db, 'anon', () =>
+      db.query('select runlift.admin_set_homepage_mode($1,$2)', [token, mode]));
+    expect(await citeste('group')).toMatchObject({ homepage_mode: 'community' });
+    await expect(set(null, 'race')).rejects.toThrow(/invalid_token/);
+    await expect(set(ADMIN_TOKEN, 'unknown')).rejects.toThrow(/page_invalid/);
+    await scrie('group', 0, [banner()], false);
+    await set(ADMIN_TOKEN, 'race');
+    expect(await homepage()).toEqual({ ...homepageImplicit, homepage_mode: 'race' });
+    expect(await citeste('group')).toMatchObject({ homepage_mode: 'race', revision: 1, draft: [banner()], published: null });
+    await set(ADMIN_TOKEN, 'community');
+    expect(await homepage()).toEqual(homepageImplicit);
+  });
+
+  it('păstrează datele vechi și livrează ambele versiuni după editarea modulară', async () => {
+    const oldDb = await porneste({ aplicaMigrari: false });
+    try {
+      const legacy = Array.from({ length: 16 }, (_, index) =>
+        banner({ id: index === 0 ? 'native-1-trial' : `old-${index}` }));
+      await oldDb.exec("insert into runlift.homepage_settings (id, trial_first) values (1,true)");
+      await oldDb.query(
+        "insert into runlift.site_pages (page, revision, draft, published, published_at) values ('waiting',3,$1::jsonb,$1::jsonb,'2026-12-01T12:00:00Z'), ('launch',2,'[]'::jsonb,null,null)",
+        [JSON.stringify(legacy)]
+      );
+      await oldDb.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-group-modular-pages.sql'), 'utf8'));
+      const docs = await oldDb.query<{ page: string; revision: number; draft: unknown[]; published: unknown[] | null; published_at: Date | null }>(
+        'select page, revision, draft, published, published_at, legacy_draft, legacy_published from runlift.site_pages order by page'
+      );
+      expect(docs.rows[0]).toMatchObject({ page: 'launch', revision: 2, draft: [], published: null, legacy_draft: true });
+      const waiting = docs.rows[1];
+      expect(waiting).toMatchObject({ page: 'waiting', revision: 3, published_at: new Date('2026-12-01T12:00:00Z'), legacy_published: true });
+      expect(waiting.published).toEqual(legacy);
+      expect(waiting.draft).toEqual(waiting.published);
+      const result = await oldDb.query<{ value: Record<string, unknown> }>('select runlift.public_homepage() as value');
+      expect(result.rows[0].value).toMatchObject({ pages: { waiting: legacy }, legacy_pages: ['waiting'] });
+    } finally {
+      await oldDb.close();
+    }
+  });
+
+  it('adaugă documentul modular separat și ține proiecția compatibilă cu frontendul anterior', async () => {
+    const bucatica = banner({ image: null });
+    const card = { id: 'workout', kind: 'training-card', visible: true };
+    await scrie('waiting', 0, [bucatica], true, ADMIN_TOKEN, false);
+    await scrie('waiting', 1, [card, bucatica], false);
+    expect(await homepage()).toMatchObject({ pages: { waiting: [bucatica] }, legacy_pages: ['waiting'] });
+    await expect(scrie('waiting', 2, [bucatica], true, ADMIN_TOKEN, false)).rejects.toThrow(/page_conflict/);
+    await scrie('waiting', 2, [card, bucatica], true);
+    expect(await homepage()).toMatchObject({ pages: { waiting: [bucatica] }, pages_v2: { waiting: [card, bucatica] } });
+    expect(await homepage()).not.toHaveProperty('legacy_pages');
   });
 });

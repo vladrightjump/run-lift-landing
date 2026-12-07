@@ -1,7 +1,6 @@
 import { test, expect, type NetworkFixture } from '../support/playwright';
 import { rpcResponse, functionReply, submitFormResponse } from '../support/responses';
-import { publicStats, publicHomepage, publicReel } from '../support/builders/public';
-import { deriveEditionDates } from '../../src/shared/lib/config';
+import { publicHomepage, publicReel } from '../support/builders/public';
 import {
   deriveEventStrings,
   TRAINING_WHERE,
@@ -10,7 +9,6 @@ import {
 } from '../../src/shared/content/format';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 
-const { LAUNCH_DATE } = deriveEditionDates(SNAPSHOT_CONFIG);
 const { EVENT_WHERE } = deriveEventStrings(SNAPSHOT_CONFIG);
 
 /**
@@ -432,18 +430,12 @@ test.describe('Navigare între pagini', () => {
     await expect(page.locator("[data-css~=\"dn-root\"]")).toBeVisible();
   });
 
-  test('logoul din /despre-noi duce înapoi acasă (landing)', async ({ page, network }) => {
-    // Logoul duce la „/" fără query. Fixăm ceasul după LAUNCH_DATE ca „/" să
-    // arate landing-ul indiferent de faza curentă (Coming Soon vs. înscrieri).
-    // Mock la stats ca să nu atingem DB-ul real.
-    await page.addInitScript((fixed) => {
-      Date.now = () => fixed;
-    }, LAUNCH_DATE.getTime() + 1000);
-    network.use(rpcResponse('public_stats', publicStats()));
+  test('logoul din /despre-noi duce la homepage-ul configurat pentru grup', async ({ page, network }) => {
+    network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
     await page.goto('/despre-noi');
     await page.locator("[data-css~=\"dn-logo\"]").click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('#inscriere')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Antrenamente în grup în Chișinău' })).toBeAttached();
   });
 
   test('Instagram apare și pe Coming Soon', async ({ page }) => {
@@ -490,8 +482,8 @@ test.describe('Despre noi — locul din setările botului', () => {
     network.use(rpcResponse('public_homepage', publicHomepage({ training_location: 'Sala Ironworks' }), { latencyMs: 1200 }));
     await page.goto('/despre-noi');
     const orar = page.locator("[data-css~=\"dn-section\"]", { hasText: 'Unde ne antrenăm' });
-    await expect(orar).toBeVisible();
-    await expect(orar).not.toContainText(TRAINING_WHERE);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText(TRAINING_WHERE, { exact: true })).toHaveCount(0);
     await expect(orar.locator('iframe')).toHaveCount(0);
     await expect(orar.locator('a', { hasText: /google maps/i })).toHaveCount(0);
 

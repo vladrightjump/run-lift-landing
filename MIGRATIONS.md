@@ -3,7 +3,7 @@
 Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
 (gym-app + botul de Telegram) care împarte același proiect Supabase.
 
-Ultima actualizare: 6 decembrie 2026.
+Ultima actualizare: 7 decembrie 2026.
 
 ---
 
@@ -31,25 +31,38 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Migrare pregătită — editorul de pagini
+## Migrare pregătită — homepage-ul grupului și paginile modulare
 
-Aplicați [migrarea Pagini](supabase/sql/supabase-migration-site-pages.sql) după migrarea
-`runlift_homepage_giveaway` și înainte de a activa salvarea în **Site → Pagini**. Migrarea
-adaugă `runlift.site_pages` și operațiile de citire, salvare și publicare cu token de admin.
-`public_homepage()` păstrează câmpurile existente și expune blocurile vizibile din ultima
-publicare. Până la prima publicare, pagina folosește compoziția existentă.
+Aplicați [migrarea pentru paginile modulare](supabase/sql/supabase-migration-group-modular-pages.sql)
+după `runlift_site_pages`, apoi publicați frontend-ul. Modul implicit al homepage-ului devine
+**Grupul de antrenament**. Administratorul poate alege din **Site → Pagini → Acasă · Grup**
+modul **Calendar curse**, care urmează fazele ediției.
 
-După aplicare, regenerați instantaneul `runlift.sql` și scoateți migrarea din suprapunerea
-folosită de testele locale.
+Migrarea păstrează ciornele și publicările existente. Paginile de pre-lansare și între ediții
+primesc blocurile afișate separat de versiunea veche atunci când noul editor încarcă documentul.
+API-ul păstrează o compoziție compatibilă pentru vizitatorii care au deschis versiunea precedentă.
+Noile chei
+`group`, `about` și `training` au documente independente și folosesc structura implicită până
+la prima publicare. După aplicare, regenerați `supabase/schema/runlift.sql` și scoateți migrarea
+din suprapunerea testelor locale.
 
-## Migrări pregătite — profiluri Telegram și feedback personalizat
+## Migrări aplicate — profiluri Telegram, feedback personalizat și Pagini (7 decembrie 2026)
 
-Aplicați [profilurile Telegram](supabase/sql/supabase-migration-sala-profil-telegram.sql), apoi
-[feedbackul personalizat](supabase/sql/supabase-migration-sala-feedback-personalizat.sql), după
-`sala_11_aniversari` și `sala_12_feedback_admin`. Publicați apoi botul și panoul admin.
-Botul vechi poate prelua invitațiile standard. Invitațiile cu text personalizat sunt preluate
-doar de botul actualizat. După aplicare, regenerați instantaneele de schemă și scoateți cele
-două migrări din suprapunerea folosită de testele locale.
+Aplicate în producție cu `supabase db push` după verificarea migrărilor prealabile
+`sala_11_aniversari`, `sala_12_feedback_admin` și `runlift_homepage_giveaway`.
+
+| Versiune | Nume | Schema | Ce face |
+|---|---|---|---|
+| 20261207053649 | `sala_13_profil_telegram` | public + runlift | Colectează numele complet, data nașterii și obiectivul de antrenament în conversația privată cu botul. [SQL](supabase/sql/supabase-migration-sala-profil-telegram.sql) |
+| 20261207053650 | `sala_14_feedback_personalizat` | runlift + public | Adaugă mesaje personalizate la invitațiile de feedback și păstrează compatibilitatea cu invitațiile standard ale versiunilor anterioare ale botului. [SQL](supabase/sql/supabase-migration-sala-feedback-personalizat.sql) |
+| 20261207053651 | `runlift_site_pages` | runlift | Adaugă ciorne și publicări pentru **Site → Pagini**, cu acces prin token de admin. Homepage-ul folosește compoziția existentă până la prima publicare. [SQL](supabase/sql/supabase-migration-site-pages.sql) |
+
+Verificat în producție că tabelele noi au RLS, citirea directă a paginilor de către
+`anon` și `authenticated` este refuzată, botul păstrează accesul la coada de feedback,
+iar API-ul întoarce câmpurile publice existente și refuză un token de admin invalid.
+Supabase Security Advisor a semnalat funcțiile de admin care folosesc `SECURITY DEFINER`
+și verifică tokenul în corpul funcției. Instantaneele `runlift.sql` și `sala.sql` au
+fost regenerate din producție. Testele încarcă acum cele trei migrări din instantanee.
 
 ## Migrări aplicate — prima probă, analiza sondajelor, feedback și aniversări (6 decembrie 2026)
 

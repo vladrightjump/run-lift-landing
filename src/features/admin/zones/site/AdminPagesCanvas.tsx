@@ -1,17 +1,12 @@
 import { EditorialPageBlock } from '../../../../shared/ui/EditorialPageBlock';
-import { isEditorialBlock, type PageBlock, type PageId } from '../../../../shared/content/sitePages';
+import { ABOUT_STORY, SYSTEM_PAGE_BLOCKS, isEditorialBlock, type PageBlock, type PageId } from '../../../../shared/content/sitePages';
 import { useEventConfig } from '../../../../shared/lib/useEventConfig';
 import styles from './AdminPagesTab.module.css';
 
-export const SYSTEM_BLOCK_NAMES = {
-  format: 'Formatul cursei',
-  venue: 'Locație',
-  registration: 'Înscriere',
-  participants: 'Participanți',
-  reels: 'Clipuri de antrenament',
-} as const;
-
 const PREVIEW_FAZA = {
+  group: ['Run + Lift', 'Acasă · Grup', ''],
+  about: ['Despre noi', 'Antetul și filmul grupului', ''],
+  training: ['Antrenamentul săptămânii', 'Pagina programului', ''],
   launch: ['Înainte de lansare', 'Numărătoare inversă', 'Anunță-mă la lansare'],
   waiting: ['Ne vedem curând', 'Următoarea ediție', 'Antrenament și prima vizită'],
   event: ['Ediția activă', 'Hero și meniul site-ului', 'Înscriere și prima vizită'],
@@ -31,20 +26,22 @@ export function AdminPagesCanvas({ page, blocks, phone, selected, onSelect }: {
           <header className={styles.mockHero}>
             <span className={styles.mockBadge}>RUN <b>+</b> LIFT</span>
             <strong>{headline}</strong>
-            <span>{detail} · {action}</span>
+            <span>{action ? `${detail} · ${action}` : detail}</span>
           </header>
           {visible.length === 0 && <p className={styles.blankCanvas}>Adaugă un bloc ca să începi.</p>}
           {visible.map(block => (
             <div key={block.id} className={styles.previewRow} data-selected={selected === block.id}>
               {isEditorialBlock(block) ? <EditorialPageBlock block={block} preview /> : (
                 <div className={styles.systemPreview}>
-                  <span>Din ediția curentă</span><strong>{SYSTEM_BLOCK_NAMES[block.kind]}</strong>
+                  <span>{page === 'event' ? 'Din ediția curentă' : 'Secțiune a paginii'}</span>
+                  <strong>{block.kind === 'about-story' ? block.title?.trim() || ABOUT_STORY.title : SYSTEM_PAGE_BLOCKS[block.kind]}</strong>
+                  {block.kind === 'about-story' && <span>{block.body?.trim() || ABOUT_STORY.body}</span>}
                   {block.kind === 'venue' && <span>{event.venue.name}</span>}
                 </div>
               )}
               {onSelect && (
                 <button type="button" className={styles.selectPreview} onClick={() => onSelect(block.id)}
-                  aria-label={`Selectează ${isEditorialBlock(block) ? block.title || 'blocul editorial' : SYSTEM_BLOCK_NAMES[block.kind]}`} />
+                  aria-label={`Selectează ${isEditorialBlock(block) ? block.title || 'blocul editorial' : SYSTEM_PAGE_BLOCKS[block.kind]}`} />
               )}
             </div>
           ))}

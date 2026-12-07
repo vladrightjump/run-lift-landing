@@ -230,7 +230,7 @@ export const ZONE: ZonaRegistru[] = [
       {
         cheie: 'pagini',
         eticheta: 'Pagini',
-        ecrane: [{ cheie: 'pagini', eticheta: 'Pagini', descriere: 'Blocuri, bannere și previzualizare pentru homepage' }],
+        ecrane: [{ cheie: 'pagini', eticheta: 'Pagini', descriere: 'Structura și conținutul paginilor publice' }],
       },
       {
         cheie: 'clipuri',

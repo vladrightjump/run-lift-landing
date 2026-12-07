@@ -18,14 +18,13 @@ export type PagePhase = 'pre' | 'leaderboard' | 'next';
 export const previewParam = (): string | null =>
   new URLSearchParams(window.location.search).get('preview');
 
-export const usePagePhase = (): PagePhase => {
+export const usePagePhase = (preview = previewParam()): PagePhase => {
   const { LEADERBOARD_DATE, EVENT_END_DATE } = useEditionDates();
   const lista = useCountdown(LEADERBOARD_DATE);
   const final = useCountdown(EVENT_END_DATE);
 
   // Preview-ul bate ceasul, ca fazele să poată fi văzute cu o seară înainte.
   // `landing` există de dinainte și înseamnă „landing-ul complet", adică `pre`.
-  const preview = previewParam();
   if (preview === 'next') return 'next';
   if (preview === 'leaderboard') return 'leaderboard';
   if (preview === 'landing') return 'pre';

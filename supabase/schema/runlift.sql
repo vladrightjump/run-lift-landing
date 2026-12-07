@@ -8,7 +8,7 @@
 -- `supabase-migration-*.sql`. Ăsta e „ce e acum în producție", regenerat după
 -- fiecare migrare aplicată — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 6 decembrie 2026 (giveaway, prima probă, analiza sondajelor, feedbackul și aniversările în admin).
+-- Ultima regenerare: 7 decembrie 2026 (Pagini, profilurile Telegram și feedbackul personalizat).
 
 CREATE OR REPLACE FUNCTION runlift.admin_add_registration(p_token uuid, p_nume text, p_telefon text, p_email text, p_force boolean DEFAULT false)
  RETURNS uuid
@@ -818,6 +818,29 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.admin_read_site_page(p_token uuid, p_page text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_saved runlift.site_pages%rowtype;
+begin
+  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  if p_page is null or p_page not in ('event', 'launch', 'waiting') then raise exception 'page_invalid'; end if;
+
+  select * into v_saved from runlift.site_pages where page = p_page;
+  return jsonb_build_object(
+    'revision', coalesce(v_saved.revision, 0),
+    'draft', v_saved.draft,
+    'published', v_saved.published,
+    'published_at', v_saved.published_at
+  );
+end
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.admin_replay_anunt_lookup(p_token uuid, p_log_id uuid)
  RETURNS TABLE(ok boolean, motiv text, email text, nume text, subiect text, text_email text, token_unsub uuid, editie smallint)
  LANGUAGE plpgsql
@@ -1248,7 +1271,7 @@ end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid)
+CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid, p_message text DEFAULT NULL::text, p_expected_telegram_user_id bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -1256,21 +1279,30 @@ CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_invite(p_token uuid, p_re
 AS $function$
 declare
   v_existing_member_id uuid;
+  v_existing_telegram_id bigint;
+  v_existing_message text;
   v_telegram_user_id bigint;
   v_recipient text := 'Grupul din parc';
+  -- Match JavaScript trim(), including non-breaking space from pasted text.
+  v_message text := nullif(btrim(p_message,
+    U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'), '');
 begin
   if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
   if p_request is null then raise exception 'invite_request_required'; end if;
+  if p_member_id is null and (v_message is not null or p_expected_telegram_user_id is not null) then
+    raise exception 'invite_message_requires_member';
+  end if;
+  if char_length(v_message) > 600 then raise exception 'invite_message_too_long'; end if;
+  if v_message is not null and p_expected_telegram_user_id is null then raise exception 'invite_recipient_required'; end if;
 
-  -- Serialize repeats so the first confirmation decides the target and later eligibility changes
-  -- cannot cause a retry to lose the original invitation.
   perform pg_advisory_xact_lock(hashtextextended('telegram-feedback-invite/' || p_request::text, 0));
-  select member_id into v_existing_member_id
+  select member_id, telegram_user_id, message into v_existing_member_id, v_existing_telegram_id, v_existing_message
   from runlift.telegram_feedback_invites
   where id = p_request;
 
   if found then
-    if v_existing_member_id is distinct from p_member_id then
+    if v_existing_member_id is distinct from p_member_id or v_existing_message is distinct from v_message
+      or (p_expected_telegram_user_id is not null and v_existing_telegram_id is distinct from p_expected_telegram_user_id) then
       raise exception 'invite_request_conflict';
     end if;
     return p_request;
@@ -1282,10 +1314,13 @@ begin
     where id = p_member_id and status in ('active', 'paused') and bot_dm_enabled and telegram_user_id is not null
     for share;
     if not found then raise exception 'invite_recipient_ineligible'; end if;
+    if p_expected_telegram_user_id is not null and v_telegram_user_id is distinct from p_expected_telegram_user_id then
+      raise exception 'invite_recipient_changed';
+    end if;
   end if;
 
-  insert into runlift.telegram_feedback_invites (id, member_id, telegram_user_id, recipient)
-  values (p_request, p_member_id, v_telegram_user_id, v_recipient);
+  insert into runlift.telegram_feedback_invites (id, member_id, telegram_user_id, recipient, message)
+  values (p_request, p_member_id, v_telegram_user_id, v_recipient, v_message);
   return p_request;
 end;
 $function$
@@ -1301,8 +1336,10 @@ begin
   if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
   return (
     select jsonb_build_object('display_name', p.display_name, 'training_goal', p.training_goal)
+      || jsonb_strip_nulls(jsonb_build_object('full_name', p.full_name, 'birth_date', birthday.birth_date))
     from public.members m
     join public.telegram_member_profiles p on p.telegram_user_id = m.telegram_user_id
+    left join public.telegram_birthday_preferences birthday on birthday.telegram_user_id = p.telegram_user_id
     where m.id = p_member_id
   );
 end;
@@ -1313,24 +1350,25 @@ CREATE OR REPLACE FUNCTION runlift.admin_sala_leaga_cont(p_token uuid, p_telegra
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'runlift'
+ SET search_path TO ''
 AS $function$
 declare
-  v_n public.telegram_unmatched;
+  v_cont public.telegram_unmatched;
+  v_telegram_legat bigint;
 begin
-  if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
-  select * into v_n from public.telegram_unmatched where telegram_user_id = p_telegram_id;
-  if v_n.telegram_user_id is null then raise exception 'cont_inexistent'; end if;
-  if not exists (select 1 from public.members where id = p_membru) then raise exception 'membru_inexistent'; end if;
-  if exists (select 1 from public.members where telegram_user_id = p_telegram_id and id <> p_membru) then
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  select * into v_cont from public.telegram_unmatched where telegram_user_id = p_telegram_id for update;
+  if not found then raise exception 'cont_inexistent'; end if;
+  select telegram_user_id into v_telegram_legat from public.members where id = p_membru for update;
+  if not found then raise exception 'membru_inexistent'; end if;
+  if v_telegram_legat is not null then raise exception 'membru_are_telegram'; end if;
+  if exists (select 1 from public.members where telegram_user_id = p_telegram_id) then
     raise exception 'telegram_deja_legat';
   end if;
 
-  update public.members set telegram_user_id = v_n.telegram_user_id, telegram_username = v_n.username
-   where id = p_membru;
+  update public.members set telegram_user_id = p_telegram_id, telegram_username = v_cont.username where id = p_membru;
   delete from public.telegram_unmatched where telegram_user_id = p_telegram_id;
-
-  perform sala_jurnal(p_token, 'sala_legare', jsonb_build_object('membru', p_membru, 'telegram', p_telegram_id));
+  perform runlift.sala_jurnal(p_token, 'sala_legare', jsonb_build_object('membru', p_membru, 'telegram', p_telegram_id));
 end;
 $function$
 ;
@@ -1383,6 +1421,28 @@ begin
 
   perform sala_jurnal(p_token, 'sala_membru_nou', jsonb_build_object('membru', v_id, 'nume', v_nume));
   return v_id;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_onboarding_profile(p_token uuid, p_telegram_id bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  return (
+    select jsonb_build_object('full_name', p.full_name, 'training_goal', p.training_goal,
+      'birth_date', birthday.birth_date)
+    from public.telegram_unmatched u
+    join public.telegram_member_profiles p using (telegram_user_id)
+    left join public.telegram_birthday_preferences birthday using (telegram_user_id)
+    left join public.telegram_group_memberships membership using (telegram_user_id)
+    where u.telegram_user_id = p_telegram_id and coalesce(membership.state, 'unknown') not in ('left', 'kicked')
+      and not exists (select 1 from public.members m where m.telegram_user_id = u.telegram_user_id)
+  );
 end;
 $function$
 ;
@@ -2263,6 +2323,126 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_native constant text[] := array['format', 'venue', 'registration', 'participants', 'reels'];
+  v_common constant text[] := array['id', 'kind', 'visible'];
+  v_fields constant text[] := array['eyebrow', 'title', 'body', 'label', 'href', 'image', 'variant', 'tone', 'motion'];
+  v_whitespace constant text := U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF';
+  v_local_url constant text := $url$^/(?:[A-Za-z0-9_~.%?&#=+-][A-Za-z0-9_~.%/?&#=+-]*)?$$url$;
+  v_https_url constant text := $url$^https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:[/?#][A-Za-z0-9_~.!$&'()*+,;=:@%/?#-]*)?$$url$;
+  v_ids text[] := '{}';
+  v_sections text[] := '{}';
+  v_block jsonb;
+  v_id text;
+  v_kind text;
+  v_href text;
+  v_key text;
+  v_limit integer;
+  v_saved runlift.site_pages%rowtype;
+begin
+  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  if p_page is null or p_page not in ('event', 'launch', 'waiting')
+    or p_revision is null or p_revision < 0 or p_publish is null
+    or jsonb_typeof(p_blocks) is distinct from 'array' then
+    raise exception 'page_invalid';
+  end if;
+  if jsonb_array_length(p_blocks) > 16 then raise exception 'page_invalid'; end if;
+
+  for v_block in select value from jsonb_array_elements(p_blocks) loop
+    if jsonb_typeof(v_block) is distinct from 'object'
+      or jsonb_typeof(v_block->'id') is distinct from 'string'
+      or jsonb_typeof(v_block->'kind') is distinct from 'string'
+      or jsonb_typeof(v_block->'visible') is distinct from 'boolean' then
+      raise exception 'page_invalid';
+    end if;
+    v_id := v_block->>'id';
+    v_kind := v_block->>'kind';
+    if v_id !~ '^[A-Za-z0-9_-]{1,64}$' or v_id = any(v_ids) then raise exception 'page_invalid'; end if;
+    v_ids := array_append(v_ids, v_id);
+
+    if v_kind = any(v_native) then
+      if p_page <> 'event' or v_kind = any(v_sections) or v_block - v_common <> '{}'::jsonb then
+        raise exception 'page_invalid';
+      end if;
+      v_sections := array_append(v_sections, v_kind);
+      continue;
+    end if;
+
+    if v_kind not in ('banner', 'copy', 'story', 'cta')
+      or not (v_block ?& v_fields)
+      or v_block - (v_common || v_fields) <> '{}'::jsonb
+      or coalesce(v_block->>'variant', '') not in ('strip', 'split', 'poster')
+      or coalesce(v_block->>'tone', '') not in ('dark', 'light', 'accent')
+      or coalesce(v_block->>'motion', '') not in ('none', 'reveal', 'slide')
+      or (v_block->'image' <> 'null'::jsonb
+        and coalesce(v_block->>'image', '') not in ('run', 'lift', 'community', 'hero')) then
+      raise exception 'page_invalid';
+    end if;
+
+    for v_key, v_limit in
+      select * from (values ('eyebrow', 60), ('title', 100), ('body', 700), ('label', 44), ('href', 300)) as limits(key, lim)
+    loop
+      if jsonb_typeof(v_block->v_key) is distinct from 'string'
+        or char_length(v_block->>v_key) > v_limit then
+        raise exception 'page_invalid';
+      end if;
+    end loop;
+
+    v_href := v_block->>'href';
+    if v_href <> '' and (
+      (v_href !~ v_local_url and v_href !~ v_https_url)
+      or v_href ~* '^/[^/?#]*%2f'
+      or v_href ~* '%(?:0[0-9a-f]|1[0-9a-f]|20|5c|7f)'
+    ) then
+      raise exception 'page_invalid';
+    end if;
+
+    if p_publish and (v_block->>'visible')::boolean and (
+      btrim(v_block->>'title', v_whitespace) = ''
+      or ((btrim(v_block->>'label', v_whitespace) = '') <> (v_href = ''))
+    ) then
+      raise exception 'page_incomplete';
+    end if;
+  end loop;
+
+  -- Pe o pagină fără revizie, numai prima inserare reușește. La o pagină
+  -- existentă, UPDATE verifică revizia și după așteptarea unui rând blocat.
+  if p_revision = 0 then
+    insert into runlift.site_pages (page, revision, draft, published, published_at)
+    values (p_page, 1, p_blocks, case when p_publish then p_blocks end, case when p_publish then now() end)
+    on conflict (page) do nothing
+    returning * into v_saved;
+  else
+    update runlift.site_pages
+    set revision = revision + 1,
+        draft = p_blocks,
+        published = case when p_publish then p_blocks else published end,
+        published_at = case when p_publish then now() else published_at end
+    where page = p_page and revision = p_revision
+    returning * into v_saved;
+  end if;
+  if not found then raise exception 'page_conflict'; end if;
+
+  if p_publish then
+    insert into runlift.admin_events (tip, detaliu)
+    values ('site_page_published', jsonb_build_object('page', p_page, 'revision', v_saved.revision));
+  end if;
+  return jsonb_build_object(
+    'revision', v_saved.revision,
+    'draft', v_saved.draft,
+    'published', v_saved.published,
+    'published_at', v_saved.published_at
+  );
+end
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.anunt_recipients(p_exclude text[] DEFAULT '{}'::text[])
  RETURNS TABLE(email text, nume text, token_unsub uuid, ultima_editie smallint)
  LANGUAGE sql
@@ -3026,7 +3206,14 @@ AS $function$
     'trial_first', coalesce(s.trial_first, false),
     'training_location', (select c.location from public.bot_config c where c.id = 1),
     'giveaway_visible', coalesce(s.giveaway_visible, true)
-  )
+  ) || coalesce((
+    select jsonb_build_object('pages', jsonb_object_agg(p.page,
+      jsonb_path_query_array(p.published, '$[*] ? (@.visible == true)')
+    ))
+    from runlift.site_pages p
+    where p.published is not null
+    having count(*) > 0
+  ), '{}'::jsonb)
   from (values (1)) as homepage(id)
   left join runlift.homepage_settings s on s.id = homepage.id;
 $function$
@@ -3540,6 +3727,14 @@ create table runlift.registrations_backup (
   data_nasterii date
 );
 
+create table runlift.site_pages (
+  page text not null,
+  revision integer not null,
+  draft jsonb not null,
+  published jsonb,
+  published_at timestamp with time zone
+);
+
 create table runlift.telegram_feedback_invites (
   id uuid not null,
   member_id uuid,
@@ -3548,7 +3743,8 @@ create table runlift.telegram_feedback_invites (
   status text default 'pending'::text not null,
   result text,
   created_at timestamp with time zone default now() not null,
-  deadline_at timestamp with time zone default (now() + '00:30:00'::interval) not null
+  deadline_at timestamp with time zone default (now() + '00:30:00'::interval) not null,
+  message text
 );
 
 create table runlift.training_reels (
@@ -3588,6 +3784,7 @@ alter table runlift.homepage_settings add constraint homepage_settings_pkey PRIM
 alter table runlift.launch_notifications add constraint launch_notifications_pkey PRIMARY KEY (id);
 alter table runlift.registrations add constraint registrations_pkey PRIMARY KEY (id);
 alter table runlift.registrations_backup add constraint registrations_backup_pkey PRIMARY KEY (id);
+alter table runlift.site_pages add constraint site_pages_pkey PRIMARY KEY (page);
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_pkey PRIMARY KEY (id);
 alter table runlift.training_reels add constraint training_reels_pkey PRIMARY KEY (id);
 alter table runlift.weekly_workout add constraint weekly_workout_pkey PRIMARY KEY (id);
@@ -3610,7 +3807,13 @@ alter table runlift.registrations add constraint registrations_echipa_check CHEC
 alter table runlift.registrations add constraint registrations_email_check CHECK (((email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text) AND (char_length(email) <= 254)));
 alter table runlift.registrations add constraint registrations_nume_check CHECK (((char_length(TRIM(BOTH FROM nume)) >= 3) AND (char_length(TRIM(BOTH FROM nume)) <= 100)));
 alter table runlift.registrations add constraint registrations_telefon_check CHECK ((telefon ~ '^\+?\d{8,15}$'::text));
+alter table runlift.site_pages add constraint site_pages_check CHECK (((published IS NULL) = (published_at IS NULL)));
+alter table runlift.site_pages add constraint site_pages_draft_check CHECK ((jsonb_typeof(draft) = 'array'::text));
+alter table runlift.site_pages add constraint site_pages_page_check CHECK ((page = ANY (ARRAY['event'::text, 'launch'::text, 'waiting'::text])));
+alter table runlift.site_pages add constraint site_pages_published_check CHECK ((jsonb_typeof(published) = 'array'::text));
+alter table runlift.site_pages add constraint site_pages_revision_check CHECK ((revision > 0));
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_check CHECK (((member_id IS NULL) = (telegram_user_id IS NULL)));
+alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_check1 CHECK (((message IS NULL) OR ((member_id IS NOT NULL) AND ((char_length(message) >= 1) AND (char_length(message) <= 600)))));
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'sending'::text, 'sent'::text, 'failed'::text, 'unconfirmed'::text])));
 alter table runlift.training_reels add constraint training_reels_caption_ok CHECK ((length(btrim(caption)) > 0));
 alter table runlift.training_reels add constraint training_reels_url_ok CHECK ((url ~ '^https://www\.instagram\.com/(reel|p)/[A-Za-z0-9_-]{5,32}/$'::text));
@@ -3773,6 +3976,10 @@ revoke all on function runlift.admin_publish_event_config(p_token uuid, p_editie
 grant execute on function runlift.admin_publish_event_config(p_token uuid, p_editie integer) to anon;
 grant execute on function runlift.admin_publish_event_config(p_token uuid, p_editie integer) to authenticated;
 grant execute on function runlift.admin_publish_event_config(p_token uuid, p_editie integer) to service_role;
+revoke all on function runlift.admin_read_site_page(p_token uuid, p_page text) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_read_site_page(p_token uuid, p_page text) to anon;
+grant execute on function runlift.admin_read_site_page(p_token uuid, p_page text) to authenticated;
+grant execute on function runlift.admin_read_site_page(p_token uuid, p_page text) to service_role;
 revoke all on function runlift.admin_replay_anunt_lookup(p_token uuid, p_log_id uuid) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_replay_anunt_lookup(p_token uuid, p_log_id uuid) to service_role;
 revoke all on function runlift.admin_replay_lookup(p_token uuid, p_log_id uuid) from public, anon, authenticated, service_role;
@@ -3803,10 +4010,10 @@ revoke all on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_day
 grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to anon;
 grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to authenticated;
 grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to service_role;
-revoke all on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) from public, anon, authenticated, service_role;
-grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) to anon;
-grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) to authenticated;
-grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid) to service_role;
+revoke all on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid, p_message text, p_expected_telegram_user_id bigint) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid, p_message text, p_expected_telegram_user_id bigint) to anon;
+grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid, p_message text, p_expected_telegram_user_id bigint) to authenticated;
+grant execute on function runlift.admin_sala_feedback_invite(p_token uuid, p_request uuid, p_member_id uuid, p_message text, p_expected_telegram_user_id bigint) to service_role;
 revoke all on function runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid) to anon;
 grant execute on function runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid) to authenticated;
@@ -3823,6 +4030,10 @@ revoke all on function runlift.admin_sala_membru_din_cont(p_token uuid, p_telegr
 grant execute on function runlift.admin_sala_membru_din_cont(p_token uuid, p_telegram_id bigint, p_nume text) to anon;
 grant execute on function runlift.admin_sala_membru_din_cont(p_token uuid, p_telegram_id bigint, p_nume text) to authenticated;
 grant execute on function runlift.admin_sala_membru_din_cont(p_token uuid, p_telegram_id bigint, p_nume text) to service_role;
+revoke all on function runlift.admin_sala_onboarding_profile(p_token uuid, p_telegram_id bigint) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_onboarding_profile(p_token uuid, p_telegram_id bigint) to anon;
+grant execute on function runlift.admin_sala_onboarding_profile(p_token uuid, p_telegram_id bigint) to authenticated;
+grant execute on function runlift.admin_sala_onboarding_profile(p_token uuid, p_telegram_id bigint) to service_role;
 revoke all on function runlift.admin_sala_porneste_bot(p_token uuid, p_pornit boolean) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_sala_porneste_bot(p_token uuid, p_pornit boolean) to anon;
 grant execute on function runlift.admin_sala_porneste_bot(p_token uuid, p_pornit boolean) to authenticated;
@@ -3935,6 +4146,10 @@ revoke all on function runlift.admin_update_registration(p_token uuid, p_id uuid
 grant execute on function runlift.admin_update_registration(p_token uuid, p_id uuid, p_nume text, p_telefon text, p_email text) to anon;
 grant execute on function runlift.admin_update_registration(p_token uuid, p_id uuid, p_nume text, p_telefon text, p_email text) to authenticated;
 grant execute on function runlift.admin_update_registration(p_token uuid, p_id uuid, p_nume text, p_telefon text, p_email text) to service_role;
+revoke all on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) to anon;
+grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) to authenticated;
+grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) to service_role;
 revoke all on function runlift.anunt_recipients(p_exclude text[]) from public, anon, authenticated, service_role;
 grant execute on function runlift.anunt_recipients(p_exclude text[]) to service_role;
 revoke all on function runlift.auto_promote_from_waitlist() from public, anon, authenticated, service_role;
@@ -4269,6 +4484,8 @@ grant insert on table runlift.registrations_backup to service_role;
 grant update on table runlift.registrations_backup to service_role;
 grant delete on table runlift.registrations_backup to service_role;
 alter table runlift.registrations_backup enable row level security;
+revoke all on table runlift.site_pages from public, anon, authenticated, service_role;
+alter table runlift.site_pages enable row level security;
 revoke all on table runlift.telegram_feedback_invites from public, anon, authenticated, service_role;
 alter table runlift.telegram_feedback_invites enable row level security;
 revoke all on table runlift.training_reels from public, anon, authenticated, service_role;

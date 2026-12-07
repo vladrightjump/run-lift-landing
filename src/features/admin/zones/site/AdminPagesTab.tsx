@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BLOCK_MOTIONS, EDITORIAL_KINDS, PAGE_SECTION_MAX, SITE_PAGES, blockPublishIssue, initialPageBlocks,
-  isEditorialBlock, newEditorialBlock, parsePageBlocks, type EditorialKind, type PageBlock, type PageDocument, type PageId,
+  BLOCK_MOTIONS, EDITORIAL_KINDS, HOMEPAGE_MODES, PAGE_SECTION_MAX, PAGE_SYSTEM_KINDS, SITE_PAGES,
+  SYSTEM_PAGE_BLOCKS, blockPublishIssue, initialPageBlocks, isEditorialBlock, newEditorialBlock, parsePageBlocks,
+  type EditorialKind, type HomepageMode, type PageBlock, type PageDocument, type PageId,
 } from '../../../../shared/content/sitePages';
-import { SECTION_KEYS } from '../../../../shared/content/eventConfig';
 import { useEventConfig } from '../../../../shared/lib/useEventConfig';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import admin from '../../components/RadacinaAdmin.module.css';
@@ -11,17 +11,21 @@ import adminStyles from '../../components/AdminStyles.module.css';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
-import { AdminPagesCanvas, SYSTEM_BLOCK_NAMES } from './AdminPagesCanvas';
+import { AdminPagesCanvas } from './AdminPagesCanvas';
 import { PageBlockInspector } from './PageBlockInspector';
-import { loadSitePage, writeSitePage } from './sitePagesApi';
+import { loadSitePage, setHomepageMode, writeSitePage } from './sitePagesApi';
 import styles from './AdminPagesTab.module.css';
 
 type Guard = (() => boolean) | null;
 type MobileView = 'outline' | 'canvas' | 'inspector';
 const PANOURI = { outline: 'Structură', canvas: 'Previzualizare', inspector: 'Setări' } as const;
+const PAGE_GROUPS = { Site: ['group', 'about', 'training'], Curse: ['event', 'launch', 'waiting'] } as const;
 const LEAVE = 'Ai schimbări nesalvate în pagină. Continui fără să le salvezi?';
 const aceleasiBlocuri = (left: PageBlock[], right: PageBlock[]) => JSON.stringify(left) === JSON.stringify(right);
-const numeBloc = (block: PageBlock) => isEditorialBlock(block) ? block.title.trim() || EDITORIAL_KINDS[block.kind] : SYSTEM_BLOCK_NAMES[block.kind];
+const numeBloc = (block: PageBlock) => {
+  if (isEditorialBlock(block)) return block.title.trim() || EDITORIAL_KINDS[block.kind];
+  return (block.kind === 'about-story' && block.title?.trim()) || SYSTEM_PAGE_BLOCKS[block.kind];
+};
 
 const ADAUGA = [
   { kind: 'banner', detail: 'O campanie, un anunț sau o imagine de impact.' },
@@ -38,7 +42,7 @@ function DeviceSwitch({ phone, onChange }: { phone: boolean; onChange: (phone: b
 }
 
 export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGardaIesire: (guard: Guard) => void }) {
-  const [page, setPage] = useState<PageId>('event');
+  const [page, setPage] = useState<PageId>('group');
   const guard = useRef<Guard>(null);
   const register = useCallback((next: Guard) => {
     guard.current = next;
@@ -56,9 +60,9 @@ export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGarda
           const next = event.target.value as PageId;
           if (next !== page && (guard.current?.() ?? true)) setPage(next);
         }}>
-          <option value="event">Ediție activă</option>
-          <option value="launch">Înainte de lansare</option>
-          <option value="waiting">Între ediții</option>
+          {Object.entries(PAGE_GROUPS).map(([label, ids]) => <optgroup key={label} label={label}>
+            {ids.map(id => <option key={id} value={id}>{SITE_PAGES[id].title}</option>)}
+          </optgroup>)}
         </select>
       </label>
     </header>
@@ -72,6 +76,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
   const load = useCallback((session: string, signal: AbortSignal) => loadSitePage(session, page, signal), [page]);
   const { date, eroare, reincarca } = useAdminResource(load, null, { queryKey: ['site', 'pages', page] });
   const write = useAdminMutation(writeSitePage);
+  const setMode = useAdminMutation(setHomepageMode);
   const [saved, setSaved] = useState<PageDocument | null>(null);
   const [edited, setEdited] = useState<PageBlock[] | null>(null);
   const [selectedId, setSelectedId] = useState<string>();
@@ -84,11 +89,14 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const [publishedMode, setPublishedMode] = useState<HomepageMode>();
+  const [requestedMode, setRequestedMode] = useState<HomepageMode>();
   const active = useRef(false);
   const inspector = useRef<HTMLElement>(null);
 
   const doc = saved ?? date;
-  const base = doc?.draft ?? doc?.published ?? initialPageBlocks(page, config.layout);
+  const defaults = initialPageBlocks(page, config.layout, doc?.trial_first ?? date?.trial_first);
+  const base = doc?.draft ?? doc?.published ?? defaults;
   const blocks = edited ?? base;
   const selected = blocks.find(block => block.id === selectedId) ?? blocks[0];
   const index = selected ? blocks.indexOf(selected) : -1;
@@ -111,8 +119,9 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
   const problem = issue ?? (!valid ? 'Verifică linkurile și lungimea câmpurilor.' : null);
   const changesToPublish = !doc?.published || !aceleasiBlocuri(normalized, doc.published);
   const canEdit = doc !== null && !busy;
-  const missing = page === 'event' ? SECTION_KEYS.filter(kind => !blocks.some(block => block.kind === kind)) : [];
+  const missing = PAGE_SYSTEM_KINDS[page].filter(kind => !blocks.some(block => block.kind === kind));
   const full = blocks.length >= PAGE_SECTION_MAX;
+  const mode = publishedMode ?? doc?.homepage_mode ?? date?.homepage_mode;
 
   const select = (id: string) => {
     setSelectedId(id);
@@ -143,6 +152,13 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
     setSelectedId(next[Math.min(index, next.length - 1)]?.id);
     if (next.length === 0) setView('outline');
     setAnnouncement(`${numeBloc(selected)} a fost eliminat din ciornă.`);
+  };
+  const restoreDefault = () => {
+    if (!window.confirm('Refaci structura implicită în ciornă? Pagina live se schimbă doar când publici.')) return;
+    setEdited(defaults);
+    setSelectedId(undefined);
+    setView('outline');
+    setAnnouncement('Structura implicită a fost refăcută în ciornă.');
   };
 
   const persist = async (makePublic: boolean) => {
@@ -177,8 +193,28 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
       if (!(await reincarca())) { setError('Pagina nu s-a putut reîncărca.'); return; }
       setSaved(null);
       setEdited(null);
+      setPublishedMode(undefined);
+      setRequestedMode(undefined);
       setConflict(false);
       setError('');
+    } finally {
+      active.current = false;
+      setBusy(false);
+    }
+  };
+
+  const publishMode = async () => {
+    if (!requestedMode || !mode || active.current) return;
+    active.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await setMode(token, requestedMode);
+      setPublishedMode(requestedMode);
+      setRequestedMode(undefined);
+      showToast({ kind: 'success', msg: 'Pagina principală a fost schimbată.' });
+    } catch (err) {
+      if (!onAuthError(err)) setError('Pagina principală nu a putut fi schimbată. Încearcă din nou.');
     } finally {
       active.current = false;
       setBusy(false);
@@ -188,6 +224,20 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
   const ghost = admin['admin-btn-ghost'];
   const accent = adminStyles['admin-btn-accent'];
   return <>
+    {page === 'group' && mode && <div className={styles.homeMode}>
+      <label className={styles.pagePicker}>Pagina principală a site-ului
+        <select value={requestedMode ?? mode} disabled={busy}
+          onChange={event => setRequestedMode(event.target.value as HomepageMode)}>
+          <option value="community">{HOMEPAGE_MODES.community}</option>
+          <option value="race">{HOMEPAGE_MODES.race}</option>
+        </select>
+      </label>
+      <div className={styles.homeModeStatus}>
+        <small>Activă acum · {HOMEPAGE_MODES[mode]}</small>
+        <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={busy || !requestedMode || requestedMode === mode}
+          onClick={() => void publishMode()}>Aplică pagina principală</button>
+      </div>
+    </div>}
     <div className={styles.toolbar}>
       <div className={styles.status} data-dirty={dirty}>
         <span aria-hidden="true" />
@@ -225,12 +275,14 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
               <button type="button" disabled={busy} className={styles.blockRow} aria-pressed={block.id === selected?.id} onClick={() => select(block.id)}>
                 <span className={styles.blockGlyph} aria-hidden="true">{isEditorialBlock(block) ? '▤' : '▦'}</span>
                 <span className={styles.rowName}><strong>{numeBloc(block)}</strong>
-                  <small>{isEditorialBlock(block) ? EDITORIAL_KINDS[block.kind] : 'Secțiune din ediție'}</small></span>
+                  <small>{isEditorialBlock(block) ? EDITORIAL_KINDS[block.kind] : 'Secțiune a paginii'}</small></span>
                 {!block.visible && <small className={styles.hiddenLabel}>Ascuns</small>}
               </button>
             </li>)}
           </ol>
           <button type="button" className={styles.add} disabled={!canEdit || full} onClick={() => setAdd(true)}><span aria-hidden="true">+</span> Adaugă bloc</button>
+          {!aceleasiBlocuri(blocks, defaults) && <button type="button" className={`${ghost} ${styles.restore}`} data-css="admin-btn-ghost"
+            disabled={!canEdit} onClick={restoreDefault}>Refă structura implicită</button>}
         </section>
         <section className={`${styles.panel} ${styles.canvas}`} aria-labelledby="page-canvas">
           <header className={styles.panelHeader}><div><h3 id="page-canvas">Previzualizare</h3><span>Modificări în timp real</span></div>
@@ -256,7 +308,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
         {ADAUGA.map(({ kind, detail }: { kind: EditorialKind; detail: string }) => <button type="button" key={kind}
           onClick={() => insert(newEditorialBlock(kind))}><strong>{EDITORIAL_KINDS[kind]}</strong><span>{detail}</span></button>)}
         {missing.map(kind => <button type="button" key={kind} onClick={() => insert({ id: kind, kind, visible: true })}>
-          <strong>{SYSTEM_BLOCK_NAMES[kind]}</strong><span>Conținut din ediția activă</span>
+          <strong>{SYSTEM_PAGE_BLOCKS[kind]}</strong><span>Secțiune a paginii</span>
         </button>)}
       </div>
     </Dialog>}

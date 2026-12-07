@@ -1,0 +1,3 @@
+.links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px auto;width:min(92%,800px)}
+.links a{align-items:center;border:1px solid currentColor;border-radius:4px;color:var(--e3-accent,#d4ff3f);display:flex;font-weight:700;gap:18px;min-height:44px;padding:8px 14px;text-decoration:none}
+.links a:hover,.links a:focus-visible{background:var(--e3-accent,#d4ff3f);color:var(--e3-bg,#141610)}

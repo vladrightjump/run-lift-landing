@@ -32,7 +32,8 @@ it('respinge configurațiile corupte și păstrează paginile publicate intenți
   expect(parsePageBlocks(layout, 'launch')).toBeNull();
   expect(parsePageBlocks(layout, 'event')).toEqual(layout);
   expect(parsePageBlocks([], 'waiting')).toEqual([]);
-  expect(initialPageBlocks('waiting', [{ key: 'format', visible: true }])).toEqual([]);
+  expect(initialPageBlocks('waiting').map(block => block.kind)).toEqual(['training-card', 'trial']);
+  expect(initialPageBlocks('waiting', [], true).map(block => block.kind)).toEqual(['trial', 'training-card']);
 });
 
 it('validează titlul și perechea de câmpuri CTA doar pentru blocul editorial vizibil', () => {

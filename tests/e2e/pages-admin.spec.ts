@@ -2,13 +2,15 @@ import { HttpResponse } from 'msw';
 import { newEditorialBlock, type PageBlock, type PageDocument, type PageId } from '../../src/shared/content/sitePages';
 import { installAdminResponses } from '../support/admin';
 import { rpcHandler } from '../support/handlers';
+import { programDe } from '../support/builders/workouts';
 import { test, expect, type NetworkFixture } from '../support/playwright';
 
 type Write = { p_token: string; p_page: PageId; p_revision: number; p_blocks: PageBlock[]; p_publish: boolean };
 
 function mockDocuments(network: NetworkFixture, supplied: Partial<Record<PageId, PageDocument>> = {}) {
   const empty = { revision: 0, draft: null, published: null, published_at: null };
-  const docs: Record<PageId, PageDocument> = { event: empty, launch: empty, waiting: empty, ...supplied };
+  const docs: Record<PageId, PageDocument> = { group: empty, about: empty, training: empty, event: empty,
+    launch: empty, waiting: empty, ...supplied };
   const writes: Write[] = [];
   installAdminResponses(network, {
     admin_read_site_page: ({ p_page }: { p_page: PageId }) => docs[p_page],
@@ -53,6 +55,8 @@ test('compune, previzualizează, salvează și publică blocuri din Site → Pag
   await nav.getByRole('button', { name: 'Site', exact: true }).click();
   await expect(nav.getByRole('button', { name: 'Pagini', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveURL(/#pagini$/);
+  const picker = page.getByRole('combobox', { name: 'Pagină', exact: true });
+  await picker.selectOption('event');
 
   const outline = page.getByRole('list', { name: 'Blocurile paginii' });
   const preview = page.getByRole('region', { name: 'Previzualizare', exact: true });
@@ -111,6 +115,7 @@ test('compune, previzualizează, salvează și publică blocuri din Site → Pag
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
 
   await page.goto('/admin#pagini');
+  await picker.selectOption('event');
   await expect(outline.getByRole('listitem').first()).toContainText(title);
   await expect(page.getByText('Ciornă salvată', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Publică', exact: true }).click();
@@ -162,4 +167,77 @@ test('pe telefon păstrează ciorna locală la conflicte până la reîncărcare
   await expect(title).toHaveValue(remote.title);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('face grupul homepage și restaurează cardul de antrenament într-o ciornă separată', async ({ page, network }) => {
+  let homepageMode = 'race';
+  const { docs, writes } = mockDocuments(network);
+  network.use(
+    rpcHandler('admin_read_site_page', async ({ request }) => {
+      const { p_page } = await request.json() as { p_page: PageId };
+      return HttpResponse.json({ ...docs[p_page], homepage_mode: homepageMode });
+    }),
+    rpcHandler('admin_set_homepage_mode', async ({ request }) => {
+      const { p_mode } = await request.json() as { p_mode: string };
+      homepageMode = p_mode;
+      return HttpResponse.json(null);
+    }),
+    rpcHandler('public_homepage', () => HttpResponse.json({
+      homepage_mode: homepageMode, pages: { group: docs.group.published },
+    })),
+    rpcHandler('public_weekly_workouts', () => HttpResponse.json(programDe(2))),
+  );
+  await page.goto('/admin#pagini');
+  const landing = page.getByRole('combobox', { name: 'Pagina principală a site-ului' });
+  await expect(landing).toHaveValue('race');
+  await landing.selectOption('community');
+  await page.getByRole('button', { name: 'Aplică pagina principală' }).click();
+  await expect(page.getByText('Activă acum · Grupul de antrenament')).toBeVisible();
+  expect(writes).toHaveLength(0);
+
+  const outline = page.getByRole('list', { name: 'Blocurile paginii' });
+  await outline.getByRole('button', { name: /Cardul antrenamentului/ }).click();
+  await page.getByRole('button', { name: 'Elimină', exact: true }).click();
+  await expect(outline.getByRole('button', { name: /Cardul antrenamentului/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Publică', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmă publicarea' }).click();
+  await expect(page.getByText('Publicată', { exact: true })).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Alergăm și facem forță împreună/ })).toBeVisible();
+  await expect(page).toHaveTitle(/Antrenamente în grup în Chișinău/);
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await expect(page.getByRole('link', { name: /Antrenamentul săptămânii 2/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Anunță-mă la lansarea cursei/ })).toHaveCount(0);
+
+  await page.goto('/admin#pagini');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Refă structura implicită' }).click();
+  await expect(outline.getByRole('button', { name: /Cardul antrenamentului/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Salvează ciorna', exact: true }).click();
+  await expect(page.getByText('Ciornă salvată', { exact: true })).toBeVisible();
+  expect(docs.group.draft?.some(block => block.kind === 'training-card')).toBe(true);
+  expect(docs.group.published?.some(block => block.kind === 'training-card')).toBe(false);
+});
+
+test('editează povestea și publică o ordine nouă pe Despre noi', async ({ page, network }) => {
+  mockDocuments(network);
+  await page.goto('/admin#pagini');
+  await page.getByRole('combobox', { name: 'Pagină', exact: true }).selectOption('about');
+  const editor = page.getByRole('region', { name: 'Setările blocului' });
+  await editor.getByRole('textbox', { name: 'Titlu', exact: true }).fill('Cum a început grupul');
+  await editor.getByRole('textbox', { name: 'Text', exact: true }).fill('Ne întâlnim marțea și joia.');
+  await editor.getByRole('button', { name: 'Mută mai jos' }).click();
+  await page.getByRole('button', { name: 'Publică', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmă publicarea' }).click();
+  await expect(page.getByText('Publicată', { exact: true })).toBeVisible();
+  await page.goto('/despre-noi');
+  await expect(page.getByRole('heading', { level: 2, name: /^(Comunitatea|Cum a început grupul)$/ }))
+    .toHaveText(['Comunitatea', 'Cum a început grupul']);
+  await expect(page.getByText('Ne întâlnim marțea și joia.')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Pe această pagină' }).getByRole('link').first()).toHaveText('Comunitatea');
 });

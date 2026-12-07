@@ -51,9 +51,11 @@
 
 .option input {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  opacity: 0;
+  inset: 7px 7px auto auto;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  z-index: 1;
 }
 
 .option:has(input:enabled:not(:checked)):hover { background: var(--pa-surface-2); }

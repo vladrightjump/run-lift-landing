@@ -3,7 +3,10 @@ import shared4 from '../../../shared/ui/PublicSurface.module.css';
 import shared3 from '../../../shared/ui/PublicLayout.module.css';
 import shared2 from '../../../shared/ui/PublicMotion.module.css';
 import styles from './DespreNoiPage.module.css';
-import { useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ABOUT_STORY, initialPageBlocks, isEditorialBlock, type SystemPageBlock } from '../../../shared/content/sitePages';
+import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
+import { CardAntrenament } from '../../antrenament';
 import { TrialTraining, usePublicTrialStare } from '../../trial';
 import { useLaunchForm } from '../../inscriere';
 import { useScrollReveal } from '../../../shared/lib/useScrollReveal';
@@ -23,11 +26,6 @@ import { SectionNav } from '../components/SectionNav';
 import { ArrowDownRightIcon } from '@phosphor-icons/react/ArrowDownRight';
 import { useTrainingReels } from '../../reels';
 import { ReelsRail } from '../../reels';
-
-const POVESTE = [
-  'La început eram trei prieteni. Ne întâlneam în parc, în Chișinău, ca să alergăm și să lucrăm la forță împreună.',
-  'Pe măsură ce ni s-au alăturat și alții, am legat prietenii la antrenament. Așa a crescut Run + Lift.',
-];
 
 const VALORI = [
   { titlu: 'Ne încurajăm', text: 'Când mai ai o repetare de făcut, ai lângă tine oameni care te încurajează.' },
@@ -74,32 +72,14 @@ const marquee = (unde: string | null) => [
   ...(unde ? [unde] : []),
 ];
 
-type CheieSectiune = 'poveste' | 'comunitate' | 'antrenament' | 'clipuri' | 'vizita' | 'unde' | 'info';
-
-/**
- * Numerele secțiunilor, derivate din ce chiar se randează.
- *
- * Banda cu clipuri dispare când lista e goală, iar numere scrise de mână ar
- * lăsa atunci o gaură (01, 02, 03, 05).
- *
- * Compromisul, spus pe față: lista e goală până răspunde `public_training_reels()`,
- * deci secțiunile de după bandă se renumerotează o dată, la sosirea răspunsului
- * (04→05, 05→06). Alternativa — să rezervăm numărul dinainte — ar fi lăsat
- * exact gaura de mai sus când banda chiar e goală, adică starea normală. Saltul
- * e vizibil doar dacă ești deja derulat acolo în prima secundă.
- */
-const numerotare = (areClipuri: boolean) => {
-  const sectiuni: CheieSectiune[] = [
-    'poveste',
-    'comunitate',
-    'antrenament',
-    ...(areClipuri ? (['clipuri'] as const) : []),
-    'vizita',
-    'unde',
-    'info',
-  ];
-  return (cheie: CheieSectiune): string =>
-    String(sectiuni.indexOf(cheie) + 1).padStart(2, '0');
+const DEFAULT_BLOCKS = initialPageBlocks('about');
+const SECTION_NAV: Partial<Record<SystemPageBlock['kind'], readonly [string, string]>> = {
+  'about-story': ['poveste', ABOUT_STORY.title],
+  'about-values': ['comunitate', 'Comunitatea'],
+  'about-session': ['antrenament', 'Antrenamentul'],
+  'about-visit': ['prima-vizita', 'Prima vizită'],
+  'about-schedule': ['program', 'Program și hartă'],
+  'about-news': ['informatii', 'Noutăți'],
 };
 
 export const DespreNoi = () => {
@@ -112,12 +92,33 @@ export const DespreNoi = () => {
   // nu răspunde, rămâne locul din cod.
   const setari = usePublicHomepage();
   const loc = setari.gata ? trainingPlace(setari.trainingLocation) : null;
-  const nr = numerotare(reels.length > 0);
+  const initialHash = useRef(window.location.hash);
+  const blocks = setari.pages?.about ?? DEFAULT_BLOCKS;
+  const nav = useMemo(() => blocks.flatMap(block => {
+    if (!block.visible || isEditorialBlock(block)) return [];
+    const section = SECTION_NAV[block.kind];
+    if (!section) return [];
+    const label = block.kind === 'about-story' ? block.title?.trim() || section[1] : section[1];
+    return [[section[0], label] as const];
+  }), [blocks]);
+  const hasSection = (id: string) => nav.some(([anchor]) => anchor === id);
+  const numbered = blocks.filter(block => block.visible && !isEditorialBlock(block) &&
+    (Boolean(SECTION_NAV[block.kind]) || (block.kind === 'reels' && reels.length > 0)));
+  const nr = (kind: SystemPageBlock['kind']) => String(numbered.findIndex(block => block.kind === kind) + 1).padStart(2, '0');
   const [emailTrimis, setEmailTrimis] = useState('');
+
+  useLayoutEffect(() => {
+    if (!setari.gata || !initialHash.current) return;
+    const hash = initialHash.current;
+    initialHash.current = '';
+    if (window.location.hash === hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    }
+  }, [setari.gata]);
 
   // Același strat de mișcare ca pe landing — pagina asta rămăsese cu un hero
   // animat și nimic sub el, deci se citea ca alt site.
-  useScrollReveal();
+  useScrollReveal(setari.gata);
   useSpotlight();
   useMagnetic();
 
@@ -142,6 +143,277 @@ export const DespreNoi = () => {
     }
   };
 
+  const renderSystem = (block: SystemPageBlock) => {
+    switch (block.kind) {
+      case 'about-story': return (
+        <section id="poveste" className={styles['dn-section']} data-css={"dn-section"}>
+          <div className={styles['dn-container']} data-css={"dn-container"}>
+            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
+              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
+              <h2 className={shared3['e3-title']} data-css={"e3-title"}>{block.title?.trim() || ABOUT_STORY.title}</h2>
+            </div>
+            <div className={styles['dn-story']} data-css={"dn-story"}>
+              <div className={styles.layout3}>
+                {(block.body?.trim() || ABOUT_STORY.body).split(/\n{2,}/).map((text, index) => (
+                  <p key={index} className={styles['dn-story-text']} data-css={"dn-story-text"}>
+                    {text}
+                  </p>
+                ))}
+              </div>
+              <div className={styles['dn-values']} data-css={"dn-values"}>
+                {VALORI.map((v) => (
+                  <div key={v.titlu} className={styles['dn-value-card'] + ' ' + shared4['e3-spot']} data-css={"dn-value-card e3-spot"} data-reveal>
+                    <div className={styles['dn-value-title']} data-css={"dn-value-title"}>{v.titlu}</div>
+                    <p>{v.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+      case 'about-values': return (
+        <section id="comunitate" className={styles['dn-section']} data-css={"dn-section"}>
+          <div className={styles['dn-container']} data-css={"dn-container"}>
+            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
+              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
+              <h2 className={shared3['e3-title']} data-css={"e3-title"}>Comunitatea</h2>
+            </div>
+            <ul className={styles.activitati}>
+              {ACTIVITATI.filter(item => !item.href.startsWith('#') || hasSection(item.href.slice(1))).map((activitate) => (
+                <li key={activitate.href}>
+                  <h3>{activitate.titlu}</h3>
+                  <p>{activitate.text}</p>
+                  <a href={activitate.href}>{activitate.link} →</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+      case 'about-session': return (
+        <section id="antrenament" className={styles['dn-section']} data-css={"dn-section"}>
+          <div className={styles['dn-container']} data-css={"dn-container"}>
+            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
+              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
+              <h2 className={shared3['e3-title']} data-css={"e3-title"}>Cum arată un antrenament</h2>
+            </div>
+            <div className={styles.layout4}>
+              {ETAPE.map((e) => (
+                // Stilurile stau în `.dn-step` (DespreNoiPage.module.css), NU inline: inline ar
+                // bate `:hover` la specificitate și tenta lime n-ar mai apărea.
+                <div key={e.nr} className={styles['dn-step'] + ' ' + shared4['e3-spot']} data-css={"dn-step e3-spot"} data-reveal>
+                  <span className={styles['dn-step-nr']} data-css={"dn-step-nr"}>{e.nr}</span>
+                  <div className={styles['dn-step-titlu']} data-css={"dn-step-titlu"}>{e.titlu}</div>
+                  <p>{e.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+      case 'reels': return (
+        <ReelsRail
+          reels={reels}
+          num={nr(block.kind)}
+          headline="Cum arată la noi"
+          body="Antrenamentele, filmate pe teren. Dacă vrei să vezi cum e înainte să vii, aici e."
+        />
+      );
+      case 'about-visit': return (
+        <section id="prima-vizita" className={styles['dn-section']} data-css="dn-section">
+          <div className={styles['dn-container']}>
+            <div className={styles['dn-section-head']} data-css="dn-section-head">
+              <span className={styles['dn-section-num']} data-css="dn-section-num">{nr(block.kind)}</span>
+              <h2 className={shared3['e3-title']}>Prima vizită</h2>
+            </div>
+            <div className={styles.intrebari}>
+              <details open>
+                <summary>Cum rezerv o probă?</summary>
+                <p>Când înscrierile sunt deschise, apasă „Aleg ziua în Telegram”. În conversația privată cu botul apeși Start, citești condițiile, îți scrii numele și alegi o sesiune. Confirmarea și mesajul de reamintire vin în aceeași conversație.</p>
+              </details>
+              <details>
+                <summary>Ce fac dacă mi se schimbă programul?</summary>
+                <p>Revino la confirmarea din Telegram. De acolo poți anula rezervarea și alege o altă zi disponibilă.</p>
+              </details>
+              <details>
+                <summary>Cum intru în grup după probă?</summary>
+                <p>După ce organizatorul confirmă că ai participat, botul te întreabă dacă vrei să continui. Dacă alegi „Da, vreau să continui”, botul verifică cererea și îți trimite invitația în grupul de antrenament.</p>
+              </details>
+            </div>
+            {proba.config
+              ? <TrialTraining config={proba.config} embedded />
+              : proba.gata && <p className={styles.disponibilitate}>Programul probelor nu este disponibil momentan. {hasSection('informatii') && <a href="#informatii">Ține-mă la curent</a>}</p>}
+          </div>
+        </section>
+      );
+      case 'about-schedule': return (
+        <section id="program" className={styles['dn-section']} data-css={"dn-section"}>
+          <div className={styles['dn-container']} data-css={"dn-container"}>
+            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
+              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
+              <h2 className={shared3['e3-title']} data-css={"e3-title"}>Unde ne antrenăm</h2>
+            </div>
+            <div
+              className={styles.layout5}
+            >
+              <div>
+                <div data-reveal className={styles.layout6}>
+                  {orar(loc?.where ?? null).map((row, i, arr) => (
+                    <div
+                      key={row.k}
+                      className={styles['dn-orar-row'] + ' ' + styles.layout7 + ' ' + (i < arr.length - 1 ? styles.layout7On0 : styles.layout7Off0)} data-css={"dn-orar-row"}
+
+                    >
+                      <span className={styles.text8}>
+                        {row.k}
+                      </span>
+                      <span className={styles.text9 + ' ' + (row.accent ? styles.text9On0 : '')}>
+                        {row.v}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {loc && (
+                  <a
+                    href={loc.directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={shared5['e3-cta'] + ' ' + shared5['e3-shine'] + ' ' + shared5['e3-mag'] + ' ' + styles.link10} data-css={"e3-cta e3-shine e3-mag"}
+
+                  >
+                    Deschide în Google Maps →
+                  </a>
+                )}
+              </div>
+              {/* `position: relative` ancorează butonul de direcții peste hartă. */}
+              <div
+                data-reveal
+                className={styles.layout11}
+              >
+                {/* Cutia își păstrează mărimea; harta intră când locul e știut. */}
+                {loc && (
+                  <>
+                    <iframe
+                      title={`${loc.where}: hartă`}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      allowFullScreen
+                      src={loc.embedSrc}
+                      className={styles.map12}
+                    />
+                    <a
+                      className={styles['dn-map-link']} data-css={"dn-map-link"}
+                      href={loc.directionsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Direcții ↗
+                    </a>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+      case 'about-news': return (
+        <section className={styles['dn-section'] + ' ' + styles['dn-section-form']} data-css={"dn-section dn-section-form"} id="informatii">
+          <div className={styles['dn-form-grid']} data-css={"dn-form-grid"}>
+            <div>
+              <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
+                <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
+                <h2 className={shared3['e3-title']} data-css={"e3-title"}>Vrei mai multe informații?</h2>
+              </div>
+              <p className={styles['dn-form-intro']} data-css={"dn-form-intro"} data-reveal>
+                Lasă-ne datele tale și îți scriem când organizăm următorul antrenament deschis.
+              </p>
+            </div>
+
+            {state === 'success' ? (
+              <div className={styles['dn-success']} data-css={"dn-success"}>
+                <div className={styles['dn-success-check']} data-css={"dn-success-check"} aria-hidden="true">
+                  ✓
+                </div>
+                <h3>Te-am notat!</h3>
+                <p>
+                  Ți-am trimis un email pe <strong>{emailTrimis}</strong>. Apasă pe linkul din el ca
+                  să confirmi înscrierea. Ne vedem la antrenament!
+                </p>
+              </div>
+            ) : (
+              <form
+                className={styles['dn-form']} data-css={"dn-form"}
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSubmit();
+                }}
+              >
+                {/* Capcană anti-bot — invizibilă; verificată pe server. */}
+                <input type="text" {...hpProps} />
+                <div className={styles['dn-form-row']} data-css={"dn-form-row"}>
+                  <label className={styles['dn-field'] + ' ' + (errors.nume ? styles.invalid : '')} data-css={`dn-field${errors.nume ? ' invalid' : ''}`}>
+                    <span>Nume</span>
+                    <input
+                      type="text"
+                      placeholder="Nume"
+                      autoComplete="family-name"
+                      value={draft.nume}
+                      onChange={(e) => setField('nume', e.target.value)}
+                    />
+                  </label>
+                  <label className={styles['dn-field'] + ' ' + (errors.prenume ? styles.invalid : '')} data-css={`dn-field${errors.prenume ? ' invalid' : ''}`}>
+                    <span>Prenume</span>
+                    <input
+                      type="text"
+                      placeholder="Prenume"
+                      autoComplete="given-name"
+                      value={draft.prenume}
+                      onChange={(e) => setField('prenume', e.target.value)}
+                    />
+                  </label>
+                </div>
+                <label className={styles['dn-field'] + ' ' + (errors.email ? styles.invalid : '')} data-css={`dn-field${errors.email ? ' invalid' : ''}`}>
+                  <span>Email</span>
+                  <input
+                    type="email"
+                    placeholder="email@exemplu.md"
+                    autoComplete="email"
+                    value={draft.email}
+                    onChange={(e) => setField('email', e.target.value)}
+                  />
+                </label>
+                <label className={styles['dn-field'] + ' ' + (errors.telefon ? styles.invalid : '')} data-css={`dn-field${errors.telefon ? ' invalid' : ''}`}>
+                  <span>Telefon</span>
+                  <input
+                    type="tel"
+                    placeholder="069 123 456"
+                    autoComplete="tel"
+                    value={draft.telefon}
+                    onChange={(e) => setField('telefon', e.target.value)}
+                  />
+                </label>
+
+                {eroare && (
+                  <p className={styles['dn-error']} data-css={"dn-error"} role="alert">
+                    {eroare}
+                  </p>
+                )}
+
+                <button type="submit" className={styles['dn-submit'] + ' ' + shared5['e3-shine']} data-css={"dn-submit e3-shine"} disabled={state === 'loading'}>
+                  {state === 'loading' ? 'Se trimite…' : 'Ține-mă la curent'}
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
+      );
+      case 'training-card': return <CardAntrenament label="Programul grupului" />;
+      default: return null;
+    }
+  };
+
   return (
     <div className={styles['dn-root'] + ' ' + styles['e3-grain']} data-css={"dn-root e3-grain"}>
       {/* Firul de progres al paginii, ca pe landing. Decorativ — dublează bara
@@ -151,10 +423,10 @@ export const DespreNoi = () => {
         <a className={styles['dn-logo']} data-css={"dn-logo"} href="/">
           Run <span className={styles['dn-accent']} data-css={"dn-accent"}>+</span> Lift
         </a>
-        <SectionNav />
-        <a className={styles['dn-topbar-cta']} data-css={"dn-topbar-cta"} href="#prima-vizita">
+        {setari.gata && nav.length > 0 && <SectionNav sections={nav} />}
+        {setari.gata && hasSection('prima-vizita') && <a className={styles['dn-topbar-cta']} data-css="dn-topbar-cta" href="#prima-vizita">
           Vin prima dată <ArrowDownRightIcon size={18} weight="bold" aria-hidden="true" />
-        </a>
+        </a>}
       </header>
 
       <main>
@@ -178,272 +450,13 @@ export const DespreNoi = () => {
           <p className={styles['dn-hero-sub']} data-css={"dn-hero-sub"}>
             Facem antrenamente de grup în Chișinău. Alergăm împreună, apoi lucrăm la forță. Poți începe cu o sesiune de probă.
           </p>
-          <a href="#program" className={styles.programLink}>Vezi programul <ArrowDownRightIcon size={20} aria-hidden="true" /></a>
+          <a href={hasSection('program') ? '#program' : '/antrenament'} className={styles.programLink}>Vezi programul <ArrowDownRightIcon size={20} aria-hidden="true" /></a>
         </div>
       </section>
 
       <Marquee items={marquee(loc?.where ?? null)} />
 
-      <section id="poveste" className={styles['dn-section']} data-css={"dn-section"}>
-        <div className={styles['dn-container']} data-css={"dn-container"}>
-          <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-            <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr('poveste')}</span>
-            <h2 className={shared3['e3-title']} data-css={"e3-title"}>Povestea noastră</h2>
-          </div>
-          <div className={styles['dn-story']} data-css={"dn-story"}>
-            <div className={styles.layout3}>
-              {POVESTE.map((text) => (
-                <p key={text} className={styles['dn-story-text']} data-css={"dn-story-text"}>
-                  {text}
-                </p>
-              ))}
-            </div>
-            <div className={styles['dn-values']} data-css={"dn-values"}>
-              {VALORI.map((v) => (
-                <div key={v.titlu} className={styles['dn-value-card'] + ' ' + shared4['e3-spot']} data-css={"dn-value-card e3-spot"} data-reveal>
-                  <div className={styles['dn-value-title']} data-css={"dn-value-title"}>{v.titlu}</div>
-                  <p>{v.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="comunitate" className={styles['dn-section']} data-css={"dn-section"}>
-        <div className={styles['dn-container']} data-css={"dn-container"}>
-          <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-            <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr('comunitate')}</span>
-            <h2 className={shared3['e3-title']} data-css={"e3-title"}>Comunitatea</h2>
-          </div>
-          <ul className={styles.activitati}>
-            {ACTIVITATI.map((activitate) => (
-              <li key={activitate.href}>
-                <h3>{activitate.titlu}</h3>
-                <p>{activitate.text}</p>
-                <a href={activitate.href}>{activitate.link} →</a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section id="antrenament" className={styles['dn-section']} data-css={"dn-section"}>
-        <div className={styles['dn-container']} data-css={"dn-container"}>
-          <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-            <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr('antrenament')}</span>
-            <h2 className={shared3['e3-title']} data-css={"e3-title"}>Cum arată un antrenament</h2>
-          </div>
-          <div className={styles.layout4}>
-            {ETAPE.map((e) => (
-              // Stilurile stau în `.dn-step` (DespreNoiPage.module.css), NU inline: inline ar
-              // bate `:hover` la specificitate și tenta lime n-ar mai apărea.
-              <div key={e.nr} className={styles['dn-step'] + ' ' + shared4['e3-spot']} data-css={"dn-step e3-spot"} data-reveal>
-                <span className={styles['dn-step-nr']} data-css={"dn-step-nr"}>{e.nr}</span>
-                <div className={styles['dn-step-titlu']} data-css={"dn-step-titlu"}>{e.titlu}</div>
-                <p>{e.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Clipurile vin imediat după descrierea antrenamentului: secțiunea de
-          deasupra îl spune în cuvinte, banda îl arată. Aceeași listă ca pe
-          landing, administrată din `/admin` → Clipuri. Lista goală nu randează
-          nimic, iar numerotarea de mai sus se strânge singură. */}
-      <ReelsRail
-        reels={reels}
-        num={nr('clipuri')}
-        headline="Cum arată la noi"
-        body="Antrenamentele, filmate pe teren. Dacă vrei să vezi cum e înainte să vii, aici e."
-      />
-
-      <section id="prima-vizita" className={styles['dn-section']} data-css="dn-section">
-        <div className={styles['dn-container']}>
-          <div className={styles['dn-section-head']} data-css="dn-section-head">
-            <span className={styles['dn-section-num']} data-css="dn-section-num">{nr('vizita')}</span>
-            <h2 className={shared3['e3-title']}>Prima vizită</h2>
-          </div>
-          <div className={styles.intrebari}>
-            <details open>
-              <summary>Cum rezerv o probă?</summary>
-              <p>Când înscrierile sunt deschise, apasă „Aleg ziua în Telegram”. În conversația privată cu botul apeși Start, citești condițiile, îți scrii numele și alegi o sesiune. Confirmarea și mesajul de reamintire vin în aceeași conversație.</p>
-            </details>
-            <details>
-              <summary>Ce fac dacă mi se schimbă programul?</summary>
-              <p>Revino la confirmarea din Telegram. De acolo poți anula rezervarea și alege o altă zi disponibilă.</p>
-            </details>
-            <details>
-              <summary>Cum intru în grup după probă?</summary>
-              <p>După ce organizatorul confirmă că ai participat, botul te întreabă dacă vrei să continui. Dacă alegi „Da, vreau să continui”, botul verifică cererea și îți trimite invitația în grupul de antrenament.</p>
-            </details>
-          </div>
-          {proba.config
-            ? <TrialTraining config={proba.config} embedded />
-            : proba.gata && <p className={styles.disponibilitate}>Programul probelor nu este disponibil momentan. <a href="#informatii">Ține-mă la curent</a></p>}
-        </div>
-      </section>
-
-      <section id="program" className={styles['dn-section']} data-css={"dn-section"}>
-        <div className={styles['dn-container']} data-css={"dn-container"}>
-          <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-            <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr('unde')}</span>
-            <h2 className={shared3['e3-title']} data-css={"e3-title"}>Unde ne antrenăm</h2>
-          </div>
-          <div
-            className={styles.layout5}
-          >
-            <div>
-              <div data-reveal className={styles.layout6}>
-                {orar(loc?.where ?? null).map((row, i, arr) => (
-                  <div
-                    key={row.k}
-                    className={styles['dn-orar-row'] + ' ' + styles.layout7 + ' ' + (i < arr.length - 1 ? styles.layout7On0 : styles.layout7Off0)} data-css={"dn-orar-row"}
-
-                  >
-                    <span className={styles.text8}>
-                      {row.k}
-                    </span>
-                    <span className={styles.text9 + ' ' + (row.accent ? styles.text9On0 : '')}>
-                      {row.v}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {loc && (
-                <a
-                  href={loc.directionsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={shared5['e3-cta'] + ' ' + shared5['e3-shine'] + ' ' + shared5['e3-mag'] + ' ' + styles.link10} data-css={"e3-cta e3-shine e3-mag"}
-
-                >
-                  Deschide în Google Maps →
-                </a>
-              )}
-            </div>
-            {/* `position: relative` ancorează butonul de direcții peste hartă. */}
-            <div
-              data-reveal
-              className={styles.layout11}
-            >
-              {/* Cutia își păstrează mărimea; harta intră când locul e știut. */}
-              {loc && (
-                <>
-                  <iframe
-                    title={`${loc.where}: hartă`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    allowFullScreen
-                    src={loc.embedSrc}
-                    className={styles.map12}
-                  />
-                  <a
-                    className={styles['dn-map-link']} data-css={"dn-map-link"}
-                    href={loc.directionsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Direcții ↗
-                  </a>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles['dn-section'] + ' ' + styles['dn-section-form']} data-css={"dn-section dn-section-form"} id="informatii">
-        <div className={styles['dn-form-grid']} data-css={"dn-form-grid"}>
-          <div>
-            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr('info')}</span>
-              <h2 className={shared3['e3-title']} data-css={"e3-title"}>Vrei mai multe informații?</h2>
-            </div>
-            <p className={styles['dn-form-intro']} data-css={"dn-form-intro"} data-reveal>
-              Lasă-ne datele tale și îți scriem când organizăm următorul antrenament deschis.
-            </p>
-          </div>
-
-          {state === 'success' ? (
-            <div className={styles['dn-success']} data-css={"dn-success"}>
-              <div className={styles['dn-success-check']} data-css={"dn-success-check"} aria-hidden="true">
-                ✓
-              </div>
-              <h3>Te-am notat!</h3>
-              <p>
-                Ți-am trimis un email pe <strong>{emailTrimis}</strong>. Apasă pe linkul din el ca
-                să confirmi înscrierea. Ne vedem la antrenament!
-              </p>
-            </div>
-          ) : (
-            <form
-              className={styles['dn-form']} data-css={"dn-form"}
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSubmit();
-              }}
-            >
-              {/* Capcană anti-bot — invizibilă; verificată pe server. */}
-              <input type="text" {...hpProps} />
-              <div className={styles['dn-form-row']} data-css={"dn-form-row"}>
-                <label className={styles['dn-field'] + ' ' + (errors.nume ? styles.invalid : '')} data-css={`dn-field${errors.nume ? ' invalid' : ''}`}>
-                  <span>Nume</span>
-                  <input
-                    type="text"
-                    placeholder="Nume"
-                    autoComplete="family-name"
-                    value={draft.nume}
-                    onChange={(e) => setField('nume', e.target.value)}
-                  />
-                </label>
-                <label className={styles['dn-field'] + ' ' + (errors.prenume ? styles.invalid : '')} data-css={`dn-field${errors.prenume ? ' invalid' : ''}`}>
-                  <span>Prenume</span>
-                  <input
-                    type="text"
-                    placeholder="Prenume"
-                    autoComplete="given-name"
-                    value={draft.prenume}
-                    onChange={(e) => setField('prenume', e.target.value)}
-                  />
-                </label>
-              </div>
-              <label className={styles['dn-field'] + ' ' + (errors.email ? styles.invalid : '')} data-css={`dn-field${errors.email ? ' invalid' : ''}`}>
-                <span>Email</span>
-                <input
-                  type="email"
-                  placeholder="email@exemplu.md"
-                  autoComplete="email"
-                  value={draft.email}
-                  onChange={(e) => setField('email', e.target.value)}
-                />
-              </label>
-              <label className={styles['dn-field'] + ' ' + (errors.telefon ? styles.invalid : '')} data-css={`dn-field${errors.telefon ? ' invalid' : ''}`}>
-                <span>Telefon</span>
-                <input
-                  type="tel"
-                  placeholder="069 123 456"
-                  autoComplete="tel"
-                  value={draft.telefon}
-                  onChange={(e) => setField('telefon', e.target.value)}
-                />
-              </label>
-
-              {eroare && (
-                <p className={styles['dn-error']} data-css={"dn-error"} role="alert">
-                  {eroare}
-                </p>
-              )}
-
-              <button type="submit" className={styles['dn-submit'] + ' ' + shared5['e3-shine']} data-css={"dn-submit e3-shine"} disabled={state === 'loading'}>
-                {state === 'loading' ? 'Se trimite…' : 'Ține-mă la curent'}
-              </button>
-            </form>
-          )}
-        </div>
-      </section>
+      {setari.gata && <PublishedPageBlocks blocks={blocks} renderSystem={renderSystem} />}
 
       </main>
 

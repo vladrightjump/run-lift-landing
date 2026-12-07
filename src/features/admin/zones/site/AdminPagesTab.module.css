@@ -4,6 +4,9 @@
 .heading p { color: var(--pa-muted); margin: 6px 0 0; }
 .pagePicker { display: grid; font-size: 12px; font-weight: 700; gap: 4px; min-width: min(100%, 230px); }
 .pagePicker select { font-size: 16px; min-height: 44px; width: 100%; }
+.homeMode { align-items: end; background: var(--pa-surface); border: 1px solid var(--pa-line); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: space-between; margin-bottom: 12px; padding: 10px; }
+.homeModeStatus { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.homeModeStatus small { color: var(--pa-muted); }
 .toolbar, .panelHeader, .previewTools { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
 .toolbar { border-block: 1px solid var(--studio-line); margin-bottom: 16px; padding-block: 9px; }
 .status { align-items: center; color: var(--pa-muted); display: inline-flex; font-size: 13px; gap: 8px; }
@@ -38,6 +41,7 @@
 .add { align-items: center; background: transparent; border: 1px dashed var(--pa-line-strong); border-radius: 6px; color: inherit; cursor: pointer; display: flex; font: inherit; font-size: 13px; font-weight: 750; gap: 8px; justify-content: center; min-height: 43px; padding: 6px; width: 100%; }
 .add span { font-size: 19px; line-height: 1; }
 .add:hover:not(:disabled) { background: var(--pa-accent-soft); }
+.restore { margin-top: 6px; width: 100%; }
 .add:disabled, .blockActions button:disabled { cursor: default; opacity: .52; }
 .blockActions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin-bottom: 9px; }
 .blockActions button { background: transparent; border: 1px solid var(--pa-line); border-radius: 5px; color: inherit; cursor: pointer; font: inherit; font-size: 12px; min-height: 36px; min-width: 32px; padding: 4px 6px; }

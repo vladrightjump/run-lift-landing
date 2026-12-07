@@ -23,7 +23,7 @@ describe('pagina Despre noi', () => {
   it('draftul invalid afișează eroarea fără comandă', async () => {
     const requests = formResponse();
     render(<DespreNoi />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ține-mă la curent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ține-mă la curent' }));
     await screen.findByRole('alert');
     expect(screen.getByRole('alert').textContent).toMatch(/Verifică/);
     expect(requests.count).toBe(0);
@@ -32,6 +32,7 @@ describe('pagina Despre noi', () => {
   it('emailul invalid afișează eroarea fără comandă', async () => {
     const requests = formResponse();
     render(<DespreNoi />);
+    await screen.findByLabelText('Nume');
     fill();
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'invalid' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ține-mă la curent' }));
@@ -43,6 +44,7 @@ describe('pagina Despre noi', () => {
   it.each([200, 409])('succesul (%s) păstrează confirmarea emailului', async status => {
     const requests = formResponse({ status, text: status === 409 ? 'duplicate' : undefined });
     render(<DespreNoi />);
+    await screen.findByLabelText('Nume');
     fill();
     fireEvent.click(screen.getByRole('button', { name: 'Ține-mă la curent' }));
     await screen.findByRole('heading', { name: 'Te-am notat!' });
@@ -53,6 +55,7 @@ describe('pagina Despre noi', () => {
   it('un eșec păstrează datele completate și permite reîncercarea', async () => {
     const requests = formResponse({ status: 500, text: 'failed' });
     render(<DespreNoi />);
+    await screen.findByLabelText('Nume');
     fill();
     fireEvent.click(screen.getByRole('button', { name: 'Ține-mă la curent' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/nu am putut trimite/i);

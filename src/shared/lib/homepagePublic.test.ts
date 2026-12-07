@@ -65,6 +65,18 @@ describe('parseHomepage', () => {
     expect(parseHomepage({ pages: { waiting: [{ ...banner, title: ' ' }] } })).toEqual(HOMEPAGE_IMPLICIT);
     expect(parseHomepage({ pages: [] })).toEqual(HOMEPAGE_IMPLICIT);
   });
+
+  it('păstrează ordinea paginilor vechi și preferă compoziția modulară publicată', () => {
+    const banner = { ...newEditorialBlock('copy', 'native-1-trial'), title: 'Ne vedem în parc' };
+    const legacy = parseHomepage({ trial_first: true, pages: { waiting: [banner] }, legacy_pages: ['waiting'] });
+    expect(legacy.pages?.waiting?.map(({ kind, id }) => [kind, id])).toEqual([
+      ['trial', 'native-2-trial'], ['training-card', 'native-2-training-card'], ['copy', banner.id],
+    ]);
+    expect(legacy.waitingOrderManaged).toBeUndefined();
+    const modular = parseHomepage({ pages: { waiting: [banner] }, pages_v2: { waiting: [] } });
+    expect(modular.pages?.waiting).toEqual([]);
+    expect(modular.waitingOrderManaged).toBe(true);
+  });
 });
 
 describe('loadPublicHomepage', () => {
