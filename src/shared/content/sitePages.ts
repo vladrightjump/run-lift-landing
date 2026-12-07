@@ -1,11 +1,51 @@
-import { SECTION_KEYS, type SectionKey, type SectionLayoutEntry } from './eventConfig';
+import { SECTION_KEYS, type SectionLayoutEntry } from './eventConfig';
 
 export const SITE_PAGES = {
+  group: { title: 'Acasă · Grup', href: '/?preview=group', summary: 'Pagina principală pentru grupul de antrenament.' },
+  about: { title: 'Despre noi', href: '/despre-noi', summary: 'Povestea grupului, prima vizită și programul.' },
+  training: { title: 'Antrenament', href: '/antrenament', summary: 'Antrenamentul săptămânii și programul public.' },
   event: { title: 'Ediție activă', href: '/?preview=landing', summary: 'Landing-ul ediției și secțiunile sale.' },
   launch: { title: 'Înainte de lansare', href: '/?preview=soon', summary: 'Conținut sub ecranul de anunț.' },
-  waiting: { title: 'Între ediții', href: '/?preview=next', summary: 'Conținut sub următorul antrenament.' },
+  waiting: { title: 'Între ediții', href: '/?preview=next', summary: 'Pagina afișată între curse în modul Calendar curse.' },
 } as const;
 export type PageId = keyof typeof SITE_PAGES;
+export const PAGE_IDS = Object.keys(SITE_PAGES) as PageId[];
+export const HOMEPAGE_MODES = { community: 'Grupul de antrenament', race: 'Calendar curse' } as const;
+export type HomepageMode = keyof typeof HOMEPAGE_MODES;
+
+export const SYSTEM_PAGE_BLOCKS = {
+  format: 'Formatul cursei',
+  venue: 'Locație',
+  registration: 'Înscriere',
+  participants: 'Participanți',
+  reels: 'Clipuri de antrenament',
+  'training-card': 'Cardul antrenamentului',
+  trial: 'Prima probă',
+  'group-links': 'Linkuri către grup',
+  'about-story': 'Povestea noastră',
+  'about-values': 'Comunitatea',
+  'about-session': 'Cum ne antrenăm',
+  'about-visit': 'Prima vizită',
+  'about-schedule': 'Program și hartă',
+  'about-news': 'Noutăți',
+  workout: 'Antrenamentul săptămânii',
+  'workout-program': 'Selectorul de săptămâni',
+} as const;
+
+type SystemKind = keyof typeof SYSTEM_PAGE_BLOCKS;
+export const PAGE_SYSTEM_KINDS: Record<PageId, readonly SystemKind[]> = {
+  event: [...SECTION_KEYS, 'training-card'],
+  launch: ['trial', 'training-card'],
+  waiting: ['training-card', 'trial'],
+  group: ['training-card', 'trial', 'group-links'],
+  about: ['about-story', 'about-values', 'about-session', 'reels', 'about-visit', 'about-schedule', 'about-news', 'training-card'],
+  training: ['workout', 'workout-program', 'trial', 'group-links'],
+};
+
+export const ABOUT_STORY = {
+  title: 'Povestea noastră',
+  body: 'La început eram trei prieteni. Ne întâlneam în parc, în Chișinău, ca să alergăm și să lucrăm la forță împreună.\n\nPe măsură ce ni s-au alăturat și alții, am legat prietenii la antrenament. Așa a crescut Run + Lift.',
+};
 
 export const PAGE_IMAGES = {
   run: { src: '/landing/run.webp', title: 'Alergare', alt: 'Sportivi Run + Lift în alergare' },
@@ -23,11 +63,12 @@ export const EDITORIAL_KINDS = {
 export const BANNER_VARIANTS = { strip: 'Bandă de anunț', split: 'Imagine alăturată', poster: 'Afiș pe imagine' } as const;
 export const BLOCK_TONES = { dark: 'Închis', light: 'Deschis', accent: 'Verde Runlift' } as const;
 export const BLOCK_MOTIONS = { none: 'Fără animație', reveal: 'Apariție treptată', slide: 'Ridicare discretă' } as const;
-export const PAGE_SECTION_MAX = 16;
+export const PAGE_SECTION_MAX = 20;
 export const PAGE_TEXT_LIMITS = { eyebrow: 60, title: 100, body: 700, label: 44, href: 300 } as const;
 
 type Common = { id: string; visible: boolean };
-type SystemPageBlock = Common & { kind: SectionKey };
+export type AboutStoryBlock = Common & { kind: 'about-story'; title?: string; body?: string };
+export type SystemPageBlock = (Common & { kind: Exclude<SystemKind, 'about-story'> }) | AboutStoryBlock;
 export type EditorialKind = keyof typeof EDITORIAL_KINDS;
 export type EditorialBlock = Common & {
   kind: EditorialKind;
@@ -42,7 +83,10 @@ export type EditorialBlock = Common & {
   motion: keyof typeof BLOCK_MOTIONS;
 };
 export type PageBlock = SystemPageBlock | EditorialBlock;
-export type PageDocument = { revision: number; draft: PageBlock[] | null; published: PageBlock[] | null; published_at: string | null };
+export type PageDocument = {
+  revision: number; draft: PageBlock[] | null; published: PageBlock[] | null; published_at: string | null;
+  homepage_mode?: HomepageMode; trial_first?: boolean;
+};
 
 export const isEditorialBlock = (block: PageBlock): block is EditorialBlock => Object.hasOwn(EDITORIAL_KINDS, block.kind);
 
@@ -60,8 +104,13 @@ const isText = (value: unknown, limit: number): value is string => typeof value 
 function parsePageBlock(value: unknown): PageBlock | null {
   if (!isRecord(value) || typeof value.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(value.id) || typeof value.visible !== 'boolean') return null;
   const { id, visible, kind } = value;
-  const section = SECTION_KEYS.find(key => key === kind);
-  if (section) return { id, kind: section, visible };
+  if (kind === 'about-story') {
+    const { title, body } = value;
+    if ((title !== undefined && !isText(title, PAGE_TEXT_LIMITS.title)) ||
+      (body !== undefined && !isText(body, PAGE_TEXT_LIMITS.body))) return null;
+    return { id, kind, visible, ...(title !== undefined && { title }), ...(body !== undefined && { body }) };
+  }
+  if (member(SYSTEM_PAGE_BLOCKS, kind)) return { id, kind, visible };
 
   const { eyebrow, title, body, label, href, image, variant, tone, motion } = value;
   if (!member(EDITORIAL_KINDS, kind) || (image !== null && !member(PAGE_IMAGES, image)) ||
@@ -81,7 +130,7 @@ export function parsePageBlocks(input: unknown, page?: PageId): PageBlock[] | nu
     const block = parsePageBlock(value);
     if (!block || ids.has(block.id)) return null;
     if (!isEditorialBlock(block)) {
-      if ((page !== undefined && page !== 'event') || system.has(block.kind)) return null;
+      if ((page !== undefined && !PAGE_SYSTEM_KINDS[page].includes(block.kind)) || system.has(block.kind)) return null;
       system.add(block.kind);
     }
     ids.add(block.id);
@@ -90,9 +139,31 @@ export function parsePageBlocks(input: unknown, page?: PageId): PageBlock[] | nu
   return blocks;
 }
 
-export function initialPageBlocks(page: PageId, layout: SectionLayoutEntry[]): PageBlock[] {
-  return page === 'event' ? layout.map(({ key, visible }) => ({ id: key, kind: key, visible })) : [];
+export function initialPageBlocks(page: PageId, layout: SectionLayoutEntry[] = [], trialFirst = false): PageBlock[] {
+  if (page === 'event') return layout.map(({ key, visible }) => ({ id: key, kind: key, visible }));
+  const kinds = PAGE_SYSTEM_KINDS[page];
+  if (page === 'waiting') return (trialFirst ? [...kinds].reverse() : kinds).map(kind => ({ id: kind, kind, visible: true }));
+  if (page === 'about') return kinds.filter(kind => kind !== 'training-card').map(kind => ({ id: kind, kind, visible: true }));
+  if (page === 'training') return kinds.slice(0, 2).map(kind => ({ id: kind, kind, visible: true }));
+  if (page === 'launch') return [{ id: 'trial', kind: 'trial', visible: true }];
+  return [
+    { ...newEditorialBlock('banner', 'group-intro'), eyebrow: 'RUN + LIFT · CHIȘINĂU', title: 'Alergăm și facem forță împreună',
+      body: 'Vino să cunoști grupul la un antrenament. Poți începe în ritmul tău.',
+      label: 'Cunoaște grupul', href: '/despre-noi', image: 'community' },
+    ...kinds.map(kind => ({ id: kind, kind, visible: true as const })),
+  ];
 }
+
+export function withLegacyPageBlocks(blocks: PageBlock[], page: 'waiting' | 'launch', trialFirst: boolean, other: PageBlock[] = []) {
+  const used = new Set([...blocks, ...other].map(block => block.id));
+  const defaults = initialPageBlocks(page, [], trialFirst);
+  let prefix = 1;
+  while (defaults.some(block => used.has(`native-${prefix}-${block.kind}`))) prefix += 1;
+  return [...defaults.map(block => ({ ...block, id: `native-${prefix}-${block.kind}` })), ...blocks];
+}
+
+export const firstVisitHref = (about: readonly PageBlock[] | undefined): string =>
+  !about || about.some(block => block.kind === 'about-visit' && block.visible) ? '/despre-noi#prima-vizita' : '/despre-noi';
 
 export function newEditorialBlock(kind: EditorialKind, id: string = crypto.randomUUID()): EditorialBlock {
   return { id, kind, visible: true, title: '', body: '', eyebrow: '', label: '', href: '',

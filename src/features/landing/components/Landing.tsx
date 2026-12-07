@@ -3,18 +3,19 @@ import shared1 from '../../../shared/ui/PublicSurface.module.css';
 import styles from './Landing.module.css';
 import { usePublicTrial } from '../../trial';
 import { TrialTraining } from '../../trial';
+import { CardAntrenament } from '../../antrenament';
 import { useEffect, useRef, useState } from 'react';
 import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useStats } from '../../inscriere';
 import { useNow } from '../../../shared/lib/useNow';
-import { usePublicHomepage } from '../../../shared/lib/usePublicHomepage';
+import { usePublicHomepage, type HomepageState } from '../../../shared/lib/usePublicHomepage';
 import { useRegistration } from '../../inscriere';
 import { useScrollReveal } from '../../../shared/lib/useScrollReveal';
 import { useSpotlight } from '../../../shared/lib/useSpotlight';
 import { useMagnetic } from '../../../shared/lib/useMagnetic';
 import { formatRoDate } from '../../../shared/content/format';
-import { initialPageBlocks, isEditorialBlock } from '../../../shared/content/sitePages';
+import { firstVisitHref, initialPageBlocks, isEditorialBlock } from '../../../shared/content/sitePages';
 import { EditorialPageBlock } from '../../../shared/ui/EditorialPageBlock';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { TopBar } from './TopBar';
@@ -37,6 +38,7 @@ type Props = {
    * cu „cine vine" mutat imediat sub hero. Vezi `usePagePhase`.
    */
   mode?: 'full' | 'leaderboard';
+  settings?: HomepageState;
 };
 
 /**
@@ -44,9 +46,10 @@ type Props = {
  * (countdown, stats, timp, înscriere) și randează secțiunile. Logica de înscriere
  * stă în `useRegistration`; fiecare secțiune într-un fișier din `landing/`.
  */
-export const Landing = ({ mode = 'full' }: Props) => {
+export const Landing = ({ mode = 'full', settings }: Props) => {
   const trial = usePublicTrial();
-  const homepage = usePublicHomepage();
+  const ownSettings = usePublicHomepage(settings === undefined);
+  const homepage = settings ?? ownSettings;
   const lista = mode === 'leaderboard';
   const continutGata = lista || homepage.gata;
   const config = useEventConfig();
@@ -111,7 +114,7 @@ export const Landing = ({ mode = 'full' }: Props) => {
       <SignupBanner />
       <TopBar cd={cd} onInscrie={lista ? undefined : () => setOverlay(true)} showCta={!lista} />
       <Hero
-        trialHref={trial ? '#prima-proba' : '/despre-noi#prima-vizita'}
+        trialHref={trial ? '#prima-proba' : firstVisitHref(homepage.pages?.about)}
         onInscrie={lista ? undefined : () => setOverlay(true)}
         showCta={!lista}
         showGiveaway={homepage.giveawayVisible}
@@ -135,6 +138,7 @@ export const Landing = ({ mode = 'full' }: Props) => {
       ) : (
         continutGata && sectiuniVizibile.map((bloc) => {
           if (isEditorialBlock(bloc)) return <EditorialPageBlock key={`editorial/${bloc.id}`} block={bloc} />;
+          if (bloc.kind === 'training-card') return <CardAntrenament key={bloc.id} label="Antrenamentul grupului" />;
           const num = String(++numarSectiune).padStart(2, '0');
           const key = bloc.kind;
           switch (key) {

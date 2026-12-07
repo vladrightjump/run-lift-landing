@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ReactElement } from 'react';
@@ -137,7 +137,7 @@ describe('capcana anti-bot e pe toate formularele publice', () => {
   beforeEach(() => {
     // Ora fixată înainte de deadline, ca formularul de înscriere să fie deschis:
     // după închidere `showForm` e false și n-ar exista niciun `<form>` de verificat.
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(SNAPSHOT_CONFIG.start).getTime() - 7 * 24 * 3600 * 1000);
     acum = Date.now();
     server.use(rpcResponse('public_homepage', {}), rpcResponse('public_training_reels', {}));
@@ -165,15 +165,18 @@ describe('capcana anti-bot e pe toate formularele publice', () => {
     cleanup();
   });
 
-  it.each(SUPRAFETE)('$nume are honeypot în <form>', ({ element, deschide }) => {
+  it.each(SUPRAFETE)('$nume are honeypot în <form>', async ({ element, deschide }) => {
     const { container } = render(
       <EventConfigProvider override={SNAPSHOT_CONFIG}>{element()}</EventConfigProvider>
     );
 
     if (deschide) fireEvent.click(screen.getByRole('button', { name: deschide }));
 
-    const formulare = Array.from(container.querySelectorAll('form'));
-    expect(formulare.length).toBeGreaterThan(0);
+    const formulare = await waitFor(() => {
+      const forms = Array.from(container.querySelectorAll('form'));
+      expect(forms.length).toBeGreaterThan(0);
+      return forms;
+    });
 
     for (const form of formulare) {
       expect(form.querySelector(`input[name="${HONEYPOT_NAME}"]`)).not.toBeNull();

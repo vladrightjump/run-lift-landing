@@ -35,7 +35,9 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
  * de aici se poate rula de mai multe ori. După `apply_migration` și regenerarea
  * instantaneelor, scoate-o din listă: instantaneul o conține deja.
  */
-const MIGRARI_NEAPLICATE: string[] = [];
+const MIGRARI_NEAPLICATE = [
+  '../../../supabase/sql/supabase-migration-group-modular-pages.sql',
+].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
   create role anon nologin;
@@ -110,7 +112,7 @@ export const PAROLA_ADMIN = 'parola-de-test';
 
 export type BazaTest = PGlite;
 
-export const porneste = async (): Promise<BazaTest> => {
+export const porneste = async ({ aplicaMigrari = true } = {}): Promise<BazaTest> => {
   const db = new PGlite({ extensions: { pgcrypto } });
   // Corpurile funcțiilor SQL se validează la creare, iar instantaneul le
   // încarcă înaintea tabelelor pe care le citesc.
@@ -118,7 +120,9 @@ export const porneste = async (): Promise<BazaTest> => {
   await db.exec(INFRASTRUCTURA);
   await db.exec(SCHEMA_SQL);
   await db.exec(SALA_SQL);
-  for (const migrare of MIGRARI_NEAPLICATE) await db.exec(migrare);
+  if (aplicaMigrari) {
+    for (const migrare of MIGRARI_NEAPLICATE) await db.exec(migrare);
+  }
   return db;
 };
 

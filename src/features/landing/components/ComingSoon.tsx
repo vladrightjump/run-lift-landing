@@ -6,11 +6,11 @@ import { useEditionStrings, useEditionDates } from '../../../shared/lib/useEvent
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useLaunchForm } from '../../inscriere';
 import type { ToastKind } from '../../../shared/lib/useToast';
+import { firstVisitHref } from '../../../shared/content/sitePages';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
-import { isEditorialBlock } from '../../../shared/content/sitePages';
-import { EditorialPageBlock } from '../../../shared/ui/EditorialPageBlock';
+import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { usePublicTrialStare } from '../../trial';
-import { usePublicHomepage } from '../../../shared/lib/usePublicHomepage';
+import { usePublicHomepage, type HomepageState } from '../../../shared/lib/usePublicHomepage';
 import { TrialTraining } from '../../trial';
 import { CardAntrenament } from '../../antrenament/index';
 import { GiveawayLink } from './GiveawayLink';
@@ -25,6 +25,7 @@ type Props = {
    * folosit de homepage după ce se termină cursa (vezi `usePagePhase`).
    */
   variant?: 'launch' | 'next-session';
+  settings?: HomepageState;
 };
 
 const MARQUEE_ITEMS = ['Aleargă · Ridică · Rezistă', 'Antrenament nou', 'Run + Lift'];
@@ -35,7 +36,7 @@ const TRIAL_FALLBACK_MESSAGES = {
   success: 'Înscrierile la probe sunt închise momentan.',
 };
 
-export const ComingSoon = ({ showToast, target, variant = 'launch' }: Props) => {
+export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: Props) => {
   const { config: trial, gata: trialGata, status: trialStatus } = usePublicTrialStare();
   const { LAUNCH_EDITION_ORDINAL } = useEditionStrings();
   const { LAUNCH_DATE } = useEditionDates();
@@ -48,9 +49,13 @@ export const ComingSoon = ({ showToast, target, variant = 'launch' }: Props) => 
   // secțiunea de probă. Cu „Proba primul" așteaptă și configul probei, ca
   // secțiunea să fie deja deasupra lui. Cererile pleacă în paralel și fiecare
   // așteptare e plafonată la 2 s, deci întârzierea e scurtă.
-  const homepage = usePublicHomepage();
-  const cardSus = urmatorul && homepage.gata && !homepage.trialFirst;
-  const cardJos = urmatorul && homepage.gata && homepage.trialFirst && trialGata;
+  const ownSettings = usePublicHomepage(settings === undefined);
+  const homepage = settings ?? ownSettings;
+  const published = homepage.pages?.[urmatorul ? 'waiting' : 'launch'];
+  const showTrial = published === undefined || published.some(block => block.kind === 'trial' && block.visible);
+  const firstVisitLink = firstVisitHref(homepage.pages?.about);
+  const cardSus = published === undefined && urmatorul && homepage.gata && !homepage.trialFirst;
+  const cardJos = published === undefined && urmatorul && homepage.gata && homepage.trialFirst && trialGata;
   const momentLabel = momentComplet(tinta);
   const { draft, setField, errors, state, submit, reset, hpProps } = useLaunchForm();
   const [open, setOpen] = useState(false);
@@ -167,7 +172,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch' }: Props) => 
         )}
 
         <div className={shared1['cs-actions']} data-css={"cs-actions"}>
-          <a className={shared1['cs-cta']} data-css="cs-cta" href={trial ? '#prima-proba' : '/despre-noi#prima-vizita'}>Vin prima dată</a>
+          <a className={shared1['cs-cta']} data-css="cs-cta" href={trial && showTrial ? '#prima-proba' : firstVisitLink}>Vin prima dată</a>
           <button type="button" className={shared1['cs-cta-secondary']} data-css="cs-cta-secondary" onClick={openForm}>
             Anunță-mă la lansarea cursei
           </button>
@@ -175,7 +180,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch' }: Props) => 
           {homepage.giveawayVisible && <GiveawayLink />}
         </div>
 
-        {trialGata && !trial && (
+        {showTrial && trialGata && !trial && (
           <p className={shared1['cs-sub']} role="status">{TRIAL_FALLBACK_MESSAGES[trialStatus]}</p>
         )}
 
@@ -188,7 +193,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch' }: Props) => 
         {cardSus && <CardAntrenament />}
       </main>
 
-      <TrialTraining config={trial} />
+      {published === undefined && <TrialTraining config={trial} />}
       {/*
         „Proba primul" (din /admin): secțiunea de probă urcă imediat sub butoane,
         iar cardul coboară sub ea, în propria coloană centrată.
@@ -198,9 +203,15 @@ export const ComingSoon = ({ showToast, target, variant = 'launch' }: Props) => 
           <CardAntrenament className={styles['cs-dupa-proba-card']} data-css={"cs-dupa-proba-card"} />
         </div>
       )}
-      {homepage.pages?.[urmatorul ? 'waiting' : 'launch']?.map((bloc) =>
-        bloc.visible && isEditorialBlock(bloc) ? <EditorialPageBlock key={bloc.id} block={bloc} /> : null
-      )}
+      {published && <PublishedPageBlocks blocks={published} renderSystem={block => {
+        if (block.kind === 'trial') return <TrialTraining config={trial} />;
+        if (block.kind === 'training-card') return (
+          <div className={styles['cs-dupa-proba']}>
+            <CardAntrenament className={styles['cs-dupa-proba-card']} />
+          </div>
+        );
+        return null;
+      }} />}
       <footer className={shared1['cs-footer']} data-css={"cs-footer"}>
         <span>Run + Lift · Chișinău</span>
         <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">

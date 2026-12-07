@@ -1,6 +1,6 @@
 import { textSaptamana } from '../../../src/features/antrenament/index';
 import { SNAPSHOT_CONFIG } from '../../../src/shared/content/eventConfig';
-import { initialPageBlocks, newEditorialBlock, parsePageBlocks, SITE_PAGES, type PageDocument, type PageId } from '../../../src/shared/content/sitePages';
+import { initialPageBlocks, newEditorialBlock, parsePageBlocks, SITE_PAGES, type HomepageMode, type PageDocument, type PageId } from '../../../src/shared/content/sitePages';
 import type { AdminReelRow } from '../../../src/features/admin/zones/site/api';
 import type { InvitatieFeedback } from '../../../src/features/admin/zones/antrenamente/feedbackApi';
 import { dateFeedback } from './feedback';
@@ -11,7 +11,12 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
   const cuOreInUrma = (h: number) => new Date(ACUM - h * 3_600_000).toISOString();
   const cuZileInUrma = (z: number) => new Date(ACUM - z * 86_400_000).toISOString();
   const base = initialPageBlocks('event', SNAPSHOT_CONFIG.layout);
+  const empty = { revision: 0, draft: null, published: null, published_at: null };
+  let homepageMode: HomepageMode = 'community';
   const pagini: Record<PageId, PageDocument> = {
+    group: empty,
+    about: empty,
+    training: empty,
     event: {
       revision: 1, published: base, published_at: cuZileInUrma(4),
       draft: [
@@ -23,8 +28,8 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
           body: 'Găsești ritmul tău și te antrenezi lângă oameni care te susțin.', image: 'community', tone: 'light', href: '/despre-noi', label: 'Despre grup' },
       ],
     },
-    launch: { revision: 0, draft: null, published: null, published_at: null },
-    waiting: { revision: 0, draft: null, published: null, published_at: null },
+    launch: empty,
+    waiting: empty,
   };
 
   const NUME: [string, string][] = [
@@ -316,8 +321,14 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     admin_list_launch_notifications: lansare,
     admin_list_email_templates: sabloane,
     admin_get_event_config: [configPublicat],
-    admin_read_site_page: ({ p_page }: Record<string, unknown>) =>
-      typeof p_page === 'string' && Object.hasOwn(SITE_PAGES, p_page) ? pagini[p_page as PageId] : null,
+    admin_read_site_page: ({ p_page }: Record<string, unknown>) => {
+      if (typeof p_page !== 'string' || !Object.hasOwn(SITE_PAGES, p_page)) return null;
+      return { ...pagini[p_page as PageId], ...(p_page === 'group' && { homepage_mode: homepageMode }) };
+    },
+    admin_set_homepage_mode: ({ p_mode }: Record<string, unknown>) => {
+      if (p_mode === 'community' || p_mode === 'race') homepageMode = p_mode;
+      return null;
+    },
     admin_write_site_page: ({ p_page, p_revision, p_blocks, p_publish }: Record<string, unknown>) => {
       if (typeof p_page !== 'string' || !Object.hasOwn(SITE_PAGES, p_page)) return null;
       const page = p_page as PageId;

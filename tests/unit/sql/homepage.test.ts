@@ -52,7 +52,7 @@ const migrareGiveaway = readFileSync(
 
 describe('public_homepage', () => {
   it('fără setări: antrenamentul primul, fără loc, cu linkul Giveaway afișat', async () => {
-    expect(await citeste()).toEqual({ trial_first: false, training_location: null, giveaway_visible: true });
+    expect(await citeste()).toEqual({ trial_first: false, training_location: null, giveaway_visible: true, homepage_mode: 'community' });
   });
 
   it('locul vine din configul botului, schimbat acolo se vede imediat', async () => {

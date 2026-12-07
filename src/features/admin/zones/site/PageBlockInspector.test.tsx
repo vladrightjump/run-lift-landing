@@ -2,13 +2,14 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newEditorialBlock } from '../../../../shared/content/sitePages';
+import { newEditorialBlock, type AboutStoryBlock, type EditorialBlock } from '../../../../shared/content/sitePages';
 import { PageBlockInspector } from './PageBlockInspector';
 
 afterEach(cleanup);
 
 const Banner = () => {
-  const [block, setBlock] = useState(() => newEditorialBlock('banner', '00000000-0000-4000-8000-000000000001'));
+  const [block, setBlock] = useState<EditorialBlock | AboutStoryBlock>(() =>
+    newEditorialBlock('banner', '00000000-0000-4000-8000-000000000001'));
   return <PageBlockInspector block={block} disabled={false} onChange={setBlock} />;
 };
 
@@ -45,7 +46,7 @@ describe('Setările blocului din Pagini', () => {
     render(<PageBlockInspector block={{ id: 'venue', kind: 'venue', visible: true }} systemTitle="Locație"
       disabled={false} onChange={vi.fn()} />);
     expect(screen.getByText('Locație')).toBeTruthy();
-    expect(screen.getByText(/Conținutul vine din setările ediției/)).toBeTruthy();
+    expect(screen.getByText(/Poți schimba poziția și vizibilitatea/)).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 

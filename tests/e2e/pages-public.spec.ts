@@ -1,6 +1,7 @@
 import { newEditorialBlock } from '../../src/shared/content/sitePages';
 import { expect, test, type NetworkFixture } from '../support/playwright';
 import { rpcResponse } from '../support/responses';
+import { programDe } from '../support/builders/workouts';
 
 const banner = {
   ...newEditorialBlock('banner', '00000000-0000-4000-8000-000000000001'),
@@ -9,6 +10,25 @@ const banner = {
   label: 'Vezi prima vizită',
   href: '/despre-noi#prima-vizita',
 };
+
+test('pagina Antrenament păstrează programul real și respectă blocurile publicate', async ({ page, network }) => {
+  network.use(rpcResponse('public_weekly_workouts', programDe(2)));
+  mockPages(network, {
+    training: [banner, { id: 'workout', kind: 'workout', visible: true }],
+  });
+  await page.goto('/antrenament#s1');
+  await expect(page.getByRole('heading', { name: banner.title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Titlu 1' })).toBeVisible();
+  await expect(page.getByLabel(/Alege o săptămână/)).toHaveCount(0);
+
+  mockPages(network, {
+    training: [{ id: 'workout-program', kind: 'workout-program', visible: true }],
+  });
+  await page.goto('/antrenament');
+  const selector = page.getByLabel(/Alege o săptămână/);
+  await selector.selectOption('1');
+  await expect(page.getByRole('heading', { name: 'Titlu 1' })).toBeVisible();
+});
 
 function mockPages(network: NetworkFixture, pages: unknown) {
   network.use(rpcResponse('public_homepage', { trial_first: true, pages }));

@@ -35,11 +35,15 @@ export const AdminOrdineHomepage = () => {
   const [salvat, setSalvat] = useState<Ordine | null>(null);
   const [eroare, setEroare] = useState(false);
   const [trimite, setTrimite] = useState(false);
+  const [ordineDinPagini, setOrdineDinPagini] = useState(false);
 
   useEffect(() => {
     const control = new AbortController();
     loadPublicHomepage(control.signal)
-      .then((h) => setSalvat(h.trialFirst ? 'proba' : 'antrenament'))
+      .then(h => {
+        setOrdineDinPagini(h.waitingOrderManaged === true);
+        setSalvat(h.trialFirst ? 'proba' : 'antrenament');
+      })
       .catch(() => {
         if (!control.signal.aborted) setEroare(true);
       });
@@ -65,7 +69,7 @@ export const AdminOrdineHomepage = () => {
   return (
     <div className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
       <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
-        Pe ecranul „Ne vedem curând", dintre ediții. Landing-ul unei ediții active nu se schimbă.
+        Ordinea implicită a blocurilor pentru „Între ediții”, în modul Calendar curse.
       </p>
       {eroare ? (
         <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint" role="status">
@@ -73,6 +77,8 @@ export const AdminOrdineHomepage = () => {
         </p>
       ) : salvat === null ? (
         <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint" role="status">Se încarcă ordinea…</p>
+      ) : ordineDinPagini ? (
+        <p>Ordinea publicată se schimbă din Site → Pagini → Între ediții.</p>
       ) : (
         <GrupRadio
           eticheta="Ordinea pe ecranul dintre ediții"

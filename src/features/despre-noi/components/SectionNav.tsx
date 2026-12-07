@@ -2,16 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { animate } from 'motion/mini';
 import styles from './SectionNav.module.css';
 
-const sections = [
-  ['poveste', 'Povestea noastră'],
-  ['comunitate', 'Comunitatea'],
-  ['antrenament', 'Antrenamentul'],
-  ['prima-vizita', 'Prima vizită'],
-  ['program', 'Program și hartă'],
-  ['informatii', 'Noutăți'],
-] as const;
-
-export function SectionNav() {
+export function SectionNav({ sections }: { sections: readonly (readonly [string, string])[] }) {
   const nav = useRef<HTMLElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState('');
@@ -51,13 +42,13 @@ export function SectionNav() {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, []);
+  }, [sections]);
 
   useLayoutEffect(() => {
     const container = nav.current;
     const marker = line.current;
     if (!container || !marker) return;
-    if (!active) {
+    if (!sections.some(([id]) => id === active)) {
       if (!container.contains(document.activeElement)) container.scrollLeft = 0;
       return;
     }
@@ -97,7 +88,7 @@ export function SectionNav() {
       resize?.disconnect();
       reduced.removeEventListener('change', endMotion);
     };
-  }, [active]);
+  }, [active, sections]);
 
   return (
     <nav ref={nav} className={styles.nav} aria-label="Pe această pagină">

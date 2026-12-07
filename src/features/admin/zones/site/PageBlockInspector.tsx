@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import {
+  ABOUT_STORY,
   BANNER_VARIANTS,
   BLOCK_MOTIONS,
   BLOCK_TONES,
@@ -9,6 +10,7 @@ import {
   PAGE_TEXT_LIMITS,
   validPageHref,
   type EditorialBlock,
+  type AboutStoryBlock,
   type PageBlock,
 } from '../../../../shared/content/sitePages';
 import admin from '../../components/AdminStyles.module.css';
@@ -18,7 +20,7 @@ type Props = {
   block: PageBlock | undefined;
   systemTitle?: string;
   disabled: boolean;
-  onChange: (block: EditorialBlock) => void;
+  onChange: (block: EditorialBlock | AboutStoryBlock) => void;
 };
 
 type Choice<Value extends string> = { value: Value; label: string; sample: ReactNode };
@@ -138,9 +140,22 @@ export function PageBlockInspector({ block, systemTitle, disabled, onChange }: P
             </select>
           </label>
         </fieldset>
+      ) : block?.kind === 'about-story' ? (
+        <fieldset className={styles.fields} aria-label="Povestea grupului" disabled={disabled}>
+          <label className={admin['admin-config-camp']} data-css="admin-config-camp">
+            Titlu
+            <input value={block.title ?? ABOUT_STORY.title} placeholder={ABOUT_STORY.title}
+              onChange={event => onChange({ ...block, title: limitText(event.target.value, 'title') })} />
+          </label>
+          <label className={admin['admin-config-camp']} data-css="admin-config-camp">
+            Text
+            <textarea value={block.body ?? ABOUT_STORY.body} placeholder={ABOUT_STORY.body} rows={5}
+              onChange={event => onChange({ ...block, body: limitText(event.target.value, 'body') })} />
+          </label>
+        </fieldset>
       ) : (
         <p className={styles.hint}>{block
-          ? 'Conținutul vine din setările ediției. Poți schimba poziția și vizibilitatea din lista de blocuri.'
+          ? 'Poți schimba poziția și vizibilitatea din lista de blocuri. Datele programului se editează în zona Antrenament.'
           : 'Selectează un bloc pentru a-i edita conținutul.'}</p>
       )}
     </section>

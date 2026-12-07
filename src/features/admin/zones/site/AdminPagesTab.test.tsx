@@ -9,11 +9,12 @@ import { AdminPagesTab } from './AdminPagesTab';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-function deschide() {
+function deschide(page: 'event' | 'group' = 'event') {
   const toast = vi.fn();
   render(<FurnizorSesiuneAdmin token="token-pagini" onAuthError={() => false} showToast={toast}>
     <AdminPagesTab inregistreazaGardaIesire={vi.fn()} />
   </FurnizorSesiuneAdmin>);
+  if (page === 'event') fireEvent.change(screen.getByRole('combobox', { name: 'Pagină' }), { target: { value: page } });
   return toast;
 }
 
@@ -93,5 +94,35 @@ it('o sesiune concurentă păstrează modificarea locală până când editorul 
   expect(titlu().value).toBe('Textul meu');
   fireEvent.click(buton('Reîncarcă pagina'));
   await waitFor(() => expect(titlu().value).toBe('Versiune din altă sesiune'));
+  expect(confirm).toHaveBeenCalledTimes(2);
+});
+
+it('schimbă homepage-ul separat de ciornă și confirmă refacerea structurii', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const scrieri: unknown[] = [];
+  server.use(
+    rpcHandler('admin_read_site_page', () => HttpResponse.json({ ...aspect, homepage_mode: 'race' })),
+    rpcHandler('admin_set_homepage_mode', async ({ request }) => {
+      scrieri.push(await request.json());
+      if (scrieri.length === 1) return HttpResponse.json({ message: 'failed' }, { status: 500 });
+      return HttpResponse.json(null);
+    }),
+  );
+  const toast = deschide('group');
+  const mode = await screen.findByRole('combobox', { name: 'Pagina principală a site-ului' });
+  fireEvent.change(mode, { target: { value: 'community' } });
+  fireEvent.click(buton('Aplică pagina principală'));
+  await screen.findByRole('alert');
+  expect(screen.getByText('Activă acum · Calendar curse')).toBeTruthy();
+  fireEvent.click(buton('Aplică pagina principală'));
+  await screen.findByText('Activă acum · Grupul de antrenament');
+  expect(scrieri).toEqual(Array(2).fill({ p_token: 'token-pagini', p_mode: 'community' }));
+  expect(toast).toHaveBeenCalledWith({ kind: 'success', msg: 'Pagina principală a fost schimbată.' });
+  fireEvent.click(blocuri().getByRole('button', { name: /Cardul antrenamentului/ }));
+  fireEvent.click(buton('Elimină'));
+  fireEvent.click(buton('Refă structura implicită'));
+  expect(blocuri().queryByRole('button', { name: /Cardul antrenamentului/ })).toBeNull();
+  fireEvent.click(buton('Refă structura implicită'));
+  expect(blocuri().getByRole('button', { name: /Cardul antrenamentului/ })).toBeTruthy();
   expect(confirm).toHaveBeenCalledTimes(2);
 });

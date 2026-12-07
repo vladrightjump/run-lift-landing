@@ -31,6 +31,21 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Migrare pregătită — homepage-ul grupului și paginile modulare
+
+Aplicați [migrarea pentru paginile modulare](supabase/sql/supabase-migration-group-modular-pages.sql)
+după `runlift_site_pages`, apoi publicați frontend-ul. Modul implicit al homepage-ului devine
+**Grupul de antrenament**. Administratorul poate alege din **Site → Pagini → Acasă · Grup**
+modul **Calendar curse**, care urmează fazele ediției.
+
+Migrarea păstrează ciornele și publicările existente. Paginile de pre-lansare și între ediții
+primesc blocurile afișate separat de versiunea veche atunci când noul editor încarcă documentul.
+API-ul păstrează o compoziție compatibilă pentru vizitatorii care au deschis versiunea precedentă.
+Noile chei
+`group`, `about` și `training` au documente independente și folosesc structura implicită până
+la prima publicare. După aplicare, regenerați `supabase/schema/runlift.sql` și scoateți migrarea
+din suprapunerea testelor locale.
+
 ## Migrări aplicate — profiluri Telegram, feedback personalizat și Pagini (7 decembrie 2026)
 
 Aplicate în producție cu `supabase db push` după verificarea migrărilor prealabile

@@ -6,6 +6,8 @@ import { EventConfigProvider } from '../../../shared/lib/useEventConfig';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 import { deriveEditionDates } from '../../../shared/lib/config';
 import { formResponse } from '../../../../tests/support/publicForms';
+import { raspunde } from '../../../../tests/support/linkEmail';
+import { programDe } from '../../../../tests/support/builders/workouts';
 
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
@@ -15,12 +17,31 @@ const page = (preview?: string) => {
 };
 
 describe('fazele homepage-ului', () => {
-  it('Coming Soon comută singur la landing după lansare', () => {
+  it('homepage-ul de grup arată programul și prima vizită fără countdown de cursă', async () => {
+    raspunde('public_homepage', { body: { homepage_mode: 'community' } });
+    raspunde('public_weekly_workouts', { body: programDe(2) });
+    page();
+    await screen.findByRole('heading', { name: 'Alergăm și facem forță împreună' });
+    expect(await screen.findByRole('link', { name: /Antrenamentul săptămânii 2/ })).toHaveProperty('href', expect.stringContaining('/antrenament'));
+    expect(screen.getByRole('link', { name: 'Cunoaște grupul' })).toBeTruthy();
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Anunță-mă la lansarea cursei/ })).toBeNull();
+  });
+
+  it('o pagină de grup publicată goală păstrează meniul fără blocurile implicite', async () => {
+    raspunde('public_homepage', { body: { homepage_mode: 'race', pages: { group: [] } } });
+    page('group');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveProperty('textContent', 'Antrenamente în grup în Chișinău');
+    expect(screen.getByRole('navigation', { name: 'Navigare principală' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+
+  it('Coming Soon comută singur la landing după lansare', async () => {
     const launch = deriveEditionDates(SNAPSHOT_CONFIG).LAUNCH_DATE.getTime();
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(launch - 1000);
     page();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/ComingSoon/);
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toMatch(/ComingSoon/);
     act(() => { vi.advanceTimersByTime(2000); });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/HyroxTrial/i);
   });

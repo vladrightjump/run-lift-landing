@@ -12,7 +12,8 @@ describe('ordinea homepage-ului se așază înaintea locului întârziat', () =>
     const pending = new Promise<void>(resolve => { release = resolve; });
     const block = { ...newEditorialBlock('banner', 'intarziat'), title: 'Anunț întârziat' };
     const requests = raspunde('public_homepage', {
-      body: { trial_first: true, training_location: 'Sala nouă', giveaway_visible: true, pages: { event: [block], launch: [block] } },
+      body: { trial_first: true, training_location: 'Sala nouă', giveaway_visible: true, homepage_mode: 'race',
+        pages: { event: [block], launch: [block] } },
       asteapta: pending,
     });
     const view = renderHook(() => usePublicHomepage());
@@ -24,6 +25,7 @@ describe('ordinea homepage-ului se așază înaintea locului întârziat', () =>
       await waitFor(() => expect(view.result.current.trainingLocation).toBe('Sala nouă'));
       expect(view.result.current.giveawayVisible).toBe(true);
       expect(view.result.current.trialFirst).toBe(false);
+      expect(view.result.current.homepageMode).toBe('community');
       expect(view.result.current.pages).toEqual({ launch: [block] });
     } finally { release(); view.unmount(); }
   });

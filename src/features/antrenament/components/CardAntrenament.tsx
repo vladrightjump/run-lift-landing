@@ -21,9 +21,11 @@ import styles from '../styles/CardAntrenament.module.css';
  */
 export const CardAntrenament = ({
   className,
+  label = 'Până atunci',
 }: {
   /** Clasa locului în care stă cardul (sub secțiunea de probă pierde marginea de sus). */
   className?: string;
+  label?: string;
 } = {}) => {
   const { data: program } = useProgramAntrenament();
   // Cea curentă: numărul cel mai mare vizibil, ca pe `/antrenament`. O eroare
@@ -67,7 +69,7 @@ export const CardAntrenament = ({
       href="/antrenament"
       aria-label={`Antrenamentul săptămânii ${saptamana.numar}: ${saptamana.titlu}`}
     >
-      <span className={styles.eticheta}>Până atunci</span>
+      <span className={styles.eticheta}>{label}</span>
 
       <span className={styles.cap}>
         <span className={styles.nr}>Săptămâna {saptamana.numar}</span>
