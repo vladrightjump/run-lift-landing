@@ -17,11 +17,10 @@ export const LandingPage = () => {
   // (countdown spre următorul antrenament). Vezi `usePagePhase`.
   const phase = usePagePhase();
   // Preview manual înainte de ora lansării: /?preview=landing (noul landing)
-  // sau /?preview=soon (Coming Soon). Fazele zilei au propriile valori
-  // (leaderboard, next), citite de `usePagePhase`. Fără param → timerul.
+  // /?preview=soon (Coming Soon) sau /?preview=next (între ediții).
   const preview = previewParam();
   const preLansare =
-    preview === 'landing' ? false : preview === 'soon' ? true : SHOW_COMING_SOON && !launch.done;
+    preview === 'soon' || (preview !== 'landing' && preview !== 'next' && SHOW_COMING_SOON && !launch.done);
 
   // Precedența: poarta de lansare e prima (cât timp ediția nu e încă anunțată,
   // nimic din ziua cursei nu are ce căuta pe ecran), fazele zilei după ea.

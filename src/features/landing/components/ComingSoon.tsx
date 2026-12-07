@@ -7,6 +7,8 @@ import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useLaunchForm } from '../../inscriere';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
+import { isEditorialBlock } from '../../../shared/content/sitePages';
+import { EditorialPageBlock } from '../../../shared/ui/EditorialPageBlock';
 import { usePublicTrialStare } from '../../trial';
 import { usePublicHomepage } from '../../../shared/lib/usePublicHomepage';
 import { TrialTraining } from '../../trial';
@@ -195,6 +197,9 @@ export const ComingSoon = ({ showToast, target, variant = 'launch' }: Props) => 
         <div className={styles['cs-dupa-proba']} data-css={"cs-dupa-proba"}>
           <CardAntrenament className={styles['cs-dupa-proba-card']} data-css={"cs-dupa-proba-card"} />
         </div>
+      )}
+      {homepage.pages?.[urmatorul ? 'waiting' : 'launch']?.map((bloc) =>
+        bloc.visible && isEditorialBlock(bloc) ? <EditorialPageBlock key={bloc.id} block={bloc} /> : null
       )}
       <footer className={shared1['cs-footer']} data-css={"cs-footer"}>
         <span>Run + Lift · Chișinău</span>

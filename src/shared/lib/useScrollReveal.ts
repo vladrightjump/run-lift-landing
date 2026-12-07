@@ -5,9 +5,9 @@ import { useEffect } from 'react';
  * la intrarea în viewport. Rulează după mount, apoi observă elementele
  * de sub fold.
  */
-export const useScrollReveal = () => {
+export const useScrollReveal = (enabled = true) => {
   useEffect(() => {
-    if (!('IntersectionObserver' in window)) return;
+    if (!enabled || !('IntersectionObserver' in window)) return;
     // Fără animații de reveal pentru utilizatorii care preferă mișcare redusă.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -47,5 +47,5 @@ export const useScrollReveal = () => {
       window.clearTimeout(timer);
       observer.disconnect();
     };
-  }, []);
+  }, [enabled]);
 };

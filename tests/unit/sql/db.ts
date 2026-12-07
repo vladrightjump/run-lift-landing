@@ -38,6 +38,7 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
 const MIGRARI_NEAPLICATE: string[] = [
   'supabase/sql/supabase-migration-sala-profil-telegram.sql',
   'supabase/sql/supabase-migration-sala-feedback-personalizat.sql',
+  'supabase/sql/supabase-migration-site-pages.sql',
 ].map((f) =>
   readFileSync(resolve(__dirname, '../../..', f), 'utf8'),
 );
@@ -84,6 +85,7 @@ const TABELE = [
   'weekly_workout',
   'training_reels',
   'homepage_settings',
+  'site_pages',
   'telegram_feedback_invites',
   'giveaway_entries',
   'giveaways',

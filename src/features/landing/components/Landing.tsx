@@ -8,13 +8,14 @@ import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventCon
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useStats } from '../../inscriere';
 import { useNow } from '../../../shared/lib/useNow';
-import { loadPublicHomepage } from '../../../shared/lib/homepagePublic';
-import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
+import { usePublicHomepage } from '../../../shared/lib/usePublicHomepage';
 import { useRegistration } from '../../inscriere';
 import { useScrollReveal } from '../../../shared/lib/useScrollReveal';
 import { useSpotlight } from '../../../shared/lib/useSpotlight';
 import { useMagnetic } from '../../../shared/lib/useMagnetic';
 import { formatRoDate } from '../../../shared/content/format';
+import { initialPageBlocks, isEditorialBlock } from '../../../shared/content/sitePages';
+import { EditorialPageBlock } from '../../../shared/ui/EditorialPageBlock';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { TopBar } from './TopBar';
 import { Hero } from './Hero';
@@ -45,8 +46,9 @@ type Props = {
  */
 export const Landing = ({ mode = 'full' }: Props) => {
   const trial = usePublicTrial();
-  const { data: homepage } = usePublicQuery('homepage', loadPublicHomepage);
+  const homepage = usePublicHomepage();
   const lista = mode === 'leaderboard';
+  const continutGata = lista || homepage.gata;
   const config = useEventConfig();
   const { layout } = config;
   const { EVENT_DATE } = useEditionDates();
@@ -61,24 +63,18 @@ export const Landing = ({ mode = 'full' }: Props) => {
     config.venue.name,
     ...(lista ? [] : [`${config.slots.total} de locuri`]),
   ];
-  // Cheile necunoscute au căzut deja la parsare; aici rămâne doar filtrarea pe
-  // vizibilitate, ca poziția din listă să dea numerotarea.
-  //
-  // „Instagram" cade și pe lipsa clipurilor, iar filtrarea trebuie făcută AICI,
-  // nu prin `return null` în componentă: numerotarea se derivă din poziția în
-  // lista asta, deci o secțiune care se randează gol ar lăsa un număr sărit
-  // (01, 03, 04) — exact ce evită filtrarea pe vizibilitate.
-  // Clipurile se cer AICI, nu în secțiune: filtrarea de mai jos are nevoie de
-  // lungime, iar numărul secțiunii se derivă din poziția în lista filtrată.
   const reels = useTrainingReels();
-  const sectiuniVizibile = layout.filter(
-    (s) => s.visible && (s.key !== 'reels' || reels.length > 0)
+  const sectiuni = homepage.pages?.event ?? initialPageBlocks('event', layout);
+  // Secțiunea Instagram nu ocupă un număr când nu are clipuri disponibile.
+  const sectiuniVizibile = sectiuni.filter(
+    (bloc) => bloc.visible && (bloc.kind !== 'reels' || reels.length > 0)
   );
+  const signupHref = sectiuniVizibile.some((bloc) => bloc.kind === 'registration') ? '#inscriere' : '/inscriere';
   const cd = useCountdown(EVENT_DATE);
   const { stats } = useStats();
   const now = useNow(30_000);
   // Secțiunile de sub fold intră cu fade-up în cascadă, nu dintr-odată.
-  useScrollReveal();
+  useScrollReveal(continutGata);
   // Haloul care urmărește cursorul peste carduri.
   useSpotlight();
   // CTA-urile mari se lasă atrase de cursor.
@@ -98,6 +94,7 @@ export const Landing = ({ mode = 'full' }: Props) => {
   useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
 
   const reg = useRegistration({ stats, now, showToast });
+  let numarSectiune = 0;
 
   return (
     <div className={`${shared1['e3-root']} ${styles.root}`} data-css="e3-root">
@@ -117,7 +114,7 @@ export const Landing = ({ mode = 'full' }: Props) => {
         trialHref={trial ? '#prima-proba' : '/despre-noi#prima-vizita'}
         onInscrie={lista ? undefined : () => setOverlay(true)}
         showCta={!lista}
-        showGiveaway={homepage?.value.giveawayVisible}
+        showGiveaway={homepage.giveawayVisible}
       />
       <Marquee items={marquee} />
       {!lista && <TrialTraining config={trial} />}
@@ -136,11 +133,10 @@ export const Landing = ({ mode = 'full' }: Props) => {
           <VenueSection num="03" />
         </>
       ) : (
-        // Ordinea și vizibilitatea vin din configul publicat. Numărul se derivă
-        // din POZIȚIA în lista filtrată, nu se stochează — altfel ascunderea unei
-        // secțiuni ar lăsa o gaură în numerotare.
-        sectiuniVizibile.map(({ key }, i) => {
-          const num = String(i + 1).padStart(2, '0');
+        continutGata && sectiuniVizibile.map((bloc) => {
+          if (isEditorialBlock(bloc)) return <EditorialPageBlock key={`editorial/${bloc.id}`} block={bloc} />;
+          const num = String(++numarSectiune).padStart(2, '0');
+          const key = bloc.kind;
           switch (key) {
             case 'format':
               return <FormatSection key={key} num={num} />;
@@ -149,16 +145,14 @@ export const Landing = ({ mode = 'full' }: Props) => {
             case 'registration':
               return <RegistrationSection key={key} reg={reg} stats={stats} num={num} />;
             case 'participants':
-              return <ParticipantsSection key={key} stats={stats} num={num} />;
+              return <ParticipantsSection key={key} stats={stats} num={num} signupHref={signupHref} />;
             case 'reels':
               return <ReelsSection key={key} num={num} reels={reels} />;
-            default:
-              return null;
           }
         })
       )}
       {lista && <TrialTraining config={trial} />}
-      <Footer />
+      {continutGata && <Footer />}
       {!lista && overlay && (
         <RegistrationOverlay reg={reg} stats={stats} onClose={() => setOverlay(false)} />
       )}

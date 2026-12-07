@@ -31,6 +31,17 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Migrare pregătită — editorul de pagini
+
+Aplicați [migrarea Pagini](supabase/sql/supabase-migration-site-pages.sql) după migrarea
+`runlift_homepage_giveaway` și înainte de a activa salvarea în **Site → Pagini**. Migrarea
+adaugă `runlift.site_pages` și operațiile de citire, salvare și publicare cu token de admin.
+`public_homepage()` păstrează câmpurile existente și expune blocurile vizibile din ultima
+publicare. Până la prima publicare, pagina folosește compoziția existentă.
+
+După aplicare, regenerați instantaneul `runlift.sql` și scoateți migrarea din suprapunerea
+folosită de testele locale.
+
 ## Migrări pregătite — profiluri Telegram și feedback personalizat
 
 Aplicați [profilurile Telegram](supabase/sql/supabase-migration-sala-profil-telegram.sql), apoi

@@ -106,6 +106,7 @@ describe('funcțiile de admin cer un token de sesiune', () => {
                 + (select count(*) from public.bot_config)
                 + (select count(*) from public.bot_actions)
                 + (select count(*) from public.telegram_unmatched)
+                + (select count(*) from runlift.site_pages)
                 + (select count(*) from runlift.telegram_feedback_invites) as n`
         )
       ).rows[0].n;
@@ -180,6 +181,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
       'admin_publish_event_config', 'admin_replay_lookup', 'admin_restore_event_config',
       'admin_save_email_template', 'admin_save_event_config_draft', 'admin_set_coming_soon',
       'admin_set_homepage_order', 'admin_set_homepage_giveaway',
+      'admin_read_site_page', 'admin_write_site_page',
       'admin_undelete_registration', 'admin_undelete_waitlist', 'admin_update_registration',
       'admin_save_weekly_workout', 'admin_list_weekly_workout', 'admin_restore_weekly_workout',
       'admin_move_weekly_workout', 'admin_delete_weekly_workout',

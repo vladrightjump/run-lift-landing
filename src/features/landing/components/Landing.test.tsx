@@ -15,6 +15,9 @@ const { clipuriMock } = vi.hoisted(() => ({ clipuriMock: [] as Reel[] }));
 vi.mock('../../reels/hooks/useTrainingReels', () => ({
   useTrainingReels: () => clipuriMock,
 }));
+vi.mock('../../../shared/lib/usePublicHomepage', () => ({
+  usePublicHomepage: () => ({ gata: true, giveawayVisible: false }),
+}));
 
 const UN_CLIP: Reel = {
   youtube: 'dQw4w9WgXcQ',

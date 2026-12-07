@@ -63,6 +63,7 @@ test.describe('Faza „leaderboard" — de la o oră înainte de start', () => {
   test('„cine vine" stă deasupra secțiunilor de format și locație', async ({ page }) => {
     await fixClock(page, IN_FEREASTRA);
     await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Locația', exact: true })).toBeVisible();
     const titluri = await page.getByRole('heading', { level: 2 }).allTextContents();
     expect(titluri.indexOf('Cine vine')).toBeGreaterThanOrEqual(0);
     expect(titluri.indexOf('Cine vine')).toBeLessThan(titluri.indexOf('Formatul'));
@@ -72,7 +73,10 @@ test.describe('Faza „leaderboard" — de la o oră înainte de start', () => {
   test('în modul complet „cine vine" rămâne sub format și locație', async ({ page }) => {
     await fixClock(page, INAINTE);
     await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Cine vine', exact: true })).toBeVisible();
     const titluri = await page.getByRole('heading', { level: 2 }).allTextContents();
+    expect(titluri).toContain('Formatul');
+    expect(titluri).toContain('Locația');
     expect(titluri.indexOf('Cine vine')).toBeGreaterThan(titluri.indexOf('Formatul'));
     expect(titluri.indexOf('Cine vine')).toBeGreaterThan(titluri.indexOf('Locația'));
   });

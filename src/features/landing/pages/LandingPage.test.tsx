@@ -44,6 +44,16 @@ describe('fazele homepage-ului', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ne vedemcurând');
     expect(screen.getByRole('button', { name: /Anunță-mă/ })).toBeDefined();
   });
+
+  it('linkul de preview între ediții funcționează și înainte de lansare', () => {
+    const launch = deriveEditionDates(SNAPSHOT_CONFIG).LAUNCH_DATE.getTime();
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(launch - 1000);
+
+    page('next');
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ne vedemcurând');
+  });
 });
 
 describe('formularul Coming Soon', () => {

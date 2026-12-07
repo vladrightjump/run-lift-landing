@@ -228,6 +228,11 @@ export const ZONE: ZonaRegistru[] = [
     intrebare: 'Cum arată pagina?',
     file: [
       {
+        cheie: 'pagini',
+        eticheta: 'Pagini',
+        ecrane: [{ cheie: 'pagini', eticheta: 'Pagini', descriere: 'Blocuri, bannere și previzualizare pentru homepage' }],
+      },
+      {
         cheie: 'clipuri',
         eticheta: 'Clipuri',
         ecrane: [
