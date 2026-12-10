@@ -5,6 +5,7 @@ import { ComingSoon } from '../components/ComingSoon';
 import { EventConfigProvider } from '../../../shared/lib/useEventConfig';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 import { deriveEditionDates } from '../../../shared/lib/config';
+import { deferred } from '../../../../tests/support/deferred';
 import { formResponse } from '../../../../tests/support/publicForms';
 import { raspunde } from '../../../../tests/support/linkEmail';
 
@@ -28,6 +29,31 @@ describe('fazele homepage-ului', () => {
     expect(screen.getByText(/06:10/, { selector: 'time' })).toBeTruthy();
     expect(screen.queryByRole('timer')).toBeNull();
     expect(screen.queryByRole('button', { name: /Anunță-mă la lansarea cursei/ })).toBeNull();
+  });
+
+  it('așteaptă răspunsul botului și nu anunță înscrieri închise pe o conexiune lentă', async () => {
+    const release = deferred<void>();
+    raspunde('public_homepage', { body: { homepage_mode: 'community' } });
+    raspunde('public_trial_config', { asteapta: release.promise, body: { enabled: true, bot_username: 'ParkTrialBot',
+      next_session: { starts_at: '2099-01-06T04:10:00Z', location: 'Sala grupului' } } });
+    try {
+      page();
+      await screen.findByRole('heading', { name: 'Noi suntem Run + Lift' });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 2100)); });
+      expect(screen.queryByText('Momentan nu sunt înscrieri deschise.')).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Verifică disponibilitatea' })).toBeNull();
+    } finally {
+      release.resolve();
+    }
+    expect(await screen.findByText('Următorul antrenament')).toBeTruthy();
+  });
+
+  it('afișează alternativa de rezervare când serviciul botului dă eroare', async () => {
+    raspunde('public_homepage', { body: { homepage_mode: 'community' } });
+    raspunde('public_trial_config', { status: 503 });
+    page();
+    expect((await screen.findByRole('link', { name: 'Verifică disponibilitatea' })).getAttribute('href'))
+      .toBe('/despre-noi#prima-vizita');
   });
 
   it('o pagină de grup publicată goală păstrează meniul fără blocurile implicite', async () => {

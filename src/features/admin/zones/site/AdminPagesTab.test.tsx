@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { HttpResponse } from 'msw';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newEditorialBlock, type PageBlock, type PageDocument } from '../../../../shared/content/sitePages';
 import { rpcHandler } from '../../../../../tests/support/handlers';
 import { server } from '../../../../../tests/support/vitest.setup';
@@ -125,4 +125,70 @@ it('schimbă homepage-ul separat de ciornă și confirmă refacerea structurii',
   fireEvent.click(buton('Refă structura implicită'));
   expect(blocuri().getByRole('button', { name: /Cardul antrenamentului/ })).toBeTruthy();
   expect(confirm).toHaveBeenCalledTimes(2);
+});
+
+describe('setările Run + Lift', () => {
+  const selectSettings = () => fireEvent.change(screen.getByRole('combobox', { name: 'Pagină' }), { target: { value: 'group-settings' } });
+  const heading = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Titlul peste video' });
+
+  it('publică textul și încadrarea fotografiei în aceeași revizie', async () => {
+    const writes: unknown[] = [];
+    server.use(rpcHandler('admin_set_group_home_settings', async ({ request }) => {
+      const body = await request.json() as { p_settings: unknown };
+      writes.push(body);
+      return HttpResponse.json({ revision: 1, settings: body.p_settings });
+    }));
+    const toast = deschide('group');
+    selectSettings();
+    await screen.findByRole('textbox', { name: 'Titlul peste video' });
+    const save = buton('Salvează și publică');
+    expect(save.disabled).toBe(true);
+
+    const link = screen.getByRole('textbox', { name: /Program online/ });
+    fireEvent.change(link, { target: { value: 'program-fără-adresă' } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(link, { target: { value: ' /antrenament ' } });
+    fireEvent.change(heading(), { target: { value: 'Ne antrenăm împreună' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Descriere' }), { target: { value: 'Ne vedem în parc.' } });
+    fireEvent.change(screen.getByLabelText('Fotografie din carusel'), { target: { value: 'park-kettlebell-lift' } });
+    const vertical = screen.getByRole<HTMLInputElement>('slider', { name: /Sus–jos/ });
+    fireEvent.change(vertical, { target: { value: '20' } });
+    fireEvent.click(buton('Centrează'));
+    expect(vertical.value).toBe('50');
+    fireEvent.click(buton('Încadrarea inițială'));
+    expect(vertical.value).toBe('72');
+    fireEvent.change(vertical, { target: { value: '21' } });
+
+    fireEvent.click(save);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ kind: 'success', msg: 'Setările paginii au fost publicate.' }));
+    expect(save.disabled).toBe(true);
+    expect(writes).toEqual([expect.objectContaining({ p_token: 'token-pagini', p_revision: 0,
+      p_settings: expect.objectContaining({ heading: 'Ne antrenăm împreună', intro: 'Ne vedem în parc.', programUrl: '/antrenament',
+        crops: { 'park-kettlebell-lift': { x: 50, y: 21, zoom: 100 } },
+      }),
+    })]);
+  });
+
+  it('reîncearcă încărcarea și păstrează ciorna după un conflict de revizie', async () => {
+    let reads = 0;
+    server.use(
+      rpcHandler('public_group_home_settings', () => ++reads === 1
+        ? HttpResponse.json({ message: 'load_failed' }, { status: 500 })
+        : HttpResponse.json({ revision: 3, settings: { heading: 'Versiunea anterioară' } })),
+      rpcHandler('admin_set_group_home_settings', () => HttpResponse.json({ message: 'group_settings_conflict' }, { status: 409 })),
+    );
+    deschide('group');
+    selectSettings();
+    fireEvent.click(await screen.findByRole('button', { name: 'Reîncarcă' }));
+    await screen.findByDisplayValue('Versiunea anterioară');
+    fireEvent.change(heading(), { target: { value: 'Versiunea mea' } });
+    fireEvent.click(buton('Salvează și publică'));
+    await screen.findByText(/modificate în altă sesiune/);
+    expect(heading().value).toBe('Versiunea mea');
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pagină' }), { target: { value: 'event' } });
+    expect(confirm).toHaveBeenCalled();
+    expect(heading().value).toBe('Versiunea mea');
+  });
 });

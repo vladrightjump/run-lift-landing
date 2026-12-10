@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { defaultCrop, GROUP_LIMITS, groupFields, groupPhotos, type GroupSettings, type PhotoCrop } from '../../../../shared/content/groupHome';
 import { validPageHref } from '../../../../shared/content/sitePages';
-import { loadGroupHomeSettings, saveGroupHomeSettings } from '../../../../shared/lib/groupHomeSettings';
+import { loadGroupHomeSettings } from '../../../../shared/lib/groupHomeSettings';
 import { GroupPhoto } from '../../../../shared/ui/GroupPhoto';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
 import admin from '../../components/AdminStyles.module.css';
+import { saveGroupHomeSettings } from './sitePagesApi';
 import styles from './GroupHomeEditor.module.css';
 
 const labels = {
