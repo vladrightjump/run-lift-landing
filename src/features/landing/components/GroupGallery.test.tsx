@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 it('navighează prin fotografii și deschide cadrul complet în dialog', () => {
-  render(<GroupGallery crops={{ [groupPhotos[0].id]: { x: 22, y: 55, zoom: 140 } }} />);
+  render(<GroupGallery hiddenPhotos={[]} crops={{ [groupPhotos[0].id]: { x: 22, y: 55, zoom: 140 } }} />);
   const photos = within(screen.getByRole('list'));
   const first = photos.getByRole('button', { name: groupPhotos[0].title });
   const last = photos.getByRole('button', { name: groupPhotos.at(-1)!.title });
@@ -49,4 +49,19 @@ it('navighează prin fotografii și deschide cadrul complet în dialog', () => {
   fireEvent.click(dialog.getByRole('button', { name: 'Închide fotografia' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(scroll).toHaveBeenCalled();
+});
+
+it('afișează doar fotografiile rămase și ascunde galeria dacă nu mai are fotografii', () => {
+  const allExceptLast = groupPhotos.slice(0, -1).map(({ id }) => id);
+  const { rerender } = render(<GroupGallery hiddenPhotos={allExceptLast} crops={{}} />);
+  const last = groupPhotos[groupPhotos.length - 1];
+  const slide = screen.getByRole('button', { name: last.title });
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Fotografia următoare' })).toBeNull();
+  fireEvent.click(slide);
+  expect(within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')).toBe(photoSource(last.id, 'full'));
+
+  rerender(<GroupGallery hiddenPhotos={[...allExceptLast, last.id]} crops={{}} />);
+  expect(screen.queryByRole('region', { name: 'Fotografii de la antrenamente' })).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

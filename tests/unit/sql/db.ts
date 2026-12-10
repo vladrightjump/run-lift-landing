@@ -38,6 +38,7 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
 const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-group-modular-pages.sql',
   '../../../supabase/sql/supabase-migration-group-home-settings.sql',
+  '../../../supabase/sql/supabase-migration-group-home-photo-visibility.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `

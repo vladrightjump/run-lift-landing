@@ -108,7 +108,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
       {showRedesign ? <>
         <GroupHero heading={settings.heading} />
         <div className={`${styles.frame} ${styles.intro}`}><p>{settings.intro}</p><GroupBooking homepage={homepage} settings={settings} /></div>
-        <GroupGallery crops={settings.crops} />
+        {query.data && <GroupGallery crops={settings.crops} hiddenPhotos={settings.hiddenPhotos} />}
         <div className={`${styles.frame} ${styles.community}`} id="despre-noi">
           <section><h2>Povestea noastră</h2><p>{settings.story}</p></section>
           <section><h2>Cum ne antrenăm</h2><p>{settings.approach}</p></section>

@@ -242,7 +242,7 @@ test('editează povestea și publică o ordine nouă pe Despre noi', async ({ pa
   await expect(page.getByRole('navigation', { name: 'Pe această pagină' }).getByRole('link').first()).toHaveText('Comunitatea');
 });
 
-test('publică un text și o încadrare din setările Run + Lift', async ({ page, network }) => {
+test('publică setările Run + Lift și scoate sau readuce fotografii în carusel', async ({ page, network }) => {
   mockDocuments(network);
   let saved: { revision: number; settings: Record<string, unknown> } = { revision: 0, settings: {} };
   network.use(
@@ -260,10 +260,29 @@ test('publică un text și o încadrare din setările Run + Lift', async ({ page
   await page.getByRole('textbox', { name: 'Descriere', exact: true }).fill('O comunitate care se antrenează împreună.');
   await page.getByRole('slider', { name: 'Sus–jos' }).fill('35');
   await page.getByRole('slider', { name: 'Zoom' }).fill('125');
-  await page.getByRole('button', { name: 'Salvează și publică' }).click();
+  const photos = page.getByRole('combobox', { name: 'Fotografie din carusel' });
+  const save = page.getByRole('button', { name: 'Salvează și publică' });
+  await photos.selectOption('tree-lined-group-run');
+  await page.getByRole('button', { name: 'Scoate din carusel' }).click();
+  await expect(photos.locator('option:checked')).toHaveText('Alergare în grup (scoasă)');
+  expect(saved.revision).toBe(0);
+  await save.click();
   await expect(page.getByText('Setările paginii au fost publicate.')).toBeVisible();
   expect(saved.settings.crops).toEqual({ 'park-circuit-team': { x: 50, y: 35, zoom: 125 } });
   await page.goto('/?preview=group');
   await expect(page.getByText('O comunitate care se antrenează împreună.')).toBeVisible();
-  await expect(page.locator('#training img').first()).toHaveCSS('object-position', '50% 35%');
+  const gallery = page.getByRole('region', { name: 'Fotografii de la antrenamente' });
+  await expect(gallery.locator('img').first()).toHaveCSS('object-position', '50% 35%');
+  await expect(gallery.getByRole('button', { name: 'Alergare în grup' })).toHaveCount(0);
+  expect(saved.settings.hiddenPhotos).toEqual(['tree-lined-group-run']);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin#pagini');
+  await page.getByRole('combobox', { name: 'Pagină', exact: true }).selectOption('group-settings');
+  await photos.selectOption('tree-lined-group-run');
+  await page.getByRole('button', { name: 'Readu în carusel' }).click();
+  await save.click();
+  await expect(page.getByText('Setările paginii au fost publicate.')).toBeVisible();
+  await page.goto('/?preview=group');
+  await expect(gallery.getByRole('button', { name: 'Alergare în grup' })).toHaveCount(2);
 });

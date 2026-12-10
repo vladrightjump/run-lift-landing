@@ -32,13 +32,19 @@ export function GroupPhotoDialog({ photo, close, move, atStart, atEnd }: {
   </dialog>;
 }
 
-export function GroupGallery({ crops }: { crops: GroupSettings['crops'] }) {
+export function GroupGallery({ crops, hiddenPhotos }: Pick<GroupSettings, 'crops' | 'hiddenPhotos'>) {
+  const photos = groupPhotos.filter(photo => !hiddenPhotos.includes(photo.id));
+  if (photos.length === 0) return null;
+  return <GallerySlides key={photos.map(photo => photo.id).join(',')} photos={photos} crops={crops} />;
+}
+
+function GallerySlides({ photos, crops }: { photos: Photo[]; crops: GroupSettings['crops'] }) {
   const track = useRef<HTMLUListElement>(null);
   const thumbnails = useRef<HTMLDivElement>(null);
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
-  const last = groupPhotos.length - 1;
+  const last = photos.length - 1;
   useEffect(() => () => clearTimeout(scrollTimer.current), []);
   useEffect(() => {
     const strip = thumbnails.current;
@@ -61,6 +67,7 @@ export function GroupGallery({ crops }: { crops: GroupSettings['crops'] }) {
   }
 
   function syncScroll() {
+    if (last === 0) return;
     clearTimeout(scrollTimer.current);
     scrollTimer.current = setTimeout(() => {
       const list = track.current;
@@ -84,26 +91,26 @@ export function GroupGallery({ crops }: { crops: GroupSettings['crops'] }) {
 
   return <section id="training" className={`${styles.frame} ${styles.gallery}`} aria-label="Fotografii de la antrenamente">
     <ul ref={track} className={styles.track} role="list" onScroll={syncScroll} onKeyDown={event => onKeys(event, track.current?.children)}>
-      {groupPhotos.map((photo, index) => <li key={photo.id}><button type="button" className={styles.slide}
+      {photos.map((photo, index) => <li key={photo.id}><button type="button" className={styles.slide}
         aria-current={index === active || undefined} tabIndex={index === active ? 0 : -1} aria-label={photo.title}
         onClick={() => { if (index === active) setOpen(true); else go(index); }}>
         <GroupPhoto id={photo.id} alt={photo.alt} crop={crops[photo.id] ?? defaultCrop(photo.fit)} eager={index < 3} />
         {index === active && <span className={styles.zoom} aria-hidden="true">⌕</span>}
       </button></li>)}
     </ul>
-    <div className={styles.galleryControls}>
+    {last > 0 && <div className={styles.galleryControls}>
       <button className={styles.circle} type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Fotografia anterioară">‹</button>
       <div className={styles.thumbnails} ref={thumbnails} onKeyDown={event => onKeys(event, thumbnails.current?.children)}>
-        {groupPhotos.map((photo, index) => <button key={photo.id} className={styles.thumbnail} type="button"
+        {photos.map((photo, index) => <button key={photo.id} className={styles.thumbnail} type="button"
           aria-label={photo.title} aria-pressed={index === active} tabIndex={index === active ? 0 : -1} onClick={() => go(index)}>
           <GroupPhoto id={photo.id} alt="" crop={crops[photo.id] ?? defaultCrop(photo.fit)} thumb />
         </button>)}
       </div>
       <button className={styles.circle} type="button" onClick={() => go(active + 1)} disabled={active === last} aria-label="Fotografia următoare">›</button>
-    </div>
-    {open && <GroupPhotoDialog photo={groupPhotos[active]} close={() => {
+    </div>}
+    {open && <GroupPhotoDialog photo={photos[active]} close={() => {
       setOpen(false);
       (track.current?.children[active]?.querySelector('button'))?.focus({ preventScroll: true });
-    }} move={direction => go(active + direction, true)} atStart={active === 0} atEnd={active === last} />}
+    }} move={last > 0 ? direction => go(active + direction, true) : undefined} atStart={active === 0} atEnd={active === last} />}
   </section>;
 }
