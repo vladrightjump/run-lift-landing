@@ -279,3 +279,21 @@ describe('Pagini — modularitate și grup', () => {
     expect(await homepage()).not.toHaveProperty('legacy_pages');
   });
 });
+
+it('publică setările paginii grupului cu token și revizie, inclusiv încadrarea fotografiei', async () => {
+  const settings = { heading: 'Noi suntem Run + Lift', intro: 'HYROX', story: '', approach: '', visit: '',
+    programUrl: '/antrenament', schedule: 'Marți și joi', crops: { 'tree-lined-group-run': { x: 55, y: 68, zoom: 120 } } };
+  const read = () => caRol(db, 'anon', async () =>
+    (await db.query<{ value: unknown }>('select runlift.public_group_home_settings() as value')).rows[0].value);
+  const save = (value: unknown, token: string | null = ADMIN_TOKEN) => caRol(db, 'anon', async () =>
+    (await db.query<{ value: unknown }>('select runlift.admin_set_group_home_settings($1, 0, $2::jsonb) as value',
+      [token, JSON.stringify(value)])).rows[0].value);
+  await expect(save(settings, null)).rejects.toThrow('invalid_token');
+  await expect(save({ ...settings, programUrl: '//example.com' })).rejects.toThrow('group_settings_invalid');
+  await expect(save({ ...settings, crops: { 'tree-lined-group-run': { x: 55, y: 68, zoom: 240 } } })).rejects.toThrow('group_settings_invalid');
+  await expect(read()).resolves.toEqual({ revision: 0, settings: {} });
+  await expect(save(settings)).resolves.toEqual({ revision: 1, settings });
+  await expect(save(settings)).rejects.toThrow('group_settings_conflict');
+  await expect(read()).resolves.toEqual({ revision: 1, settings });
+  await expect(caRol(db, 'anon', () => db.query('select * from runlift.group_home_settings'))).rejects.toThrow('permission denied');
+});

@@ -1,3 +1,4 @@
+import { readGroupSettings, type GroupSettings } from '../../../../shared/content/groupHome';
 import { parsePageBlocks, withLegacyPageBlocks, type HomepageMode, type PageBlock, type PageDocument, type PageId } from '../../../../shared/content/sitePages';
 import { rpc } from '../../../../shared/lib/rpc';
 
@@ -32,4 +33,10 @@ export async function writeSitePage(token: string, page: PageId, revision: numbe
 
 export function setHomepageMode(token: string, mode: HomepageMode) {
   return rpc<void>('admin_set_homepage_mode', { p_token: token, p_mode: mode });
+}
+
+export async function saveGroupHomeSettings(token: string, revision: number, settings: GroupSettings) {
+  return readGroupSettings(await rpc<unknown>('admin_set_group_home_settings', {
+    p_token: token, p_revision: revision, p_settings: settings,
+  }));
 }

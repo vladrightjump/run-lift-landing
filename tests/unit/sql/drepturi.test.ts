@@ -146,6 +146,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     // Ordinea blocurilor de pe ecranul dintre ediții și locul antrenamentelor,
     // pe care site-ul le arată oricum public.
     'public_homepage',
+    'public_group_home_settings',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).
     'public_giveaway',
@@ -181,7 +182,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
       'admin_publish_event_config', 'admin_replay_lookup', 'admin_restore_event_config',
       'admin_save_email_template', 'admin_save_event_config_draft', 'admin_set_coming_soon',
       'admin_set_homepage_order', 'admin_set_homepage_giveaway',
-      'admin_read_site_page', 'admin_write_site_page', 'admin_set_homepage_mode',
+      'admin_read_site_page', 'admin_write_site_page', 'admin_set_homepage_mode', 'admin_set_group_home_settings',
       'admin_undelete_registration', 'admin_undelete_waitlist', 'admin_update_registration',
       'admin_save_weekly_workout', 'admin_list_weekly_workout', 'admin_restore_weekly_workout',
       'admin_move_weekly_workout', 'admin_delete_weekly_workout',

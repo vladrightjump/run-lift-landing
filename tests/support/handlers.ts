@@ -26,6 +26,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     public_config: null,
     public_stats: publicStats(),
     public_homepage: publicHomepage(),
+    public_group_home_settings: { revision: 0, settings: {} },
     public_trial_config: publicTrialConfig(),
     public_training_reels: [],
     public_weekly_workouts: [],

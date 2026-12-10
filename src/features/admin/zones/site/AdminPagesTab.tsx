@@ -12,6 +12,7 @@ import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { AdminPagesCanvas } from './AdminPagesCanvas';
+import { GroupHomeEditor } from './GroupHomeEditor';
 import { PageBlockInspector } from './PageBlockInspector';
 import { loadSitePage, setHomepageMode, writeSitePage } from './sitePagesApi';
 import styles from './AdminPagesTab.module.css';
@@ -42,7 +43,7 @@ function DeviceSwitch({ phone, onChange }: { phone: boolean; onChange: (phone: b
 }
 
 export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGardaIesire: (guard: Guard) => void }) {
-  const [page, setPage] = useState<PageId>('group');
+  const [page, setPage] = useState<PageId | 'group-settings'>('group');
   const guard = useRef<Guard>(null);
   const register = useCallback((next: Guard) => {
     guard.current = next;
@@ -53,20 +54,21 @@ export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGarda
     <header className={styles.heading}>
       <div>
         <h2>Editorul de pagini</h2>
-        <p>{SITE_PAGES[page].summary}</p>
+        <p>{page === 'group-settings' ? 'Textul, programul public și fotografiile de pe pagina principală.' : SITE_PAGES[page].summary}</p>
       </div>
       <label className={styles.pagePicker}>Pagină
         <select value={page} onChange={event => {
-          const next = event.target.value as PageId;
+          const next = event.target.value as PageId | 'group-settings';
           if (next !== page && (guard.current?.() ?? true)) setPage(next);
         }}>
+          <option value="group-settings">Setări Run + Lift · Pagina principală</option>
           {Object.entries(PAGE_GROUPS).map(([label, ids]) => <optgroup key={label} label={label}>
             {ids.map(id => <option key={id} value={id}>{SITE_PAGES[id].title}</option>)}
           </optgroup>)}
         </select>
       </label>
     </header>
-    <Workspace key={page} page={page} register={register} />
+    {page === 'group-settings' ? <GroupHomeEditor register={register} /> : <Workspace key={page} page={page} register={register} />}
   </div>;
 }
 

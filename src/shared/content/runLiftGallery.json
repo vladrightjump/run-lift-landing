@@ -1,0 +1,146 @@
+[
+  {
+    "title": "Circuit în parc",
+    "fit": 70,
+    "id": "park-circuit-team",
+    "alt": "Membrii Run + Lift se antrenează pe un teren în aer liber"
+  },
+  {
+    "title": "Ridicare cu girja",
+    "fit": 72,
+    "id": "park-kettlebell-lift",
+    "alt": "Un sportiv ridică o girjă verde până la nivelul pieptului, în aer liber"
+  },
+  {
+    "title": "Transport de saci în echipă",
+    "fit": 49,
+    "id": "team-sandbag-carry",
+    "alt": "Mai mulți sportivi urcă o pantă cu saci de nisip pe umeri"
+  },
+  {
+    "title": "Vâslit la aparat",
+    "fit": 45,
+    "id": "indoor-rowing-setup",
+    "alt": "Un sportiv se pregătește pentru o tragere la aparatul de vâslit"
+  },
+  {
+    "title": "Alergare în grup",
+    "fit": 75,
+    "id": "tree-lined-group-run",
+    "alt": "Membrii Run + Lift aleargă împreună pe o alee mărginită de copaci"
+  },
+  {
+    "title": "Genuflexiune cu haltera la piept",
+    "fit": 72,
+    "id": "outdoor-barbell-front-squat",
+    "alt": "Un sportiv face o genuflexiune cu haltera la piept, pe o pistă în aer liber"
+  },
+  {
+    "title": "Urcarea scărilor cu sac de nisip",
+    "fit": 42,
+    "id": "weighted-stair-climb",
+    "alt": "O sportivă urcă scările în aer liber cu un sac de nisip pe umeri"
+  },
+  {
+    "title": "Mobilitate între serii",
+    "fit": 70,
+    "id": "mobility-on-the-steps",
+    "alt": "Mai mulți participanți, așezați pe trepte în aer liber, își întind picioarele"
+  },
+  {
+    "title": "Exercițiu cu girja pe pistă",
+    "fit": 70,
+    "id": "trackside-kettlebell-hold",
+    "alt": "O sportivă ține o girjă roșie pe o pistă în aer liber"
+  },
+  {
+    "title": "Discuție lângă pistă",
+    "fit": 60,
+    "id": "trackside-briefing",
+    "alt": "Un membru Run + Lift vorbește lângă pista stadionului"
+  },
+  {
+    "title": "Portret la antrenament",
+    "fit": 48,
+    "id": "training-day-portrait",
+    "alt": "Un membru Run + Lift lângă terenurile de antrenament în aer liber"
+  },
+  {
+    "title": "Exercițiu în aer liber",
+    "fit": 65,
+    "id": "outdoor-training-drill",
+    "alt": "Doi sportivi se apleacă în față în timpul unui exercițiu lângă bănci, în aer liber"
+  },
+  {
+    "title": "Exerciții lângă terenuri",
+    "fit": 72,
+    "id": "drills-by-the-courts",
+    "alt": "Mai mulți sportivi se îndreaptă spre cameră în timpul unui exercițiu de grup lângă terenurile împrejmuite"
+  },
+  {
+    "title": "Exercițiu cu mingea medicinală",
+    "fit": 78,
+    "id": "medicine-ball-rep",
+    "alt": "Un sportiv ridică o minge medicinală în aer liber"
+  },
+  {
+    "title": "Seara în parc",
+    "fit": 56,
+    "id": "evening-park-portrait",
+    "alt": "Un membru Run + Lift pe o alee luminată, lângă zona de antrenament, după lăsarea serii"
+  },
+  {
+    "title": "Fandare cu haltera",
+    "fit": 67,
+    "id": "gym-barbell-lunge",
+    "alt": "Un sportiv face o fandare cu haltera pe umeri, în sală"
+  },
+  {
+    "title": "Pauză între repetări",
+    "fit": 70,
+    "id": "barbell-between-reps",
+    "alt": "Un sportiv stă în picioare cu o halteră încărcată pe umeri"
+  },
+  {
+    "title": "Exerciții cu haltera în pereche",
+    "fit": 68,
+    "id": "barbell-lunge-wide",
+    "alt": "Doi sportivi în sala de antrenament, dintre care unul execută o fandare cu haltera"
+  },
+  {
+    "title": "La sala de antrenament",
+    "fit": 54,
+    "id": "gym-floor-portrait",
+    "alt": "Un membru Run + Lift vorbește din sala de antrenament"
+  },
+  {
+    "title": "Pregătire fizică în aer liber",
+    "fit": 70,
+    "id": "outdoor-conditioning-set",
+    "alt": "Un sportiv se apleacă spre sol în timpul unei serii în aer liber"
+  },
+  {
+    "title": "Un moment între serii",
+    "fit": 79,
+    "id": "park-session-conversation",
+    "alt": "Doi membri Run + Lift discută în aer liber"
+  },
+  {
+    "title": "La barele din parc",
+    "fit": 63,
+    "id": "outdoor-rig-portrait",
+    "alt": "Un membru Run + Lift vorbește sub barele de tracțiuni din parc"
+  },
+  {
+    "title": "Afișajul aparatului de vâslit",
+    "fit": 66,
+    "id": "rower-display",
+    "alt": "Prim-plan cu afișajul unui aparat de vâslit"
+  },
+  {
+    "title": "Vâslit în sală",
+    "fit": 69,
+    "id": "rowing-gym-session",
+    "alt": "Un sportiv Run + Lift vâslește la aparat în timpul unui antrenament în sală"
+  }
+]
