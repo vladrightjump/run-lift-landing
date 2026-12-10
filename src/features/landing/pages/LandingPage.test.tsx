@@ -7,7 +7,6 @@ import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 import { deriveEditionDates } from '../../../shared/lib/config';
 import { formResponse } from '../../../../tests/support/publicForms';
 import { raspunde } from '../../../../tests/support/linkEmail';
-import { programDe } from '../../../../tests/support/builders/workouts';
 
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
@@ -19,11 +18,14 @@ const page = (preview?: string) => {
 describe('fazele homepage-ului', () => {
   it('homepage-ul de grup arată programul și prima vizită fără countdown de cursă', async () => {
     raspunde('public_homepage', { body: { homepage_mode: 'community' } });
-    raspunde('public_weekly_workouts', { body: programDe(2) });
+    raspunde('public_trial_config', { body: { enabled: true, bot_username: 'ParkTrialBot',
+      contact_text: '', next_session: { starts_at: '2099-01-06T04:10:00Z', location: 'Sala grupului' } } });
     page();
-    await screen.findByRole('heading', { name: 'Alergăm și facem forță împreună' });
-    expect(await screen.findByRole('link', { name: /Antrenamentul săptămânii 2/ })).toHaveProperty('href', expect.stringContaining('/antrenament'));
-    expect(screen.getByRole('link', { name: 'Cunoaște grupul' })).toBeTruthy();
+    await screen.findByRole('heading', { name: 'Noi suntem Run + Lift' });
+    expect(screen.getByRole('link', { name: 'Program online' }).getAttribute('href')).toBe('/antrenament');
+    expect((await screen.findByRole('link', { name: /Rezervă primul antrenament/ })).getAttribute('href')).toBe('https://t.me/ParkTrialBot?start=trial_home');
+    expect(screen.getByText('Următorul antrenament')).toBeTruthy();
+    expect(screen.getByText(/06:10/, { selector: 'time' })).toBeTruthy();
     expect(screen.queryByRole('timer')).toBeNull();
     expect(screen.queryByRole('button', { name: /Anunță-mă la lansarea cursei/ })).toBeNull();
   });

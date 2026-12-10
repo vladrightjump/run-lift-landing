@@ -1,0 +1,14 @@
+.editor { display: grid; gap: 1.5rem; max-width: 58rem; }
+.fields { display: grid; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid #4b5044; border-radius: 6px; }
+.fields legend { padding-inline: .4rem; font-weight: 700; }
+.fields textarea { width: 100%; resize: vertical; }
+.fields p { margin: 0; }
+.previews { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .8fr); gap: .8rem; max-width: 35rem; }
+.previews figure { min-width: 0; margin: 0; }
+.previews figure div { aspect-ratio: 1.05; overflow: hidden; border-radius: 4px; }
+.previews figure + figure div { aspect-ratio: 4 / 5; }
+.range { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); gap: .8rem; align-items: center; max-width: 35rem; }
+.range input { width: 100%; accent-color: #c9f24b; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
+.actions button { min-height: 44px; padding: .6rem .9rem; cursor: pointer; }
+.actions button:disabled { cursor: default; }

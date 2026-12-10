@@ -435,7 +435,7 @@ test.describe('Navigare între pagini', () => {
     await page.goto('/despre-noi');
     await page.locator("[data-css~=\"dn-logo\"]").click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Antrenamente în grup în Chișinău' })).toBeAttached();
+    await expect(page.getByRole('heading', { level: 1, name: 'Noi suntem Run + Lift' })).toBeAttached();
   });
 
   test('Instagram apare și pe Coming Soon', async ({ page }) => {

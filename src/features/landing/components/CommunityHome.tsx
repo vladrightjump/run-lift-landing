@@ -1,31 +1,94 @@
-import { useEffect } from 'react';
-import { initialPageBlocks } from '../../../shared/content/sitePages';
+import { useEffect, useRef, useState } from 'react';
+import { groupDefaults, photoSource, type GroupSettings } from '../../../shared/content/groupHome';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../../shared/lib/config';
+import { INSTAGRAM_URL } from '../../../shared/lib/config';
+import { momentComplet } from '../../../shared/lib/formatare';
+import { loadGroupHomeSettings } from '../../../shared/lib/groupHomeSettings';
+import { heroVideoSrc } from '../../../shared/lib/media';
+import { useNow } from '../../../shared/lib/useNow';
+import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { CardAntrenament } from '../../antrenament';
-import { TrialTraining, usePublicTrialStare } from '../../trial';
+import { trialLink, TrialTraining, usePublicTrialStare } from '../../trial';
 import { GiveawayLink } from './GiveawayLink';
+import { GroupGallery, GroupPhotoDialog, runningPhoto } from './GroupGallery';
 import styles from './CommunityHome.module.css';
 
-const initialBlocks = initialPageBlocks('group');
 const groupTitle = 'Run + Lift · Antrenamente în grup în Chișinău';
-const trialMessage = {
-  pending: 'Verificăm programul probelor…',
-  error: 'Programul probelor nu este disponibil momentan.',
-  success: 'Înscrierile la prima probă sunt momentan închise.',
-};
+const reducedMotion = '(prefers-reduced-motion: reduce)';
 
-function FirstSession() {
+function GroupHero({ heading }: { heading: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const zoom = useRef<HTMLButtonElement>(null);
+  const [film, setFilm] = useState(() => !window.matchMedia(reducedMotion).matches);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [photo, setPhoto] = useState(false);
+  const [source] = useState(heroVideoSrc);
+  const brand = 'Run + Lift';
+  const lead = heading.endsWith(brand) ? heading.slice(0, -brand.length).trim() : '';
+  useEffect(() => {
+    const preference = window.matchMedia(reducedMotion);
+    const update = () => { if (preference.matches) setFilm(false); };
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
+  return <section className={styles.hero} aria-labelledby="landing-title">
+    <div className={`${styles.frame} ${styles.heroTitle}`}><h1 id="landing-title">{lead ? <>{lead} <span>{brand}</span></> : heading}</h1></div>
+    <div className={styles.heroMedia}>
+      <img className={styles.poster} src={photoSource(runningPhoto.id)} alt={runningPhoto.alt} fetchPriority="high" />
+      {film && !failed && <video className={styles.film} ref={video} src={source} autoPlay muted loop playsInline preload="metadata"
+        aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setFailed(true); setPlaying(false); }} />}
+      {!failed && <button type="button" className={`${styles.circle} ${styles.play}`} aria-label={film && playing ? 'Pune filmarea pe pauză' : 'Pornește filmarea'} onClick={() => {
+        if (!film) setFilm(true);
+        else if (video.current?.paused) void video.current.play().catch(() => {});
+        else video.current?.pause();
+      }}>{film && playing ? 'Ⅱ' : '▶'}</button>}
+      <button ref={zoom} type="button" className={`${styles.circle} ${styles.enlarge}`} aria-label="Vezi fotografia pe tot ecranul" onClick={() => {
+        video.current?.pause();
+        setPhoto(true);
+      }}>⌕</button>
+    </div>
+    {photo && <GroupPhotoDialog photo={runningPhoto} close={() => { setPhoto(false); zoom.current?.focus(); }} />}
+  </section>;
+}
+
+function GroupBooking({ homepage, settings }: { homepage: PublicHomepage; settings: GroupSettings }) {
   const { config, gata, status } = usePublicTrialStare();
-  return config ? <TrialTraining config={config} /> : <div className={styles.firstVisit}>
-    <a href="/despre-noi">Află cum poți veni prima dată</a>
-    {gata && <p role="status">{trialMessage[status]}</p>}
+  const now = useNow(60_000);
+  const session = config?.next_session;
+  const upcoming = session && Date.parse(session.starts_at) > now ? session : null;
+  const href = config && (upcoming || session === undefined) ? trialLink(config.bot_username) : null;
+  const location = upcoming?.location || homepage.trainingLocation;
+  return <section className={styles.booking} id="about" aria-label="Program și locație">
+    {settings.schedule && <p><strong>{settings.schedule}</strong></p>}
+    {location && <address>{location}</address>}
+    <div id="prima-vizita">
+      {upcoming && <p className={styles.next}><strong>Următorul antrenament</strong> · <time dateTime={upcoming.starts_at}>{momentComplet(upcoming.starts_at)}</time></p>}
+      {href ? <a className={styles.bookingButton} href={href}>Rezervă primul antrenament <span aria-hidden="true">↗</span></a>
+        : gata && status !== 'pending' && (status === 'error'
+          ? <a className={styles.bookingButton} href="/despre-noi#prima-vizita">Verifică disponibilitatea <span aria-hidden="true">↗</span></a>
+          : <p className={styles.next}>Momentan nu sunt înscrieri deschise.</p>)}
+    </div>
+  </section>;
+}
+
+function ModularFirstVisit() {
+  const { config, status } = usePublicTrialStare();
+  if (config) return <TrialTraining config={config} />;
+  return <div className={styles.booking}>
+    <a href="/despre-noi#prima-vizita">Află cum poți veni prima dată</a>
+    {status === 'error' && <p role="status">Programul antrenamentelor nu este disponibil momentan.</p>}
+    {status === 'success' && <p role="status">Momentan nu sunt înscrieri deschise.</p>}
   </div>;
 }
 
 export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
+  const query = usePublicQuery('group-home-settings', loadGroupHomeSettings, true, 60_000);
+  const settings = query.data?.value.settings ?? groupDefaults;
+  const blocks = homepage.pages?.group;
+  const showRedesign = blocks === undefined;
   useEffect(() => {
     const previousTitle = document.title;
     document.title = groupTitle;
@@ -33,28 +96,34 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
   }, []);
 
   return <div className={styles.home}>
-    <header className={styles.header}>
-      <a className={styles.brand} href="/" aria-label="Run + Lift, acasă">RUN <b>+</b> LIFT</a>
+    <header className={`${styles.frame} ${styles.header}`} id="home">
+      <a className={styles.brand} href="/" aria-label="Run + Lift, acasă">R<b>+</b>L</a>
       <nav aria-label="Navigare principală">
-        <a href="/despre-noi">Despre noi</a>
-        <a href="/antrenament">Antrenament</a>
+        <a href={showRedesign ? '#despre-noi' : '/despre-noi'}>Despre noi</a>
+        {settings.programUrl && <a href={settings.programUrl}>Program online</a>}
         {homepage.giveawayVisible && <GiveawayLink />}
       </nav>
     </header>
-    <main className={styles.main}>
-      <h1 className={styles.visuallyHidden}>Antrenamente în grup în Chișinău</h1>
-      <PublishedPageBlocks blocks={homepage.pages?.group ?? initialBlocks} renderSystem={block => {
-        switch (block.kind) {
-          case 'training-card': return <div className={styles.workout}><CardAntrenament label="Programul grupului" /></div>;
-          case 'trial': return <FirstSession />;
-          case 'group-links': return <GroupPageLinks training />;
-          default: return null;
-        }
-      }} />
+    <main>
+      {showRedesign ? <>
+        <GroupHero heading={settings.heading} />
+        <div className={`${styles.frame} ${styles.intro}`}><p>{settings.intro}</p><GroupBooking homepage={homepage} settings={settings} /></div>
+        <GroupGallery crops={settings.crops} />
+        <div className={`${styles.frame} ${styles.community}`} id="despre-noi">
+          <section><h2>Povestea noastră</h2><p>{settings.story}</p></section>
+          <section><h2>Cum ne antrenăm</h2><p>{settings.approach}</p></section>
+          <section><h2>Prima vizită</h2><p>{settings.visit}</p><a href="#about">Vezi următorul antrenament</a></section>
+        </div>
+      </> : <div className={styles.frame}>
+        <h1 className={styles.visuallyHidden}>Antrenamente în grup în Chișinău</h1>
+        <PublishedPageBlocks blocks={blocks} renderSystem={block => {
+          if (block.kind === 'training-card') return <CardAntrenament label="Programul grupului" />;
+          if (block.kind === 'trial') return <ModularFirstVisit />;
+          if (block.kind === 'group-links') return <GroupPageLinks training />;
+          return null;
+        }} />
+      </div>}
     </main>
-    <footer className={styles.footer}>
-      <span>Run + Lift · Chișinău</span>
-      <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram {INSTAGRAM_HANDLE}</a>
-    </footer>
+    <footer className={`${styles.frame} ${styles.footer}`}><a href={INSTAGRAM_URL}>Run + Lift · Chișinău</a><a href="#home">Sus în pagină ↑</a></footer>
   </div>;
 }

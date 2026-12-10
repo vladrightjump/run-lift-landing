@@ -241,3 +241,29 @@ test('editează povestea și publică o ordine nouă pe Despre noi', async ({ pa
   await expect(page.getByText('Ne întâlnim marțea și joia.')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Pe această pagină' }).getByRole('link').first()).toHaveText('Comunitatea');
 });
+
+test('publică un text și o încadrare din setările Run + Lift', async ({ page, network }) => {
+  mockDocuments(network);
+  let saved: { revision: number; settings: Record<string, unknown> } = { revision: 0, settings: {} };
+  network.use(
+    rpcHandler('public_group_home_settings', () => HttpResponse.json(saved)),
+    rpcHandler('admin_set_group_home_settings', async ({ request }) => {
+      const write = await request.json() as { p_token: string; p_revision: number; p_settings: Record<string, unknown> };
+      expect(write.p_token).toBe('token-e2e');
+      expect(write.p_revision).toBe(saved.revision);
+      saved = { revision: saved.revision + 1, settings: write.p_settings };
+      return HttpResponse.json(saved);
+    }),
+  );
+  await page.goto('/admin#pagini');
+  await page.getByRole('combobox', { name: 'Pagină', exact: true }).selectOption('group-settings');
+  await page.getByRole('textbox', { name: 'Descriere', exact: true }).fill('O comunitate care se antrenează împreună.');
+  await page.getByRole('slider', { name: 'Sus–jos' }).fill('35');
+  await page.getByRole('slider', { name: 'Zoom' }).fill('125');
+  await page.getByRole('button', { name: 'Salvează și publică' }).click();
+  await expect(page.getByText('Setările paginii au fost publicate.')).toBeVisible();
+  expect(saved.settings.crops).toEqual({ 'park-circuit-team': { x: 50, y: 35, zoom: 125 } });
+  await page.goto('/?preview=group');
+  await expect(page.getByText('O comunitate care se antrenează împreună.')).toBeVisible();
+  await expect(page.locator('#training img').first()).toHaveCSS('object-position', '50% 35%');
+});

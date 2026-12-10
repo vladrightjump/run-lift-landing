@@ -1,0 +1,1 @@
+.photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--crop-x) var(--crop-y); transform-origin: var(--crop-x) var(--crop-y); transform: scale(var(--crop-zoom)); }
