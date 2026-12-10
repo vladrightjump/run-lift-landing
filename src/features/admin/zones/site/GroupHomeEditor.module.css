@@ -12,3 +12,14 @@
 .actions { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
 .actions button { min-height: 44px; padding: .6rem .9rem; cursor: pointer; }
 .actions button:disabled { cursor: default; }
+
+.photoPicker { display: grid; gap: .25rem; min-width: 0; }
+.photoNavigation { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(.35rem, 1.1vw, .7rem); align-items: center; }
+.photoArrow { width: 44px; height: 44px; border: 1px solid #777c70; border-radius: 5px; background: transparent; color: inherit; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.photoArrow:disabled { opacity: .45; cursor: default; }
+.photoStrip { display: flex; gap: .45rem; min-width: 0; padding-block: .2rem .3rem; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+.photoThumb { position: relative; flex: 0 0 clamp(3.15rem, 10vw, 4.65rem); aspect-ratio: 1; overflow: hidden; padding: 0; border: 0; border-radius: 4px; background: #343a30; cursor: pointer; }
+.photoThumb[aria-pressed="true"]::after { position: absolute; inset: 0; border: 3px solid #c9f24b; border-radius: inherit; content: ''; pointer-events: none; }
+.photoThumb:focus-visible { outline: 2px solid #21251c; outline-offset: 1px; }
+.photoThumb span { position: absolute; inset: auto .2rem .2rem; border-radius: 2px; background: #121410; color: #fff; font-size: .68rem; line-height: 1.4; text-align: center; }
+.photoPosition { font-size: .8rem; font-variant-numeric: tabular-nums; text-align: center; }
