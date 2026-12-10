@@ -16,8 +16,8 @@ export const GROUP_LIMITS: Record<keyof typeof groupText, number> = {
   heading: 100, intro: 560, story: 700, approach: 700, visit: 700, programUrl: 300, schedule: 120,
 };
 export type PhotoCrop = { x: number; y: number; zoom: number };
-export type GroupSettings = Record<keyof typeof groupText, string> & { crops: Record<string, PhotoCrop> };
-export const groupDefaults: GroupSettings = { ...groupText, crops: {} };
+export type GroupSettings = Record<keyof typeof groupText, string> & { crops: Record<string, PhotoCrop>; hiddenPhotos: string[] };
+export const groupDefaults: GroupSettings = { ...groupText, crops: {}, hiddenPhotos: [] };
 export const defaultCrop = (fit: number): PhotoCrop => ({ x: 50, y: fit, zoom: 100 });
 export const photoSource = (id: string, size = '') => '/run-lift/' + (size ? size + '/' : '') + id + '.webp';
 
@@ -36,6 +36,8 @@ export function readGroupSettings(value: unknown) {
       (key !== 'programUrl' || validPageHref(text))) settings[key] = text;
   }
   const crops = record(saved.crops);
+  const hiddenPhotos = Array.isArray(saved.hiddenPhotos) ? saved.hiddenPhotos : [];
+  settings.hiddenPhotos = groupPhotos.filter(({ id }) => hiddenPhotos.includes(id)).map(({ id }) => id);
   for (const { id } of groupPhotos) {
     const { x, y, zoom } = record(crops[id]);
     if (integerIn(x, 0, 100) && integerIn(y, 0, 100) && integerIn(zoom, 100, 200)) settings.crops[id] = { x, y, zoom };

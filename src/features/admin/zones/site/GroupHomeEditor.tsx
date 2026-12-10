@@ -44,6 +44,13 @@ export function GroupHomeEditor({ register }: { register: (guard: (() => boolean
   if (!settings || !doc) return eroare ? <div role="alert">Setările nu s-au putut încărca. <button onClick={() => void reincarca()}>Reîncarcă</button></div>
     : <p role="status">Se încarcă setările…</p>;
 
+  const hidden = settings.hiddenPhotos.includes(photo.id);
+  const togglePhoto = () => {
+    const selected = new Set(settings.hiddenPhotos);
+    if (hidden) selected.delete(photo.id);
+    else selected.add(photo.id);
+    setDraft({ ...settings, hiddenPhotos: groupPhotos.map(item => item.id).filter(id => selected.has(id)) });
+  };
   const updateCrop = (next: PhotoCrop) => setDraft({ ...settings, crops: { ...settings.crops, [photo.id]: next } });
   const validUrl = validPageHref(settings.programUrl.trim());
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -80,7 +87,9 @@ export function GroupHomeEditor({ register }: { register: (guard: (() => boolean
       <legend>Încadrarea fotografiilor</legend>
       <label className={admin['admin-config-camp']}>Fotografie din carusel
         <select value={slug} onChange={event => setSlug(event.target.value)}>
-          {groupPhotos.map(item => <option value={item.id} key={item.id}>{item.title}</option>)}
+          {groupPhotos.map(item => <option value={item.id} key={item.id}>
+            {item.title}{settings.hiddenPhotos.includes(item.id) && ' (scoasă)'}
+          </option>)}
         </select>
       </label>
       <div className={styles.previews}>
@@ -93,6 +102,7 @@ export function GroupHomeEditor({ register }: { register: (guard: (() => boolean
       <div className={styles.actions}>
         <button type="button" onClick={() => updateCrop({ ...crop, x: 50, y: 50 })}>Centrează</button>
         <button type="button" onClick={() => updateCrop(defaultCrop(photo.fit))}>Încadrarea inițială</button>
+        <button type="button" onClick={togglePhoto}>{hidden ? 'Readu în carusel' : 'Scoate din carusel'}</button>
       </div>
     </fieldset>
     <div className={styles.actions}>
