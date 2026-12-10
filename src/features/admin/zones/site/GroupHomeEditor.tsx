@@ -7,6 +7,7 @@ import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
 import admin from '../../components/AdminStyles.module.css';
+import { GroupPhotoPicker } from './GroupPhotoPicker';
 import { saveGroupHomeSettings } from './sitePagesApi';
 import styles from './GroupHomeEditor.module.css';
 
@@ -92,6 +93,7 @@ export function GroupHomeEditor({ register }: { register: (guard: (() => boolean
           </option>)}
         </select>
       </label>
+      <GroupPhotoPicker selected={slug} onSelect={setSlug} crops={settings.crops} hiddenPhotos={settings.hiddenPhotos} />
       <div className={styles.previews}>
         <figure><div><GroupPhoto id={photo.id} alt={photo.alt} crop={crop} eager /></div><figcaption>Desktop</figcaption></figure>
         <figure><div><GroupPhoto id={photo.id} alt={photo.alt} crop={crop} eager /></div><figcaption>Mobil</figcaption></figure>
