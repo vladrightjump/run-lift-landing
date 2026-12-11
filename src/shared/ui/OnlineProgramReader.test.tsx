@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OnlineProgram, OnlineProgramDay } from '../content/onlineProgram';
 import { OnlineProgramReader } from './OnlineProgramReader';
@@ -15,6 +15,12 @@ const program: OnlineProgram = {
   })),
 };
 
+function chooseWeek(week: number) {
+  fireEvent.click(screen.getByRole('button', { name: /^Săptămâna.*din 12/ }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Alege săptămâna' }))
+    .getByRole('button', { name: `Săptămâna ${week}` }));
+}
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -26,7 +32,8 @@ describe('cititorul programului online', () => {
     render(<OnlineProgramReader program={program} preview />);
     expect(screen.getByRole('heading', { name: 'Sesiunea 1' })).toBeTruthy();
     expect(screen.getByText(/1 × 400 m/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Săptămâna'), { target: { value: '11' } });
+    expect(screen.queryByText('Sursa programului')).toBeNull();
+    chooseWeek(12);
     expect(screen.getByRole('heading', { name: 'Sesiunea 12' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Ziua 7.*odihnă/ }));
     expect(screen.getByRole('heading', { name: 'Zi de odihnă' })).toBeTruthy();
@@ -39,7 +46,7 @@ describe('cititorul programului online', () => {
       title: 'Sesiunea de forță',
       blocks: [{
         title: 'Genuflexiuni',
-        text: '4 seturi de 6 repetări\r\nEfort 7/10 RPE\r\n RPE Chart: https://example.com/rpe.pdf\r\n\r\nPauză 90 de secunde\r\nRPE CHART: https://example.com/rpe.pdf',
+        text: '4 seturi de 6 repetări\r\nGenuflexiuni\r\nEfort 7/10 RPE\r\n RPE Chart: https://example.com/rpe.pdf\r\n\r\nOdd Sets:\r\nPauză 90 de secunde\r\nRPE CHART: https://example.com/rpe.pdf\r\nPăstrează ritmul constant.',
         videos: ['example1234'],
       }],
     };
@@ -49,8 +56,12 @@ describe('cititorul programului online', () => {
     }} preview />);
 
     expect(screen.queryByText(/rpe chart|rpe\.pdf/i)).toBeNull();
-    expect(screen.getByText('4 seturi de 6 repetări Efort 7/10 RPE')).toBeTruthy();
-    expect(screen.getByText('Pauză 90 de secunde')).toBeTruthy();
+    expect(screen.getAllByText('Genuflexiuni')).toHaveLength(1);
+    expect(screen.getByText('4 seturi de 6 repetări').closest('li')).toBeTruthy();
+    expect(screen.getByText('Efort 7/10 RPE')).toBeTruthy();
+    expect(screen.getByText('Odd Sets:').tagName).toBe('STRONG');
+    expect(screen.getByText('Pauză 90 de secunde').closest('li')).toBeTruthy();
+    expect(screen.getByText('Păstrează ritmul constant.').tagName).toBe('P');
     expect(screen.getByRole('link', { name: /Demonstrație/ })).toHaveProperty('href', 'https://www.youtube.com/watch?v=example1234');
   });
 
@@ -63,14 +74,35 @@ describe('cititorul programului online', () => {
 
     vi.setSystemTime(new Date('2026-12-12T12:00:00Z'));
     render(<OnlineProgramReader program={program} />);
-    expect(screen.getByLabelText('Prima zi a programului')).toHaveProperty('value', '2026-12-11');
+    expect(screen.getByRole('button', { name: /Prima zi a programului.*11 decembrie 2026/i })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Zi de odihnă' })).toBeTruthy();
   });
 
+  it('alege o dată în altă lună folosind tastatura și păstrează data la revenire', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2028-01-31T12:00:00Z'));
+    const reader = render(<OnlineProgramReader program={program} />);
+    const trigger = screen.getByRole('button', { name: /Prima zi a programului/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const picker = within(screen.getByRole('dialog', { name: 'Alege data de start' }));
+    const january = picker.getByRole('button', { name: /31 ianuarie 2028/i });
+    expect(document.activeElement).toBe(january);
+    fireEvent.keyDown(january, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(picker.getByRole('button', { name: '1 februarie 2028' }));
+    fireEvent.click(picker.getByRole('button', { name: /29 februarie 2028/i }));
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole('dialog', { name: 'Alege data de start' })).toBeNull();
+    expect(localStorage.getItem('runlift-online-program:start')).toBe('2028-02-29');
+    reader.unmount();
+    render(<OnlineProgramReader program={program} />);
+    expect(screen.getByRole('button', { name: /Prima zi a programului.*29 februarie 2028/i })).toBeTruthy();
+  });
+
   it('salvează jurnalul local și îl separă de sesiunea republicată', () => {
+    localStorage.setItem('runlift-online-program:start', '2026-09-07');
     const initial = render(<OnlineProgramReader program={program} />);
-    fireEvent.change(screen.getByLabelText('Prima zi a programului'), { target: { value: '2026-09-07' } });
-    fireEvent.change(screen.getByLabelText('Săptămâna'), { target: { value: '0' } });
+    chooseWeek(1);
     fireEvent.click(screen.getByRole('button', { name: /Ziua 1.*antrenament/ }));
     fireEvent.change(screen.getByLabelText('Rezultat sau observații'), { target: { value: '4:20/km' } });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Am terminat antrenamentul' }));
@@ -79,7 +111,7 @@ describe('cititorul programului online', () => {
     initial.unmount();
 
     const repeat = render(<OnlineProgramReader program={program} />);
-    fireEvent.change(screen.getByLabelText('Săptămâna'), { target: { value: '0' } });
+    chooseWeek(1);
     expect(screen.getByLabelText('Rezultat sau observații')).toHaveProperty('value', '4:20/km');
     const revision = {
       ...program,

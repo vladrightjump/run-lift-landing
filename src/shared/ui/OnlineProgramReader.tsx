@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
-import { validProgramDate, type OnlineProgram } from '../content/onlineProgram';
+import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../content/onlineProgram';
+import { ProgramStartPicker, ProgramWeekPicker } from './OnlineProgramPickers';
+import { WorkoutInstructions, workoutTitle } from './WorkoutInstructions';
 import styles from './OnlineProgramReader.module.css';
 
 const DAY_MS = 86_400_000;
-const weekdays = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
 const dayFormat = new Intl.DateTimeFormat('ro-MD', {
   day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC',
 });
@@ -11,16 +12,6 @@ const todayFormat = new Intl.DateTimeFormat('sv-SE', {
   year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Chisinau',
 });
 const prefix = 'runlift-online-program';
-const fromIso = (date: string) => Date.parse(`${date}T00:00:00Z`);
-const rpeChartReference = /^\s*RPE\s+Chart\s*:\s*https?:\/\/\S+\s*$/i;
-
-function workoutParagraphs(text: string): string[] {
-  const instructions = text.split(/\r?\n/)
-    .filter(line => !rpeChartReference.test(line))
-    .join('\n')
-    .trim();
-  return instructions ? instructions.split(/\n(?:[^\S\n]*\n)+/) : [];
-}
 
 function readStorage(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
@@ -98,7 +89,8 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
     if (!prior || !validProgramDate(prior)) writeStorage(`${prefix}:start`, start);
   }, [preview, start]);
   const lastIndex = program.weeks.length * 7 - 1;
-  const relative = (fromIso(today) - fromIso(start)) / DAY_MS;
+  const startTime = parseProgramDate(start).getTime();
+  const relative = (parseProgramDate(today).getTime() - startTime) / DAY_MS;
   const [selected, setSelected] = useState<number | null>(preview ? 0 : null);
   const [startMessage, setStartMessage] = useState('');
   const active = Math.max(0, Math.min(lastIndex, selected ?? relative));
@@ -108,7 +100,7 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
   const day = week.days[dayIndex];
   const session = JSON.stringify(day);
   const storageKey = `${prefix}:log:${start}:${active}`;
-  const activeDate = new Date(fromIso(start) + active * DAY_MS);
+  const activeDate = new Date(startTime + active * DAY_MS);
 
   const changeStart = (value: string) => {
     if (!validProgramDate(value)) return;
@@ -123,32 +115,21 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
     <header className={styles.hero}>
       <div>
         <p className={styles.eyebrow}>RUN + LIFT / ANTRENAMENTE ONLINE</p>
-        <hgroup>
-          <h2 id={titleId}>{program.title}</h2>
-          {program.source && <p>{program.source}</p>}
-        </hgroup>
+        <h2 id={titleId}>{program.title}</h2>
       </div>
-      <label>Prima zi a programului
-        <input type="date" value={start} onChange={event => changeStart(event.target.value)} />
-      </label>
+      <ProgramStartPicker value={start} today={today} onChange={changeStart} />
     </header>
     {startMessage && <p role="status">{startMessage}</p>}
 
     <div className={styles.calendar}>
       <div className={styles.week}>
-        <label>Săptămâna
-          <select value={weekIndex} onChange={event => setSelected(Number(event.target.value) * 7)}>
-            {program.weeks.map((entry, index) => (
-              <option key={index} value={index}>{index + 1} / {program.weeks.length}{entry.title ? ` · ${entry.title}` : ''}</option>
-            ))}
-          </select>
-        </label>
+        <ProgramWeekPicker weeks={program.weeks} selected={weekIndex} onChange={index => setSelected(index * 7)} />
         <button type="button" onClick={() => setSelected(null)}>Mergi la azi</button>
       </div>
       <div className={styles.days} role="group" aria-label="Zilele săptămânii">
         {week.days.map(({ status }, index) => {
-          const date = new Date(fromIso(start) + (weekIndex * 7 + index) * DAY_MS);
-          const weekday = weekdays[(date.getUTCDay() + 6) % 7];
+          const date = new Date(startTime + (weekIndex * 7 + index) * DAY_MS);
+          const weekday = programWeekdays[programWeekdayIndex(date)];
           const label = status === 'training' ? 'antrenament' : status === 'rest' ? 'odihnă' : 'neverificat';
           return <button key={index} type="button" data-status={status}
             aria-pressed={dayIndex === index} aria-label={`Ziua ${index + 1}, ${weekday}, ${label}`}
@@ -172,12 +153,8 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
         <div className={styles.blocks}>
           {day.blocks.map((block, index) => (
             <details key={`${active}:${index}`} open className={styles.block}>
-              <summary>{block.title || `Blocul ${index + 1}`}</summary>
-              <div className={styles.instructions}>
-                {workoutParagraphs(block.text).map((paragraph, paragraphIndex) => (
-                  <p key={paragraphIndex}>{paragraph}</p>
-                ))}
-              </div>
+              <summary>{workoutTitle(block.title) || `Blocul ${index + 1}`}</summary>
+              <WorkoutInstructions title={block.title} text={block.text} />
               {block.videos.length > 0 && <div className={styles.videos}>
                 {block.videos.map((video, videoIndex) =>
                   <a key={`${video}:${videoIndex}`} href={`https://www.youtube.com/watch?v=${video}`}

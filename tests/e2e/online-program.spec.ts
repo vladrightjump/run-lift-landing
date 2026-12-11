@@ -1,0 +1,94 @@
+import type { OnlineProgram, OnlineProgramDay } from '../../src/shared/content/onlineProgram';
+import { installAdminResponses } from '../support/admin';
+import { test, expect } from '../support/playwright';
+
+const rest: OnlineProgramDay = { status: 'rest', title: '', blocks: [] };
+const program: OnlineProgram = {
+  version: 1, title: 'Program HYROX', source: 'Sursă de test', sourceStart: '2026-09-07',
+  weeks: Array.from({ length: 12 }, (_, index) => ({
+    title: '',
+    days: [{
+      status: 'training', title: 'Sesiunea ' + (index + 1), blocks: [{
+        title: 'B.Walking Lunge',
+        text: '2-4 TOTAL SETS, Athletes choice:\nB.Walking Lunge\n4 sets of 15 reps\nRest as needed\n15 steps per leg\nChoose a load you can carry for all sets.',
+        videos: [],
+      }],
+    }, rest, rest, rest, rest, rest, rest],
+  })),
+};
+
+test('cititorul mobil alege data și săptămâna și structurează exercițiile', async ({ page, network }) => {
+  installAdminResponses(network, { public_online_program: program });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('runlift-online-program:start', '2026-09-07'));
+  await page.goto('/antrenamente-online');
+
+  const start = page.getByRole('button', { name: /Prima zi a programului/ });
+  await expect(start).toContainText('7 septembrie 2026');
+  await expect(page.getByText('Sursă de test', { exact: true })).toHaveCount(0);
+  await start.click();
+  const calendar = page.getByRole('dialog', { name: 'Alege data de start' });
+  await expect(calendar.getByRole('button', { name: '7 septembrie 2026', exact: true })).toBeFocused();
+  await calendar.getByRole('button', { name: 'Luna următoare' }).click();
+  await calendar.getByRole('button', { name: '1 octombrie 2026', exact: true }).click();
+  await expect(start).toContainText('1 octombrie 2026');
+  await expect(start).toBeFocused();
+
+  const week = page.getByRole('button', { name: /^Săptămâna.*din 12/ });
+  await week.click();
+  const choices = page.getByRole('dialog', { name: 'Alege săptămâna' });
+  await expect(choices).toBeVisible();
+  await choices.getByRole('button', { name: 'Săptămâna 2', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sesiunea 2', exact: true })).toBeVisible();
+  await expect(week).toBeFocused();
+  const exercise = page.locator('details').filter({ hasText: 'B. Walking Lunge' });
+  await expect(exercise.getByRole('listitem').getByText('4 sets of 15 reps')).toBeVisible();
+  await expect(exercise.getByText('B.Walking Lunge', { exact: true })).toHaveCount(0);
+  await expect(exercise.getByText('Choose a load you can carry for all sets.')).toBeVisible();
+});
+
+test('în previzualizare, Escape închide doar selectorul activ', async ({ page, network }) => {
+  installAdminResponses(network, {
+    admin_read_online_program: { revision: 1, draft: program, published: null, published_at: null },
+  });
+  await page.addInitScript(() => localStorage.setItem('runlift_admin_token', 'token-e2e'));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/admin#pagini');
+  await page.getByRole('combobox', { name: 'Pagină', exact: true }).selectOption('online');
+  await page.getByRole('button', { name: 'Program HYROX', exact: true }).click();
+  await page.getByRole('button', { name: 'Previzualizează programul' }).click();
+  const preview = page.getByRole('dialog', { name: 'Previzualizare program' });
+  const week = preview.getByRole('button', { name: /^Săptămâna.*din 12/ });
+  await week.click();
+  const choices = page.getByRole('dialog', { name: 'Alege săptămâna' });
+  await expect(choices.getByRole('button', { name: 'Săptămâna 1', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(choices.getByRole('button', { name: 'Săptămâna 3', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(choices).toBeHidden();
+  await expect(preview).toBeVisible();
+  await expect(week).toBeFocused();
+
+  await week.click();
+  const headingBox = await preview.getByRole('heading', { name: 'Previzualizare program' }).boundingBox();
+  if (!headingBox) throw new Error('Titlul previzualizării nu este vizibil.');
+  await page.mouse.click(headingBox.x + 2, headingBox.y + 2);
+  await expect(choices).toBeHidden();
+  await expect(preview).toBeVisible();
+
+  const start = preview.getByRole('button', { name: /Prima zi a programului/ });
+  await start.click();
+  const calendar = page.getByRole('dialog', { name: 'Alege data de start' });
+  const manual = calendar.getByText('Introdu data manual', { exact: true });
+  await manual.focus();
+  await page.keyboard.press('Tab');
+  await expect(calendar.getByRole('button', { name: 'Luna anterioară' })).toBeFocused();
+  await manual.click();
+  const date = calendar.getByLabel('Data de start', { exact: true });
+  await date.fill('2026-10-05');
+  await date.press('Enter');
+  await expect(calendar).toBeHidden();
+  await expect(start).toContainText('5 octombrie 2026');
+  await expect(start).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('runlift-online-program:start'))).toBeNull();
+});

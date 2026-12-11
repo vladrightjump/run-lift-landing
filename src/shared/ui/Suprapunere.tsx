@@ -68,6 +68,7 @@ type Props = {
   ancora?: HTMLElement | null;
   rol?: 'dialog' | 'alertdialog' | 'menu';
   clasa?: string;
+  clasaFundal?: string;
   onInchide: () => void;
   /** Tastele proprii conținutului (săgețile unui meniu), înaintea capcanei. */
   onTasta?: (e: KeyboardEvent<HTMLDivElement>) => void;
@@ -80,6 +81,7 @@ export const Suprapunere = ({
   ancora,
   rol = 'dialog',
   clasa,
+  clasaFundal,
   onInchide,
   onTasta,
   children,
@@ -128,6 +130,7 @@ export const Suprapunere = ({
           styles.fundal,
           prezentare === 'popover' ? styles.fundalClar : '',
           prezentare === 'dialog' ? styles.fundalDialog : '',
+          clasaFundal,
         ]
           .filter(Boolean)
           .join(' ')}

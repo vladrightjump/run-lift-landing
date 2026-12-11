@@ -13,9 +13,13 @@ export type OnlineProgram = {
   weeks: { title: string; days: OnlineProgramDay[] }[];
 };
 
+export const programWeekdays = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
+export const programWeekdayIndex = (date: Date) => (date.getUTCDay() + 6) % 7;
+export const parseProgramDate = (value: string) => new Date(value + 'T00:00:00Z');
+
 export function validProgramDate(value: string): boolean {
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) || value.startsWith('0000')) return false;
-  const date = new Date(`${value}T00:00:00Z`);
+  const date = parseProgramDate(value);
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 }
 
