@@ -33,6 +33,27 @@ describe('cititorul programului online', () => {
     expect(screen.queryByRole('heading', { name: 'Jurnalul zilei' })).toBeNull();
   });
 
+  it('omite linkul din rândul RPE Chart și păstrează instrucțiunile și demonstrația', () => {
+    const workout: OnlineProgramDay = {
+      status: 'training',
+      title: 'Sesiunea de forță',
+      blocks: [{
+        title: 'Genuflexiuni',
+        text: '4 seturi de 6 repetări\r\nEfort 7/10 RPE\r\n RPE Chart: https://example.com/rpe.pdf\r\n\r\nPauză 90 de secunde\r\nRPE CHART: https://example.com/rpe.pdf',
+        videos: ['example1234'],
+      }],
+    };
+    render(<OnlineProgramReader program={{
+      ...program,
+      weeks: [{ title: '', days: [workout, empty, empty, empty, empty, empty, empty] }],
+    }} preview />);
+
+    expect(screen.queryByText(/rpe chart|rpe\.pdf/i)).toBeNull();
+    expect(screen.getByText('4 seturi de 6 repetări Efort 7/10 RPE')).toBeTruthy();
+    expect(screen.getByText('Pauză 90 de secunde')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Demonstrație/ })).toHaveProperty('href', 'https://www.youtube.com/watch?v=example1234');
+  });
+
   it('păstrează data de start implicită când sportivul revine a doua zi', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-11T12:00:00Z'));
