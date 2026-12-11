@@ -17,6 +17,7 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     group: empty,
     about: empty,
     training: empty,
+    online: empty,
     event: {
       revision: 1, published: base, published_at: cuZileInUrma(4),
       draft: [

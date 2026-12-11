@@ -13,6 +13,7 @@
     { "source": "/unsubscribe", "destination": "/index.html" },
     { "source": "/renunt", "destination": "/index.html" },
     { "source": "/antrenament", "destination": "/antrenament.html" },
+    { "source": "/antrenamente-online", "destination": "/index.html" },
     { "source": "/giveaway", "destination": "/index.html" }
   ],
   "headers": [

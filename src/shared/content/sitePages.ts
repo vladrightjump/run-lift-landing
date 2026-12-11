@@ -4,6 +4,7 @@ export const SITE_PAGES = {
   group: { title: 'Acasă · Grup', href: '/?preview=group', summary: 'Pagina principală pentru grupul de antrenament.' },
   about: { title: 'Despre noi', href: '/despre-noi', summary: 'Povestea grupului, prima vizită și programul.' },
   training: { title: 'Antrenament', href: '/antrenament', summary: 'Antrenamentul săptămânii și programul public.' },
+  online: { title: 'Antrenamente online', href: '/?preview=group#antrenamente-online', summary: 'Editează programele și publică vitrina pe pagina grupului.' },
   event: { title: 'Ediție activă', href: '/?preview=landing', summary: 'Landing-ul ediției și secțiunile sale.' },
   launch: { title: 'Înainte de lansare', href: '/?preview=soon', summary: 'Conținut sub ecranul de anunț.' },
   waiting: { title: 'Între ediții', href: '/?preview=next', summary: 'Pagina afișată între curse în modul Calendar curse.' },
@@ -40,6 +41,7 @@ export const PAGE_SYSTEM_KINDS: Record<PageId, readonly SystemKind[]> = {
   group: ['training-card', 'trial', 'group-links'],
   about: ['about-story', 'about-values', 'about-session', 'reels', 'about-visit', 'about-schedule', 'about-news', 'training-card'],
   training: ['workout', 'workout-program', 'trial', 'group-links'],
+  online: [],
 };
 
 export const ABOUT_STORY = {
@@ -128,7 +130,7 @@ export function parsePageBlocks(input: unknown, page?: PageId): PageBlock[] | nu
   const system = new Set<string>();
   for (const value of input) {
     const block = parsePageBlock(value);
-    if (!block || ids.has(block.id)) return null;
+    if (!block || ids.has(block.id) || (page === 'online' && block.kind !== 'cta')) return null;
     if (!isEditorialBlock(block)) {
       if ((page !== undefined && !PAGE_SYSTEM_KINDS[page].includes(block.kind)) || system.has(block.kind)) return null;
       system.add(block.kind);
@@ -140,6 +142,7 @@ export function parsePageBlocks(input: unknown, page?: PageId): PageBlock[] | nu
 }
 
 export function initialPageBlocks(page: PageId, layout: SectionLayoutEntry[] = [], trialFirst = false): PageBlock[] {
+  if (page === 'online') return [];
   if (page === 'event') return layout.map(({ key, visible }) => ({ id: key, kind: key, visible }));
   const kinds = PAGE_SYSTEM_KINDS[page];
   if (page === 'waiting') return (trialFirst ? [...kinds].reverse() : kinds).map(kind => ({ id: kind, kind, visible: true }));
@@ -171,9 +174,14 @@ export function newEditorialBlock(kind: EditorialKind, id: string = crypto.rando
     variant: 'split', tone: 'dark', motion: 'none' };
 }
 
-export function blockPublishIssue(block: PageBlock): string | null {
+export function blockPublishIssue(block: PageBlock, page?: PageId): string | null {
   if (!isEditorialBlock(block) || !block.visible) return null;
   if (!block.title.trim()) return 'Completează titlul.';
+  if (page === 'online') {
+    if (!block.eyebrow.trim()) return 'Completează prețul afișat.';
+    if (!block.href.startsWith('https://') || !validPageHref(block.href)) return 'Introdu un link HTTPS de plată valid.';
+    return null;
+  }
   if (Boolean(block.label.trim()) !== Boolean(block.href.trim())) return 'Completează atât textul butonului, cât și linkul.';
   return null;
 }

@@ -1,0 +1,43 @@
+.program {
+  background: var(--pa-surface);
+  border: 1px solid var(--pa-line);
+  border-radius: 10px;
+  min-width: 0;
+  padding: clamp(12px, 2.5vw, 24px);
+}
+
+.heading, .notice {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+}
+
+.heading h3, .heading p, .notice p, .summary, .problem { margin: 0; }
+.heading h3 { font-size: clamp(18px, 2.5vw, 24px); }
+.heading p, .summary, .status span { color: var(--pa-muted); }
+.status { display: grid; font-size: 13px; gap: 3px; }
+
+.notice {
+  border-inline-start: 3px solid var(--pa-warn);
+  margin-top: 14px;
+  padding: 8px 12px;
+}
+
+.editor { display: grid; gap: 10px; margin-block: 18px; }
+.import, .input { display: grid; gap: 5px; font-size: 13px; font-weight: 700; }
+.import input { max-width: 100%; }
+.input textarea {
+  box-sizing: border-box;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  min-height: 9rem;
+  resize: vertical;
+  width: 100%;
+}
+.problem { color: var(--pa-warn); font-size: 13px; }
+
+.actions, .confirmActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions a { align-items: center; display: inline-flex; text-decoration: none; }
+.confirmActions { justify-content: end; margin-top: 12px; }
+.preview:global([data-prezentare='dialog']) { max-width: none; width: min(1000px, calc(100% - 20px)); }

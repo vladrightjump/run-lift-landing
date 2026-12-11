@@ -10,7 +10,7 @@ type Write = { p_token: string; p_page: PageId; p_revision: number; p_blocks: Pa
 function mockDocuments(network: NetworkFixture, supplied: Partial<Record<PageId, PageDocument>> = {}) {
   const empty = { revision: 0, draft: null, published: null, published_at: null };
   const docs: Record<PageId, PageDocument> = { group: empty, about: empty, training: empty, event: empty,
-    launch: empty, waiting: empty, ...supplied };
+    launch: empty, waiting: empty, online: empty, ...supplied };
   const writes: Write[] = [];
   installAdminResponses(network, {
     admin_read_site_page: ({ p_page }: { p_page: PageId }) => docs[p_page],
@@ -297,4 +297,43 @@ test('publică setările Run + Lift și scoate sau readuce fotografii în caruse
   await expect(page.getByText('Setările paginii au fost publicate.')).toBeVisible();
   await page.goto('/?preview=group');
   await expect(gallery.getByRole('button', { name: 'Alergare în grup' })).toHaveCount(2);
+});
+
+test('salvează programul online în ciornă și afișează vitrina doar după publicare', async ({ page, network }) => {
+  mockDocuments(network);
+  const publicUrl = '/?preview=group#antrenamente-online';
+  const program = 'Forță pentru alergători';
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/admin#pagini');
+  const picker = page.getByRole('combobox', { name: 'Pagină', exact: true });
+  await picker.selectOption('online');
+  await expect(page.getByText('Ascunsă pe site')).toBeVisible();
+  await page.getByRole('button', { name: 'Adaugă program' }).click();
+  const inspector = page.getByRole('region', { name: 'Setările blocului' });
+  await inspector.getByLabel('Numele programului').fill(program);
+  await inspector.getByLabel('Descriere').fill('Patru săptămâni de antrenament.');
+  await inspector.getByLabel('Preț afișat').fill('450 MDL');
+  const publish = page.getByRole('button', { name: 'Publică', exact: true });
+  await expect(publish).toBeDisabled();
+  await inspector.getByLabel('Link de plată').fill('https://checkout.example.com/forta');
+  await expect(page.getByRole('heading', { name: program })).toBeVisible();
+  await page.getByRole('button', { name: 'Salvează ciorna' }).click();
+  await expect(page.getByText('Ciornă salvată')).toBeVisible();
+
+  await page.goto(publicUrl);
+  await expect(page.getByRole('heading', { name: 'Noi suntem Run + Lift' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Antrenamente online' })).toHaveCount(0);
+  await page.goto('/admin#pagini');
+  await picker.selectOption('online');
+  await publish.click();
+  await page.getByRole('button', { name: 'Confirmă publicarea' }).click();
+  await expect(page.getByText('Vizibilă pe site')).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(publicUrl);
+  const catalog = page.getByRole('region', { name: 'Antrenamente online' });
+  await expect(catalog.getByRole('heading', { name: program })).toBeVisible();
+  await expect(catalog.getByRole('link', { name: `Cumpără programul ${program}` }))
+    .toHaveAttribute('href', 'https://checkout.example.com/forta');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

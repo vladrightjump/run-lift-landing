@@ -19,6 +19,7 @@ import styles from './PageBlockInspector.module.css';
 type Props = {
   block: PageBlock | undefined;
   systemTitle?: string;
+  online?: boolean;
   disabled: boolean;
   onChange: (block: EditorialBlock | AboutStoryBlock) => void;
 };
@@ -73,11 +74,40 @@ function GraphicChoices<Value extends string>({ label, value, options, onChange 
 const limitText = (value: string, field: keyof typeof PAGE_TEXT_LIMITS) =>
   Array.from(value).slice(0, PAGE_TEXT_LIMITS[field]).join('');
 
-export function PageBlockInspector({ block, systemTitle, disabled, onChange }: Props) {
+export function PageBlockInspector({ block, systemTitle, online, disabled, onChange }: Props) {
   const headingId = useId();
   const linkId = useId();
   const editorial = block && isEditorialBlock(block) ? block : undefined;
   const linkValid = validPageHref(editorial?.href.trim() ?? '');
+
+  if (online) {
+    return <section className={styles.inspector} aria-labelledby={headingId}>
+      <header className={styles.header}><h2 id={headingId}>Detaliile programului</h2></header>
+      {editorial ? <fieldset className={styles.fields} aria-label="Datele programului" disabled={disabled}>
+        <label className={admin['admin-config-camp']}>
+          Numele programului
+          <input value={editorial.title} aria-required={editorial.visible || undefined}
+            onChange={event => onChange({ ...editorial, title: limitText(event.target.value, 'title') })} />
+        </label>
+        <label className={admin['admin-config-camp']}>
+          Descriere
+          <textarea value={editorial.body} rows={4}
+            onChange={event => onChange({ ...editorial, body: limitText(event.target.value, 'body') })} />
+        </label>
+        <label className={admin['admin-config-camp']}>
+          Preț afișat
+          <input value={editorial.eyebrow} placeholder="450 MDL" aria-required={editorial.visible || undefined}
+            onChange={event => onChange({ ...editorial, eyebrow: limitText(event.target.value, 'eyebrow') })} />
+        </label>
+        <label className={admin['admin-config-camp']}>
+          Link de plată
+          <input value={editorial.href} inputMode="url" autoComplete="off" placeholder="https://"
+            aria-required={editorial.visible || undefined}
+            onChange={event => onChange({ ...editorial, href: limitText(event.target.value, 'href') })} />
+        </label>
+      </fieldset> : <p className={styles.hint}>Adaugă un program ca să pregătești vitrina.</p>}
+    </section>;
+  }
 
   return (
     <section className={styles.inspector} aria-labelledby={headingId}>

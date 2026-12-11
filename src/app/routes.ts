@@ -1,7 +1,7 @@
 import { rutaAdmin } from '../features/admin';
 import { rutaLanding } from '../features/landing';
 import { rutaDespreNoi } from '../features/despre-noi';
-import { rutaAntrenament } from '../features/antrenament/index';
+import { rutaAntrenament, rutaAntrenamenteOnline } from '../features/antrenament/index';
 import { rutaGiveaway } from '../features/giveaway';
 import { rutaConfirmare } from '../features/confirmare/index';
 import { rutaInscriere } from '../features/inscriere/index';
@@ -20,6 +20,7 @@ export const editionPages = [
 export const independentPages = [
   rutaDespreNoi,
   rutaAntrenament,
+  rutaAntrenamenteOnline,
   rutaGiveaway,
 ] as const;
 

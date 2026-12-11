@@ -14,6 +14,7 @@ export type PublicHomepage = {
   trainingLocation: string | null;
   giveawayVisible: boolean;
   homepageMode?: HomepageMode;
+  onlineProgram?: true;
   waitingOrderManaged?: boolean;
   pages?: Partial<Record<PageId, PageBlock[]>>;
 };
@@ -29,14 +30,14 @@ function parsePages(data: unknown): PublicHomepage['pages'] {
   const pages: NonNullable<PublicHomepage['pages']> = {};
   for (const id of PAGE_IDS) {
     const blocks = parsePageBlocks(raw[id], id);
-    if (blocks?.every(block => blockPublishIssue(block) === null)) pages[id] = blocks;
+    if (blocks?.every(block => blockPublishIssue(block, id) === null)) pages[id] = blocks;
   }
   return Object.keys(pages).length > 0 ? pages : undefined;
 }
 
 export function parseHomepage(data: unknown): PublicHomepage {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return HOMEPAGE_IMPLICIT;
-  const { trial_first, training_location, giveaway_visible, homepage_mode, pages: rawPages, pages_v2, legacy_pages } = data as Record<string, unknown>;
+  const { trial_first, training_location, giveaway_visible, homepage_mode, online_program, pages: rawPages, pages_v2, legacy_pages } = data as Record<string, unknown>;
   const loc = typeof training_location === 'string' ? training_location.trim() : '';
   const old = parsePages(rawPages);
   const modular = parsePages(pages_v2);
@@ -51,6 +52,7 @@ export function parseHomepage(data: unknown): PublicHomepage {
     trainingLocation: loc.length > 0 && loc.length <= LOC_MAX ? loc : null,
     giveawayVisible: giveaway_visible === true,
     ...(homepage_mode === 'community' || homepage_mode === 'race' ? { homepageMode: homepage_mode } : {}),
+    ...(online_program === true && { onlineProgram: true as const }),
     ...(pages?.waiting && !legacy.includes('waiting') ? { waitingOrderManaged: true } : {}),
     ...(pages && { pages }),
   };

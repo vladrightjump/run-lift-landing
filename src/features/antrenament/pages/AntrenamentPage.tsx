@@ -151,6 +151,7 @@ export const AntrenamentPage = () => {
   return (
     <CadruScurt meta="Run + Lift" subsol={false}>
       <TitluScurt>Antrenamentul săptămânii</TitluScurt>
+      {homepage.onlineProgram && <p><a href="/antrenamente-online">Deschide programul HYROX</a></p>}
       {homepage.gata ? <PublishedPageBlocks blocks={blocks} renderSystem={renderSystem} /> : loading}
     </CadruScurt>
   );

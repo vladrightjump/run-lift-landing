@@ -28,6 +28,7 @@ describe('fazele homepage-ului', () => {
     expect(screen.getByText('Următorul antrenament')).toBeTruthy();
     expect(screen.getByText(/06:10/, { selector: 'time' })).toBeTruthy();
     expect(screen.queryByRole('timer')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Antrenamente online' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Anunță-mă la lansarea cursei/ })).toBeNull();
   });
 
@@ -54,6 +55,20 @@ describe('fazele homepage-ului', () => {
     page();
     expect((await screen.findByRole('link', { name: 'Verifică disponibilitatea' })).getAttribute('href'))
       .toBe('/despre-noi#prima-vizita');
+  });
+
+  it('arată vitrina și linkul de plată când sunt publicate programe online', async () => {
+    const program = {
+      id: 'forta', kind: 'cta', visible: true, title: 'Forță pentru alergători',
+      eyebrow: '450 MDL', body: 'Patru săptămâni', label: 'Cumpără programul',
+      href: 'https://checkout.example.com/forta', image: null, variant: 'split', tone: 'dark', motion: 'none',
+    };
+    raspunde('public_homepage', { body: { homepage_mode: 'community', pages: { online: [program] } } });
+    page();
+    expect(await screen.findByRole('heading', { name: 'Antrenamente online' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: program.title })).toBeTruthy();
+    expect(screen.getByText(program.eyebrow)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /cumpără.*forță pentru alergători/i })).toHaveProperty('href', program.href);
   });
 
   it('o pagină de grup publicată goală păstrează meniul fără blocurile implicite', async () => {

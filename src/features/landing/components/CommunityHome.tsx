@@ -8,6 +8,7 @@ import { heroVideoSrc } from '../../../shared/lib/media';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
+import { OnlineTrainingSection } from '../../../shared/ui/OnlineTrainingSection';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { CardAntrenament } from '../../antrenament';
 import { trialLink, TrialTraining, usePublicTrialStare } from '../../trial';
@@ -95,12 +96,16 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
     return () => { if (document.title === groupTitle) document.title = previousTitle; };
   }, []);
 
+  const online = homepage.pages?.online?.filter(block => block.visible) ?? [];
+
   return <div className={styles.home}>
     <header className={`${styles.frame} ${styles.header}`} id="home">
       <a className={styles.brand} href="/" aria-label="Run + Lift, acasă">R<b>+</b>L</a>
       <nav aria-label="Navigare principală">
         <a href={showRedesign ? '#despre-noi' : '/despre-noi'}>Despre noi</a>
         {settings.programUrl && <a href={settings.programUrl}>Program online</a>}
+        {homepage.onlineProgram && <a href="/antrenamente-online">Program HYROX</a>}
+        {online.length > 0 && <a href="#antrenamente-online">Antrenamente online</a>}
         {homepage.giveawayVisible && <GiveawayLink />}
       </nav>
     </header>
@@ -123,6 +128,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
           return null;
         }} />
       </div>}
+      <OnlineTrainingSection blocks={online} />
     </main>
     <footer className={`${styles.frame} ${styles.footer}`}><a href={INSTAGRAM_URL}>Run + Lift · Chișinău</a><a href="#home">Sus în pagină ↑</a></footer>
   </div>;

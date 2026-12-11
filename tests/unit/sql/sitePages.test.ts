@@ -72,6 +72,29 @@ const homepage = () =>
     return r.rows[0].date;
   });
 
+describe('Antrenamente online', () => {
+  it('servește doar programele publicate, separat de pagina grupului', async () => {
+    const program = banner({
+      kind: 'cta', title: 'Forță pentru alergători', eyebrow: '450 MDL',
+      href: 'https://checkout.example.com/forta', label: 'Cumpără programul', image: null,
+    });
+    expect(await citeste('online')).toEqual(initial);
+    await expect(citeste('online', null)).rejects.toThrow('invalid_token');
+    await expect(scrie('online', 0, [{ ...program, kind: 'banner' }], false)).rejects.toThrow('page_invalid');
+    await expect(scrie('online', 0, [{ ...program, href: '/intern' }], true)).rejects.toThrow('page_incomplete');
+
+    await scrie('online', 0, [program], false);
+    expect(await homepage()).toEqual(homepageImplicit);
+    await scrie('online', 1, [program], true);
+    expect(await homepage()).toEqual({ ...homepageImplicit, pages: { online: [program] } });
+
+    await scrie('online', 2, [{ ...program, title: 'Editare în ciornă' }], false);
+    expect(await homepage()).toEqual({ ...homepageImplicit, pages: { online: [program] } });
+    await scrie('online', 3, [{ ...program, visible: false }], true);
+    expect(await homepage()).toEqual({ ...homepageImplicit, pages: { online: [] } });
+  });
+});
+
 describe('Pagini — ciorne și publicare', () => {
   it('separă ciorna de pagina publică și păstrează ordinea publicată la salvările ulterioare', async () => {
     const primul = banner();
