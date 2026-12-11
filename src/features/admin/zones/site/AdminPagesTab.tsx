@@ -12,6 +12,7 @@ import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { AdminPagesCanvas } from './AdminPagesCanvas';
+import { AdminOnlineProgram } from './AdminOnlineProgram';
 import { GroupHomeEditor } from './GroupHomeEditor';
 import { PageBlockInspector } from './PageBlockInspector';
 import { loadSitePage, setHomepageMode, writeSitePage } from './sitePagesApi';
@@ -20,7 +21,7 @@ import styles from './AdminPagesTab.module.css';
 type Guard = (() => boolean) | null;
 type MobileView = 'outline' | 'canvas' | 'inspector';
 const PANOURI = { outline: 'Structură', canvas: 'Previzualizare', inspector: 'Setări' } as const;
-const PAGE_GROUPS = { Site: ['group', 'about', 'training'], Curse: ['event', 'launch', 'waiting'] } as const;
+const PAGE_GROUPS = { Site: ['group', 'about', 'training', 'online'], Curse: ['event', 'launch', 'waiting'] } as const;
 const LEAVE = 'Ai schimbări nesalvate în pagină. Continui fără să le salvezi?';
 const aceleasiBlocuri = (left: PageBlock[], right: PageBlock[]) => JSON.stringify(left) === JSON.stringify(right);
 const numeBloc = (block: PageBlock) => {
@@ -44,6 +45,7 @@ function DeviceSwitch({ phone, onChange }: { phone: boolean; onChange: (phone: b
 
 export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGardaIesire: (guard: Guard) => void }) {
   const [page, setPage] = useState<PageId | 'group-settings'>('group');
+  const [onlinePanel, setOnlinePanel] = useState<'catalog' | 'program'>('catalog');
   const guard = useRef<Guard>(null);
   const register = useCallback((next: Guard) => {
     guard.current = next;
@@ -59,7 +61,10 @@ export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGarda
       <label className={styles.pagePicker}>Pagină
         <select value={page} onChange={event => {
           const next = event.target.value as PageId | 'group-settings';
-          if (next !== page && (guard.current?.() ?? true)) setPage(next);
+          if (next !== page && (guard.current?.() ?? true)) {
+            setPage(next);
+            setOnlinePanel('catalog');
+          }
         }}>
           <option value="group-settings">Setări Run + Lift · Pagina principală</option>
           {Object.entries(PAGE_GROUPS).map(([label, ids]) => <optgroup key={label} label={label}>
@@ -68,11 +73,30 @@ export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGarda
         </select>
       </label>
     </header>
-    {page === 'group-settings' ? <GroupHomeEditor register={register} /> : <Workspace key={page} page={page} register={register} />}
+    {page === 'online' && (
+      <div className={styles.toolbar}>
+        <div className={styles.segment} role="group" aria-label="Administrarea antrenamentelor online">
+          <button type="button" aria-pressed={onlinePanel === 'catalog'}
+            onClick={() => { if (onlinePanel !== 'catalog' && (guard.current?.() ?? true)) setOnlinePanel('catalog'); }}>
+            Vitrină
+          </button>
+          <button type="button" aria-pressed={onlinePanel === 'program'}
+            onClick={() => { if (onlinePanel !== 'program' && (guard.current?.() ?? true)) setOnlinePanel('program'); }}>
+            Program HYROX
+          </button>
+        </div>
+      </div>
+    )}
+    {page === 'group-settings'
+      ? <GroupHomeEditor register={register} />
+      : page === 'online' && onlinePanel === 'program'
+        ? <AdminOnlineProgram register={register} />
+        : <Workspace key={page} page={page} register={register} />}
   </div>;
 }
 
 function Workspace({ page, register }: { page: PageId; register: (guard: Guard) => void }) {
+  const online = page === 'online';
   const config = useEventConfig();
   const { token, onAuthError, showToast } = useSesiuneAdmin();
   const load = useCallback((session: string, signal: AbortSignal) => loadSitePage(session, page, signal), [page]);
@@ -116,10 +140,12 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
 
   const normalized = blocks.map(block => isEditorialBlock(block) ? { ...block, href: block.href.trim() } : block);
   const valid = parsePageBlocks(normalized, page);
-  const invalidBlock = blocks.findIndex(block => blockPublishIssue(block) !== null);
-  const issue = invalidBlock === -1 ? null : blockPublishIssue(blocks[invalidBlock]);
+  const invalidBlock = blocks.findIndex(block => blockPublishIssue(block, page) !== null);
+  const issue = invalidBlock === -1 ? null : blockPublishIssue(blocks[invalidBlock], page);
   const problem = issue ?? (!valid ? 'Verifică linkurile și lungimea câmpurilor.' : null);
-  const changesToPublish = !doc?.published || !aceleasiBlocuri(normalized, doc.published);
+  const changesToPublish = doc?.published
+    ? !aceleasiBlocuri(normalized, doc.published)
+    : !online || normalized.some(block => block.visible);
   const canEdit = doc !== null && !busy;
   const missing = PAGE_SYSTEM_KINDS[page].filter(kind => !blocks.some(block => block.kind === kind));
   const full = blocks.length >= PAGE_SECTION_MAX;
@@ -174,7 +200,9 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
       setEdited(null);
       setConflict(false);
       setPublish(false);
-      showToast({ kind: 'success', msg: makePublic ? 'Pagina a fost publicată.' : 'Ciorna a fost salvată.' });
+      showToast({ kind: 'success', msg: makePublic
+        ? online ? 'Vitrina a fost actualizată.' : 'Pagina a fost publicată.'
+        : 'Ciorna a fost salvată.' });
     } catch (err) {
       if (onAuthError(err)) return;
       const changed = err instanceof Error && err.message.includes('page_conflict');
@@ -244,6 +272,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
       <div className={styles.status} data-dirty={dirty}>
         <span aria-hidden="true" />
         {dirty ? 'Modificări nesalvate' : doc?.draft && changesToPublish ? 'Ciornă salvată'
+          : online && doc ? doc.published?.some(block => block.visible) ? 'Vizibilă pe site' : 'Ascunsă pe site'
           : doc?.published ? 'Publicată' : doc ? 'Aspect implicit' : 'Se încarcă pagina…'}
       </div>
       <div className={styles.actions}>
@@ -261,7 +290,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
     </div>}
     {doc && problem && <div className={styles.validation}>
       <p role="status">{issue && `Blocul ${invalidBlock + 1} · ${numeBloc(blocks[invalidBlock])}. `}{problem}</p>
-      {issue && <button type="button" className={ghost} data-css="admin-btn-ghost" onClick={() => select(blocks[invalidBlock].id)}>Deschide blocul</button>}
+      {issue && <button type="button" className={ghost} data-css="admin-btn-ghost" onClick={() => select(blocks[invalidBlock].id)}>{online ? 'Deschide programul' : 'Deschide blocul'}</button>}
     </div>}
 
     {doc && <>
@@ -271,19 +300,22 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
       </div>
       <div className={styles.workspace} data-view={view}>
         <section className={`${styles.panel} ${styles.outline}`} aria-labelledby="page-outline">
-          <header className={styles.panelHeader}><div><h3 id="page-outline">Structură</h3><span>{blocks.length} / {PAGE_SECTION_MAX} blocuri</span></div></header>
-          <ol className={styles.list} aria-label="Blocurile paginii">
+          <header className={styles.panelHeader}><div><h3 id="page-outline">{online ? 'Programe' : 'Structură'}</h3><span>{blocks.length} / {PAGE_SECTION_MAX} {online ? 'programe' : 'blocuri'}</span></div></header>
+          <ol className={styles.list} aria-label={online ? 'Programele online' : 'Blocurile paginii'}>
             {blocks.map(block => <li key={block.id}>
               <button type="button" disabled={busy} className={styles.blockRow} aria-pressed={block.id === selected?.id} onClick={() => select(block.id)}>
                 <span className={styles.blockGlyph} aria-hidden="true">{isEditorialBlock(block) ? '▤' : '▦'}</span>
-                <span className={styles.rowName}><strong>{numeBloc(block)}</strong>
-                  <small>{isEditorialBlock(block) ? EDITORIAL_KINDS[block.kind] : 'Secțiune a paginii'}</small></span>
+                <span className={styles.rowName}><strong>{online && isEditorialBlock(block) ? block.title.trim() || 'Program nou' : numeBloc(block)}</strong>
+                  <small>{online && isEditorialBlock(block) ? block.eyebrow : isEditorialBlock(block) ? EDITORIAL_KINDS[block.kind] : 'Secțiune a paginii'}</small></span>
                 {!block.visible && <small className={styles.hiddenLabel}>Ascuns</small>}
               </button>
             </li>)}
           </ol>
-          <button type="button" className={styles.add} disabled={!canEdit || full} onClick={() => setAdd(true)}><span aria-hidden="true">+</span> Adaugă bloc</button>
-          {!aceleasiBlocuri(blocks, defaults) && <button type="button" className={`${ghost} ${styles.restore}`} data-css="admin-btn-ghost"
+          <button type="button" className={styles.add} disabled={!canEdit || full}
+            onClick={() => online ? insert(newEditorialBlock('cta')) : setAdd(true)}>
+            <span aria-hidden="true">+</span> {online ? 'Adaugă program' : 'Adaugă bloc'}
+          </button>
+          {!online && !aceleasiBlocuri(blocks, defaults) && <button type="button" className={`${ghost} ${styles.restore}`} data-css="admin-btn-ghost"
             disabled={!canEdit} onClick={restoreDefault}>Refă structura implicită</button>}
         </section>
         <section className={`${styles.panel} ${styles.canvas}`} aria-labelledby="page-canvas">
@@ -299,7 +331,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
             <button type="button" disabled={!canEdit} onClick={remove}>Elimină</button>
           </div>}
           <PageBlockInspector key={selected?.id} block={selected} systemTitle={selected && !isEditorialBlock(selected) ? numeBloc(selected) : undefined}
-            disabled={!canEdit} onChange={replace} />
+            online={online} disabled={!canEdit} onChange={replace} />
         </section>
       </div>
     </>}
@@ -321,8 +353,12 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
       </div>
       <AdminPagesCanvas page={page} blocks={blocks} phone={phone} />
     </Dialog>}
-    {publish && <Dialog titlu="Publică pagina?" rol="alertdialog" onInchide={() => { if (!active.current) setPublish(false); }}>
-      <p>Vizitatorii vor vedea noua compoziție când este afișată pagina „{SITE_PAGES[page].title}”.</p>
+    {publish && <Dialog titlu={online ? 'Publică antrenamentele online?' : 'Publică pagina?'} rol="alertdialog" onInchide={() => { if (!active.current) setPublish(false); }}>
+      <p>{online
+        ? blocks.some(block => block.visible)
+          ? 'Programele vizibile vor apărea pe pagina principală a grupului cu linkurile de plată.'
+          : 'Vitrina va fi ascunsă de pe pagina principală a grupului.'
+        : `Vizitatorii vor vedea noua compoziție când este afișată pagina „${SITE_PAGES[page].title}”.`}</p>
       <div className={styles.confirm}>
         <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={busy} onClick={() => setPublish(false)}>Înapoi</button>
         <button type="button" className={accent} data-css="admin-btn-accent" disabled={busy}

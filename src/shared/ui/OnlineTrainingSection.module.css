@@ -1,0 +1,101 @@
+.section {
+  --online-accent: var(--e3-accent, #d4ff3f);
+  width: min(100% - 36px, 1080px);
+  margin: clamp(40px, 7vw, 90px) auto;
+  color: var(--e3-text, #f1f0e9);
+  container-type: inline-size;
+  scroll-margin-top: 24px;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: 1fr .88fr;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid #ffffff26;
+  border-radius: 16px;
+  background: #222719;
+}
+
+.heading {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  padding: clamp(22px, 5cqi, 62px);
+}
+
+.heading h2 {
+  margin: 0;
+  font: 400 clamp(38px, 6.5cqi, 78px)/1.02 Anton, Impact, sans-serif;
+}
+
+.heading p, .program p {
+  margin: 0;
+  color: #d2d6c7;
+  line-height: 1.5;
+}
+
+.intro img {
+  width: 100%;
+  height: 100%;
+  min-height: 225px;
+  max-height: 310px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.programs {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+
+.program {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px 32px;
+  padding: clamp(18px, 3cqi, 30px) 0;
+  border-bottom: 1px solid #ffffff26;
+  overflow-wrap: anywhere;
+}
+
+.program h3 {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 3cqi, 27px);
+  line-height: 1.2;
+}
+
+.program p { max-width: 64ch; white-space: pre-line; }
+
+.purchase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 10px 18px;
+}
+
+.buy {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 15px;
+  border-radius: 7px;
+  background: var(--online-accent);
+  color: #141610;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a.buy:hover { background: #e3ff79; }
+a.buy:focus-visible { outline: 2px solid var(--online-accent); outline-offset: 3px; }
+
+@container (max-width: 560px) {
+  .intro, .program { grid-template-columns: 1fr; }
+  .intro img { height: auto; min-height: 0; aspect-ratio: 2 / 1; }
+  .purchase { justify-content: start; }
+}

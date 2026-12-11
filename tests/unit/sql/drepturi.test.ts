@@ -107,6 +107,7 @@ describe('funcțiile de admin cer un token de sesiune', () => {
                 + (select count(*) from public.bot_actions)
                 + (select count(*) from public.telegram_unmatched)
                 + (select count(*) from runlift.site_pages)
+                + (select count(*) from runlift.online_program)
                 + (select count(*) from runlift.telegram_feedback_invites) as n`
         )
       ).rows[0].n;
@@ -147,6 +148,8 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     // pe care site-ul le arată oricum public.
     'public_homepage',
     'public_group_home_settings',
+    // Cititorul online poate primi doar versiunea publicată, niciodată ciorna.
+    'public_online_program',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).
     'public_giveaway',
@@ -183,6 +186,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
       'admin_save_email_template', 'admin_save_event_config_draft', 'admin_set_coming_soon',
       'admin_set_homepage_order', 'admin_set_homepage_giveaway',
       'admin_read_site_page', 'admin_write_site_page', 'admin_set_homepage_mode', 'admin_set_group_home_settings',
+      'admin_read_online_program', 'admin_write_online_program',
       'admin_undelete_registration', 'admin_undelete_waitlist', 'admin_update_registration',
       'admin_save_weekly_workout', 'admin_list_weekly_workout', 'admin_restore_weekly_workout',
       'admin_move_weekly_workout', 'admin_delete_weekly_workout',
@@ -213,6 +217,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'maybe_send_reminder',
     'scrie_scalarele_editiei',
     'forteaza_editia_curenta',
+    'online_program_valid',
     // Ajutoarele funcțiilor grupului: ziua la Chișinău și urma scrierilor.
     'sala_azi',
     'sala_jurnal',
@@ -263,6 +268,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     await caRol(db, 'anon', async () => {
       await db.query('select runlift.public_stats()');
       await db.query('select runlift.public_config()');
+      await db.query('select runlift.public_online_program()');
     });
   });
 });

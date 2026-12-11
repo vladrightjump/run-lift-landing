@@ -31,6 +31,20 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Migrare pregătită — Conținutul programului HYROX
+
+Aplicați [migrarea pentru programul HYROX](supabase/sql/supabase-migration-hyrox-program.sql)
+după migrarea pentru Antrenamente online. Editorul păstrează separat ciorna de programul
+publicat. Programul este afișat și legat de pagina grupului numai după confirmarea
+publicării conținutului în backoffice.
+
+## Migrare pregătită — Antrenamente online
+
+Aplicați [migrarea pentru Antrenamente online](supabase/sql/supabase-migration-online-training.sql)
+după migrarea paginilor modulare, înainte de frontend. **Site → Pagini → Antrenamente online**
+administrează vitrina independent de ciorna paginii principale. Prima publicare cu cel puțin
+un program vizibil afișează secțiunea pe pagina grupului. Publicarea fără programe vizibile o ascunde.
+
 ## Migrare pregătită — homepage-ul grupului și paginile modulare
 
 Aplicați [migrarea pentru paginile modulare](supabase/sql/supabase-migration-group-modular-pages.sql)

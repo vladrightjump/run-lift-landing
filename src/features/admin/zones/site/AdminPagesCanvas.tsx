@@ -1,9 +1,11 @@
+import { OnlineTrainingSection } from '../../../../shared/ui/OnlineTrainingSection';
 import { EditorialPageBlock } from '../../../../shared/ui/EditorialPageBlock';
 import { ABOUT_STORY, SYSTEM_PAGE_BLOCKS, isEditorialBlock, type PageBlock, type PageId } from '../../../../shared/content/sitePages';
 import { useEventConfig } from '../../../../shared/lib/useEventConfig';
 import styles from './AdminPagesTab.module.css';
 
 const PREVIEW_FAZA = {
+  online: ['Antrenamente online', '', ''],
   group: ['Run + Lift', 'Acasă · Grup', ''],
   about: ['Despre noi', 'Antetul și filmul grupului', ''],
   training: ['Antrenamentul săptămânii', 'Pagina programului', ''],
@@ -17,19 +19,20 @@ export function AdminPagesCanvas({ page, blocks, phone, selected, onSelect }: {
 }) {
   const event = useEventConfig();
   const [headline, detail, action] = PREVIEW_FAZA[page];
+  const online = page === 'online';
   const visible = blocks.filter(block => block.visible);
   return (
     <div className={styles.stage}>
       <div className={styles.device} data-device={phone ? 'phone' : 'desktop'} data-testid="pages-preview-device">
         <div className={styles.browserBar} aria-hidden="true"><i /><i /><i /><span>Runlift</span></div>
         <div className={styles.viewport}>
-          <header className={styles.mockHero}>
+          {!online && <header className={styles.mockHero}>
             <span className={styles.mockBadge}>RUN <b>+</b> LIFT</span>
             <strong>{headline}</strong>
             <span>{action ? `${detail} · ${action}` : detail}</span>
-          </header>
-          {visible.length === 0 && <p className={styles.blankCanvas}>Adaugă un bloc ca să începi.</p>}
-          {visible.map(block => (
+          </header>}
+          {visible.length === 0 && <p className={styles.blankCanvas}>{online ? 'Adaugă un program pentru a vedea vitrina.' : 'Adaugă un bloc ca să începi.'}</p>}
+          {online ? <OnlineTrainingSection blocks={visible} preview /> : visible.map(block => (
             <div key={block.id} className={styles.previewRow} data-selected={selected === block.id}>
               {isEditorialBlock(block) ? <EditorialPageBlock block={block} preview /> : (
                 <div className={styles.systemPreview}>

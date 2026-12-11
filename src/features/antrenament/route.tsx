@@ -8,3 +8,8 @@ export const rutaAntrenament = {
   path: '/antrenament',
   component: lazyRouteComponent(() => import('./pages/AntrenamentPage'), 'AntrenamentPage'),
 } as const;
+
+export const rutaAntrenamenteOnline = {
+  path: '/antrenamente-online',
+  component: lazyRouteComponent(() => import('./pages/AntrenamenteOnlinePage'), 'AntrenamenteOnlinePage'),
+} as const;

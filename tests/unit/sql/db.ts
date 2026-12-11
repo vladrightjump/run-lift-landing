@@ -39,6 +39,8 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-group-modular-pages.sql',
   '../../../supabase/sql/supabase-migration-group-home-settings.sql',
   '../../../supabase/sql/supabase-migration-group-home-photo-visibility.sql',
+  '../../../supabase/sql/supabase-migration-online-training.sql',
+  '../../../supabase/sql/supabase-migration-hyrox-program.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -84,6 +86,7 @@ const TABELE = [
   'training_reels',
   'homepage_settings',
   'site_pages',
+  'online_program',
   'telegram_feedback_invites',
   'giveaway_entries',
   'giveaways',
