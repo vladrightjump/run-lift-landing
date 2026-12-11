@@ -1,10 +1,12 @@
-.reader {
+.reader, .picker {
   --program-bg: #151811;
   --program-surface: #21271b;
   --program-line: #444b38;
   --program-fg: #f2f2e8;
   --program-muted: #c4c8b8;
   --program-accent: #d4ff3f;
+}
+.reader {
   container-type: inline-size;
   background: var(--program-bg);
   color: var(--program-fg);
@@ -22,11 +24,11 @@
   padding-bottom: 22px;
 }
 .hero h2 { font: 400 clamp(36px, 6.4cqi, 76px)/1.02 Anton, Impact, sans-serif; margin: 5px 0 8px; }
-.hero hgroup, .hero p { margin: 0; }
-.hero hgroup p, .sessionHeading time, .calendar p { color: var(--program-muted); }
+.hero p { margin: 0; }
+.sessionHeading time, .calendar p { color: var(--program-muted); }
 .reader .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .09em; color: var(--program-accent); }
 .reader label { display: grid; gap: 6px; font-weight: 700; }
-.reader input:not([type="checkbox"]), .reader select, .reader textarea {
+.reader select, .reader textarea {
   padding: 8px 10px;
   min-height: 44px;
   min-width: 0;
@@ -52,7 +54,105 @@
 .reader :is(button, input, select, textarea, summary, a):focus-visible { outline: 2px solid var(--program-accent); outline-offset: 3px; }
 .calendar { display: grid; align-content: start; gap: 12px; margin: 24px 0; }
 .week { display: flex; align-items: end; flex-wrap: wrap; gap: 10px 18px; }
-.week label { min-width: min(170px, 100%); }
+.reader .pickerTrigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: min(184px, 100%);
+  max-width: 100%;
+  padding: 8px 11px 8px 8px;
+  text-align: start;
+  border-radius: 10px;
+}
+.reader .pickerTrigger:is(:hover, [aria-expanded="true"]) { border-color: var(--program-accent); }
+.pickerIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--program-accent);
+  background: var(--program-bg);
+  border-radius: 6px;
+}
+.pickerText { display: grid; gap: 2px; line-height: 1.15; }
+.pickerText small { color: var(--program-muted); font-size: .75rem; }
+.pickerText strong { font-size: 1rem; }
+.pickerText strong span { color: var(--program-muted); font-weight: 500; font-size: .875rem; }
+.pickerTrigger > svg { justify-self: end; color: var(--program-accent); }
+.week > button:last-child { align-self: center; }
+.pickerBackdrop { z-index: 62; background: #05070299; }
+.pickerBackdrop:has(+ [data-prezentare="popover"]) { background: transparent; }
+.picker {
+  z-index: 63;
+  box-sizing: border-box;
+  color: var(--program-fg);
+  background: var(--program-bg);
+  border: 1px solid var(--program-line);
+  border-radius: 14px;
+  padding: 14px;
+  font: 500 1rem/1.4 Archivo, sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 14px 55px #0008;
+}
+.picker[data-prezentare="dialog"] { width: min(416px, calc(100% - 24px)); }
+.picker[data-prezentare="foaie"] { border-radius: 16px 16px 0 0; padding-bottom: calc(17px + env(safe-area-inset-bottom)); }
+.picker h2 { margin: 0; color: inherit; font-size: 1.125rem; }
+.picker button {
+  min-height: 40px;
+  color: inherit;
+  background: var(--program-surface);
+  border: 1px solid var(--program-line);
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.picker button:disabled { opacity: .45; cursor: default; }
+.picker :is(button, input, summary):focus-visible { outline: 2px solid var(--program-accent); outline-offset: 1px; }
+.picker button:hover:not(:disabled) { border-color: var(--program-accent); }
+.weekPickerHeading { margin: 0 0 10px 2px; font-weight: 700; }
+.picker[data-prezentare="foaie"] .weekPickerHeading { display: none; }
+.weekOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: min(36rem, 55dvh);
+  overflow: auto;
+  padding: 3px;
+  scrollbar-color: var(--program-line) var(--program-bg);
+}
+.weekOptions button { display: flex; justify-content: space-between; align-items: center; gap: 5px; text-align: start; padding: 8px; min-height: 44px; }
+.weekOptions small { display: block; font-size: .75rem; overflow-wrap: anywhere; }
+.weekOptions button[aria-current="true"], .monthGrid button[aria-pressed="true"] {
+  background: var(--program-accent);
+  border-color: var(--program-accent);
+  color: var(--program-bg);
+}
+.monthNav { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; gap: 8px; text-align: center; }
+.monthNav strong { text-transform: capitalize; }
+.monthNav button { display: grid; place-items: center; }
+.monthGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekday { text-align: center; color: var(--program-muted); font-size: .75rem; font-weight: 700; }
+.monthGrid button { min-height: 38px; padding: 0; border-color: transparent; }
+.monthGrid button[aria-current="date"]:not([aria-pressed="true"]) { border-color: var(--program-accent); color: var(--program-accent); }
+.dateActions { display: flex; gap: 8px; justify-content: space-between; }
+.dateActions button, .manualDate button { padding-inline: 12px; }
+.manualDate { border-top: 1px solid var(--program-line); padding-top: 10px; }
+.manualDate summary { cursor: pointer; color: var(--program-muted); font-size: .875rem; }
+.manualFields { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.manualDate:not([open]) .manualFields { display: none; }
+.manualDate label { display: grid; gap: 4px; font-size: .875rem; }
+.manualDate input {
+  color-scheme: dark;
+  min-height: 38px;
+  color: inherit;
+  background: var(--program-surface);
+  border: 1px solid var(--program-line);
+  border-radius: 7px;
+  padding-inline: 8px;
+  font: inherit;
+}
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 700px; }
 .days button { display: grid; justify-items: center; gap: 2px; padding-inline: 2px; }
 .days button[aria-pressed="true"], .reader .primary { color: var(--program-bg); background: var(--program-accent); border-color: var(--program-accent); }
@@ -78,19 +178,41 @@
 }
 .block summary::marker { color: var(--program-accent); }
 .block[open] summary { border-bottom: 1px solid var(--program-line); }
-.instructions { padding: 16px var(--block-inset); }
-.instructions:empty { display: none; }
-.block .instructions p {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--program-fg);
+.instructions {
+  display: grid;
+  gap: 12px;
+  padding: 16px var(--block-inset);
   font-size: clamp(1rem, 2cqi, 1.125rem);
   line-height: 1.55;
-  white-space: pre-wrap;
 }
-.block .instructions p + p { margin-top: .8em; }
+.instructionSteps {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-inline-start: 1.15em;
+}
+.instructionSteps li::marker { color: var(--program-accent); }
+.instructionHeading {
+  color: var(--program-accent);
+  font-size: .9em;
+  letter-spacing: .02em;
+  margin-top: 2px;
+}
+.instructionNotes {
+  display: grid;
+  gap: 6px;
+  border-inline-start: 2px solid var(--program-line);
+  padding-inline-start: 12px;
+}
+.block .instructionNotes p {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--program-muted);
+  font-size: inherit;
+  line-height: inherit;
+}
 .videos { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--block-inset) 16px; }
-.instructions:empty + .videos { padding-top: 16px; }
+summary + .videos { padding-top: 16px; }
 .videos a {
   display: inline-flex;
   align-items: center;
@@ -110,3 +232,7 @@
 .log .done { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .done input { width: 18px; height: 18px; accent-color: var(--program-accent); }
 @container (max-width: 640px) { .session { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 400px) {
+  .week { gap: 8px; }
+  .week .pickerTrigger { min-width: min(168px, 100%); }
+}
