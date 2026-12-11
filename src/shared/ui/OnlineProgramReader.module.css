@@ -221,6 +221,29 @@
 }
 .instructionSteps li { padding-block: 7px; }
 .instructionSteps li + li { border-top: 1px solid var(--program-line); }
+.instructionSteps .restStep {
+  display: grid;
+  grid-template-columns: 16px fit-content(50%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-block: 3px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--program-bg);
+  color: var(--program-muted);
+  font-size: .875rem;
+}
+.instructionSteps .restStep + li { border-top: 0; }
+.restStep svg { align-self: center; }
+.restStep strong { color: var(--program-fg); text-align: end; }
+.instructionSteps .restStep[data-between-sets="true"] {
+  margin-block: 7px 1px;
+  border-inline-start: 3px solid var(--program-accent);
+}
+.restStep[data-between-sets="true"] svg, .restStep[data-between-sets="true"] strong {
+  color: var(--program-accent);
+}
 .prescriptionRow {
   display: grid;
   grid-template-columns: minmax(7rem, 30%) minmax(0, 1fr);

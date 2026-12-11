@@ -99,6 +99,33 @@ describe('cititorul programului online', () => {
     expect(screen.getByText('Press evenly through both feet.').closest('details')).not.toBe(notes);
   });
 
+  it('arată mișcările și pauzele circuitului în ordinea prescrisă', () => {
+    render(<OnlineProgramReader program={{
+      ...program,
+      weeks: [{ title: '', days: [{
+        status: 'training', title: 'Circuit',
+        blocks: [{
+          title: 'Strength circuit',
+          text: ['Two Total Sets:', 'Max Dumbbell Curl', 'Rest 30 seconds',
+            'Max Ring Rows', 'rest 2min between sets', 'Keep the setup close.'].join('\n'),
+          videos: [],
+        }],
+      }, empty, empty, empty, empty, empty, empty] }],
+    }} preview />);
+
+    const circuit = within(screen.getByRole('article', { name: 'Strength circuit' }));
+    expect(circuit.getByText('Two Total Sets:').tagName).toBe('STRONG');
+    const rows = circuit.getAllByRole('listitem').map(row => within(row));
+    expect(rows).toHaveLength(4);
+    expect(rows[0].getByText('Max Dumbbell Curl')).toBeTruthy();
+    expect(rows[1].getByText('Rest')).toBeTruthy();
+    expect(rows[1].getByText('30 seconds')).toBeTruthy();
+    expect(rows[2].getByText('Max Ring Rows')).toBeTruthy();
+    expect(rows[3].getByText('Rest between sets')).toBeTruthy();
+    expect(rows[3].getByText('2 min')).toBeTruthy();
+    expect(circuit.getByText('Keep the setup close.').tagName).toBe('P');
+  });
+
   it('păstrează data de start implicită când sportivul revine a doua zi', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-11T12:00:00Z'));

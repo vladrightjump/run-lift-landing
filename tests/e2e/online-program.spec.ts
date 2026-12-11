@@ -15,6 +15,11 @@ const program: OnlineProgram = {
           text: '2-4 TOTAL SETS, Athletes choice:\nB.Walking Lunge\n4 sets of 15 reps\nRest as needed\n15 steps per leg\nChoose a load you can carry for all sets.',
           videos: ['example1234', 'example5678'],
         },
+        {
+          title: 'Strength circuit',
+          text: 'Two Total Sets:\nMax Dumbbell Curl\nRest 30 seconds\nMax Ring Rows\nRest 2min between sets',
+          videos: [],
+        },
       ],
     }, rest, rest, rest, rest, rest, rest],
   })),
@@ -65,6 +70,10 @@ test('cititorul mobil alege data și săptămâna și structurează exercițiile
   await page.keyboard.press('Escape');
   await expect(videos).toBeFocused();
   await expect(title).toHaveAttribute('aria-expanded', 'false');
+  const circuit = page.getByRole('article', { name: 'Strength circuit', exact: true });
+  const setRest = circuit.getByRole('listitem').filter({ hasText: 'Rest between sets' });
+  await expect(setRest.getByText('2 min', { exact: true })).toBeVisible();
+  await expect(circuit.getByRole('listitem').filter({ hasText: '30 seconds' })).toBeVisible();
   await expect(page.getByText('DELOAD WEEK')).toBeVisible();
   await expect(page.locator('details').filter({ hasText: 'DELOAD WEEK' })).toHaveCount(0);
 });
