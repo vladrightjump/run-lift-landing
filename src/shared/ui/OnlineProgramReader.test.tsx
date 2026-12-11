@@ -62,7 +62,11 @@ describe('cititorul programului online', () => {
     expect(screen.getByText('Odd Sets:').tagName).toBe('STRONG');
     expect(screen.getByText('90 de secunde').closest('li')).toBeTruthy();
     expect(screen.getByText('Păstrează ritmul constant.').tagName).toBe('P');
-    expect(screen.getByRole('link', { name: /Demonstrație/ })).toHaveProperty('href', 'https://www.youtube.com/watch?v=example1234');
+    const exercise = within(screen.getByRole('article', { name: 'Genuflexiuni' }));
+    fireEvent.click(exercise.getByRole('button', { name: 'Genuflexiuni' }));
+    expect(exercise.queryByRole('list')).toBeNull();
+    expect(exercise.getByRole('link', { name: 'Video pentru Genuflexiuni' }))
+      .toHaveProperty('href', 'https://www.youtube.com/watch?v=example1234');
   });
 
   it('arată descărcarea ca informație și păstrează țintele în afara notelor pliante', () => {

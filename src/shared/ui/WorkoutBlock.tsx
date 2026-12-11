@@ -1,5 +1,8 @@
+import { useId, useState } from 'react';
+import { PlayIcon } from '@phosphor-icons/react/Play';
 import type { OnlineProgramDay } from '../content/onlineProgram';
 import { Icon } from './Icon';
+import { Suprapunere } from './Suprapunere';
 import styles from './OnlineProgramReader.module.css';
 
 const rpeChartReference = /^RPE\s+Chart\s*:\s*https?:\/\/\S+$/i;
@@ -95,11 +98,49 @@ function InstructionGroup({ kind, lines }: Item) {
   </ul>;
 }
 
-export function WorkoutBlock({ block, index }: { block: OnlineProgramDay['blocks'][number]; index: number }) {
-  const title = workoutTitle(block.title);
-  const { groups, notes } = workoutContent(block.title, block.text);
+const videoUrl = (id: string) => 'https://www.youtube.com/watch?v=' + id;
 
-  if (!groups.length && !notes.length && !block.videos.length) {
+function WorkoutVideos({ title, videos }: { title: string; videos: string[] }) {
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const label = 'Video pentru ' + title;
+  const close = () => setTrigger(null);
+
+  if (videos.length === 1) return <a className={styles.videoAction} aria-label={label}
+    href={videoUrl(videos[0])} target="_blank" rel="noopener noreferrer">
+    <PlayIcon size={16} weight="fill" aria-hidden="true" />
+    <span className={styles.videoLabel}>Video</span>
+  </a>;
+
+  return <>
+    <button type="button" className={styles.videoAction} aria-label={label + ', ' + videos.length + ' clipuri'}
+      aria-haspopup="dialog" aria-expanded={trigger !== null} onClick={event => setTrigger(event.currentTarget)}>
+      <PlayIcon size={16} weight="fill" aria-hidden="true" />
+      <span className={styles.videoLabel}>Video</span>
+      <span>{videos.length}</span>
+    </button>
+    {trigger && <Suprapunere tip="popover" titlu="Videouri demonstrative" ancora={trigger}
+      clasa={styles.picker} clasaFundal={styles.pickerBackdrop} onInchide={close}>
+      <ul role="list" className={styles.videoOptions}>
+        {videos.map((id, index) => <li key={id + ':' + index}>
+          <a href={videoUrl(id)} target="_blank" rel="noopener noreferrer">
+            <PlayIcon size={16} aria-hidden="true" /> Video {index + 1}
+          </a>
+        </li>)}
+      </ul>
+    </Suprapunere>}
+  </>;
+}
+
+export function WorkoutBlock({ block, index }: { block: OnlineProgramDay['blocks'][number]; index: number }) {
+  const [expanded, setExpanded] = useState(true);
+  const titleId = useId();
+  const contentId = useId();
+  const title = workoutTitle(block.title);
+  const label = title || 'Blocul ' + (index + 1);
+  const { groups, notes } = workoutContent(block.title, block.text);
+  const hasInstructions = groups.length > 0 || notes.length > 0;
+
+  if (!hasInstructions && !block.videos.length) {
     if (!title) return null;
     const deload = comparableTitle(title) === 'deload week';
     return <aside className={styles.workoutNotice}>
@@ -108,20 +149,24 @@ export function WorkoutBlock({ block, index }: { block: OnlineProgramDay['blocks
     </aside>;
   }
 
-  return <details open className={styles.block}>
-    <summary>{title || 'Blocul ' + (index + 1)}</summary>
-    {groups.length > 0 && <div className={styles.instructions}>
-      {groups.map((group, groupIndex) => <InstructionGroup key={groupIndex} {...group} />)}
+  return <article className={styles.block} aria-labelledby={titleId}>
+    <header className={styles.exerciseHeader} data-open={hasInstructions && expanded}>
+      <h4 id={titleId}>
+        {hasInstructions
+          ? <button type="button" className={styles.exerciseTitle} aria-expanded={expanded} aria-controls={contentId}
+            onClick={() => setExpanded(previous => !previous)}><Icon nume="jos" marime={16} />{label}</button>
+          : label}
+      </h4>
+      {block.videos.length > 0 && <WorkoutVideos title={label} videos={block.videos} />}
+    </header>
+    {hasInstructions && <div id={contentId} hidden={!expanded}>
+      {groups.length > 0 && <div className={styles.instructions}>
+        {groups.map((group, groupIndex) => <InstructionGroup key={groupIndex} {...group} />)}
+      </div>}
+      {notes.length > 0 && <details className={styles.coachNotes}>
+        <summary>Coach notes <Icon nume="jos" marime={16} /></summary>
+        <div>{notes.map((note, noteIndex) => <p key={noteIndex}>{note}</p>)}</div>
+      </details>}
     </div>}
-    {block.videos.length > 0 && <div className={styles.videos}>
-      {block.videos.map((video, videoIndex) => <a key={video + ':' + videoIndex}
-        href={'https://www.youtube.com/watch?v=' + video} rel="noopener noreferrer" target="_blank">
-        Demonstrație {videoIndex + 1} ↗
-      </a>)}
-    </div>}
-    {notes.length > 0 && <details className={styles.coachNotes}>
-      <summary>Coach notes <Icon nume="jos" marime={16} /></summary>
-      <div>{notes.map((note, noteIndex) => <p key={noteIndex}>{note}</p>)}</div>
-    </details>}
-  </details>;
+  </article>;
 }
