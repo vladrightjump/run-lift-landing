@@ -13,7 +13,7 @@ const program: OnlineProgram = {
         {
           title: 'B.Walking Lunge',
           text: '2-4 TOTAL SETS, Athletes choice:\nB.Walking Lunge\n4 sets of 15 reps\nRest as needed\n15 steps per leg\nChoose a load you can carry for all sets.',
-          videos: [],
+          videos: ['example1234', 'example5678'],
         },
       ],
     }, rest, rest, rest, rest, rest, rest],
@@ -44,7 +44,7 @@ test('cititorul mobil alege data și săptămâna și structurează exercițiile
   await choices.getByRole('button', { name: 'Săptămâna 2', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Sesiunea 2', exact: true })).toBeVisible();
   await expect(week).toBeFocused();
-  const exercise = page.locator('details').filter({ has: page.getByText('B. Walking Lunge', { exact: true }) });
+  const exercise = page.getByRole('article', { name: 'B. Walking Lunge', exact: true });
   await expect(exercise.getByRole('listitem').getByText('4 × 15 reps')).toBeVisible();
   await expect(exercise.getByText('As needed')).toBeVisible();
   await expect(exercise.getByText('B.Walking Lunge', { exact: true })).toHaveCount(0);
@@ -52,6 +52,19 @@ test('cititorul mobil alege data și săptămâna și structurează exercițiile
   await expect(note).toBeHidden();
   await exercise.getByText('Coach notes', { exact: true }).press('Enter');
   await expect(note).toBeVisible();
+  const title = exercise.getByRole('button', { name: 'B. Walking Lunge', exact: true });
+  const videos = exercise.getByRole('button', { name: 'Video pentru B. Walking Lunge, 2 clipuri' });
+  await title.click();
+  await expect(exercise.getByText('4 × 15 reps')).toBeHidden();
+  await videos.click();
+  const videoDialog = page.getByRole('dialog', { name: 'Videouri demonstrative' });
+  await expect(videoDialog.getByRole('link', { name: 'Video 1' }))
+    .toHaveAttribute('href', 'https://www.youtube.com/watch?v=example1234');
+  await expect(videoDialog.getByRole('link', { name: 'Video 2' }))
+    .toHaveAttribute('href', 'https://www.youtube.com/watch?v=example5678');
+  await page.keyboard.press('Escape');
+  await expect(videos).toBeFocused();
+  await expect(title).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByText('DELOAD WEEK')).toBeVisible();
   await expect(page.locator('details').filter({ hasText: 'DELOAD WEEK' })).toHaveCount(0);
 });
@@ -67,6 +80,15 @@ test('în previzualizare, Escape închide doar selectorul activ', async ({ page,
   await page.getByRole('button', { name: 'Program HYROX', exact: true }).click();
   await page.getByRole('button', { name: 'Previzualizează programul' }).click();
   const preview = page.getByRole('dialog', { name: 'Previzualizare program' });
+  const videos = preview.getByRole('button', { name: /Video pentru B\. Walking Lunge/ });
+  await videos.click();
+  const videoDialog = page.getByRole('dialog', { name: 'Videouri demonstrative' });
+  await expect(videoDialog.getByRole('link', { name: 'Video 1' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(videoDialog).toBeHidden();
+  await expect(preview).toBeVisible();
+  await expect(videos).toBeFocused();
+
   const week = preview.getByRole('button', { name: /^Săptămâna.*din 12/ });
   await week.click();
   const choices = page.getByRole('dialog', { name: 'Alege săptămâna' });

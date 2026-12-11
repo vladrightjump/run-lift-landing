@@ -169,15 +169,34 @@
   font-family: Archivo, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.block > summary {
-  padding: 14px var(--block-inset);
-  cursor: pointer;
+.exerciseHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 7px var(--block-inset);
+}
+.exerciseHeader[data-open="true"] { border-bottom: 1px solid var(--program-line); }
+.exerciseHeader h4 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   font-size: clamp(1.125rem, 2.6cqi, 1.375rem);
-  font-weight: 700;
   line-height: 1.25;
 }
-.block > summary::marker { color: var(--program-accent); }
-.block[open] > summary { border-bottom: 1px solid var(--program-line); }
+.block .exerciseTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.exerciseTitle svg { color: var(--program-accent); flex: none; align-self: flex-start; margin-top: .25em; }
+.exerciseTitle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .workoutNotice {
   display: grid;
   gap: 5px;
@@ -250,22 +269,37 @@
 .coachNotes > summary svg { color: var(--program-accent); }
 .coachNotes[open] > summary svg { transform: rotate(180deg); }
 .coachNotes > div { display: grid; gap: 7px; padding-bottom: 4px; }
-.videos { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--block-inset) 16px; }
-summary + .videos { padding-top: 16px; }
-.videos a {
+.block .videoAction {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
   color: var(--program-accent);
   background: var(--program-bg);
   border: 1px solid var(--program-line);
   border-radius: 6px;
-  font-size: .9375rem;
-  font-weight: 600;
-  text-underline-offset: .2em;
+  font: 600 .875rem/1 Archivo, sans-serif;
 }
-.videos a:hover { border-color: var(--program-accent); }
+.block .videoAction:is(:hover, [aria-expanded="true"]) { border-color: var(--program-accent); }
+.videoOptions { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+.videoOptions a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--program-accent);
+  background: var(--program-surface);
+  border: 1px solid var(--program-line);
+  border-radius: 7px;
+}
+.videoOptions a:hover { border-color: var(--program-accent); }
+.videoOptions a:focus-visible { outline: 2px solid var(--program-accent); outline-offset: 1px; }
 .log { display: grid; gap: 12px; padding: 14px 16px; }
 .log h3, .log p { margin: 0; }
 .log .done { display: flex; align-items: center; gap: 8px; min-height: 44px; }
@@ -275,4 +309,5 @@ summary + .videos { padding-top: 16px; }
   .week { gap: 8px; }
   .week .pickerTrigger { min-width: min(168px, 100%); }
   .prescriptionRow { grid-template-columns: minmax(5.75rem, 34%) minmax(0, 1fr); }
+  .videoLabel { display: none; }
 }
