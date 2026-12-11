@@ -24,7 +24,7 @@
 .hero h2 { font: 400 clamp(36px, 6.4cqi, 76px)/1.02 Anton, Impact, sans-serif; margin: 5px 0 8px; }
 .hero hgroup, .hero p { margin: 0; }
 .hero hgroup p, .sessionHeading time, .calendar p { color: var(--program-muted); }
-.eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .09em; color: var(--program-accent); }
+.reader .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .09em; color: var(--program-accent); }
 .reader label { display: grid; gap: 6px; font-weight: 700; }
 .reader input:not([type="checkbox"]), .reader select, .reader textarea {
   padding: 8px 10px;
@@ -60,15 +60,52 @@
 .session { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(215px, 290px); gap: clamp(18px, 3cqi, 32px); }
 .session > :only-child { grid-column: 1 / -1; }
 .sessionHeading { margin-bottom: 16px; }
-.sessionHeading p { margin: 0 0 5px; }
+.sessionHeading .eyebrow { margin: 0 0 5px; }
 .sessionHeading h3 { margin: 0 0 5px; font-size: clamp(24px, 4cqi, 42px); line-height: 1.08; }
-.blocks { display: grid; gap: 8px; }
-.block, .log { padding: 14px 16px; background: var(--program-surface); border-radius: 8px; border: 1px solid var(--program-line); }
-.block summary { cursor: pointer; font-size: 1.04rem; font-weight: 700; }
-.block p { margin: 12px 0 0; line-height: 1.55; white-space: pre-wrap; }
-.videos { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 10px; }
-.videos a { color: var(--program-accent); display: inline-flex; align-items: center; min-height: 44px; }
-.log { display: grid; gap: 12px; }
+.blocks { display: grid; gap: 12px; }
+.block, .log { background: var(--program-surface); border-radius: 8px; border: 1px solid var(--program-line); }
+.block {
+  --block-inset: clamp(14px, 3cqi, 26px);
+  font-family: Archivo, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.block summary {
+  padding: 14px var(--block-inset);
+  cursor: pointer;
+  font-size: clamp(1.125rem, 2.6cqi, 1.375rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.block summary::marker { color: var(--program-accent); }
+.block[open] summary { border-bottom: 1px solid var(--program-line); }
+.instructions { padding: 16px var(--block-inset); }
+.instructions:empty { display: none; }
+.block .instructions p {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--program-fg);
+  font-size: clamp(1rem, 2cqi, 1.125rem);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.block .instructions p + p { margin-top: .8em; }
+.videos { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--block-inset) 16px; }
+.instructions:empty + .videos { padding-top: 16px; }
+.videos a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--program-accent);
+  background: var(--program-bg);
+  border: 1px solid var(--program-line);
+  border-radius: 6px;
+  font-size: .9375rem;
+  font-weight: 600;
+  text-underline-offset: .2em;
+}
+.videos a:hover { border-color: var(--program-accent); }
+.log { display: grid; gap: 12px; padding: 14px 16px; }
 .log h3, .log p { margin: 0; }
 .log .done { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .done input { width: 18px; height: 18px; accent-color: var(--program-accent); }

@@ -12,6 +12,15 @@ const todayFormat = new Intl.DateTimeFormat('sv-SE', {
 });
 const prefix = 'runlift-online-program';
 const fromIso = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const rpeChartReference = /^\s*RPE\s+Chart\s*:\s*https?:\/\/\S+\s*$/i;
+
+function workoutParagraphs(text: string): string[] {
+  const instructions = text.split(/\r?\n/)
+    .filter(line => !rpeChartReference.test(line))
+    .join('\n')
+    .trim();
+  return instructions ? instructions.split(/\n(?:[^\S\n]*\n)+/) : [];
+}
 
 function readStorage(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
@@ -164,7 +173,11 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
           {day.blocks.map((block, index) => (
             <details key={`${active}:${index}`} open className={styles.block}>
               <summary>{block.title || `Blocul ${index + 1}`}</summary>
-              <p>{block.text}</p>
+              <div className={styles.instructions}>
+                {workoutParagraphs(block.text).map((paragraph, paragraphIndex) => (
+                  <p key={paragraphIndex}>{paragraph}</p>
+                ))}
+              </div>
               {block.videos.length > 0 && <div className={styles.videos}>
                 {block.videos.map((video, videoIndex) =>
                   <a key={`${video}:${videoIndex}`} href={`https://www.youtube.com/watch?v=${video}`}
