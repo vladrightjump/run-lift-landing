@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../content/onlineProgram';
 import { ProgramStartPicker, ProgramWeekPicker } from './OnlineProgramPickers';
-import { WorkoutInstructions, workoutTitle } from './WorkoutInstructions';
+import { WorkoutBlock } from './WorkoutBlock';
 import styles from './OnlineProgramReader.module.css';
 
 const DAY_MS = 86_400_000;
@@ -152,16 +152,7 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
         </header>
         <div className={styles.blocks}>
           {day.blocks.map((block, index) => (
-            <details key={`${active}:${index}`} open className={styles.block}>
-              <summary>{workoutTitle(block.title) || `Blocul ${index + 1}`}</summary>
-              <WorkoutInstructions title={block.title} text={block.text} />
-              {block.videos.length > 0 && <div className={styles.videos}>
-                {block.videos.map((video, videoIndex) =>
-                  <a key={`${video}:${videoIndex}`} href={`https://www.youtube.com/watch?v=${video}`}
-                    rel="noopener noreferrer" target="_blank">Demonstrație {videoIndex + 1} ↗</a>
-                )}
-              </div>}
-            </details>
+            <WorkoutBlock key={`${active}:${index}`} block={block} index={index} />
           ))}
         </div>
       </div>

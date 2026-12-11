@@ -8,11 +8,14 @@ const program: OnlineProgram = {
   weeks: Array.from({ length: 12 }, (_, index) => ({
     title: '',
     days: [{
-      status: 'training', title: 'Sesiunea ' + (index + 1), blocks: [{
-        title: 'B.Walking Lunge',
-        text: '2-4 TOTAL SETS, Athletes choice:\nB.Walking Lunge\n4 sets of 15 reps\nRest as needed\n15 steps per leg\nChoose a load you can carry for all sets.',
-        videos: [],
-      }],
+      status: 'training', title: 'Sesiunea ' + (index + 1), blocks: [
+        { title: 'DELOAD WEEK', text: 'DELOAD WEEK', videos: [] },
+        {
+          title: 'B.Walking Lunge',
+          text: '2-4 TOTAL SETS, Athletes choice:\nB.Walking Lunge\n4 sets of 15 reps\nRest as needed\n15 steps per leg\nChoose a load you can carry for all sets.',
+          videos: [],
+        },
+      ],
     }, rest, rest, rest, rest, rest, rest],
   })),
 };
@@ -41,10 +44,16 @@ test('cititorul mobil alege data și săptămâna și structurează exercițiile
   await choices.getByRole('button', { name: 'Săptămâna 2', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Sesiunea 2', exact: true })).toBeVisible();
   await expect(week).toBeFocused();
-  const exercise = page.locator('details').filter({ hasText: 'B. Walking Lunge' });
-  await expect(exercise.getByRole('listitem').getByText('4 sets of 15 reps')).toBeVisible();
+  const exercise = page.locator('details').filter({ has: page.getByText('B. Walking Lunge', { exact: true }) });
+  await expect(exercise.getByRole('listitem').getByText('4 × 15 reps')).toBeVisible();
+  await expect(exercise.getByText('As needed')).toBeVisible();
   await expect(exercise.getByText('B.Walking Lunge', { exact: true })).toHaveCount(0);
-  await expect(exercise.getByText('Choose a load you can carry for all sets.')).toBeVisible();
+  const note = exercise.getByText('Choose a load you can carry for all sets.');
+  await expect(note).toBeHidden();
+  await exercise.getByText('Coach notes', { exact: true }).press('Enter');
+  await expect(note).toBeVisible();
+  await expect(page.getByText('DELOAD WEEK')).toBeVisible();
+  await expect(page.locator('details').filter({ hasText: 'DELOAD WEEK' })).toHaveCount(0);
 });
 
 test('în previzualizare, Escape închide doar selectorul activ', async ({ page, network }) => {
@@ -70,9 +79,9 @@ test('în previzualizare, Escape închide doar selectorul activ', async ({ page,
   await expect(week).toBeFocused();
 
   await week.click();
-  const headingBox = await preview.getByRole('heading', { name: 'Previzualizare program' }).boundingBox();
-  if (!headingBox) throw new Error('Titlul previzualizării nu este vizibil.');
-  await page.mouse.click(headingBox.x + 2, headingBox.y + 2);
+  const previewBox = await preview.boundingBox();
+  if (!previewBox) throw new Error('Previzualizarea nu este vizibilă.');
+  await page.mouse.click(previewBox.x + previewBox.width - 18, previewBox.y + 25);
   await expect(choices).toBeHidden();
   await expect(preview).toBeVisible();
 

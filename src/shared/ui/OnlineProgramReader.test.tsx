@@ -57,12 +57,42 @@ describe('cititorul programului online', () => {
 
     expect(screen.queryByText(/rpe chart|rpe\.pdf/i)).toBeNull();
     expect(screen.getAllByText('Genuflexiuni')).toHaveLength(1);
-    expect(screen.getByText('4 seturi de 6 repetări').closest('li')).toBeTruthy();
-    expect(screen.getByText('Efort 7/10 RPE')).toBeTruthy();
+    expect(screen.getByText('4 × 6 repetări').closest('li')).toBeTruthy();
+    expect(screen.getByText('7/10 RPE')).toBeTruthy();
     expect(screen.getByText('Odd Sets:').tagName).toBe('STRONG');
-    expect(screen.getByText('Pauză 90 de secunde').closest('li')).toBeTruthy();
+    expect(screen.getByText('90 de secunde').closest('li')).toBeTruthy();
     expect(screen.getByText('Păstrează ritmul constant.').tagName).toBe('P');
     expect(screen.getByRole('link', { name: /Demonstrație/ })).toHaveProperty('href', 'https://www.youtube.com/watch?v=example1234');
+  });
+
+  it('arată descărcarea ca informație și păstrează țintele în afara notelor pliante', () => {
+    render(<OnlineProgramReader program={{
+      ...program,
+      weeks: [{ title: '', days: [{
+        status: 'training', title: 'Sesiune de descărcare', blocks: [
+          { title: 'DELOAD WEEK', text: 'DELOAD WEEK', videos: [] },
+          {
+            title: 'Walking Lunge',
+            text: ['2-4 TOTAL SETS, Athletes choice:', '4 sets of 15 reps', 'Rest as needed',
+              '15 steps per leg', 'Perform reps @ 5/10 RPE - keep the load comfortable.',
+              'Your choice in style of squat.', 'Press evenly through both feet.'].join('\n'),
+            videos: [],
+          },
+        ],
+      }, empty, empty, empty, empty, empty, empty] }],
+    }} preview />);
+    expect(screen.getByText('DELOAD WEEK').closest('details')).toBeNull();
+    expect(screen.getByText(/less volume or intensity/)).toBeTruthy();
+    expect(screen.getByText('2–4 sets · athlete’s choice')).toBeTruthy();
+    expect(screen.getByText('4 × 15 reps')).toBeTruthy();
+    expect(screen.getByText('As needed')).toBeTruthy();
+    expect(screen.getByText('15 steps per leg')).toBeTruthy();
+    const notes = screen.getByText('Coach notes').closest('details');
+    expect(notes?.open).toBe(false);
+    expect(screen.getByText('5/10 RPE').closest('details')).not.toBe(notes);
+    expect(screen.getByText('keep the load comfortable.').closest('details')).toBe(notes);
+    expect(screen.getByText('Your choice in style of squat.').closest('details')).toBe(notes);
+    expect(screen.getByText('Press evenly through both feet.').closest('details')).not.toBe(notes);
   });
 
   it('păstrează data de start implicită când sportivul revine a doua zi', () => {
