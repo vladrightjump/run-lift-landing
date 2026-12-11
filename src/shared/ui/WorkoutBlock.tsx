@@ -6,8 +6,8 @@ import { Suprapunere } from './Suprapunere';
 import styles from './OnlineProgramReader.module.css';
 
 const rpeChartReference = /^RPE\s+Chart\s*:\s*https?:\/\/\S+$/i;
-const sectionLabel = /^(?:(?:odd|even)(?: sets?)?|scoring|videos|standards|for time|(?:mobility )?flow|minute \d+|set \d+)\s*[:–-]?$/i;
-const stepLine = /^(?:[-–]\s*)?(?:\d|rest\b|pauz[ăa](?=\s|:|$)|run\b|walk\b|row\b|ski\b|efort\b)/i;
+const sectionLabel = /^(?:(?:odd|even)(?: sets?)?|(?:one|two|three|four|five|\d+) total sets?|scoring|videos|standards|for time|(?:mobility )?flow|minute \d+|set \d+)\s*[:–-]?$/i;
+const stepLine = /^(?:[-–]\s*)?(?:\d|rest\b|pauz[ăa](?=\s|:|$)|run\b|walk\b|row\b|ski\b|max\b|efort\b)/i;
 const coachNote = /^\**\s*(?:your (?:choice in style|goal)\b|ideally\b|choose a load\b|this should (?:not be to failure|be a heavier loading)\b|the goal is\b)/i;
 const intensityLine = /^((?:perform (?:at a|reps @)|efort)\s+(\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\/10 RPE))(?:\s+[-–\u2014]\s+(.+))?$/i;
 
@@ -69,15 +69,25 @@ function prescription(line: string) {
 
   if (/^\d+(?:[-–]\d+)? steps? per leg$/i.test(line)) return { label: 'Execution', value: line };
 
-  const rest = /^(rest|pauz[ăa])\s+(.+)$/i.exec(line.replace(/^[-–]\s*|\s+[-–]$/g, ''));
-  if (rest) return {
-    label: rest[1].toLowerCase() === 'rest' ? 'Rest' : 'Pauză',
-    value: rest[2].toLowerCase() === 'as needed' ? 'As needed' : rest[2],
-  };
-
   const intensity = intensityLine.exec(line);
   if (intensity) return { label: /^efort\b/i.test(line) ? 'Efort' : 'Effort', value: intensity[2] };
   return null;
+}
+
+function restPrescription(line: string) {
+  const rest = /^(rest|pauz[ăa])\s+(.+)$/i.exec(line.replace(/^[-–]\s*|\s+[-–]$/g, ''));
+  if (!rest) return null;
+
+  const value = rest[2]
+    .replace(/^as needed\b/i, 'As needed')
+    .replace(/^(\d+(?:[.,]\d+)?(?:[-–]\d+)?)(?=min(?:utes?|s)?\b|sec(?:onds?|s)?\b|s\b)/i, '$1 ');
+  const betweenSets = /^(.+)\s+(between sets|între seturi)$/i.exec(value);
+  const label = rest[1].toLowerCase() === 'rest' ? 'Rest' : 'Pauză';
+  return {
+    label: betweenSets ? label + ' ' + betweenSets[2].toLowerCase() : label,
+    duration: betweenSets?.[1] ?? value,
+    betweenSets: Boolean(betweenSets),
+  };
 }
 
 function InstructionGroup({ kind, lines }: Item) {
@@ -88,6 +98,12 @@ function InstructionGroup({ kind, lines }: Item) {
 
   return <ul role="list" className={styles.instructionSteps}>
     {lines.map((line, index) => {
+      const rest = restPrescription(line);
+      if (rest) return <li key={index} className={styles.restStep} data-between-sets={rest.betweenSets}>
+        <Icon nume="ceas" marime={16} />
+        <span>{rest.label}</span>
+        <strong>{rest.duration}</strong>
+      </li>;
       const metric = prescription(line);
       return <li key={index}>
         {metric ? <div className={styles.prescriptionRow}>
