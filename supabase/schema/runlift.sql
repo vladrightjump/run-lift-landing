@@ -8,7 +8,7 @@
 -- `supabase-migration-*.sql`. Ăsta e „ce e acum în producție", regenerat după
 -- fiecare migrare aplicată — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 12 decembrie 2026 (donații lunare, conturi private).
+-- Ultima regenerare: 12 decembrie 2026 (mesaje private la antrenament).
 
 CREATE OR REPLACE FUNCTION runlift.account_events(p_email text)
  RETURNS jsonb
@@ -1708,6 +1708,16 @@ begin
     poll_no_label = excluded.poll_no_label,
     updated_at = excluded.updated_at;
 
+  -- Keep older admin clients compatible when these keys are absent.
+  if (p_config ? 'private_confirmation' and jsonb_typeof(p_config->'private_confirmation') <> 'boolean')
+    or (p_config ? 'private_reminder_minutes' and (jsonb_typeof(p_config->'private_reminder_minutes') <> 'number'
+        or (p_config->>'private_reminder_minutes') !~ '^(0|15|30|45|60|90|120)$'))
+    then raise exception 'config_invalid'; end if;
+  update public.bot_config set
+    private_confirmation=coalesce((p_config->>'private_confirmation')::boolean,private_confirmation),
+    private_reminder_minutes=coalesce((p_config->>'private_reminder_minutes')::integer,private_reminder_minutes)
+    where id=1;
+
   perform sala_jurnal(p_token, 'sala_config', '{}'::jsonb);
 end;
 $function$
@@ -2853,6 +2863,62 @@ begin
 end $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.claim_training_dm(p_group text, p_user bigint, p_session uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  item record;
+begin
+  for item in
+    select s.id, m.telegram_user_id, s.session_date, s.starts_at, s.location,
+      case when c.private_confirmation and sent.session_id is null and
+        (p_user is not null or a.responded_at >= now()-interval '5 minutes')
+        then 'confirmation' else 'reminder' end as kind
+    from public.training_sessions s
+    join public.attendance a on a.session_id=s.id and a.response='yes'
+    join public.members m on m.id=a.member_id and m.bot_dm_enabled and m.status='active'
+    join public.bot_config c on c.id=1 and c.enabled
+    left join public.telegram_group_memberships g on g.telegram_user_id=m.telegram_user_id
+    left join runlift.training_dm_log sent on sent.session_id=s.id
+      and sent.recipient=m.telegram_user_id and sent.kind='confirmation'
+    cross join lateral (select (s.session_date+s.starts_at) at time zone 'Europe/Chisinau' as instant) t
+    where s.status='scheduled' and s.session_date>=runlift.sala_azi() and t.instant>now()
+      and m.telegram_user_id>0 and (p_user is null or m.telegram_user_id=p_user)
+      and (p_session is null or s.id=p_session)
+      and (g.telegram_user_id is null or (g.chat_id=p_group and g.state not in ('left','kicked')))
+      and (p_session is not null or (
+        select l.source='telegram' and l.response='yes' and l.telegram_user_id=m.telegram_user_id
+        from public.attendance_log l where l.session_id=s.id and l.member_id=m.id
+        order by l.created_at desc limit 1
+      ))
+      and (
+        (c.private_confirmation and sent.session_id is null
+          and (p_user is not null or a.responded_at>=now()-interval '5 minutes'))
+        or (p_user is null and c.private_reminder_minutes>0
+          and now() >= t.instant-make_interval(mins=>c.private_reminder_minutes)
+          and now() < t.instant-make_interval(mins=>c.private_reminder_minutes)+interval '10 minutes'
+          and a.responded_at < t.instant-make_interval(mins=>c.private_reminder_minutes)
+          and (sent.claimed_at is null or sent.claimed_at < now()-interval '10 minutes')
+          and not exists(select from runlift.training_dm_log r where r.session_id=s.id
+            and r.recipient=m.telegram_user_id and r.kind='reminder'))
+      )
+    order by t.instant, a.responded_at
+  loop
+    insert into runlift.training_dm_log(session_id,recipient,kind)
+      values(item.id,item.telegram_user_id,item.kind) on conflict do nothing;
+    if found then
+      return jsonb_build_object('session',item.id,'recipient',item.telegram_user_id::text,
+        'kind',item.kind,'date',item.session_date,'time',to_char(item.starts_at,'HH24:MI'),
+        'location',item.location);
+    end if;
+  end loop;
+  return null;
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.confirm_lookup(p_id uuid)
  RETURNS TABLE(email text, nume text, token_renunt uuid)
  LANGUAGE sql
@@ -3277,6 +3343,17 @@ begin
       where month=p_month and recipient=p_id and delivery='sending';
   end if;
 end $function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.finish_training_dm(p_session uuid, p_user bigint, p_kind text, p_outcome text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  update runlift.training_dm_log set outcome=p_outcome
+    where session_id=p_session and recipient=p_user and kind=p_kind and outcome='unknown'
+$function$
 ;
 
 CREATE OR REPLACE FUNCTION runlift.forteaza_editia_curenta()
@@ -4378,6 +4455,14 @@ create table runlift.telegram_feedback_invites (
   message text
 );
 
+create table runlift.training_dm_log (
+  session_id uuid not null,
+  recipient bigint not null,
+  kind text not null,
+  claimed_at timestamp with time zone default now() not null,
+  outcome text default 'unknown'::text not null
+);
+
 create table runlift.training_reels (
   id uuid default gen_random_uuid() not null,
   numar integer not null,
@@ -4423,6 +4508,7 @@ alter table runlift.registrations add constraint registrations_pkey PRIMARY KEY 
 alter table runlift.registrations_backup add constraint registrations_backup_pkey PRIMARY KEY (id);
 alter table runlift.site_pages add constraint site_pages_pkey PRIMARY KEY (page);
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_pkey PRIMARY KEY (id);
+alter table runlift.training_dm_log add constraint training_dm_log_pkey PRIMARY KEY (session_id, recipient, kind);
 alter table runlift.training_reels add constraint training_reels_pkey PRIMARY KEY (id);
 alter table runlift.weekly_workout add constraint weekly_workout_pkey PRIMARY KEY (id);
 alter table runlift.admin_sessions add constraint admin_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES runlift.admin_users(id);
@@ -4477,6 +4563,9 @@ alter table runlift.site_pages add constraint site_pages_revision_check CHECK ((
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_check CHECK (((member_id IS NULL) = (telegram_user_id IS NULL)));
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_check1 CHECK (((message IS NULL) OR ((member_id IS NOT NULL) AND ((char_length(message) >= 1) AND (char_length(message) <= 600)))));
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'sending'::text, 'sent'::text, 'failed'::text, 'unconfirmed'::text])));
+alter table runlift.training_dm_log add constraint training_dm_log_kind_check CHECK ((kind = ANY (ARRAY['confirmation'::text, 'reminder'::text])));
+alter table runlift.training_dm_log add constraint training_dm_log_outcome_check CHECK ((outcome = ANY (ARRAY['unknown'::text, 'sent'::text, 'failed'::text])));
+alter table runlift.training_dm_log add constraint training_dm_log_recipient_check CHECK ((recipient > 0));
 alter table runlift.training_reels add constraint training_reels_caption_ok CHECK ((length(btrim(caption)) > 0));
 alter table runlift.training_reels add constraint training_reels_url_ok CHECK ((url ~ '^https://www\.instagram\.com/(reel|p)/[A-Za-z0-9_-]{5,32}/$'::text));
 alter table runlift.training_reels add constraint training_reels_youtube_ok CHECK ((youtube_id ~ '^[A-Za-z0-9_-]{11}$'::text));
@@ -4846,6 +4935,8 @@ grant execute on function runlift.broadcast_secret() to authenticated;
 grant execute on function runlift.broadcast_secret() to service_role;
 revoke all on function runlift.claim_donation() from public, anon, authenticated, service_role;
 grant execute on function runlift.claim_donation() to service_role;
+revoke all on function runlift.claim_training_dm(p_group text, p_user bigint, p_session uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.claim_training_dm(p_group text, p_user bigint, p_session uuid) to service_role;
 revoke all on function runlift.confirm_lookup(p_id uuid) from public, anon, authenticated, service_role;
 grant execute on function runlift.confirm_lookup(p_id uuid) to anon;
 grant execute on function runlift.confirm_lookup(p_id uuid) to authenticated;
@@ -4885,6 +4976,8 @@ grant execute on function runlift.event_waitlist_cap() to authenticated;
 grant execute on function runlift.event_waitlist_cap() to service_role;
 revoke all on function runlift.finish_donation(p_month date, p_id bigint, p_status text) from public, anon, authenticated, service_role;
 grant execute on function runlift.finish_donation(p_month date, p_id bigint, p_status text) to service_role;
+revoke all on function runlift.finish_training_dm(p_session uuid, p_user bigint, p_kind text, p_outcome text) from public, anon, authenticated, service_role;
+grant execute on function runlift.finish_training_dm(p_session uuid, p_user bigint, p_kind text, p_outcome text) to service_role;
 revoke all on function runlift.forteaza_editia_curenta() from public, anon, authenticated, service_role;
 grant execute on function runlift.forteaza_editia_curenta() to service_role;
 revoke all on function runlift.giveaway_cheie_telefon(p_telefon text) from public, anon, authenticated, service_role;
@@ -5198,6 +5291,8 @@ revoke all on table runlift.site_pages from public, anon, authenticated, service
 alter table runlift.site_pages enable row level security;
 revoke all on table runlift.telegram_feedback_invites from public, anon, authenticated, service_role;
 alter table runlift.telegram_feedback_invites enable row level security;
+revoke all on table runlift.training_dm_log from public, anon, authenticated, service_role;
+alter table runlift.training_dm_log enable row level security;
 revoke all on table runlift.training_reels from public, anon, authenticated, service_role;
 alter table runlift.training_reels enable row level security;
 revoke all on table runlift.weekly_workout from public, anon, authenticated, service_role;

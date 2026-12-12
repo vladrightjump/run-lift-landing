@@ -1,3 +1,4 @@
+import { withTrainingLink } from './training-dms.js';
 import { createAdminClient } from "../lib/supabase.js";
 import { botEvent, botFailure, observeTelegram } from "../lib/log.js";
 import { sendMessage } from "../lib/telegram.js";
@@ -117,7 +118,7 @@ export async function sendPoll(
   started = performance.now();
   const sent = await observeTelegram("poll.send_message", () => sendMessage(groupChatId, text, {
     parse_mode: "HTML",
-    reply_markup: { inline_keyboard: keyboard },
+    reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
   }), "unconfirmed", undefined, context).catch(() => null);
 
   if (sent && !sent.ok) return { ok: false, detail: "telegram" };

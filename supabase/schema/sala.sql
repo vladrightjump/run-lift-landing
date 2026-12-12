@@ -9,7 +9,7 @@
 -- NU se aplică nicăieri: nu e o migrare. Ăsta e „ce e acum în producție",
 -- regenerat după fiecare migrare care atinge tabelele grupului — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 7 decembrie 2026 (profilurile Telegram și feedbackul personalizat).
+-- Ultima regenerare: 12 decembrie 2026 (mesaje private la antrenament).
 
 create table public.attendance (
   id uuid default gen_random_uuid() not null,
@@ -57,7 +57,9 @@ create table public.bot_config (
   reminder_threshold integer default 6 not null,
   poll_title text,
   poll_yes_label text,
-  poll_no_label text
+  poll_no_label text,
+  private_confirmation boolean default true not null,
+  private_reminder_minutes integer default 60 not null
 );
 
 create table public.inactivity_reviews (
@@ -1648,6 +1650,7 @@ alter table public.attendance_log add constraint attendance_log_response_check C
 alter table public.attendance_log add constraint attendance_log_source_check CHECK ((source = ANY (ARRAY['telegram'::text, 'manual'::text])));
 alter table public.bot_actions add constraint bot_actions_action_check CHECK ((action = ANY (ARRAY['kick_member'::text, 'send_poll'::text, 'send_summary'::text, 'send_reminder'::text, 'send_message'::text, 'cancel_session'::text, 'reactivate_session'::text, 'move_session'::text, 'add_session'::text])));
 alter table public.bot_actions add constraint bot_actions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'done'::text, 'failed'::text])));
+alter table public.bot_config add constraint bot_config_private_reminder_minutes_check CHECK ((private_reminder_minutes = ANY (ARRAY[0, 15, 30, 45, 60, 90, 120])));
 alter table public.bot_config add constraint bot_config_singleton CHECK ((id = 1));
 alter table public.inactivity_reviews add constraint inactivity_reviews_status_check CHECK ((status = ANY (ARRAY['open'::text, 'postponed'::text, 'kick_queued'::text, 'kicked'::text, 'kick_failed'::text, 'kept'::text, 'returned'::text, 'left'::text, 'refused'::text])));
 alter table public.members add constraint members_membership_type_check CHECK ((membership_type = ANY (ARRAY['Lunar'::text, 'Anual'::text, 'O zi'::text])));

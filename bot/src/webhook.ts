@@ -1,10 +1,11 @@
+import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
 import { donationCallback, donationText } from './donation-control.js';
 import { birthdaySettings } from './birthday-settings.js';
 import { broadcastControl } from './broadcast-control.js';
 import { FORM_ORGANIZER_COMMANDS, handleFormReport } from './member-form-reports.js';
 import { MEMBER_COMMANDS, memberForms } from './member-forms.js';
 import { trialCallback, trialJoinRequest, trialPrivateMessage, trialOrganizerText, missingTrialSchema } from './lib/trial.js';
-import { membershipState, recordMembershipUpdate } from "./lib/membership.js";
+import { currentTelegramMember, membershipState, recordMembershipUpdate } from "./lib/membership.js";
 import { memberControl, memberControlDeps } from "./member-control.js";
 import { inactivityCallback, inactivityControlDeps } from "./inactivity-control.js";
 import type { TelegramMember } from "./lib/telegram.js";
@@ -303,7 +304,7 @@ async function handleCallbackQuery(
       .select("id")
       .maybeSingle();
     if (ins.data) {
-      member = ins.data as { id: string };
+      member = { id: ins.data.id, bot_dm_enabled: false };
       botEvent("info", "vote_member_created", { operation: "vote.create_member" }, context);
     } else {
       // Insert failed (likely a concurrent create / race) — re-resolve so the
@@ -392,7 +393,12 @@ async function handleCallbackQuery(
     }).abortSignal(signal);
     if (error) throw error;
   }).catch((error) => botFailure("vote.audit", "supabase", auditStarted, error, "unconfirmed", context));
-  const ack = acknowledgeVote(cb.id, response === "yes" ? "Notat ✅" : "Notat ❌", updateId);
+  const groupYes = response === 'yes' && !!cb.message && String(cb.message.chat.id) === process.env.TELEGRAM_GROUP_CHAT_ID;
+  if (groupYes && member.bot_dm_enabled) void trainingMessages(from.id, sessionId);
+  const feedback = groupYes && !member.bot_dm_enabled
+    ? 'Notat ✅ Pentru confirmare în privat, apasă „Activează mesajele private”, apoi Start.'
+    : response === 'yes' ? 'Notat ✅' : 'Notat ❌';
+  const ack = acknowledgeVote(cb.id, feedback, updateId);
   const refresh = cb.message && refreshPollMessage(
     supabase, cb.message.chat.id, cb.message.message_id, sessionId, updateId,
   );
@@ -450,7 +456,7 @@ async function refreshPollMessage(
       started = performance.now();
       const result = await editMessageText(chatId, messageId, text, {
         parse_mode: "HTML",
-        reply_markup: { inline_keyboard: keyboard },
+        reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
       }, signal);
       if (!result.ok && !isUnchangedEdit(result)) throw result;
     });
@@ -466,11 +472,11 @@ async function resolveMember(
   supabase: ReturnType<typeof createAdminClient>,
   from: TgUser,
   updateId?: number,
-): Promise<{ id: string } | null> {
+): Promise<{ id: string; bot_dm_enabled: boolean } | null> {
   const context = { updateId };
   const byId = await observeDatabase("vote.read_member_id", () => supabase
     .from("members")
-    .select("id")
+    .select("id, bot_dm_enabled")
     .eq("telegram_user_id", from.id)
     .maybeSingle(), "retry", context);
   if (byId) return byId;
@@ -489,7 +495,7 @@ async function resolveMember(
         .from("members")
         .update({ telegram_user_id: from.id })
         .eq("id", byUsername.id), "failed", context).catch(() => {});
-      return byUsername;
+      return { id: byUsername.id, bot_dm_enabled: false };
     }
   }
 
@@ -605,19 +611,36 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
       await sendMessage(msg.chat.id, 'Accesul tău în grup este restricționat. Contactează organizatorul; botul nu poate anula excluderea.');
       return;
     }
-    if ((member && membership?.state !== 'left') || membership?.state === 'in_group') {
-      // Already registered — just (re)enable DMs and greet.
-      if (member) await supabase
-        .from("members")
-        .update({ bot_dm_enabled: true })
-        .eq("id", member.id);
+    const trainingStart = text === '/start training';
+    // The deep link can be opened before a first vote or a membership sync.
+    // Only a live group membership permits creation of a new record here.
+    const group = process.env.TELEGRAM_GROUP_CHAT_ID;
+    if (trainingStart && (!member || membership?.state === 'left')) {
+      if (!group || !await currentTelegramMember(group, msg.from.id)) {
+        await sendMessage(msg.chat.id, 'Activarea este pentru membrii grupului de antrenament. Scrie /start pentru înscriere.');
+        return;
+      }
+    }
+    if (trainingStart || (member && membership?.state !== 'left') || membership?.state === 'in_group') {
+      if (!member) {
+        const created = await supabase.from('members').upsert({
+          telegram_user_id: msg.from.id, telegram_username: msg.from.username ?? null,
+          full_name: [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ').slice(0, 80) || 'Membru ' + msg.from.id,
+          status: 'active', bot_dm_enabled: true,
+        }, { onConflict: 'telegram_user_id', ignoreDuplicates: true });
+        if (created.error) throw created.error;
+      }
+      const enabled = await supabase.from('members').update({ bot_dm_enabled: true })
+        .eq('telegram_user_id', msg.from.id);
+      if (enabled.error) throw enabled.error;
       const resumed = await supabase.from('trial_prospects').update({ dm_enabled: true }).eq('telegram_user_id', msg.from.id);
       if (resumed.error && !missingTrialSchema(resumed.error)) throw resumed.error;
       const firstName = member?.full_name.split(/\s+/)[0] || msg.from.first_name || 'prietene';
       await sendMessage(
         msg.chat.id,
-        `Salut, ${firstName}! 👋 Ești deja înscris. Îți voi trimite aici mesaje despre antrenamente.`,
+        `Salut, ${firstName}! 👋 Mesajele private sunt active. Apasă „Vin” în sondaj ca să confirmi prezența. Poți opri mesajele cu /stop.`,
       );
+      if (member || trainingStart) void trainingMessages(msg.from.id);
       return;
     }
     await trialPrivateMessage(msg.from, text, msg.message_id);

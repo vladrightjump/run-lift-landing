@@ -7,7 +7,7 @@ export const FEEDBACK_INVITE_BUTTON = 'Dă feedback';
 export type MemberFormLinks = { text: string; url: string }[][];
 type BotIdentity = { ok: boolean; result?: { username?: string } };
 
-export function memberFormDeepLink(bot: BotIdentity, form: 'feedback' | 'profil'): string | undefined {
+export function memberFormDeepLink(bot: BotIdentity, form: 'feedback' | 'profil' | 'training'): string | undefined {
   const username = bot.result?.username;
   if (bot.ok && typeof username === 'string' && /^[a-z][\w]{4,31}$/i.test(username)) {
     return `https://t.me/${username}?start=${form}`;

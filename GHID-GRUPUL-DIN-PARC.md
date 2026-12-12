@@ -17,6 +17,21 @@ intră cu contul lui și vede tot, inclusiv ecranele edițiilor.
 
 ---
 
+## Confirmarea privată la antrenament
+
+În sondaj, apasă **Vin** pentru a confirma prezența. Pentru mesaje în privat apasă
+**Activează mesajele private**, apoi **Start** în conversația cu botul. Poți face asta și
+după vot. Butonul de activare nu te înscrie singur la antrenament. Comanda `/stop` oprește
+mesajele automate ale botului, iar `/start` le reactivează.
+
+În **Antrenamente → Setări bot**, organizatorii pot dezactiva confirmarea imediată sau
+alege cu câte minute înainte de antrenament pleacă reminderul privat. La instalare este
+selectată o oră. Salvează setările pentru a aplica schimbările. Reminderul din grup rămâne
+separat. Cel privat folosește ora și locul actuale ale antrenamentului, verifică răspunsul
+și apartenența la grup și nu pleacă pentru antrenamente anulate. Dacă ai confirmat după
+ora reminderului sau ai primit confirmarea cu mai puțin de zece minute înainte, botul
+evită să trimită două mesaje unul după altul.
+
 ## Donații lunare
 
 Deschide **Antrenamente → Donații** sau scrie `/donation` în privat botului, dintr-un cont

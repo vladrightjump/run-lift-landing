@@ -671,6 +671,17 @@ describe('admin_sala_salveaza_config', () => {
     );
   });
 
+  it('păstrează setările private la salvarea dintr-un client vechi', async () => {
+    await cheama('admin_sala_salveaza_config', ADMIN_TOKEN, JSON.stringify({
+      ...configValid(), private_confirmation: false, private_reminder_minutes: 30,
+    }));
+    await cheama('admin_sala_salveaza_config', ADMIN_TOKEN, JSON.stringify(configValid()));
+    expect(await randBotConfig()).toMatchObject({ private_confirmation: false, private_reminder_minutes: 30 });
+    await expect(cheama('admin_sala_salveaza_config', ADMIN_TOKEN, JSON.stringify({
+      ...configValid(), private_reminder_minutes: -1,
+    }))).rejects.toThrow('config_invalid');
+  });
+
   it('păstrează textul sondajului când e completat', async () => {
     await cheama(
       'admin_sala_salveaza_config',
