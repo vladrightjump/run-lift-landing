@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './AccessLayout.module.css';
 
 export function AccessLayout({children, admin=false, join=false}: {children:ReactNode; admin?:boolean; join?:boolean}) {
-  return <main className={styles.shell} data-admin={admin}>
+  return <main className={styles.shell} data-admin={admin} data-css={admin ? 'admin-auth' : 'member-auth'}>
     <div className={styles.cover}>
       <img src="/run-lift/tree-lined-group-run.webp" alt="Grupul Run + Lift la alergare în parc" fetchPriority="high" />
       <a href="/" className={styles.back}>
