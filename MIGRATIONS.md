@@ -31,6 +31,13 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Confirmări și remindere la antrenament — 12 decembrie 2026
+
+Migrarea [20261212160318_runlift_training_dms](supabase/sql/supabase-migration-training-dms.sql)
+adaugă două opțiuni în `public.bot_config`, cu salvare prin funcția de administrare existentă.
+Registrul privat `runlift.training_dm_log` previne dublarea mesajelor la relivrare sau repornire.
+Funcțiile de livrare sunt rezervate botului. Aplicată cu Supabase CLI.
+
 ## Donații lunare — 12 decembrie 2026
 
 Migrarea [20261212152520_runlift_monthly_donations](supabase/sql/supabase-migration-donations.sql)

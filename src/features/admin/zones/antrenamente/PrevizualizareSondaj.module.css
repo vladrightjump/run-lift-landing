@@ -10,3 +10,4 @@
     text-align: center; padding: 8px; font-size: 13px; font-weight: 600;
     background: var(--pa-surface); border: 1px solid var(--pa-line); overflow-wrap: anywhere;
   }
+  .admin-sala-telegram-butoane span:last-child { grid-column: 1 / -1; }

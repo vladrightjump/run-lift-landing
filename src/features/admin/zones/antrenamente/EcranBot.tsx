@@ -97,6 +97,8 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
   const comutaZi = (cheie: 'poll_days' | 'summary_days', zi: number) =>
     schimba(cheie, forma[cheie].includes(zi) ? forma[cheie].filter((z) => z !== zi) : [...forma[cheie], zi].sort((a, b) => a - b));
 
+  const activi = date.membri.filter(m => m.status === 'active' && m.telegram_membership === 'in_group');
+  const mesajeActive = activi.filter(m => m.bot_dm_enabled && m.telegram_user_id).length;
   const probleme = problemeConfig(forma);
   const stare = stareBot(date.config?.enabled ?? null, date.comenzi, new Date());
   const anulate = zileAnulate(date);
@@ -217,6 +219,33 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
               data={exempluData}
             />
           </div>
+        </fieldset>
+
+        <fieldset className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
+          <legend>Mesaje private la confirmarea prezenței</legend>
+          <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
+            {mesajeActive} din {activi.length} membri activi din grup au mesajele private pornite.
+            Pentru activare, apasă „Activează mesajele private” sub sondaj, apoi Start în Telegram.
+            Comanda /stop oprește mesajele.
+          </p>
+          <label className={sharedSala['admin-sala-bifa']} data-css="admin-sala-bifa">
+            <input type="checkbox" checked={forma.private_confirmation}
+              onChange={e => schimba('private_confirmation', e.target.checked)} />{' '}
+            Trimite confirmarea imediat după „Vin”
+          </label>
+          <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
+            Reminder privat înainte de antrenament
+            <select value={forma.private_reminder_minutes}
+              onChange={e => schimba('private_reminder_minutes', Number(e.target.value))}>
+              <option value={0}>Oprit</option>
+              {[15, 30, 45, 60, 90, 120].map(m => <option key={m} value={m}>{m} {m < 20 ? 'minute' : 'de minute'}</option>)}
+            </select>
+          </label>
+          <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
+            Mesajele includ data, ora și locul. Reminderul pleacă doar către cei care vin,
+            indiferent de pragul pentru grup. Dacă antrenamentul e anulat sau răspunsul se schimbă
+            în „Nu pot”, botul nu mai trimite reminderul.
+          </p>
         </fieldset>
 
         <fieldset className={adminStyles['admin-config-grup']} data-css="admin-config-grup">

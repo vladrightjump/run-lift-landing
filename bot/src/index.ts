@@ -1,3 +1,4 @@
+import { prepareTrainingLink, trainingMessages } from './jobs/training-dms.js';
 import { donationReminders } from './jobs/donation-reminders.js';
 import { processTrialMessages } from './jobs/trial-messages.js';
 import "dotenv/config";
@@ -65,6 +66,7 @@ app.listen(PORT, () => {
   // The organizers' command menu (KTD13). Without a bot token (CI) there is
   // nothing to register.
   if (process.env.TELEGRAM_BOT_TOKEN) {
+    void prepareTrainingLink();
     void registerMemberMenu();
     for (const id of organizerIds()) void registerOrganizerMenu(id);
   }
@@ -125,6 +127,8 @@ if (schedulerEnabled()) cron.schedule(
 
       // Donation reminders and birthday posts require a known master-switch state.
       if (read.updatedAt !== null) {
+        void prepareTrainingLink();
+        void trainingMessages();
         const donationStarted = performance.now();
         void donationReminders(process.env.TELEGRAM_GROUP_CHAT_ID)
           .catch(error => unreportedFailure('donations.worker', donationStarted, error));

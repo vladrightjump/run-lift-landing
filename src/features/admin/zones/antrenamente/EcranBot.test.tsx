@@ -51,6 +51,19 @@ describe('Botul de Telegram', () => {
     expect(mesaj()).toContain('❌ Nu pot');
   });
 
+  it('separă mesajele private de reminderul pentru grup', async () => {
+    api.incarcaSala.mockResolvedValue(dateSala());
+    randeaza();
+    const reminder = await screen.findByRole('combobox', { name: 'Reminder privat înainte de antrenament' });
+    expect((reminder as HTMLSelectElement).value).toBe('60');
+    fireEvent.change(reminder, { target: { value: '30' } });
+    fireEvent.click(screen.getByLabelText('Trimite confirmarea imediat după „Vin”'));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvează setările' }));
+    await waitFor(() => expect(api.salveazaConfigBot).toHaveBeenCalledWith('tok', expect.objectContaining({
+      private_confirmation: false, private_reminder_minutes: 30, auto_reminder_enabled: true,
+    })));
+  });
+
   it('previzualizarea urmează titlul la fiecare literă', async () => {
     api.incarcaSala.mockResolvedValue(dateSala());
     randeaza();

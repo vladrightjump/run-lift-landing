@@ -24,6 +24,8 @@ export type SalaConfig = {
   /** Ora antrenamentului, care apare în sondaj. */
   training_time: string;
   location: string;
+  private_confirmation?: boolean;
+  private_reminder_minutes?: number;
   auto_reminder_enabled: boolean;
   /** Reminderul automat nu pleacă dacă au confirmat deja cel puțin atâția. */
   reminder_threshold: number;

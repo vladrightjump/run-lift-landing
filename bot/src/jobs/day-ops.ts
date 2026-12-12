@@ -5,6 +5,7 @@
 // The database is the truth: a Telegram failure after the row is written does
 // not undo the row; it comes back to the organizer with the reason (R26).
 
+import { withTrainingLink } from './training-dms.js';
 import { createAdminClient } from "../lib/supabase.js";
 import { editMessageText, isUnchangedEdit, sendMessage } from "../lib/telegram.js";
 import { getBotConfig } from "../lib/config.js";
@@ -258,7 +259,7 @@ export function realPorts(): Ports {
       const { text, keyboard } = await renderSessionPoll(supabase, s);
       const r = await editMessageText(group, s.poll_message_id, text, {
         parse_mode: "HTML",
-        reply_markup: { inline_keyboard: keyboard },
+        reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
       });
       if (r.ok || isUnchangedEdit(r)) return null;
       return r.description ?? "editarea a eșuat";

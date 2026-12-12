@@ -218,7 +218,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'forteaza_editia_curenta',
     'online_program_valid', 'account_events',
     // Ajutoarele funcțiilor grupului: ziua la Chișinău și urma scrierilor.
-    'sala_azi', 'donations', 'donation_roster', 'claim_donation', 'finish_donation',
+    'sala_azi', 'donations', 'donation_roster', 'claim_donation', 'finish_donation', 'claim_training_dm', 'finish_training_dm',
     'sala_jurnal',
     'sala_capture_poll',
     // Ajutoarele giveaway-ului și garda de înscriere: le cheamă doar triggerul

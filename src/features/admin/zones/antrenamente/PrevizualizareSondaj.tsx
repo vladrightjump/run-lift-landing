@@ -48,6 +48,7 @@ export const PrevizualizareSondaj = ({ text, ora, loc, data }: Props) => {
       <div className={styles['admin-sala-telegram-butoane']} data-css="admin-sala-telegram-butoane">
         <span>{t.da}</span>
         <span>{t.nu}</span>
+        <span>Activează mesajele private</span>
       </div>
       <figcaption className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
         Exemplu cu nume inventate. Ziua, data, ora și locul se pun singure.

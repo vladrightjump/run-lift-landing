@@ -74,7 +74,7 @@ export async function editMessageText(
   messageId: number,
   text: string,
   options?: {
-    reply_markup?: { inline_keyboard: InlineKeyboard };
+    reply_markup?: { inline_keyboard: (InlineKeyboardButton | { text: string; url: string })[][] };
     parse_mode?: "HTML";
     link_preview_options?: { is_disabled: boolean };
   },
