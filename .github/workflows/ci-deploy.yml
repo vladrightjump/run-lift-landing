@@ -48,6 +48,12 @@ jobs:
           npm run typecheck
           npm run typecheck:tests
 
+      - name: Verifică semnăturile Google cu chei de test
+        run: |
+          cd supabase/functions/google-signin
+          npx --yes deno@2.9.9 check --node-modules-dir=none index.ts
+          npx --yes deno@2.9.9 test --node-modules-dir=none handler_test.ts
+
   unit:
     name: Verificări — teste unitare (cu acoperire)
     runs-on: ubuntu-latest
@@ -142,6 +148,15 @@ jobs:
         run: |
           npm run build
           npm run test:e2e:preview -- member-release.spec.ts
+
+      - name: Conectare Google cu furnizor simulat
+        if: matrix.shard == 2
+        env:
+          VITE_MEMBER_ACCOUNTS: 'false'
+          VITE_GOOGLE_WEB_CLIENT_ID: 'test.apps.googleusercontent.com'
+        run: |
+          npm run build
+          npm run test:e2e:preview -- google.spec.ts
 
       # Reporterul e `list`, deci nu există raport HTML. Ce ajută la depanare
       # sunt urmele scrise de `trace: 'on-first-retry'`, în `test-results/`.

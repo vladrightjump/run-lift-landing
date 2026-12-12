@@ -1,4 +1,4 @@
-import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
+import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import type { EcranAdmin } from '../data/stareCurenta';
 
 /**
@@ -97,7 +97,7 @@ export const ZONE: ZonaRegistru[] = [
           },
         ],
       },
-      ...(memberAccountsEnabled ? [{
+      ...(profilesEnabled ? [{
         cheie: 'conturi',
         eticheta: 'Conturi',
         ecrane: [{

@@ -11,3 +11,8 @@ export const checkToken = (token: string, signal?: AbortSignal): Promise<boolean
 
 export const adminLogout = (token: string): Promise<void> =>
   rpc<void>('admin_logout', { p_token: token });
+
+export const manageGoogle = (username: string, password: string, ticket: string | null) =>
+  rpc<{token?: string; error?: string}>('google_manage', {
+    p_username: username, p_password: password, p_action: ticket ? 'link' : 'unlink', p_ticket: ticket,
+  });

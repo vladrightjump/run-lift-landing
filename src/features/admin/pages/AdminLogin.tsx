@@ -2,9 +2,11 @@ import { useAdminMutation } from '../data/useAdminMutation';
 import shared1 from '../components/AdminStyles.module.css';
 import publicForm from '../../../shared/ui/PublicForm.module.css';
 import styles from './AdminLogin.module.css';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
-import { adminLogin } from '../data/api';
+import { GoogleLogin } from '../../../shared/ui/GoogleLogin';
+import { googleClientId } from '../../../shared/lib/memberAccess';
+import { adminLogin, manageGoogle } from '../data/api';
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useEditionDates } from '../../../shared/lib/useEventConfig';
 
@@ -19,6 +21,12 @@ export const AdminLogin = ({ onLogin }: Props) => {
   const [shake, setShake] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [link, setLink] = useState<{ticket: string; email: string} | 'unlink'>();
+  const google = useCallback((result: {token:string} | {ticket:string; email:string}) => {
+    setError('');
+    if ('token' in result) onLogin(result.token);
+    else setLink(result);
+  }, [onLogin]);
   const cd = useCountdown(LAUNCH_DATE);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -31,12 +39,17 @@ export const AdminLogin = ({ onLogin }: Props) => {
     setChecking(true);
     setError('');
     try {
-      const token = await login(username, password);
+      const result = link ? await manageGoogle(username, password, link === 'unlink' ? null : link.ticket) : null;
+      const token = link ? result?.token : await login(username, password);
       if (token) {
         onLogin(token);
         return;
       }
-      setError('Utilizator sau parolă greșită. Încearcă din nou.');
+      if (result?.error === 'linked' || result?.error === 'expired') {
+        setLink(undefined);
+        setError(result.error === 'expired' ? 'Confirmarea a expirat. Alege din nou contul Google.'
+          : 'Există deja o asociere. Elimină asocierea veche înainte de a o schimba.');
+      } else setError('Utilizator sau parolă greșită. Încearcă din nou.');
     } catch {
       setError('Nu am putut contacta serverul. Verifică conexiunea.');
     }
@@ -62,7 +75,9 @@ export const AdminLogin = ({ onLogin }: Props) => {
         >
           <div className={styles['admin-auth-head']} data-css={"admin-auth-head"}>
             <h1>Autentificare</h1>
-            <p>Acces doar pentru organizatori.</p>
+            {!link ? <p>Acces doar pentru organizatori.</p>
+              : link === 'unlink' ? <p>Confirmă parola pentru a elimina asocierea Google și a închide celelalte sesiuni.</p>
+              : <p>Confirmă utilizatorul și parola de organizator pentru a asocia <strong>{link.email}</strong> acestui cont.</p>}
           </div>
 
           <label className={`${publicForm['field']}${error ? ' invalid' : ''}`} data-css={`field${error ? ' invalid' : ''}`}>
@@ -105,8 +120,14 @@ export const AdminLogin = ({ onLogin }: Props) => {
           )}
 
           <button type="submit" className={`${shared1['admin-btn-accent']} ${styles['admin-auth-submit']}`} data-css="admin-btn-accent admin-auth-submit" disabled={checking}>
-            {checking ? 'Se verifică…' : 'Intră în cont'}
+            {checking ? 'Se verifică…' : link === 'unlink' ? 'Elimină asocierea și intră' : link ? 'Asociază și intră' : 'Intră în cont'}
           </button>
+          {googleClientId && <>
+            {!link && !checking && <GoogleLogin kind="admin" onSuccess={google} />}
+            <button type="button" disabled={checking} className={styles.manage} onClick={() => {
+              setError(''); setLink(link ? undefined : 'unlink');
+            }}>{link ? 'Renunță' : 'Elimină asocierea cu Google'}</button>
+          </>}
         </form>
 
         <p className={styles['admin-auth-countdown']} data-css={"admin-auth-countdown"}>

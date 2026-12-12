@@ -1,5 +1,7 @@
 # Run + Lift member accounts
 
+For the production Google sign-in path, see [Google sign-in](google-signin.md). The steps below describe the separate email OTP rollout. Do not reapply the original private installation over the newer Google migration.
+
 This change adds email sign-in, private member profiles, event history, group applications and independent online access. The website stays in Romanian. The existing admin sign-in and event editor remain in place.
 
 ## Member and organizer workflow
