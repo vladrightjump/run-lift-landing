@@ -31,6 +31,13 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Conturi cu parolă — 12 decembrie 2026
+
+[Migrarea 20261212180904_runlift_member_password](supabase/sql/supabase-migration-member-password.sql)
+a fost aplicată prin Supabase CLI. Adresa profilului devine `member_email` pentru ambele metode.
+Tabelele de verificare rămân private. [Instrucțiunile pentru înregistrare și autentificare](docs/features/member-password.md)
+descriu fluxul de producție, separat de activarea veche prin Supabase Auth.
+
 ## Conectare Google — 12 decembrie 2026
 
 [Migrarea 20261212163242_runlift_google_signin](supabase/sql/supabase-migration-google-signin.sql)

@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { googleMembers } from '../../shared/lib/memberAccess';
 import { signOutGoogle } from '../../shared/lib/googleMember';
 import { memberAuth, memberRequest, useMember, type Portal } from '../../shared/lib/member';
+import { MemberLogin } from '../../shared/ui/MemberLogin';
+import { AccessLayout } from '../../shared/ui/AccessLayout';
 import { EmailLogin } from '../../shared/ui/EmailLogin';
 import styles from './ContPage.module.css';
 
@@ -30,20 +32,17 @@ export function ContPage() {
       setError(false);
     } catch { setError(true); }
   };
+  if (signedOut) return <AccessLayout join={join}>
+    {error && <p role="alert">Sesiunea locală s-a închis. Revocarea pe server nu a fost confirmată.</p>}
+    {googleMembers ? <MemberLogin page join={join}/> : <><h1>{join ? 'Intră în grup':'Contul meu'}</h1><EmailLogin /></>}
+  </AccessLayout>;
   return <div className={styles.root}>
     <header className={styles.bar}>
       <a href="/" aria-label="Run + Lift, acasă">R<span>+</span>L</a>
-      {signedOut ? <a href="/">Înapoi la site</a> : <button onClick={() => void logout()}>Deconectare</button>}
+      <button onClick={() => void logout()}>Deconectare</button>
     </header>
     {error && <p role="alert">Deconectarea nu a reușit. Încearcă din nou.</p>}
-    {signedOut ? <main className={styles.login}>
-      <div className={styles.photo}><img src="/landing/hero.webp" alt="" /></div>
-      <div className={styles.entry}>
-        <p className={styles.kicker}>Run + Lift · Chișinău</p>
-        <h1>{join ? 'Intră în grup' : 'Contul meu'}</h1>
-        <EmailLogin />
-      </div>
-    </main> : member ? <Dashboard key={member.user_id} member={member} update={setMember} join={join} />
+    {member ? <Dashboard key={member.user_id} member={member} update={setMember} join={join} />
       : failed ? <main><p role="alert">Contul nu a putut fi încărcat.</p><button onClick={reload}>Încearcă din nou</button></main>
       : <p role="status">Se încarcă profilul…</p>}
   </div>;
@@ -52,7 +51,7 @@ export function ContPage() {
 function Dashboard({ member, update, join }: { member: Portal; update: (value: Portal) => void; join: boolean }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [editing, setEditing] = useState(!member.first_name || join);
+  const [editing, setEditing] = useState(!member.first_name || (join && ['declined','none'].includes(member.group_status)));
   const completed = member.history.filter(row => row.done).length;
   const canApply = member.group_status === 'none' || member.group_status === 'declined';
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -68,7 +67,7 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
     } catch { setMessage('Verifică numele și încearcă din nou. Modificările nu au fost confirmate.'); }
     finally { setBusy(false); }
   }
-  return <main className={styles.dashboard}>
+  return <main className={styles.dashboard} data-editing={editing}>
     <div className={styles.intro}>
       <div><p className={styles.kicker}>Contul meu</p>
         <h1>{member.first_name ? <>Salut, <span>{member.first_name}!</span></> : 'Bine ai venit!'}</h1>
@@ -85,13 +84,13 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
       <label>Obiectiv de antrenament (opțional)<textarea rows={2} name="goal" defaultValue={member.goal} maxLength={400} /></label>
       <p>Organizatorii pot vedea profilul, înscrierile și numărul de antrenamente finalizate. Notele din jurnal sunt private.</p>
       <div className={styles.actions}>
-        {canApply && <button className={join ? styles.primary : ''} value="apply" disabled={busy}>Salvează și solicită acces în grup</button>}
         <button className={join && canApply ? '' : styles.primary} disabled={busy}>Salvează profilul</button>
+        {canApply && <button type="submit" className={join ? styles.primary : ''} value="apply" disabled={busy}>Salvează și solicită acces în grup</button>}
         {member.first_name && <button type="button" onClick={() => setEditing(false)} disabled={busy}>Renunță</button>}
       </div>
     </form>}
     {message && <p role="status">{message}</p>}
-    <div className={styles.grid}>
+    {!editing && <div className={styles.grid}>
       <section><h2>Evenimente</h2>
         {member.events.length === 0 && <p>Nu ai înscrieri pe această adresă de email.</p>}
         {member.events.map((e,i) => <div className={styles.row} key={i}>
@@ -125,6 +124,6 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
           </>}
         </> : <p>Organizatorii activează separat accesul la program și la jurnalul de progres.</p>}
       </section>
-    </div>
+    </div>}
   </main>;
 }

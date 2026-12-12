@@ -8,6 +8,8 @@ Parola rămâne disponibilă. Pentru schimbarea sau pierderea contului Google, i
 
 ## Sportivi
 
+Vezi și [înregistrarea prin email și parolă](member-password.md), disponibilă în același profil.
+
 La `/cont`, continuă cu Gmail sau Google Workspace. Folosește adresa proprie pentru a vedea participările înregistrate cu ea. Un profil nou începe fără acces la programul grupului și jurnal. Aprobarea din **Antrenamente → Conturi** este separată pentru fiecare. Jurnalul personal se deschide din profil. Programul public rămâne disponibil la adresa obișnuită. Pe un dispozitiv comun, apasă **Deconectare** la final.
 
 ## Configurare

@@ -1,3 +1,4 @@
+import { functionHandler } from '../support/handlers';
 import { http, HttpResponse } from 'msw';
 import { test, expect } from '../support/playwright';
 import { functionReply, rpcResponse } from '../support/responses';
@@ -41,4 +42,38 @@ test('organizer explicitly links a verified address with a password', async ({pa
   await page.locator('input[name=parola]').fill('test');
   await page.getByRole('button',{name:'Asociază și intră'}).click();
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('runlift_admin_token'))).toBe('linked');
+});
+
+test('email verification at registration, returning password login and recovery', async ({page,network}) => {
+  const actions:string[]=[];
+  network.use(functionHandler('member-login',async({request})=>{
+    const data=await request.json() as {action:string;otp?:string};
+    actions.push(data.action);
+    return HttpResponse.json(['register','recover'].includes(data.action)?{sent:true}:{token:'sample',user_id:'member'});
+  }),rpcResponse('google_member',{user_id:'member',first_name:'Ana',last_name:'Test',email:'demo@example.com',events:[],history:[]}));
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const email=()=>page.getByLabel('Adresa de email').fill('demo@example.com');
+  const password=()=>page.locator('#member-pass').fill('test-password-demo');
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/cont');
+  await click('Creează un cont');
+  await email();
+  await click('Trimite codul');
+  await page.getByLabel('Cod din email').fill('123456');
+  await password();
+  await click('Creează contul');
+  await click('Deconectare');
+  await email();
+  await password();
+  await click('Intră în cont');
+  await click('Deconectare');
+  await click('Ai uitat parola?');
+  await email();
+  await click('Trimite codul');
+  await page.getByLabel('Cod din email').fill('654321');
+  await password();
+  await click('Salvează parola');
+  await expect(page.getByText('Ana!')).toBeVisible();
+  expect(actions).toEqual(['register','confirm','login','recover','reset']);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

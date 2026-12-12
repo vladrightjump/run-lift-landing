@@ -9,10 +9,6 @@
 .root h2 { font-size: 1.9rem; }
 .root p { color: var(--e3-muted-strong); line-height: 1.55; }
 .root .kicker { margin: 0; font-size: .78rem; letter-spacing: .16em; font-weight: 750; text-transform: uppercase; }
-.login { margin: clamp(1rem, 5vh, 4rem) auto; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 6%; }
-.photo { height: clamp(28rem,74vh,48rem); overflow:hidden; border-radius: 1rem; }
-.photo img { width: 100%; height:100%; object-fit:cover; object-position: 50% center; }
-.entry { width: min(100%,28rem); margin: auto; }
 .dashboard { max-width: 64rem; margin: 3rem auto; }
 .intro { margin-bottom: 1.75rem; }
 .intro > div { min-width:0; }
@@ -25,16 +21,27 @@
 .wide { grid-column: 1/-1; }
 .edit { display: grid; gap: 1rem; margin-bottom: 1.5rem; scroll-margin-top: 2rem; }
 .edit label { display:grid; gap:.55rem; font-weight:600; }
-.edit input, .edit textarea { padding: .85rem; border: 1px solid #53594c; border-radius: .5rem; background: var(--e3-bg); font: inherit; width:100%; min-width:0; }
+.edit input, .edit textarea { padding: .85rem; border: 1px solid #53594c; border-radius: .5rem; background: var(--e3-bg); color:var(--e3-text); font: inherit; width:100%; min-width:0; }
 .edit p { margin:0; font-size:.9rem; }
 .actions { justify-content:flex-start; }
 .row, .wide details { border-top: 1px solid #383d33; padding: 1rem 0; line-height: 1.45; }
 .row { gap:.5rem; }
 .wide summary { cursor:pointer; }
 @media(max-width: 740px) {
-  .grid, .login, .fields { grid-template-columns: 1fr; gap:1.25rem; }
-  .photo { height: clamp(8rem,23svh,14rem); }
-  .photo img { object-position: 50% 55%; }
+  .grid, .fields { grid-template-columns: 1fr; gap:1.25rem; }
   .bar { min-height: 4rem; }
   .dashboard { margin-top:1.5rem; }
+}
+.dashboard[data-editing=true] { max-width: 43rem; }
+.dashboard[data-editing=true] h1 { font-size:clamp(2.8rem,6vw,4.2rem); }
+.intro p { margin:.35rem 0; }
+.edit { gap:1.4rem; }
+.edit p { color:var(--e3-muted-strong); }
+.edit h2 { margin:0; }
+.edit input:focus,.edit textarea:focus { border-color:var(--e3-accent); outline:none; box-shadow:0 0 0 3px #c9f24b26; }
+.actions .primary { order:-1; }
+@media (max-width:740px) {
+  .actions { gap:.7rem; }
+  .actions button { width:100%; margin:0; }
+  .edit { gap:1.1rem; }
 }

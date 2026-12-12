@@ -58,15 +58,33 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
     void loadGoogle().then(api => {
       if (signal.aborted) return;
       api.initialize({client_id: googleClientId, nonce: kind + '-' + nonce, callback: r => void signIn(r.credential)});
-      api.renderButton(container, {theme: 'outline', size: 'large', locale: 'ro', text:'continue_with'});
+      const render = () => {
+        const width = Math.min(400, container.clientWidth || 400);
+        container.replaceChildren();
+        api.renderButton(container, {theme:'outline', size:'large', locale:'ro', text:'continue_with', width:String(width)});
+      };
+      render();
+      if (typeof ResizeObserver !== 'undefined') {
+        let width = container.clientWidth;
+        const observer = new ResizeObserver(() => {
+          if (!signal.aborted && container.clientWidth && width !== container.clientWidth) {
+            width = container.clientWidth;
+            render();
+          }
+        });
+        observer.observe(container);
+        signal.addEventListener('abort', () => observer.disconnect(), {once:true});
+      }
     }).catch(() => { if (!signal.aborted) setError('Google nu s-a putut încărca.'); });
     return () => { controller.abort(); container.replaceChildren(); };
   }, [kind, onSuccess, nonce]);
-  return <div className={styles.google}>
+  return <>
+    <div className={styles.separator}>sau</div>
+    <div className={styles.google}>
     <div ref={host} hidden={busy || !!error} />
     {busy && <p role="status">Se verifică…</p>}
     {error && <p role="alert">{error} <button type="button" onClick={() => {
       setError(''); setNonce(crypto.randomUUID());
     }}>Încearcă din nou</button></p>}
-  </div>;
+  </div></>;
 }

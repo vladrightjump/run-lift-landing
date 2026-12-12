@@ -7,8 +7,7 @@ import type { FormEvent } from 'react';
 import { GoogleLogin } from '../../../shared/ui/GoogleLogin';
 import { googleClientId } from '../../../shared/lib/memberAccess';
 import { adminLogin, manageGoogle } from '../data/api';
-import { useCountdown } from '../../../shared/lib/useCountdown';
-import { useEditionDates } from '../../../shared/lib/useEventConfig';
+import { AccessLayout } from '../../../shared/ui/AccessLayout';
 
 type Props = {
   onLogin: (token: string) => void;
@@ -16,7 +15,6 @@ type Props = {
 
 export const AdminLogin = ({ onLogin }: Props) => {
   const login = useAdminMutation(adminLogin);
-  const { LAUNCH_DATE } = useEditionDates();
   const [error, setError] = useState('');
   const [shake, setShake] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
@@ -27,7 +25,6 @@ export const AdminLogin = ({ onLogin }: Props) => {
     if ('token' in result) onLogin(result.token);
     else setLink(result);
   }, [onLogin]);
-  const cd = useCountdown(LAUNCH_DATE);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -59,22 +56,14 @@ export const AdminLogin = ({ onLogin }: Props) => {
   };
 
   return (
-    <main className={shared1['admin-auth']} data-css="admin-auth">
-      <div className={styles['admin-auth-box']} data-css={"admin-auth-box"}>
-        <div className={styles['admin-auth-brand']} data-css={"admin-auth-brand"}>
-          <span className={shared1['admin-logo']} data-css={"admin-logo"}>
-            Run <span className={shared1['accent']} data-css={"accent"}>+</span> Lift
-          </span>
-          <span className={styles['admin-badge']} data-css={"admin-badge"}>Backoffice</span>
-        </div>
-
+    <AccessLayout admin>
         <form
           className={styles['admin-auth-form'] + (shake ? ' ' + styles.shake : '')}
           data-css={`admin-auth-form${shake ? ' shake' : ''}`}
           onSubmit={handleSubmit}
         >
           <div className={styles['admin-auth-head']} data-css={"admin-auth-head"}>
-            <h1>Autentificare</h1>
+            <h1>{!link ? 'Autentificare' : link === 'unlink' ? 'Elimină asocierea' : 'Asociază contul'}</h1>
             {!link ? <p>Acces doar pentru organizatori.</p>
               : link === 'unlink' ? <p>Confirmă parola pentru a elimina asocierea Google și a închide celelalte sesiuni.</p>
               : <p>Confirmă utilizatorul și parola de organizator pentru a asocia <strong>{link.email}</strong> acestui cont.</p>}
@@ -92,11 +81,11 @@ export const AdminLogin = ({ onLogin }: Props) => {
             />
           </label>
 
-          <label className={`${publicForm['field']}${error ? ' invalid' : ''}`} data-css={`field${error ? ' invalid' : ''}`}>
-            <span className={publicForm['label']} data-css="label">Parolă</span>
+          <div className={publicForm.field} data-css={`field${error ? ' invalid' : ''}`}>
+            <label htmlFor="admin-password" className={publicForm.label} data-css="label">Parolă</label>
             <div className={styles['admin-password-wrap']} data-css={"admin-password-wrap"}>
               <input
-                name="parola"
+                id="admin-password" name="parola"
                 type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="••••••••"
@@ -110,7 +99,7 @@ export const AdminLogin = ({ onLogin }: Props) => {
                 {showPassword ? 'Ascunde' : 'Arată'}
               </button>
             </div>
-          </label>
+          </div>
 
           {error && (
             <p className={styles['admin-auth-error']} data-css={"admin-auth-error"} role="alert">
@@ -130,13 +119,6 @@ export const AdminLogin = ({ onLogin }: Props) => {
           </>}
         </form>
 
-        <p className={styles['admin-auth-countdown']} data-css={"admin-auth-countdown"}>
-          <span className={publicForm['countdown-dot']} data-css="countdown-dot" />
-          {cd.done
-            ? 'Anunțul e live'
-            : `Anunț în ${cd.zile}z ${cd.ore}h ${cd.minute}m ${cd.secunde}s`}
-        </p>
-      </div>
-    </main>
+    </AccessLayout>
   );
 };

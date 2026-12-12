@@ -1,3 +1,6 @@
-.google { min-width: 0; display: grid; justify-items: center; margin-block: .5rem; font-size: .92rem; }
-.google p { margin: 0; line-height: 1.5; }
-.google button { background: none; color: inherit; border: 0; text-decoration: underline; font: inherit; cursor: pointer; }
+.google { min-width:0; min-height:40px; display:grid; align-items:center; font-size:.92rem; text-align:center; }
+.google > div { width:100%; min-width:0; color-scheme:light; }
+.google p { margin:0; line-height:1.5; }
+.google button { background:none; color:inherit; border:0; text-decoration:underline; font:inherit; cursor:pointer; }
+.separator { display:flex; align-items:center; gap:1rem; font:500 .85rem/1.2 Archivo,sans-serif; color:var(--access-muted,var(--e3-muted)); }
+.separator::before,.separator::after { content:""; flex:1; height:1px; background:var(--access-line,var(--e3-border)); }
