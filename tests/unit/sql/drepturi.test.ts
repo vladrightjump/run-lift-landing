@@ -149,7 +149,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     // pe care site-ul le arată oricum public.
     'public_homepage',
     'public_group_home_settings',
-    'admin_accounts',
+    'admin_accounts', 'admin_organizer',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).
     'public_giveaway',
@@ -208,7 +208,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
 
   /** Funcțiile care poartă date pe care clientul nu trebuie să le vadă. */
   const DOAR_SERVER = [
-    'google_exchange', 'account_portal', 'password_exchange',
+    'google_exchange', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
     'anunt_recipients',
     'admin_replay_anunt_lookup',
     'log_emails',

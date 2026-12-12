@@ -21,7 +21,7 @@ it('verifică emailul, păstrează datele private și permite cererea de grup do
       actions.push(p_action);
       return HttpResponse.json({...member,...p_data,online:true,
         group_status:approved ? 'approved' : p_action==='apply' ? 'pending' : 'none',
-        events:[{edition:5,status:'registered'}],
+        event_visible:true,schedule_access:approved,events:[{edition:5,status:'registered'}],
         schedule:[{session_date:'2026-12-12',starts_at:'08:00:00',location:'Parc'}],
         history:[{title:'Alergare',note:'6 km',done:true,effort:'2',logged_at:'2026-12-05T11:30:00Z'}]});
     }),
@@ -49,7 +49,11 @@ it('verifică emailul, păstrează datele private și permite cererea de grup do
   type(screen.getByLabelText('Prenume'),'Ioana');
   click('Salvează profilul');
   await screen.findByText('Ioana!');
-  fireEvent.click(screen.getByText(/Completează cererea/));
+  expect(screen.queryByText(/Completează cererea/)).toBeNull();
+  window.history.replaceState({},'', '/cont?grup=1');
+  fireEvent(document,new Event('visibilitychange'));
+  fireEvent.click(await screen.findByText(/Completează cererea/));
+  window.history.replaceState({},'', '/cont');
   click(/Salvează și solicită/);
   await screen.findByText('Organizatorii verifică cererea ta.');
   expect(actions).toContain('apply');

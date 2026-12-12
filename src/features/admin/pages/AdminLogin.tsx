@@ -76,7 +76,7 @@ export const AdminLogin = ({ onLogin }: Props) => {
               name="utilizator"
               type="text"
               required
-              placeholder="Nume de utilizator"
+              placeholder={link ? 'Nume de utilizator' : 'Nume de utilizator sau email'}
               autoComplete="username"
               autoCapitalize="none"
             />

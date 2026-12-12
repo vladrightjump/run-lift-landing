@@ -185,10 +185,14 @@ describe('Conturi Run + Lift', () => {
     expect((await portal('read')).group_status).toBe('declined');
     await portal('apply',profile);
     await access('approve');
+    expect(await portal('read')).toMatchObject({group_status:'approved',schedule:[],online:false});
+    await access('show_schedule');
     expect(await portal('program')).toMatchObject({group_status:'approved',schedule:[{starts_at:'06:30:00'}],program:null});
     await access('enable');
     expect(await portal('program')).toMatchObject({online:true,program,group_status:'approved'});
     await access('revoke');
+    expect(await portal('read')).toMatchObject({group_status:'none',schedule:[{starts_at:'06:30:00'}]});
+    await access('hide_schedule');
     expect(await portal('program')).toMatchObject({online:true,program,schedule:[],group_status:'none'});
   });
   it('izolează jurnalele, verifică ziua publicată și oprește scrierea după retragerea accesului', async () => {

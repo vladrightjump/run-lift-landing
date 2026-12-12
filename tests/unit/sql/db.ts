@@ -189,6 +189,13 @@ export const reseteaza = async (db: BazaTest, r: Reper = {}): Promise<void> => {
      on conflict (key) do update set value = excluded.value`,
     [String(editie), String(r.locuri ?? 30), start, deadline]
   );
+  await db.query(
+    `insert into runlift.event_config(editie,status,published_at,config)
+       values($1,'published',now(),$2)`,
+    [editie, JSON.stringify({ number:editie, launchAt:'2020-01-01T00:00:00', tz:'+00:00',
+      start:new Date(start).toISOString().slice(0,19),durationHours:1,
+      registrationDeadline:new Date(deadline).toISOString().slice(0,19) })]
+  );
   // Un operator autentificat: RPC-urile de admin cer un token de sesiune viu.
   const user = await db.query<{ id: number }>(
     `insert into runlift.admin_users (username, password_hash)

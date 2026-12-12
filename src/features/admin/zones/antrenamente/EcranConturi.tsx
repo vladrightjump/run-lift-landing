@@ -6,12 +6,35 @@ import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import styles from './EcranConturi.module.css';
 
-type Row = Member & {completed:number};
+type Row = Member & {
+  completed:number; is_admin:boolean; can_delegate:boolean; has_password:boolean;
+  owner_google:boolean; may_pair:boolean;
+};
+type Owner = {username:string; self:boolean; google:boolean};
+const loadOwners = (token:string, signal:AbortSignal) => rpc<Owner[]>('admin_organizer',{
+  p_token:token,p_user:null,p_action:'owners',p_password:null,p_email:null,
+},signal);
+const security = new Set(['grant_admin','revoke_admin','allow_google']);
 const actions = {
   approve:'Aprobă accesul în grup', decline:'Respinge cererea', revoke:'Retrage accesul în grup',
   enable:'Activează online', disable:'Dezactivează online',
+  show_schedule:'Arată programul din parc', hide_schedule:'Ascunde programul din parc',
+  grant_admin:'Acordă drepturi de administrator', revoke_admin:'Retrage drepturile de administrator',
+  allow_google:'Permite Google pentru contul meu de organizator',
 };
 type Action = keyof typeof actions;
+const explanations:Record<Action,string> = {
+  approve:'Persoana devine membru al grupului pe site. Programul și grupul Telegram se gestionează separat.',
+  revoke:'Se retrage apartenența la grup pe site. Programul, jurnalul și Telegram rămân neschimbate.',
+  decline:'Cererea de aderare la grup va fi respinsă.',
+  show_schedule:'Persoana va vedea orele și locurile antrenamentelor din următoarele 14 zile, indiferent de apartenența la grup.',
+  hide_schedule:'Programul din parc va fi ascuns. Apartenența la grup rămâne neschimbată.',
+  enable:'Se activează programul online și jurnalul personal.',
+  disable:'Se ascund programul online și jurnalul. Istoricul rămâne salvat.',
+  grant_admin:'Acest utilizator va putea gestiona evenimente, membri, donații și botul. Va intra în panou cu emailul și parola de sportiv. Nu poate numi alți administratori.',
+  revoke_admin:'Toate sesiunile de administrare ale acestei persoane se închid imediat. Profilul de sportiv rămâne activ.',
+  allow_google:'Confirmă numai dacă aceasta este adresa ta Google. Apoi ieși din panou și alege Google la autentificare pentru a finaliza asocierea.',
+};
 const group = { approved:'În grup', pending:'Cerere în așteptare', declined:'Cerere respinsă', none:'Fără grup' };
 const status = { registered:'înscris', waiting:'în așteptare', withdrawn:'retras' };
 const load = (token:string, signal:AbortSignal) => rpc<Row[]>('admin_accounts',{p_token:token},signal);
@@ -19,16 +42,29 @@ const load = (token:string, signal:AbortSignal) => rpc<Row[]>('admin_accounts',{
 export function EcranConturi() {
   const {token, showToast, onAuthError} = useSesiuneAdmin();
   const {date, eroare, reincarca} = useAdminResource(load);
+  const {date:owners} = useAdminResource(loadOwners, null, {enabled:!!date?.[0]?.can_delegate});
+  const [problem,setProblem] = useState('');
   const [search,setSearch] = useState('');
   const [filter,setFilter] = useState('all');
   const [decision,setDecision] = useState<{row:Row; action:Action}>();
   const [busy,setBusy] = useState(false);
 
-  async function confirm() {
+  async function confirm(password:string) {
     if (!decision || busy) return;
     setBusy(true);
     try {
-      await rpc('admin_accounts',{p_token:token,p_user:decision.row.user_id,p_action:decision.action});
+      const {action,row} = decision;
+      if (security.has(action)) {
+        const result = await rpc<{saved?:boolean;error?:string}>('admin_organizer',{
+          p_token:token,p_user:row.user_id,p_action:action,p_password:password,p_email:row.email,
+        });
+        if (result?.error === 'password') {
+          setProblem('Verifică parola de organizator și încearcă din nou.');
+          return;
+        }
+        if (!result?.saved) throw new Error('access_not_saved');
+      } else await rpc('admin_accounts',{p_token:token,p_user:row.user_id,p_action:action});
+      setDecision(undefined);
       const updated = await reincarca();
       showToast(updated ? {kind:'success',msg:'Acces actualizat.'}
         : {kind:'error',msg:'Acces salvat. Reîncarcă lista pentru a vedea modificarea.'});
@@ -37,22 +73,39 @@ export function EcranConturi() {
         showToast({kind:'error',msg:'Modificarea nu a fost confirmată. Verifică lista și reîncearcă.'});
         void reincarca();
       }
-    } finally { setDecision(undefined); setBusy(false); }
+      setDecision(undefined);
+    } finally { setBusy(false); }
   }
 
   if (eroare) return <p role="alert">Conturile nu au putut fi încărcate. <button onClick={() => void reincarca()}>Reîncearcă</button></p>;
   if (!date) return <p role="status">Se încarcă lista…</p>;
   const visible = date.filter(row =>
-    (filter === 'all' || filter === row.group_status || (filter === 'online' && row.online)) &&
+    (filter === 'all' || filter === row.group_status || (filter === 'online' && row.online)
+      || (filter === 'schedule' && row.schedule_access) || (filter === 'admin' && (row.is_admin || row.owner_google))
+      || (filter === 'basic' && !row.online && !row.schedule_access && row.group_status !== 'approved' && !row.is_admin && !row.owner_google)) &&
     [row.first_name,row.last_name,row.email].join(' ').toLowerCase().includes(search.toLowerCase().trim()));
-  const button = (row:Row, action:Action) =>
-    <button onClick={() => setDecision({row,action})}>{actions[action]}</button>;
+  const ask = (row:Row, action:Action) => { setProblem(''); setDecision({row,action}); };
+  const toggle = (row:Row,label:string,on:boolean,enable:Action,disable:Action) => {
+    const action = on ? disable : enable;
+    return <button type="button" aria-label={actions[action]} title={actions[action]} aria-pressed={on}
+      className={styles.toggle} onClick={()=>ask(row,action)}>
+      {label}<span aria-hidden="true" />
+    </button>;
+  };
   return <div className={styles.list}>
+    {owners?.length ? <div className={styles.owners}>
+      <strong>Administratori principali</strong>
+      {owners.map(o=><span key={o.username}>{o.username}{o.self ? ' (tu)' : ''} · {o.google ? 'Google și parolă' : 'Parolă'}</span>)}
+    </div> : null}
+    <p>Un cont nou vede doar evenimentele lansate. Fiecare drept se acordă separat.</p>
     <div className={styles.controls}>
       <input type="search" placeholder="Caută după nume sau email" aria-label="Caută conturi" value={search} onChange={e=>setSearch(e.target.value)} />
       <select aria-label="Filtrează conturile" value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="all">Toate conturile ({date.length})</option>
         <option value="pending">Cereri ({date.filter(row=>row.group_status==='pending').length})</option>
+        <option value="basic">Fără drepturi suplimentare</option>
+        <option value="schedule">Program în parc</option>
+        <option value="admin">Administratori</option>
         <option value="approved">În grup</option>
         <option value="online">Online activ</option>
       </select>
@@ -66,25 +119,39 @@ export function EcranConturi() {
         <details><summary>Profil și activitate</summary>
           <p>{row.goal || 'Niciun obiectiv completat.'}</p>
           <p>Antrenamente online finalizate · {row.completed}</p>
-          {row.events.length === 0 && <p>Fără înscrieri la evenimente</p>}
+          {row.may_pair && row.can_delegate && !row.is_admin && !row.owner_google &&
+            <button className={styles.textButton} onClick={()=>ask(row,'allow_google')}>{actions.allow_google}</button>}
           {row.events.map((event,i)=><p key={i}>Ediția {event.edition} · {status[event.status]}</p>)}
         </details>
       </div>
-      <div className={styles.controls}>
-        {button(row,row.group_status === 'approved' ? 'revoke' : 'approve')}
-        {row.group_status === 'pending' && button(row,'decline')}
-        {button(row,row.online ? 'disable' : 'enable')}
+      <div className={styles.rights} role="group" aria-label={'Drepturi pentru '+row.email}>
+        {toggle(row,'Membru în grup',row.group_status==='approved','approve','revoke')}
+        {toggle(row,'Program în parc',!!row.schedule_access,'show_schedule','hide_schedule')}
+        {toggle(row,'Online și jurnal',row.online,'enable','disable')}
+        {row.owner_google ? <strong>Administrator principal</strong>
+          : row.can_delegate && (row.has_password || row.is_admin) ? toggle(row,'Administrator',row.is_admin,'grant_admin','revoke_admin')
+          : row.is_admin ? <strong>Administrator</strong> : row.can_delegate ?
+            <small>Administrarea necesită o parolă de sportiv. Se poate seta din „Ai uitat parola?”.</small> : null}
+        {row.group_status === 'pending' &&
+          <button className={styles.textButton} onClick={()=>ask(row,'decline')}>{actions.decline}</button>}
       </div>
     </article>)}
     {decision && <Dialog titlu={actions[decision.action]} onInchide={() => { if (!busy) setDecision(undefined); }}>
       <p className={styles.email}>{decision.row.first_name} {decision.row.last_name} · {decision.row.email}</p>
-      <p>{['enable','disable'].includes(decision.action)
-        ? 'Se schimbă accesul la programul online și la jurnal. Istoricul rămâne salvat.'
-        : 'Decizia privește programul grupului de pe site. Apartenența la Telegram se gestionează separat.'}</p>
-      <div className={styles.controls}>
-        <button disabled={busy} onClick={()=>setDecision(undefined)}>Renunță</button>
-        <button disabled={busy} onClick={()=>void confirm()}>Confirmă</button>
-      </div>
+      <p>{explanations[decision.action]}</p>
+      <form onSubmit={e=>{
+        e.preventDefault();
+        void confirm(String(new FormData(e.currentTarget).get('password') ?? ''));
+      }}>
+        {security.has(decision.action) && <label className={styles.proof}>Parola ta de organizator
+          <input type="password" name="password" autoComplete="current-password" required disabled={busy} />
+        </label>}
+        {problem && <p role="alert">{problem}</p>}
+        <div className={styles.controls}>
+          <button type="button" disabled={busy} onClick={()=>setDecision(undefined)}>Renunță</button>
+          <button type="submit" disabled={busy}>{busy ? 'Se salvează…' : 'Confirmă'}</button>
+        </div>
+      </form>
     </Dialog>}
   </div>;
 }

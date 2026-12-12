@@ -108,6 +108,7 @@ describe('niciun formular din src/ nu scapă fără capcană', () => {
     'src/features/admin/zones/antrenamente/DialogZiNastere.tsx',
     'src/features/admin/zones/antrenamente/EcranBot.tsx',
     'src/features/admin/zones/antrenamente/EcranDonatii.tsx',
+    'src/features/admin/zones/antrenamente/EcranConturi.tsx', // Sesiune admin și reconfirmarea parolei la delegare.
     'src/features/admin/zones/antrenamente/TrialSettings.tsx',
     'src/features/admin/zones/site/GroupHomeEditor.tsx',
   ]);

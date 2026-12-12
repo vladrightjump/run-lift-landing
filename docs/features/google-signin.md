@@ -6,21 +6,25 @@ Google este opțional și se aprobă individual. La `/admin`, alege Google dacă
 
 Parola rămâne disponibilă. Pentru schimbarea sau pierderea contului Google, ieși din panou și alege **Elimină asocierea cu Google**. Confirmă parola. Se închid toate celelalte sesiuni ale organizatorului. Pentru alt cont Google este necesară o aprobare nouă. Sesiunile noi durează 12 ore indiferent de metoda de autentificare. După cinci parole greșite accesul cu parolă se blochează 15 minute.
 
-### Aprobarea unui organizator
+### Activarea Google pentru un administrator principal
 
-Aplică migrarea `supabase-migration-organizer-guard.sql` după migrarea pentru parole. Lista inițială este goală. Pentru o asociere existentă confirmată de proprietar, copiază perechea `user_id, subject` din `runlift.google_admin_links` în `runlift.organizer_google_access` doar pentru acel organizator.
+1. Folosește propriul cont Google la `/cont` pentru a crea un profil verificat.
+2. Autentifică-te cu parola ta de organizator la `/admin`. În **Antrenamente → Conturi**, caută adresa ta și deschide **Profil și activitate**.
+3. Alege **Permite Google pentru contul meu de organizator**. Verifică atent adresa și confirmă parola proprie. Această acțiune rezervă identitatea Google pentru organizatorul conectat. Nu o folosi pe profilul altcuiva.
+4. Deconectează-te din panou și alege Google la autentificare. Confirmă utilizatorul și parola pentru prima asociere. Verifică în **Conturi** starea afișată lângă numele tău.
 
-Pentru o asociere nouă, organizatorul se conectează întâi prin Google la `/cont`. Verifică identitatea cu organizatorul pe un canal cunoscut. Folosește o conexiune privată la baza de date și parametri pentru numele de organizator și adresa Google confirmată. Verifică dacă rezultatul conține exact un rând. Nu publica valorile în depozit.
+Eliminarea asocierii din formular închide celelalte sesiuni și păstrează permisiunea de a reconecta aceeași identitate cu parola. Pentru schimbarea identității rezervate este necesară și revocarea aprobării în baza de date. Administratorii adăugați din profiluri se conectează cu email și parolă.
 
-```sql
-insert into runlift.organizer_google_access(user_id, subject)
-select u.id, (select m.google_subject from runlift.member_accounts m
-              where lower(m.member_email)=lower($2) and m.google_subject is not null)
-from runlift.admin_users u where u.username=$1
-returning user_id;
-```
+### Drepturi individuale
 
-Organizatorul confirmă apoi parola la `/admin`. Aprobarea este verificată înainte de emiterea confirmării, la asociere și la fiecare autentificare Google. Pentru revocare completă, elimină aprobarea, asocierea și sesiunile organizatorului într-o singură tranzacție. Eliminarea din formular închide celelalte sesiuni și desface asocierea, dar păstrează permisiunea de a reconecta aceeași identitate cu parola.
+În **Antrenamente → Conturi**, caută un profil verificat. Un cont nou are doar acces la evenimentele lansate. Dacă nu există un eveniment activ, secțiunea lipsește din profil. Istoricul rămâne disponibil în panoul organizatorilor. Linkul de înscriere dispare la termenul limită.
+
+- **Membru în grup** confirmă apartenența la grup pe site. Cererile din pagina grupului nu acordă automat acces. Telegram se gestionează separat.
+- **Program în parc** arată antrenamentele din următoarele 14 zile. Poate fi activat independent de grup.
+- **Online și jurnal** acordă acces la programul personal și la jurnal. Retragerea păstrează istoricul.
+- **Administrator** deschide întregul panou, inclusiv gestionarea membrilor, evenimentelor, donațiilor și botului. Numai administratorii principali pot acorda sau retrage acest drept. Fiecare decizie cere confirmarea parolei proprii și se înregistrează în jurnal. Retragerea închide imediat sesiunile de administrator și păstrează contul de sportiv.
+
+Un profil Google fără parolă își poate seta o parolă folosind **Ai uitat parola?** la `/cont`. După acordarea dreptului, noul administrator folosește emailul și parola la `/admin`. O sesiune obișnuită de sportiv nu deschide panoul.
 
 ## Sportivi
 

@@ -1,8 +1,18 @@
+import { SUPABASE } from '../../../shared/lib/backend';
+import { getTurnstileToken } from '../../../shared/lib/turnstile';
 import { rpc } from '../../../shared/lib/rpc';
 
 /** Autentificare — întoarce token-ul de sesiune sau null la credențiale greșite. */
-export const adminLogin = (username: string, password: string): Promise<string | null> =>
-  rpc<string | null>('admin_login', { p_username: username, p_password: password });
+export async function adminLogin(username: string, password: string): Promise<string | null> {
+  if (!username.includes('@')) return rpc<string | null>('admin_login', { p_username: username, p_password: password });
+  const challenge = await getTurnstileToken();
+  const response = await fetch(SUPABASE.url + '/functions/v1/member-login', {
+    method:'POST', cache:'no-store', headers:{apikey:SUPABASE.publishableKey, 'Content-Type':'application/json'},
+    body:JSON.stringify({action:'admin', email:username, password, challenge}),
+  });
+  if (!response.ok) return null;
+  return (await response.json()).token ?? null;
+}
 
 export { getStoredToken, storeToken, clearStoredToken } from '../../../shared/lib/adminToken';
 

@@ -8,6 +8,17 @@ import { ZONE, contorFila, ecranulDinRegistru, filaEcranului, zonaEcranului, typ
 import { Icon, type NumeIcon } from '../../../shared/ui/Icon';
 import { useEsteTelefon } from '../../../shared/ui/useEsteTelefon';
 
+// Keep the active tab visible on a direct mobile link without scrolling the page.
+function revealTab(button: HTMLButtonElement | null) {
+  const nav = button?.parentElement;
+  if (!button || !nav || nav.scrollWidth <= nav.clientWidth) return;
+  const tab = button.getBoundingClientRect();
+  const bounds = nav.getBoundingClientRect();
+  if (tab.left < bounds.left || tab.right > bounds.right) {
+    nav.scrollLeft += tab.left - bounds.left - (nav.clientWidth - tab.width) / 2;
+  }
+}
+
 export type PropsCadru = {
   ecran: EcranAdmin;
   onEcran: (ecran: EcranAdmin) => void;
@@ -191,6 +202,7 @@ export const AdminCadru = ({
                 <button
                   key={f.cheie}
                   type="button"
+                  ref={f === fila ? revealTab : undefined}
                   className={styles['admin-fila']} data-css={"admin-fila"}
                   aria-current={f === fila ? 'page' : undefined}
                   onClick={() => onEcran(f.ecrane[0].cheie)}
