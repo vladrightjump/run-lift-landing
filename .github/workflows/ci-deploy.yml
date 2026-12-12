@@ -53,6 +53,9 @@ jobs:
           cd supabase/functions/google-signin
           npx --yes deno@2.9.9 check --node-modules-dir=none index.ts
           npx --yes deno@2.9.9 test --node-modules-dir=none handler_test.ts
+          cd ../member-login
+          npx --yes deno@2.9.9 check --no-config index.ts
+          npx --yes deno@2.9.9 test --no-config handler_test.ts
 
   unit:
     name: Verificări — teste unitare (cu acoperire)

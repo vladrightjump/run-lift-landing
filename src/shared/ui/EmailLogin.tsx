@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { googleMembers } from '../lib/memberAccess';
-import { saveGoogleMember } from '../lib/googleMember';
-import { GoogleLogin } from './GoogleLogin';
+import { MemberLogin } from './MemberLogin';
 import { sendCode, verifyCode } from '../lib/member';
 import styles from './EmailLogin.module.css';
 
@@ -41,10 +40,7 @@ export function EmailLogin({ address = '', sent = false, onVerified }: {
         : 'Codul nu a putut fi trimis. Așteaptă un minut și încearcă din nou.');
     } finally { setBusy(false); }
   }
-  if (googleMembers) return <section>
-    <p>Continuă cu Gmail sau Google Workspace. La prima conectare îți creăm profilul Run + Lift.</p>
-    <GoogleLogin kind="member" onSuccess={saveGoogleMember} />
-  </section>;
+  if (googleMembers) return <MemberLogin />;
   return <form className={styles.form} onSubmit={submit}>
     <input type="text" {...hpProps} />
     {codeSent ? <>

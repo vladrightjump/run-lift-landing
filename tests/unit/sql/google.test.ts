@@ -5,7 +5,13 @@ import { ADMIN_TOKEN, caRol, PAROLA_ADMIN, porneste, reseteaza, type BazaTest } 
 let db: BazaTest;
 beforeAll(async () => { db = await porneste(); }, 60_000);
 afterAll(async () => { await db.close(); });
-beforeEach(() => reseteaza(db));
+beforeEach(async () => {
+  await reseteaza(db);
+  await db.exec(`
+    insert into runlift.organizer_google_access select id,'one' from runlift.admin_users where username='operator';
+    insert into runlift.admin_users(username,password_hash) select 'second',password_hash from runlift.admin_users;
+  `);
+});
 
 const exchange = (kind: string, subject='one', nonce=crypto.randomUUID()) =>
   caRol(db,'service_role', async () => (await db.query<{result: Record<string,string>}>(
@@ -31,11 +37,29 @@ describe('Google', () => {
     expect(await manage(ticket)).toEqual({error:'expired'});
     const admin = await exchange('admin');
     expect(await valid(admin.token)).toBe(true);
-    expect(await manage((await exchange('admin','other')).ticket)).toEqual({error:'linked'});
+    expect(await exchange('admin','other')).toEqual({error:'restricted'});
     expect(await valid((await manage(null)).token)).toBe(true);
     expect(await valid(admin.token)).toBe(false);
     expect((await exchange('admin')).token).toBeUndefined();
   });
+  it('checks the approved pair during exchange, pairing and each new sign-in', async () => {
+    expect(await exchange('admin','other')).toEqual({error:'restricted'});
+    const {ticket} = await exchange('admin');
+    const second = await caRol(db, 'anon', () => db.query(
+      "select runlift.google_manage('second',$1,'link',$2) as result", [PAROLA_ADMIN,ticket]));
+    expect(second.rows[0]).toEqual({result:{error:'restricted'}});
+    await db.exec("delete from runlift.organizer_google_access");
+    expect(await manage(ticket)).toEqual({error:'restricted'});
+    await db.exec("insert into runlift.organizer_google_access select id,'one' from runlift.admin_users where username='operator'");
+    expect(await valid((await manage((await exchange('admin')).ticket)).token)).toBe(true);
+    await db.exec("delete from runlift.organizer_google_access");
+    expect(await exchange('admin')).toEqual({error:'restricted'});
+    for (const username of ['operator','second']) {
+      const login = await caRol(db,'anon',()=>db.query<{token:string}>(
+        'select runlift.admin_login($1,$2) as token',[username,PAROLA_ADMIN]));
+      expect(await valid(login.rows[0].token)).toBe(true);
+    }
+  }, 30000);
   it('isolates member profiles by subject and rejects tokens for another role',async () => {
     const member = await exchange('member');
     expect(await valid(member.token)).toBe(false);

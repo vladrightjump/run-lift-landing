@@ -31,6 +31,20 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Acces individual pentru organizatori — 12 decembrie 2026
+
+[Migrarea 20261212182125_runlift_organizer_guard](supabase/sql/supabase-migration-organizer-guard.sql)
+a fost aplicată prin Supabase CLI. Google este permis doar pentru [perechile aprobate](docs/features/google-signin.md).
+Sesiunile noi au o durată de 12 ore. La autentificarea cu parola corectă se actualizează automat costul bcrypt la minimum 11.
+Drepturile directe ale browserului asupra tabelelor de autentificare au fost retrase.
+
+## Conturi cu parolă — 12 decembrie 2026
+
+[Migrarea 20261212180904_runlift_member_password](supabase/sql/supabase-migration-member-password.sql)
+a fost aplicată prin Supabase CLI. Adresa profilului devine `member_email` pentru ambele metode.
+Tabelele de verificare rămân private. [Instrucțiunile pentru înregistrare și autentificare](docs/features/member-password.md)
+descriu fluxul de producție, separat de activarea veche prin Supabase Auth.
+
 ## Conectare Google — 12 decembrie 2026
 
 [Migrarea 20261212163242_runlift_google_signin](supabase/sql/supabase-migration-google-signin.sql)
