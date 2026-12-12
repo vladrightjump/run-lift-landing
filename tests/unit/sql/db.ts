@@ -36,12 +36,6 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
  * instantaneelor, scoate-o din listă: instantaneul o conține deja.
  */
 const MIGRARI_NEAPLICATE = [
-  '../../../supabase/sql/supabase-migration-group-modular-pages.sql',
-  '../../../supabase/sql/supabase-migration-group-home-settings.sql',
-  '../../../supabase/sql/supabase-migration-group-home-photo-visibility.sql',
-  '../../../supabase/sql/supabase-migration-online-training.sql',
-  '../../../supabase/sql/supabase-migration-hyrox-program.sql',
-  '../../../supabase/sql/supabase-migration-member-accounts.sql',
   '../../../supabase/sql/supabase-migration-member-activation.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
@@ -90,6 +84,7 @@ const TABELE = [
   'weekly_workout',
   'training_reels',
   'homepage_settings',
+  'group_home_settings',
   'site_pages',
   'online_program',
   'member_accounts', 'member_workouts',
@@ -162,7 +157,8 @@ export const reseteaza = async (db: BazaTest, r: Reper = {}): Promise<void> => {
   await db.exec('reset role');
   await db.exec(
     `truncate ${[...TABELE.map((t) => `runlift.${t}`), ...TABELE_SALA.map((t) => `public.${t}`)].join(', ')} cascade;
-     truncate net._apeluri;`
+     truncate net._apeluri;
+     insert into runlift.group_home_settings default values;`
   );
   const editie = r.editie ?? 7;
   /**

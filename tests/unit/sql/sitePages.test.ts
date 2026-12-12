@@ -267,6 +267,13 @@ describe('Pagini — modularitate și grup', () => {
   it('păstrează datele vechi și livrează ambele versiuni după editarea modulară', async () => {
     const oldDb = await porneste({ aplicaMigrari: false });
     try {
+      // Recreate the pre-modular tables and writer in this disposable database.
+      await oldDb.exec(`
+        drop function runlift.admin_write_site_page(uuid,text,integer,jsonb,boolean,boolean);
+        drop table runlift.site_pages;
+        alter table runlift.homepage_settings drop column homepage_mode;
+      `);
+      await oldDb.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-site-pages.sql'), 'utf8'));
       const legacy = Array.from({ length: 16 }, (_, index) =>
         banner({ id: index === 0 ? 'native-1-trial' : `old-${index}` }));
       await oldDb.exec("insert into runlift.homepage_settings (id, trial_first) values (1,true)");

@@ -8,7 +8,54 @@
 -- `supabase-migration-*.sql`. Ăsta e „ce e acum în producție", regenerat după
 -- fiecare migrare aplicată — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 7 decembrie 2026 (Pagini, profilurile Telegram și feedbackul personalizat).
+-- Ultima regenerare: 12 decembrie 2026 (conturi private, înainte de activare).
+
+CREATE OR REPLACE FUNCTION runlift.account_events(p_email text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(jsonb_agg(e order by e.edition desc), '[]') from (
+    select editie as edition, case when renuntat_la is null then 'registered' else 'withdrawn' end as status
+      from runlift.registrations where lower(trim(email))=lower(trim(p_email)) and deleted_at is null
+    union all
+    select editie, 'waiting' from runlift.event_waitlist
+      where lower(trim(email))=lower(trim(p_email)) and deleted_at is null
+  ) e
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_accounts(p_token uuid, p_user uuid DEFAULT NULL::uuid, p_action text DEFAULT 'list'::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if p_action in ('approve','decline','revoke','enable','disable') then
+    update runlift.member_accounts set
+      group_status=case p_action when 'approve' then 'approved' when 'decline' then 'declined'
+        when 'revoke' then 'none' else group_status end,
+      online=case p_action when 'enable' then true when 'disable' then false else online end
+    where user_id=p_user and case p_action
+      when 'decline' then group_status='pending' when 'revoke' then group_status='approved'
+      when 'approve' then group_status <> 'approved' when 'enable' then not online else online end;
+    if not found then raise exception 'account_changed'; end if;
+    perform runlift.sala_jurnal(p_token,'member_access',jsonb_build_object('user_id',p_user,'action',p_action));
+  elsif p_action is distinct from 'list' then raise exception 'action_invalid'; end if;
+  return (select coalesce(jsonb_agg(row_data order by (row_data.group_status='pending') desc, row_data.created_at desc),'[]')
+    from (
+      select m.user_id, m.first_name, m.last_name, m.goal, m.group_status, m.online, m.created_at, u.email,
+        runlift.account_events(u.email) as events,
+        (select count(*) from runlift.member_workouts w where w.user_id=m.user_id and done) as completed
+      from runlift.member_accounts m join auth.users u on u.id=m.user_id
+      where u.email_confirmed_at is not null and u.deleted_at is null
+    ) row_data);
+end
+$function$
+;
 
 CREATE OR REPLACE FUNCTION runlift.admin_add_registration(p_token uuid, p_nume text, p_telefon text, p_email text, p_force boolean DEFAULT false)
  RETURNS uuid
@@ -818,6 +865,27 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.admin_read_online_program(p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_saved runlift.online_program%rowtype;
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  select * into v_saved from runlift.online_program where id = 1;
+  return jsonb_build_object(
+    'revision', coalesce(v_saved.revision, 0),
+    'draft', v_saved.draft,
+    'published', v_saved.published,
+    'published_at', v_saved.published_at
+  );
+end
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.admin_read_site_page(p_token uuid, p_page text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -827,8 +895,8 @@ AS $function$
 declare
   v_saved runlift.site_pages%rowtype;
 begin
-  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
-  if p_page is null or p_page not in ('event', 'launch', 'waiting') then raise exception 'page_invalid'; end if;
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if p_page is null or p_page not in ('event', 'launch', 'waiting', 'group', 'about', 'training', 'online') then raise exception 'page_invalid'; end if;
 
   select * into v_saved from runlift.site_pages where page = p_page;
   return jsonb_build_object(
@@ -836,7 +904,14 @@ begin
     'draft', v_saved.draft,
     'published', v_saved.published,
     'published_at', v_saved.published_at
-  );
+  ) || case
+    when p_page = 'group' then jsonb_build_object('homepage_mode',
+      coalesce((select homepage_mode from runlift.homepage_settings where id = 1), 'community'))
+    when p_page in ('launch', 'waiting') then jsonb_build_object(
+      'trial_first', coalesce((select trial_first from runlift.homepage_settings where id = 1), false),
+      'legacy_draft', coalesce(v_saved.legacy_draft, false),
+      'legacy_published', coalesce(v_saved.legacy_published, false))
+    else '{}'::jsonb end;
 end
 $function$
 ;
@@ -2078,6 +2153,73 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.admin_set_group_home_settings(p_token uuid, p_revision integer, p_settings jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_key text;
+  v_limit integer;
+  v_crop jsonb;
+  v_href text;
+  v_hidden_photos jsonb;
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if jsonb_typeof(p_settings) is distinct from 'object' or octet_length(p_settings::text) > 11000
+    or not (p_settings ?& array['heading','intro','story','approach','visit','programUrl','schedule','crops'])
+    or p_settings - array['heading','intro','story','approach','visit','programUrl','schedule','crops','hiddenPhotos'] <> '{}'::jsonb
+    or jsonb_typeof(p_settings->'crops') is distinct from 'object'
+    or btrim(p_settings->>'heading') = '' then raise exception 'group_settings_invalid'; end if;
+
+  for v_key, v_limit in select * from (values
+    ('heading', 100), ('intro', 560), ('story', 700), ('approach', 700),
+    ('visit', 700), ('programUrl', 300), ('schedule', 120)
+  ) as limits(key, lim) loop
+    if jsonb_typeof(p_settings->v_key) is distinct from 'string' or char_length(p_settings->>v_key) > v_limit then
+      raise exception 'group_settings_invalid';
+    end if;
+  end loop;
+
+  v_href := p_settings->>'programUrl';
+  if v_href <> '' and (v_href !~ $url$^/(?:[A-Za-z0-9_~.%?&#=+-][A-Za-z0-9_~.%/?&#=+-]*)?$$url$
+    and v_href !~ $url$^https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:[/?#][A-Za-z0-9_~.!$&'()*+,;=:@%/?#-]*)?$$url$
+    or v_href ~* '^/[^/?#]*%2f' or v_href ~* '%(?:0[0-9a-f]|1[0-9a-f]|20|5c|7f)') then
+    raise exception 'group_settings_invalid';
+  end if;
+
+  if (select count(*) from jsonb_object_keys(p_settings->'crops')) > 24 then raise exception 'group_settings_invalid'; end if;
+  for v_key, v_crop in select * from jsonb_each(p_settings->'crops') loop
+    if v_key !~ '^[a-z0-9][a-z0-9-]{0,63}$' or jsonb_typeof(v_crop) is distinct from 'object'
+      or not (v_crop ?& array['x','y','zoom']) or v_crop - array['x','y','zoom'] <> '{}'::jsonb
+      or exists (select 1 from jsonb_each(v_crop) where jsonb_typeof(value) <> 'number' or value::text !~ '^[0-9]{1,3}$') then
+      raise exception 'group_settings_invalid';
+    end if;
+    if (v_crop->>'x')::integer not between 0 and 100 or (v_crop->>'y')::integer not between 0 and 100
+      or (v_crop->>'zoom')::integer not between 100 and 200 then raise exception 'group_settings_invalid'; end if;
+  end loop;
+
+  v_hidden_photos := p_settings->'hiddenPhotos';
+  if v_hidden_photos is not null then
+    if jsonb_typeof(v_hidden_photos) <> 'array' then raise exception 'group_settings_invalid'; end if;
+    if jsonb_array_length(v_hidden_photos) > 24
+      or exists (select 1 from jsonb_array_elements(v_hidden_photos) as photo(id)
+        where jsonb_typeof(id) <> 'string' or id #>> '{}' !~ '^[a-z0-9][a-z0-9-]{0,63}$')
+      or (select count(distinct id) from jsonb_array_elements(v_hidden_photos) as photo(id)) <> jsonb_array_length(v_hidden_photos)
+    then raise exception 'group_settings_invalid'; end if;
+  end if;
+
+  update runlift.group_home_settings
+    set settings = p_settings || jsonb_build_object('hiddenPhotos', coalesce(v_hidden_photos, settings->'hiddenPhotos', '[]'::jsonb)),
+      revision = revision + 1
+    where id = 1 and revision = p_revision;
+  if not found then raise exception 'group_settings_conflict'; end if;
+  return runlift.public_group_home_settings();
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.admin_set_homepage_giveaway(p_token uuid, p_visible boolean)
  RETURNS void
  LANGUAGE plpgsql
@@ -2095,6 +2237,26 @@ begin
   insert into runlift.admin_events (tip, detaliu)
   values ('homepage_giveaway_set', jsonb_build_object('giveaway_visible', p_visible));
 end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_set_homepage_mode(p_token uuid, p_mode text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if p_mode is null or p_mode not in ('community', 'race') then raise exception 'page_invalid'; end if;
+
+  insert into runlift.homepage_settings (id, homepage_mode)
+  values (1, p_mode)
+  on conflict (id) do update set homepage_mode = excluded.homepage_mode;
+
+  insert into runlift.admin_events (tip, detaliu)
+  values ('homepage_mode_changed', jsonb_build_object('mode', p_mode));
+end
 $function$
 ;
 
@@ -2323,14 +2485,69 @@ end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean)
+CREATE OR REPLACE FUNCTION runlift.admin_write_online_program(p_token uuid, p_revision integer, p_program jsonb, p_action text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
-  v_native constant text[] := array['format', 'venue', 'registration', 'participants', 'reels'];
+  v_publish boolean := p_action = 'publish';
+  v_withdraw boolean := p_action = 'withdraw';
+  v_revision integer;
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if p_revision is null or p_revision < 0
+    or p_action is null or p_action not in ('draft', 'publish', 'withdraw') then
+    raise exception 'program_invalid';
+  end if;
+  if v_withdraw then
+    if p_program is not null and p_program <> 'null'::jsonb then raise exception 'program_invalid'; end if;
+  elsif runlift.online_program_valid(p_program, v_publish) is not true then
+    raise exception 'program_invalid';
+  end if;
+
+  if p_revision = 0 and not v_withdraw then
+    insert into runlift.online_program (id, revision, draft, published, published_at)
+    values (1, 1, p_program, case when v_publish then p_program end, case when v_publish then now() end)
+    on conflict (id) do nothing
+    returning revision into v_revision;
+  else
+    update runlift.online_program
+    set revision = revision + 1,
+        draft = case when v_withdraw then draft else p_program end,
+        published = case when v_withdraw then null when v_publish then p_program else published end,
+        published_at = case when v_withdraw then null when v_publish then now() else published_at end
+    where id = 1 and revision = p_revision
+    returning revision into v_revision;
+  end if;
+  if not found then raise exception 'program_conflict'; end if;
+
+  if p_action <> 'draft' then
+    insert into runlift.admin_events (tip, detaliu)
+    values (case when v_withdraw then 'online_program_withdrawn' else 'online_program_published' end,
+      jsonb_build_object('revision', v_revision));
+  end if;
+  return runlift.admin_read_online_program(p_token);
+end
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean, p_modular boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_native constant text[] := case p_page
+    when 'event' then array['format', 'venue', 'registration', 'participants', 'reels', 'training-card']
+    when 'launch' then array['trial', 'training-card']
+    when 'waiting' then array['training-card', 'trial']
+    when 'group' then array['training-card', 'trial', 'group-links']
+    when 'about' then array['about-story', 'about-values', 'about-session', 'reels', 'about-visit', 'about-schedule', 'about-news', 'training-card']
+    when 'training' then array['workout', 'workout-program', 'trial', 'group-links']
+    else '{}'::text[] end;
   v_common constant text[] := array['id', 'kind', 'visible'];
   v_fields constant text[] := array['eyebrow', 'title', 'body', 'label', 'href', 'image', 'variant', 'tone', 'motion'];
   v_whitespace constant text := U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF';
@@ -2345,14 +2562,15 @@ declare
   v_key text;
   v_limit integer;
   v_saved runlift.site_pages%rowtype;
+  v_legacy boolean := p_page in ('launch', 'waiting') and p_modular is not true;
 begin
-  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
-  if p_page is null or p_page not in ('event', 'launch', 'waiting')
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  if p_page is null or p_page not in ('event', 'launch', 'waiting', 'group', 'about', 'training', 'online')
     or p_revision is null or p_revision < 0 or p_publish is null
     or jsonb_typeof(p_blocks) is distinct from 'array' then
     raise exception 'page_invalid';
   end if;
-  if jsonb_array_length(p_blocks) > 16 then raise exception 'page_invalid'; end if;
+  if jsonb_array_length(p_blocks) > (case when v_legacy then 16 else 20 end) then raise exception 'page_invalid'; end if;
 
   for v_block in select value from jsonb_array_elements(p_blocks) loop
     if jsonb_typeof(v_block) is distinct from 'object'
@@ -2367,14 +2585,21 @@ begin
     v_ids := array_append(v_ids, v_id);
 
     if v_kind = any(v_native) then
-      if p_page <> 'event' or v_kind = any(v_sections) or v_block - v_common <> '{}'::jsonb then
+      if v_legacy or v_kind = any(v_sections) or (
+        v_kind = 'about-story' and (
+          v_block - (v_common || array['title','body']) <> '{}'::jsonb
+          or (v_block ? 'title' and (jsonb_typeof(v_block->'title') <> 'string' or char_length(v_block->>'title') > 100))
+          or (v_block ? 'body' and (jsonb_typeof(v_block->'body') <> 'string' or char_length(v_block->>'body') > 700))
+        )
+      ) or (v_kind <> 'about-story' and v_block - v_common <> '{}'::jsonb) then
         raise exception 'page_invalid';
       end if;
       v_sections := array_append(v_sections, v_kind);
       continue;
     end if;
 
-    if v_kind not in ('banner', 'copy', 'story', 'cta')
+    if (p_page = 'online' and v_kind <> 'cta')
+      or v_kind not in ('banner', 'copy', 'story', 'cta')
       or not (v_block ?& v_fields)
       or v_block - (v_common || v_fields) <> '{}'::jsonb
       or coalesce(v_block->>'variant', '') not in ('strip', 'split', 'poster')
@@ -2405,7 +2630,8 @@ begin
 
     if p_publish and (v_block->>'visible')::boolean and (
       btrim(v_block->>'title', v_whitespace) = ''
-      or ((btrim(v_block->>'label', v_whitespace) = '') <> (v_href = ''))
+      or (p_page = 'online' and (btrim(v_block->>'eyebrow', v_whitespace) = '' or v_href !~ v_https_url))
+      or (p_page <> 'online' and ((btrim(v_block->>'label', v_whitespace) = '') <> (v_href = '')))
     ) then
       raise exception 'page_incomplete';
     end if;
@@ -2414,8 +2640,9 @@ begin
   -- Pe o pagină fără revizie, numai prima inserare reușește. La o pagină
   -- existentă, UPDATE verifică revizia și după așteptarea unui rând blocat.
   if p_revision = 0 then
-    insert into runlift.site_pages (page, revision, draft, published, published_at)
-    values (p_page, 1, p_blocks, case when p_publish then p_blocks end, case when p_publish then now() end)
+    insert into runlift.site_pages (page, revision, draft, published, published_at, legacy_draft, legacy_published)
+    values (p_page, 1, p_blocks, case when p_publish then p_blocks end, case when p_publish then now() end,
+      v_legacy, p_publish and v_legacy)
     on conflict (page) do nothing
     returning * into v_saved;
   else
@@ -2423,8 +2650,9 @@ begin
     set revision = revision + 1,
         draft = p_blocks,
         published = case when p_publish then p_blocks else published end,
-        published_at = case when p_publish then now() else published_at end
-    where page = p_page and revision = p_revision
+        published_at = case when p_publish then now() else published_at end,
+        legacy_draft = v_legacy, legacy_published = case when p_publish then v_legacy else legacy_published end
+    where page = p_page and revision = p_revision and (not v_legacy or legacy_draft)
     returning * into v_saved;
   end if;
   if not found then raise exception 'page_conflict'; end if;
@@ -2433,12 +2661,7 @@ begin
     insert into runlift.admin_events (tip, detaliu)
     values ('site_page_published', jsonb_build_object('page', p_page, 'revision', v_saved.revision));
   end if;
-  return jsonb_build_object(
-    'revision', v_saved.revision,
-    'draft', v_saved.draft,
-    'published', v_saved.published,
-    'published_at', v_saved.published_at
-  );
+  return runlift.admin_read_site_page(p_token, p_page);
 end
 $function$
 ;
@@ -3150,6 +3373,170 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.member_portal(p_action text, p_data jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  uid uuid := auth.uid();
+  mail text;
+  account runlift.member_accounts;
+  program jsonb;
+  fingerprint text;
+  idx integer;
+  workout jsonb;
+  schedule jsonb;
+  history jsonb;
+  today date := (now() at time zone 'Europe/Chisinau')::date;
+begin
+  select email into mail from auth.users
+    where id=uid and email_confirmed_at is not null and deleted_at is null
+      and (banned_until is null or banned_until <= now());
+  if nullif(mail,'') is null then raise exception 'verification_required'; end if;
+  insert into runlift.member_accounts(user_id) values(uid) on conflict do nothing;
+  select * into account from runlift.member_accounts where user_id=uid for update;
+
+  if p_action in ('profile','apply') then
+    if nullif(trim(p_data->>'first_name'),'') is null or nullif(trim(p_data->>'last_name'),'') is null
+      then raise exception 'name_required'; end if;
+    update runlift.member_accounts set first_name=trim(p_data->>'first_name'), last_name=trim(p_data->>'last_name'),
+      goal=coalesce(trim(p_data->>'goal'),''),
+      group_status=case when p_action='apply' and group_status in ('none','declined') then 'pending' else group_status end
+      where user_id=uid returning * into account;
+  elsif p_action in ('start','log') then
+    if not account.online then raise exception 'online_required'; end if;
+    select published into program from runlift.online_program where id=1 for share;
+    fingerprint := md5(program::text);
+    if program is null or fingerprint is distinct from p_data->>'program_key' then raise exception 'program_changed'; end if;
+    if p_action='start' then
+      if (p_data->>'date')::date not between date '0001-01-01' and date '9999-12-31' then raise exception 'date_invalid'; end if;
+      update runlift.member_accounts set starts_on=(p_data->>'date')::date where user_id=uid;
+    else
+      idx := (p_data->>'day_index')::integer;
+      workout := program->'weeks'->(idx/7)->'days'->(idx%7);
+      if idx < 0 or workout->>'status' is distinct from 'training' then raise exception 'training_required'; end if;
+      insert into runlift.member_workouts(user_id,program_key,day_index,title,done,note,effort)
+        values(uid,fingerprint,idx,workout->>'title',(p_data->>'done')::boolean,p_data->>'note',p_data->>'effort')
+      on conflict (user_id,program_key,day_index) do update set done=excluded.done, note=excluded.note,
+        effort=excluded.effort, logged_at=now();
+    end if;
+    return jsonb_build_object('saved',true);
+  elsif p_action is null or p_action not in ('read','program') then
+    raise exception 'action_invalid';
+  end if;
+
+  if account.group_status='approved' then
+    select jsonb_agg(s order by s.session_date, s.starts_at) into schedule from (
+      select session_date, starts_at, location from public.training_sessions
+      where session_date between today and today+13 and status='scheduled'
+        and session_date+starts_at >= (now() at time zone 'Europe/Chisinau')
+    ) s;
+  end if;
+  if account.online then
+    if p_action='program' then
+      select published into program from runlift.online_program where id=1;
+      fingerprint := md5(program::text);
+    end if;
+    select jsonb_agg(w order by w.logged_at desc) into history from (
+      select program_key, day_index, title, done, effort, note, logged_at
+      from runlift.member_workouts where user_id=uid and (p_action <> 'program' or program_key=fingerprint)
+      order by logged_at desc limit 200
+    ) w;
+  end if;
+  return to_jsonb(account) || jsonb_build_object('email',mail, 'events',runlift.account_events(mail),
+    'schedule',coalesce(schedule,'[]'), 'history',coalesce(history,'[]'), 'program',program, 'program_key',fingerprint);
+end
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.online_program_valid(p_program jsonb, p_publish boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE STRICT
+ SET search_path TO ''
+AS $function$
+declare
+  v_whitespace constant text := U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF';
+  v_program_keys constant text[] := array['version', 'title', 'source', 'sourceStart', 'weeks'];
+  v_week_keys constant text[] := array['title', 'days'];
+  v_day_keys constant text[] := array['status', 'title', 'blocks'];
+  v_block_keys constant text[] := array['title', 'text', 'videos'];
+  v_source_start text;
+  v_week jsonb;
+  v_day jsonb;
+  v_status text;
+  v_block jsonb;
+begin
+  if jsonb_typeof(p_program) is distinct from 'object' then return false; end if;
+  if not (p_program ?& v_program_keys) or p_program - v_program_keys <> '{}'::jsonb
+    or octet_length(p_program::text) > 1500000
+    or p_program->'version' is distinct from '1'::jsonb
+    or jsonb_typeof(p_program->'title') is distinct from 'string'
+    or char_length(p_program->>'title') > 120 or btrim(p_program->>'title', v_whitespace) = ''
+    or jsonb_typeof(p_program->'source') is distinct from 'string'
+    or char_length(p_program->>'source') > 200
+    or jsonb_typeof(p_program->'sourceStart') is distinct from 'string'
+    or jsonb_typeof(p_program->'weeks') is distinct from 'array' then
+    return false;
+  end if;
+
+  v_source_start := p_program->>'sourceStart';
+  if v_source_start <> '' then
+    if char_length(v_source_start) <> 10 or v_source_start !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      or left(v_source_start, 4) = '0000' then return false; end if;
+    perform make_date(left(v_source_start, 4)::integer, substr(v_source_start, 6, 2)::integer,
+      right(v_source_start, 2)::integer);
+  end if;
+
+  if jsonb_array_length(p_program->'weeks') not between 1 and 24 then return false; end if;
+  for v_week in select value from jsonb_array_elements(p_program->'weeks') loop
+    if jsonb_typeof(v_week) is distinct from 'object' then return false; end if;
+    if not (v_week ?& v_week_keys) or v_week - v_week_keys <> '{}'::jsonb
+      or jsonb_typeof(v_week->'title') is distinct from 'string' or char_length(v_week->>'title') > 120
+      or jsonb_typeof(v_week->'days') is distinct from 'array' then return false; end if;
+    if jsonb_array_length(v_week->'days') <> 7 then return false; end if;
+
+    for v_day in select value from jsonb_array_elements(v_week->'days') loop
+      if jsonb_typeof(v_day) is distinct from 'object' then return false; end if;
+      if not (v_day ?& v_day_keys) or v_day - v_day_keys <> '{}'::jsonb
+        or jsonb_typeof(v_day->'status') is distinct from 'string'
+        or jsonb_typeof(v_day->'title') is distinct from 'string' or char_length(v_day->>'title') > 160
+        or jsonb_typeof(v_day->'blocks') is distinct from 'array' then return false; end if;
+      v_status := v_day->>'status';
+      if v_status = 'training' then
+        if btrim(v_day->>'title', v_whitespace) = '' or jsonb_array_length(v_day->'blocks') not between 1 and 30 then
+          return false;
+        end if;
+      elsif v_status = 'rest' or (v_status = 'unverified' and not p_publish) then
+        if jsonb_array_length(v_day->'blocks') <> 0 then return false; end if;
+      else
+        return false;
+      end if;
+
+      for v_block in select value from jsonb_array_elements(v_day->'blocks') loop
+        if jsonb_typeof(v_block) is distinct from 'object' then return false; end if;
+        if not (v_block ?& v_block_keys) or v_block - v_block_keys <> '{}'::jsonb
+          or jsonb_typeof(v_block->'title') is distinct from 'string' or char_length(v_block->>'title') > 160
+          or jsonb_typeof(v_block->'text') is distinct from 'string'
+          or char_length(v_block->>'text') > 16000 or btrim(v_block->>'text', v_whitespace) = ''
+          or jsonb_typeof(v_block->'videos') is distinct from 'array' then return false; end if;
+        if jsonb_array_length(v_block->'videos') > 20 or exists (
+          select 1 from jsonb_array_elements(v_block->'videos') as item(value)
+          where jsonb_typeof(item.value) is distinct from 'string'
+            or item.value #>> '{}' !~ '^[A-Za-z0-9_-]{11}$'
+        ) then return false; end if;
+      end loop;
+    end loop;
+  end loop;
+  return true;
+exception
+  when datetime_field_overflow then return false;
+end
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.operator_email()
  RETURNS text
  LANGUAGE sql
@@ -3196,26 +3583,68 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.public_group_home_settings()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select jsonb_build_object('revision', revision, 'settings', settings)
+  from runlift.group_home_settings where id = 1;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.public_homepage()
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+  with compositions as (
+    select page, legacy_published,
+      jsonb_path_query_array(published, '$[*] ? (@.visible == true)') as full_layout
+    from runlift.site_pages where published is not null
+  ), compatible as (
+    select page, legacy_published, full_layout, case
+      when page in ('launch', 'waiting', 'event') then coalesce((
+        select jsonb_agg(item order by pos) from (
+          select block as item, pos
+          from jsonb_array_elements(full_layout) with ordinality as elements(block,pos)
+          where block->>'kind' in ('banner', 'copy', 'story', 'cta')
+             or (page = 'event' and block->>'kind' in ('format','venue','registration','participants','reels'))
+          order by pos limit 16
+        ) old_blocks
+      ), '[]'::jsonb)
+      else full_layout end as previous_layout
+    from compositions
+  ), published as (
+    select jsonb_object_agg(page, previous_layout) as pages,
+      jsonb_object_agg(page, full_layout) filter (where full_layout <> previous_layout) as pages_v2,
+      jsonb_agg(page) filter (where page in ('launch','waiting') and legacy_published) as legacy_pages
+    from compatible
+  )
   select jsonb_build_object(
     'trial_first', coalesce(s.trial_first, false),
     'training_location', (select c.location from public.bot_config c where c.id = 1),
-    'giveaway_visible', coalesce(s.giveaway_visible, true)
-  ) || coalesce((
-    select jsonb_build_object('pages', jsonb_object_agg(p.page,
-      jsonb_path_query_array(p.published, '$[*] ? (@.visible == true)')
-    ))
-    from runlift.site_pages p
-    where p.published is not null
-    having count(*) > 0
-  ), '{}'::jsonb)
-  from (values (1)) as homepage(id)
-  left join runlift.homepage_settings s on s.id = homepage.id;
+    'giveaway_visible', coalesce(s.giveaway_visible, true),
+    'homepage_mode', coalesce(s.homepage_mode, 'community')
+  ) || case when published.pages is not null then jsonb_build_object('pages', published.pages) else '{}'::jsonb end
+    || case when published.pages_v2 is not null then jsonb_build_object('pages_v2', published.pages_v2) else '{}'::jsonb end
+    || case when published.legacy_pages is not null then jsonb_build_object('legacy_pages', published.legacy_pages) else '{}'::jsonb end
+    || case when exists (select 1 from runlift.online_program program where program.id = 1 and program.published is not null)
+      then '{"online_program":true}'::jsonb else '{}'::jsonb end
+  from published
+  left join runlift.homepage_settings s on s.id = 1;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.public_online_program()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select published from runlift.online_program where id = 1;
 $function$
 ;
 
@@ -3664,11 +4093,18 @@ create table runlift.giveaways (
   created_at timestamp with time zone default now() not null
 );
 
+create table runlift.group_home_settings (
+  id integer default 1 not null,
+  revision integer default 0 not null,
+  settings jsonb default '{}'::jsonb not null
+);
+
 create table runlift.homepage_settings (
   id smallint default 1 not null,
   trial_first boolean default false not null,
   updated_at timestamp with time zone default now() not null,
-  giveaway_visible boolean default true not null
+  giveaway_visible boolean default true not null,
+  homepage_mode text default 'community'::text not null
 );
 
 create table runlift.launch_notifications (
@@ -3694,6 +4130,36 @@ create table runlift.launch_notifications_backup_20260718 (
   prenume text,
   email text,
   telefon text
+);
+
+create table runlift.member_accounts (
+  user_id uuid not null,
+  first_name text default ''::text not null,
+  last_name text default ''::text not null,
+  goal text default ''::text not null,
+  group_status text default 'none'::text not null,
+  online boolean default false not null,
+  starts_on date default ((now() AT TIME ZONE 'Europe/Chisinau'::text))::date not null,
+  created_at timestamp with time zone default now() not null
+);
+
+create table runlift.member_workouts (
+  user_id uuid not null,
+  program_key text not null,
+  day_index integer not null,
+  title text not null,
+  done boolean not null,
+  note text not null,
+  effort text not null,
+  logged_at timestamp with time zone default now() not null
+);
+
+create table runlift.online_program (
+  id smallint not null,
+  revision integer not null,
+  draft jsonb not null,
+  published jsonb,
+  published_at timestamp with time zone
 );
 
 create table runlift.registrations (
@@ -3732,7 +4198,9 @@ create table runlift.site_pages (
   revision integer not null,
   draft jsonb not null,
   published jsonb,
-  published_at timestamp with time zone
+  published_at timestamp with time zone,
+  legacy_draft boolean default false not null,
+  legacy_published boolean default false not null
 );
 
 create table runlift.telegram_feedback_invites (
@@ -3780,8 +4248,12 @@ alter table runlift.event_waitlist add constraint event_waitlist_pkey PRIMARY KE
 alter table runlift.giveaway_entries add constraint giveaway_entries_pkey PRIMARY KEY (id);
 alter table runlift.giveaways add constraint giveaways_pkey PRIMARY KEY (id);
 alter table runlift.giveaways add constraint giveaways_slug_key UNIQUE (slug);
+alter table runlift.group_home_settings add constraint group_home_settings_pkey PRIMARY KEY (id);
 alter table runlift.homepage_settings add constraint homepage_settings_pkey PRIMARY KEY (id);
 alter table runlift.launch_notifications add constraint launch_notifications_pkey PRIMARY KEY (id);
+alter table runlift.member_accounts add constraint member_accounts_pkey PRIMARY KEY (user_id);
+alter table runlift.member_workouts add constraint member_workouts_pkey PRIMARY KEY (user_id, program_key, day_index);
+alter table runlift.online_program add constraint online_program_pkey PRIMARY KEY (id);
 alter table runlift.registrations add constraint registrations_pkey PRIMARY KEY (id);
 alter table runlift.registrations_backup add constraint registrations_backup_pkey PRIMARY KEY (id);
 alter table runlift.site_pages add constraint site_pages_pkey PRIMARY KEY (page);
@@ -3799,9 +4271,27 @@ alter table runlift.giveaway_entries add constraint giveaway_entries_telefon_che
 alter table runlift.giveaways add constraint giveaways_perioada CHECK ((ends_at > starts_at));
 alter table runlift.giveaways add constraint giveaways_slug_check CHECK ((slug ~ '^[a-z0-9][a-z0-9-]{1,62}$'::text));
 alter table runlift.giveaways add constraint giveaways_titlu_check CHECK (((char_length(titlu) >= 1) AND (char_length(titlu) <= 120)));
+alter table runlift.group_home_settings add constraint group_home_settings_id_check CHECK ((id = 1));
+alter table runlift.group_home_settings add constraint group_home_settings_revision_check CHECK ((revision >= 0));
+alter table runlift.group_home_settings add constraint group_home_settings_settings_check CHECK ((jsonb_typeof(settings) = 'object'::text));
+alter table runlift.homepage_settings add constraint homepage_settings_homepage_mode_check CHECK ((homepage_mode = ANY (ARRAY['community'::text, 'race'::text])));
 alter table runlift.homepage_settings add constraint homepage_settings_id_check CHECK ((id = 1));
 alter table runlift.launch_notifications add constraint launch_notifications_editie_check CHECK (((editie >= 1) AND (editie <= 100)));
 alter table runlift.launch_notifications add constraint launch_notifications_sursa_check CHECK ((sursa = ANY (ARRAY['lansare'::text, 'despre-noi'::text])));
+alter table runlift.member_accounts add constraint member_accounts_first_name_check CHECK ((length(first_name) <= 80));
+alter table runlift.member_accounts add constraint member_accounts_goal_check CHECK ((length(goal) <= 400));
+alter table runlift.member_accounts add constraint member_accounts_group_status_check CHECK ((group_status = ANY (ARRAY['none'::text, 'pending'::text, 'approved'::text, 'declined'::text])));
+alter table runlift.member_accounts add constraint member_accounts_last_name_check CHECK ((length(last_name) <= 80));
+alter table runlift.member_accounts add constraint member_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table runlift.member_workouts add constraint member_workouts_day_index_check CHECK (((day_index >= 0) AND (day_index <= 167)));
+alter table runlift.member_workouts add constraint member_workouts_effort_check CHECK ((effort ~ '^[1-5]?$'::text));
+alter table runlift.member_workouts add constraint member_workouts_note_check CHECK ((length(note) <= 1000));
+alter table runlift.member_workouts add constraint member_workouts_user_id_fkey FOREIGN KEY (user_id) REFERENCES runlift.member_accounts(user_id) ON DELETE CASCADE;
+alter table runlift.online_program add constraint online_program_check CHECK (((published IS NULL) = (published_at IS NULL)));
+alter table runlift.online_program add constraint online_program_draft_check CHECK ((jsonb_typeof(draft) = 'object'::text));
+alter table runlift.online_program add constraint online_program_id_check CHECK ((id = 1));
+alter table runlift.online_program add constraint online_program_published_check CHECK ((jsonb_typeof(published) = 'object'::text));
+alter table runlift.online_program add constraint online_program_revision_check CHECK ((revision > 0));
 alter table runlift.registrations add constraint registrations_acord_check CHECK (acord);
 alter table runlift.registrations add constraint registrations_echipa_check CHECK ((char_length(echipa) <= 100));
 alter table runlift.registrations add constraint registrations_email_check CHECK (((email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text) AND (char_length(email) <= 254)));
@@ -3809,7 +4299,7 @@ alter table runlift.registrations add constraint registrations_nume_check CHECK 
 alter table runlift.registrations add constraint registrations_telefon_check CHECK ((telefon ~ '^\+?\d{8,15}$'::text));
 alter table runlift.site_pages add constraint site_pages_check CHECK (((published IS NULL) = (published_at IS NULL)));
 alter table runlift.site_pages add constraint site_pages_draft_check CHECK ((jsonb_typeof(draft) = 'array'::text));
-alter table runlift.site_pages add constraint site_pages_page_check CHECK ((page = ANY (ARRAY['event'::text, 'launch'::text, 'waiting'::text])));
+alter table runlift.site_pages add constraint site_pages_page_check CHECK ((page = ANY (ARRAY['event'::text, 'launch'::text, 'waiting'::text, 'group'::text, 'about'::text, 'training'::text, 'online'::text])));
 alter table runlift.site_pages add constraint site_pages_published_check CHECK ((jsonb_typeof(published) = 'array'::text));
 alter table runlift.site_pages add constraint site_pages_revision_check CHECK ((revision > 0));
 alter table runlift.telegram_feedback_invites add constraint telegram_feedback_invites_check CHECK (((member_id IS NULL) = (telegram_user_id IS NULL)));
@@ -3856,6 +4346,8 @@ CREATE TRIGGER registrations_guard_trg BEFORE INSERT ON runlift.registrations FO
 CREATE TRIGGER registrations_locuri_epuizate_trg AFTER INSERT ON runlift.registrations FOR EACH ROW EXECUTE FUNCTION runlift.semnaleaza_locuri_epuizate();
 CREATE TRIGGER waitlist_forteaza_editia BEFORE INSERT ON runlift.event_waitlist FOR EACH ROW EXECUTE FUNCTION runlift.forteaza_editia_curenta();
 
+revoke all on function runlift.account_events(p_email text) from public, anon, authenticated, service_role;
+revoke all on function runlift.admin_accounts(p_token uuid, p_user uuid, p_action text) from public, anon, authenticated, service_role;
 revoke all on function runlift.admin_add_registration(p_token uuid, p_nume text, p_telefon text, p_email text, p_force boolean) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_add_registration(p_token uuid, p_nume text, p_telefon text, p_email text, p_force boolean) to anon;
 grant execute on function runlift.admin_add_registration(p_token uuid, p_nume text, p_telefon text, p_email text, p_force boolean) to authenticated;
@@ -3976,6 +4468,10 @@ revoke all on function runlift.admin_publish_event_config(p_token uuid, p_editie
 grant execute on function runlift.admin_publish_event_config(p_token uuid, p_editie integer) to anon;
 grant execute on function runlift.admin_publish_event_config(p_token uuid, p_editie integer) to authenticated;
 grant execute on function runlift.admin_publish_event_config(p_token uuid, p_editie integer) to service_role;
+revoke all on function runlift.admin_read_online_program(p_token uuid) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_read_online_program(p_token uuid) to anon;
+grant execute on function runlift.admin_read_online_program(p_token uuid) to authenticated;
+grant execute on function runlift.admin_read_online_program(p_token uuid) to service_role;
 revoke all on function runlift.admin_read_site_page(p_token uuid, p_page text) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_read_site_page(p_token uuid, p_page text) to anon;
 grant execute on function runlift.admin_read_site_page(p_token uuid, p_page text) to authenticated;
@@ -4102,10 +4598,17 @@ revoke all on function runlift.admin_set_coming_soon(p_token uuid, p_show boolea
 grant execute on function runlift.admin_set_coming_soon(p_token uuid, p_show boolean, p_launch_at text, p_next_edition_at text) to anon;
 grant execute on function runlift.admin_set_coming_soon(p_token uuid, p_show boolean, p_launch_at text, p_next_edition_at text) to authenticated;
 grant execute on function runlift.admin_set_coming_soon(p_token uuid, p_show boolean, p_launch_at text, p_next_edition_at text) to service_role;
+revoke all on function runlift.admin_set_group_home_settings(p_token uuid, p_revision integer, p_settings jsonb) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_set_group_home_settings(p_token uuid, p_revision integer, p_settings jsonb) to anon;
+grant execute on function runlift.admin_set_group_home_settings(p_token uuid, p_revision integer, p_settings jsonb) to authenticated;
 revoke all on function runlift.admin_set_homepage_giveaway(p_token uuid, p_visible boolean) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_set_homepage_giveaway(p_token uuid, p_visible boolean) to anon;
 grant execute on function runlift.admin_set_homepage_giveaway(p_token uuid, p_visible boolean) to authenticated;
 grant execute on function runlift.admin_set_homepage_giveaway(p_token uuid, p_visible boolean) to service_role;
+revoke all on function runlift.admin_set_homepage_mode(p_token uuid, p_mode text) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_set_homepage_mode(p_token uuid, p_mode text) to anon;
+grant execute on function runlift.admin_set_homepage_mode(p_token uuid, p_mode text) to authenticated;
+grant execute on function runlift.admin_set_homepage_mode(p_token uuid, p_mode text) to service_role;
 revoke all on function runlift.admin_set_homepage_order(p_token uuid, p_trial_first boolean) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_set_homepage_order(p_token uuid, p_trial_first boolean) to anon;
 grant execute on function runlift.admin_set_homepage_order(p_token uuid, p_trial_first boolean) to authenticated;
@@ -4146,10 +4649,14 @@ revoke all on function runlift.admin_update_registration(p_token uuid, p_id uuid
 grant execute on function runlift.admin_update_registration(p_token uuid, p_id uuid, p_nume text, p_telefon text, p_email text) to anon;
 grant execute on function runlift.admin_update_registration(p_token uuid, p_id uuid, p_nume text, p_telefon text, p_email text) to authenticated;
 grant execute on function runlift.admin_update_registration(p_token uuid, p_id uuid, p_nume text, p_telefon text, p_email text) to service_role;
-revoke all on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) from public, anon, authenticated, service_role;
-grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) to anon;
-grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) to authenticated;
-grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean) to service_role;
+revoke all on function runlift.admin_write_online_program(p_token uuid, p_revision integer, p_program jsonb, p_action text) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_write_online_program(p_token uuid, p_revision integer, p_program jsonb, p_action text) to anon;
+grant execute on function runlift.admin_write_online_program(p_token uuid, p_revision integer, p_program jsonb, p_action text) to authenticated;
+grant execute on function runlift.admin_write_online_program(p_token uuid, p_revision integer, p_program jsonb, p_action text) to service_role;
+revoke all on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean, p_modular boolean) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean, p_modular boolean) to anon;
+grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean, p_modular boolean) to authenticated;
+grant execute on function runlift.admin_write_site_page(p_token uuid, p_page text, p_revision integer, p_blocks jsonb, p_publish boolean, p_modular boolean) to service_role;
 revoke all on function runlift.anunt_recipients(p_exclude text[]) from public, anon, authenticated, service_role;
 grant execute on function runlift.anunt_recipients(p_exclude text[]) to service_role;
 revoke all on function runlift.auto_promote_from_waitlist() from public, anon, authenticated, service_role;
@@ -4222,6 +4729,8 @@ grant execute on function runlift.mark_confirmation_sent(p_email text) to authen
 grant execute on function runlift.mark_confirmation_sent(p_email text) to service_role;
 revoke all on function runlift.maybe_send_reminder() from public, anon, authenticated, service_role;
 grant execute on function runlift.maybe_send_reminder() to service_role;
+revoke all on function runlift.member_portal(p_action text, p_data jsonb) from public, anon, authenticated, service_role;
+revoke all on function runlift.online_program_valid(p_program jsonb, p_publish boolean) from public, anon, authenticated, service_role;
 revoke all on function runlift.operator_email() from public, anon, authenticated, service_role;
 grant execute on function runlift.operator_email() to service_role;
 revoke all on function runlift.public_config() from public, anon, authenticated, service_role;
@@ -4232,10 +4741,17 @@ revoke all on function runlift.public_giveaway() from public, anon, authenticate
 grant execute on function runlift.public_giveaway() to anon;
 grant execute on function runlift.public_giveaway() to authenticated;
 grant execute on function runlift.public_giveaway() to service_role;
+revoke all on function runlift.public_group_home_settings() from public, anon, authenticated, service_role;
+grant execute on function runlift.public_group_home_settings() to anon;
+grant execute on function runlift.public_group_home_settings() to authenticated;
 revoke all on function runlift.public_homepage() from public, anon, authenticated, service_role;
 grant execute on function runlift.public_homepage() to anon;
 grant execute on function runlift.public_homepage() to authenticated;
 grant execute on function runlift.public_homepage() to service_role;
+revoke all on function runlift.public_online_program() from public, anon, authenticated, service_role;
+grant execute on function runlift.public_online_program() to anon;
+grant execute on function runlift.public_online_program() to authenticated;
+grant execute on function runlift.public_online_program() to service_role;
 revoke all on function runlift.public_stats() from public, anon, authenticated, service_role;
 grant execute on function runlift.public_stats() to anon;
 grant execute on function runlift.public_stats() to authenticated;
@@ -4424,6 +4940,8 @@ grant insert on table runlift.giveaways to service_role;
 grant update on table runlift.giveaways to service_role;
 grant delete on table runlift.giveaways to service_role;
 alter table runlift.giveaways enable row level security;
+revoke all on table runlift.group_home_settings from public, anon, authenticated, service_role;
+alter table runlift.group_home_settings enable row level security;
 revoke all on table runlift.homepage_settings from public, anon, authenticated, service_role;
 grant select on table runlift.homepage_settings to service_role;
 grant insert on table runlift.homepage_settings to service_role;
@@ -4457,6 +4975,12 @@ grant insert on table runlift.launch_notifications_backup_20260718 to service_ro
 grant update on table runlift.launch_notifications_backup_20260718 to service_role;
 grant delete on table runlift.launch_notifications_backup_20260718 to service_role;
 alter table runlift.launch_notifications_backup_20260718 enable row level security;
+revoke all on table runlift.member_accounts from public, anon, authenticated, service_role;
+alter table runlift.member_accounts enable row level security;
+revoke all on table runlift.member_workouts from public, anon, authenticated, service_role;
+alter table runlift.member_workouts enable row level security;
+revoke all on table runlift.online_program from public, anon, authenticated, service_role;
+alter table runlift.online_program enable row level security;
 revoke all on table runlift.registrations from public, anon, authenticated, service_role;
 grant select on table runlift.registrations to anon;
 grant update on table runlift.registrations to anon;

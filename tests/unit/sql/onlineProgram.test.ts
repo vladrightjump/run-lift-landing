@@ -144,7 +144,6 @@ describe('Conturi Run + Lift', () => {
     const legacy = await porneste({aplicaMigrari:false});
     try {
       const sql = readFileSync('supabase/sql/supabase-migration-member-accounts.sql','utf8');
-      await legacy.exec(readFileSync('supabase/sql/supabase-migration-hyrox-program.sql','utf8'));
       await legacy.exec(sql);
       const activation = readFileSync('supabase/sql/supabase-migration-member-activation.sql','utf8');
       await expect(legacy.exec(activation)).rejects.toThrow('member_accounts_require_private_gym_tables');
