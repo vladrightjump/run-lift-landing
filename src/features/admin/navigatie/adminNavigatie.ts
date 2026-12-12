@@ -1,3 +1,4 @@
+import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
 import type { EcranAdmin } from '../data/stareCurenta';
 
 /**
@@ -96,6 +97,14 @@ export const ZONE: ZonaRegistru[] = [
           },
         ],
       },
+      ...(memberAccountsEnabled ? [{
+        cheie: 'conturi',
+        eticheta: 'Conturi',
+        ecrane: [{
+          cheie: 'conturi' as const, eticheta: 'Conturi',
+          descriere: 'Gestionează cererile pentru grup și accesul la antrenamentele online.',
+        }],
+      }] : []),
       {
         cheie: 'membri',
         eticheta: 'Membri',

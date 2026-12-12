@@ -1,3 +1,4 @@
+import { rutaCont } from '../features/cont';
 import { rutaAdmin } from '../features/admin';
 import { rutaLanding } from '../features/landing';
 import { rutaDespreNoi } from '../features/despre-noi';
@@ -18,6 +19,7 @@ export const editionPages = [
 ] as const;
 
 export const independentPages = [
+  rutaCont,
   rutaDespreNoi,
   rutaAntrenament,
   rutaAntrenamenteOnline,

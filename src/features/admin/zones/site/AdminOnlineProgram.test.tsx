@@ -79,7 +79,7 @@ it('importă, previzualizează, salvează și publică documentul separat de vit
 
   fireEvent.click(buton('Publică programul'));
   const publica = within(screen.getByRole('alertdialog', { name: 'Publici programul?' }));
-  expect(publica.getByText(/oricărui vizitator/)).toBeTruthy();
+  expect(publica.getByText(/numai sportivilor cu acces online activ/)).toBeTruthy();
   expect(scrieri).toHaveLength(1);
   fireEvent.click(publica.getByRole('button', { name: 'Confirmă publicarea' }));
   await screen.findByText('Program publicat');

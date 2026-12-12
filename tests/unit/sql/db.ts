@@ -41,6 +41,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-group-home-photo-visibility.sql',
   '../../../supabase/sql/supabase-migration-online-training.sql',
   '../../../supabase/sql/supabase-migration-hyrox-program.sql',
+  '../../../supabase/sql/supabase-migration-member-accounts.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -57,7 +58,10 @@ const INFRASTRUCTURA = `
   -- payments.recorded_by refera conturile Supabase Auth. Din ele ne trebuie
   -- doar cheia, ca sa existe tinta cheii externe.
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, deleted_at timestamptz, banned_until timestamptz);
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
 
   create schema net;
   create table net._apeluri (id bigserial primary key, url text, body jsonb, headers jsonb, creat timestamptz default now());
@@ -87,6 +91,7 @@ const TABELE = [
   'homepage_settings',
   'site_pages',
   'online_program',
+  'member_accounts', 'member_workouts',
   'telegram_feedback_invites',
   'giveaway_entries',
   'giveaways',
@@ -126,6 +131,15 @@ export const porneste = async ({ aplicaMigrari = true } = {}): Promise<BazaTest>
   await db.exec(SCHEMA_SQL);
   await db.exec(SALA_SQL);
   if (aplicaMigrari) {
+    // Simulate the prerequisite permission change by the shared gym owner in
+    // the isolated fixture only. The Run + Lift migration must never make it.
+    await db.exec(`
+      drop policy if exists "Authenticated read members" on public.members;
+      drop policy if exists "Authenticated write members" on public.members;
+      drop policy if exists "Authenticated read payments" on public.payments;
+      drop policy if exists "Authenticated write payments" on public.payments;
+      revoke all on public.members, public.payments from public, anon, authenticated;
+    `);
     for (const migrare of MIGRARI_NEAPLICATE) await db.exec(migrare);
   }
   return db;

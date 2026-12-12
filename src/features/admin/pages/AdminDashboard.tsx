@@ -1,3 +1,4 @@
+import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
 import shared1 from '../zones/evenimente/EvenimenteStyles.module.css';
 import adminStyles from '../components/AdminStyles.module.css';
 import styles from './AdminDashboard.module.css';
@@ -28,6 +29,7 @@ import { LiniaDeTimp } from '../components/LiniaDeTimp';
 import { FurnizorSesiuneAdmin } from '../data/adminSession';
 import { AdminAntrenamentTab } from '../zones/antrenamente/AdminAntrenamentTab';
 import { EcranPrezente } from '../zones/antrenamente/EcranPrezente';
+import { EcranConturi } from '../zones/antrenamente/EcranConturi';
 import { EcranMembri } from '../zones/antrenamente/EcranMembri';
 import { EcranFeedback } from '../zones/antrenamente/EcranFeedback';
 import { EcranAnaliza } from '../zones/antrenamente/EcranAnaliza';
@@ -226,6 +228,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
     'giveaway-extragere': null,
     sabloane: null,
     'grup-prezente': null,
+    'conturi': null,
     'grup-membri': null,
     'grup-feedback': null,
     'grup-probe': null,
@@ -608,6 +611,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
             încarce odată cu participanții. */}
         {tab === 'grup-prezente' && <EcranPrezente />}
         {tab === 'grup-probe' && <EcranProbe />}
+        {memberAccountsEnabled && tab === 'conturi' && <EcranConturi />}
         {tab === 'grup-membri' && <EcranMembri />}
         {tab === 'grup-feedback' && <EcranFeedback />}
         {tab === 'grup-analiza' && <EcranAnaliza />}

@@ -1,3 +1,4 @@
+import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
 import shared3 from '../../../shared/ui/PublicControls.module.css';
 import shared1 from './RegistrationStyles.module.css';
 import styles from './RegistrationForm.module.css';
@@ -8,6 +9,7 @@ import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { markJustSignedUp } from '../../../shared/lib/justSignedUp';
 import { useSuccessRedirect } from '../hooks/useSuccessRedirect';
+import { AccountChoice, AccountActivation } from './AccountRegistration';
 import { BirthDateField } from './BirthDateField';
 import {
   ActiuniSucces,
@@ -78,7 +80,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
     });
   }, [phase, redirect, confirmName, submittedAsWaitlist, slots.occupied]);
 
-  const rd = useSuccessRedirect({ active: phase === 'success', enabled: redirect });
+  const rd = useSuccessRedirect({ active: phase === 'success', enabled: redirect && !reg.activation });
 
   /** BirthDateField ne dă ISO; `useRegistration` ține {d,m,y}. */
   const setBirthFromISO = (iso: string) => {
@@ -177,6 +179,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
             hint="Minim 14 ani în ziua evenimentului."
           />
 
+          {memberAccountsEnabled && <AccountChoice formRef={formRef} />}
           <BifaAcord
             eroare={errors.acord}
             onClear={() => clearErrorFor('acord')}
@@ -220,10 +223,11 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
               ? TEXT_SUCCES_ASTEPTARE
               : `Locul ${slots.occupied} din ${TOTAL_SLOTS}. Ți-am trimis emailul de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
           </p>
+          {memberAccountsEnabled && reg.activation && <AccountActivation activation={reg.activation} />}
           {!submittedAsWaitlist && <ActiuniSucces config={config} />}
 
           {/* Numărătoare inversă spre pagina evenimentului — orice atingere o oprește. */}
-          {redirect && !rd.cancelled && (
+          {redirect && !reg.activation && !rd.cancelled && (
             <div className={styles.layout7}>
               <div className={styles.layout8}>
                 Te ducem la pagina evenimentului… {rd.left}
@@ -240,7 +244,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
               </button>
             </div>
           )}
-          {redirect && rd.cancelled && (
+          {redirect && (reg.activation || rd.cancelled) && (
             <a href="/#participanti" className={shared3['e3-cta'] + ' ' + styles.link12} data-css={"e3-cta"} >
               Vezi pagina evenimentului
             </a>

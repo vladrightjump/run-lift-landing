@@ -1,3 +1,4 @@
+import type { WorkoutResult } from '../lib/member';
 import { useEffect, useId, useState } from 'react';
 import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../content/onlineProgram';
 import { ProgramStartPicker, ProgramWeekPicker } from './OnlineProgramPickers';
@@ -39,11 +40,33 @@ function readResult(key: string, session: string): Result {
   return { session, done: false, note: '', effort: '' };
 }
 
-function TrainingLog({ storageKey, session }: { storageKey: string; session: string }) {
-  const [result, setResult] = useState(() => readResult(storageKey, session));
+type Journal = {
+  start: string;
+  entries: Record<number, WorkoutResult>;
+  save: (day: number, result: WorkoutResult) => Promise<void>;
+  changeStart: (value: string) => Promise<void>;
+};
+
+function TrainingLog({ storageKey, session, day, journal }: {
+  storageKey: string; session: string; day: number; journal?: Journal;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<WorkoutResult>(() => journal
+    ? journal.entries[day] ?? {done:false,note:'',effort:''}
+    : readResult(storageKey, session));
   const [message, setMessage] = useState('');
   const heading = useId();
-  const save = () => {
+  const save = async () => {
+    if (journal) {
+      setSaving(true);
+      setMessage('');
+      try {
+        await journal.save(day, result);
+        setMessage('Jurnal salvat în cont.');
+      } catch { setMessage('Salvarea nu a reușit. Verifică accesul și reîncearcă.'); }
+      finally { setSaving(false); }
+      return;
+    }
     setMessage(writeStorage(storageKey, JSON.stringify(result))
       ? 'Jurnal salvat în acest browser.'
       : 'Browserul nu permite salvarea jurnalului.');
@@ -51,16 +74,16 @@ function TrainingLog({ storageKey, session }: { storageKey: string; session: str
   return <section className={styles.log} aria-labelledby={heading}>
     <h3 id={heading}>Jurnalul zilei</h3>
     <label className={styles.done}>
-      <input type="checkbox" checked={result.done}
+      <input disabled={saving} type="checkbox" checked={result.done}
         onChange={event => { setResult({ ...result, done: event.target.checked }); setMessage(''); }} />
       Am terminat antrenamentul
     </label>
     <label>Rezultat sau observații
-      <textarea rows={3} maxLength={1000} value={result.note}
+      <textarea disabled={saving} rows={3} maxLength={1000} value={result.note}
         onChange={event => { setResult({ ...result, note: event.target.value }); setMessage(''); }} />
     </label>
     <label>Efort perceput
-      <select value={result.effort}
+      <select disabled={saving} value={result.effort}
         onChange={event => { setResult({ ...result, effort: event.target.value }); setMessage(''); }}>
         <option value="">Alege intensitatea</option>
         <option value="1">1 · Ușor</option>
@@ -70,24 +93,25 @@ function TrainingLog({ storageKey, session }: { storageKey: string; session: str
         <option value="5">5 · Foarte greu</option>
       </select>
     </label>
-    <button className={styles.primary} type="button" onClick={save}>Salvează jurnalul</button>
+    <button className={styles.primary} type="button" disabled={saving} onClick={save}>Salvează jurnalul</button>
     {message && <p role="status">{message}</p>}
   </section>;
 }
 
-export function OnlineProgramReader({ program, preview = false }: { program: OnlineProgram; preview?: boolean }) {
+export function OnlineProgramReader({ program, preview = false, journal }: { program: OnlineProgram; journal?: Journal; preview?: boolean }) {
   const titleId = useId();
   const today = todayFormat.format(new Date());
   const [start, setStart] = useState(() => {
+    if (journal) return journal.start;
     if (preview) return program.sourceStart || today;
     const prior = readStorage(`${prefix}:start`);
     return prior && validProgramDate(prior) ? prior : today;
   });
   useEffect(() => {
-    if (preview) return;
+    if (preview || journal) return;
     const prior = readStorage(`${prefix}:start`);
     if (!prior || !validProgramDate(prior)) writeStorage(`${prefix}:start`, start);
-  }, [preview, start]);
+  }, [preview, start, journal]);
   const lastIndex = program.weeks.length * 7 - 1;
   const startTime = parseProgramDate(start).getTime();
   const relative = (parseProgramDate(today).getTime() - startTime) / DAY_MS;
@@ -102,11 +126,22 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
   const storageKey = `${prefix}:log:${start}:${active}`;
   const activeDate = new Date(startTime + active * DAY_MS);
 
-  const changeStart = (value: string) => {
+  const changeStart = async (value: string) => {
     if (!validProgramDate(value)) return;
+    if (journal) {
+      if (startMessage === 'Se salvează…') return;
+      setStartMessage('Se salvează…');
+      try {
+        await journal.changeStart(value);
+        setStartMessage('');
+      } catch {
+        setStartMessage('Data nu a fost salvată. Încearcă din nou.');
+        return;
+      }
+    }
     setStart(value);
     setSelected(null);
-    if (!preview) {
+    if (!preview && !journal) {
       setStartMessage(writeStorage(`${prefix}:start`, value) ? '' : 'Data de start rămâne salvată doar cât timp această pagină este deschisă.');
     }
   };
@@ -156,7 +191,7 @@ export function OnlineProgramReader({ program, preview = false }: { program: Onl
           ))}
         </div>
       </div>
-      {!preview && day.status === 'training' && <TrainingLog key={`${storageKey}:${session}`} storageKey={storageKey} session={session} />}
+      {!preview && day.status === 'training' && <TrainingLog journal={journal} day={active} key={`${storageKey}:${session}`} storageKey={storageKey} session={session} />}
     </div>
   </section>;
 }

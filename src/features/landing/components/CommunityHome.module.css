@@ -77,3 +77,6 @@
   .slide { aspect-ratio: 4 / 5; }
   .thumbnail { flex-basis: 2.85rem; height: 3.18rem; }
 }
+.header nav:has(a[href="/cont"]) { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+.header nav a[href="/cont"], .join { color: var(--accent); }
+.join { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }

@@ -1,3 +1,6 @@
+import { http, HttpResponse } from 'msw';
+import { SUPABASE } from '../../src/shared/lib/backend';
+import { session, member } from '../support/builders/member';
 import { test, expect, type NetworkFixture } from '../support/playwright';
 import { rpcResponse, functionReply, submitFormResponse, type FormEnvelope as Plic } from '../support/responses';
 import { publicStats } from '../support/builders/public';
@@ -52,6 +55,22 @@ test.describe('/inscriere — pagina cu link direct', () => {
     await expect(submitBtn(page)).toBeEnabled();
     // Fără scroll și fără căutat: cursorul e deja în primul câmp, „Nume".
     await expect(page.getByPlaceholder('Popescu')).toBeFocused();
+  });
+
+  test('confirmă contul în formular și vede ediția în cont', async ({page, network}) => {
+    await fixClock(page);
+    mockStats(network, 0);
+    const email = 'pw@example.com';
+    network.use(submitFormResponse(),
+      http.post(SUPABASE.url+'/auth/v1/verify',()=>HttpResponse.json({...session,user:{...session.user,email}})),
+      rpcResponse('member_portal',{...member,email,events:[{edition:7,status:'registered'}]}));
+    await page.goto('/inscriere');
+    await fillValid(page);
+    await submitBtn(page).click();
+    await page.getByLabel('Cod din email').fill('123456');
+    await page.getByRole('button',{name:'Confirmă codul'}).click();
+    await page.getByRole('link',{name:/Vezi contul/}).click();
+    await expect(page.getByText('Run + Lift · Ediția 7')).toBeVisible();
   });
 
   test('submit valid → aceleași date ca de pe landing', async ({ page, network }) => {
@@ -128,6 +147,7 @@ test.describe('/inscriere — pagina cu link direct', () => {
 
     await page.goto('/inscriere');
     await fillValid(page);
+    await page.locator('input[value=guest]').check();
     await submitBtn(page).click();
     await expect(page.getByText(/te-ai înscris/i)).toBeVisible();
 
@@ -150,6 +170,7 @@ test.describe('/inscriere — pagina cu link direct', () => {
 
     await page.goto('/inscriere');
     await fillValid(page);
+    await page.locator('input[value=guest]').check();
     await submitBtn(page).click();
     await expect(page.getByText(/te-ai înscris/i)).toBeVisible();
 

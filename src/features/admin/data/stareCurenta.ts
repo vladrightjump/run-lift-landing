@@ -45,6 +45,7 @@ export type EcranAdmin =
   // Grupul de antrenament din parc (fostul gym-app): botul de Telegram,
   // prezențele și membrii. Nu țin de nicio ediție.
   | 'grup-prezente'
+  | 'conturi'
   | 'grup-membri'
   | 'grup-feedback'
   | 'grup-probe'

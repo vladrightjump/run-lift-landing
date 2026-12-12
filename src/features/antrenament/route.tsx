@@ -1,3 +1,4 @@
+import { memberAccountsEnabled } from '../../shared/lib/memberAccess';
 import { lazyRouteComponent } from '@tanstack/react-router';
 
 /**
@@ -11,5 +12,7 @@ export const rutaAntrenament = {
 
 export const rutaAntrenamenteOnline = {
   path: '/antrenamente-online',
-  component: lazyRouteComponent(() => import('./pages/AntrenamenteOnlinePage'), 'AntrenamenteOnlinePage'),
+  component: memberAccountsEnabled
+    ? lazyRouteComponent(() => import('./pages/AntrenamenteOnlinePage'), 'AntrenamenteOnlinePage')
+    : lazyRouteComponent(() => import('./pages/PublicProgramPage'), 'PublicProgramPage'),
 } as const;

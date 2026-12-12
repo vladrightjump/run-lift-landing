@@ -97,3 +97,6 @@
 @keyframes e3-fade-in { to { opacity: 1; } }
 @keyframes e3-mark-shrink { to { transform: scale(0.88); } }
 @keyframes e3-digit-roll { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+.account { display:inline-flex; align-items:center; min-height:44px; color:var(--e3-accent); font-size:.85rem; font-weight:700; }
+@media (max-width: 515px) { .e3-topbar:has(.account) .e3-topbar-name { display:none; } }
+@media (min-width:721px) and (max-width:900px) { .e3-topbar-nav:has(.account) { gap: 10px; } }

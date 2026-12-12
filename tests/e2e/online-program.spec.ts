@@ -1,4 +1,5 @@
 import type { OnlineProgram, OnlineProgramDay } from '../../src/shared/content/onlineProgram';
+import { session, member } from '../support/builders/member';
 import { installAdminResponses } from '../support/admin';
 import { test, expect } from '../support/playwright';
 
@@ -26,9 +27,12 @@ const program: OnlineProgram = {
 };
 
 test('cititorul mobil alege data și săptămâna și structurează exercițiile', async ({ page, network }) => {
-  installAdminResponses(network, { public_online_program: program });
+  installAdminResponses(network, {
+    member_portal: ({p_action}: {p_action:string}) => p_action === 'program'
+      ? {...member,online:true,program,program_key:'program'} : {saved:true},
+  });
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.addInitScript(() => localStorage.setItem('runlift-online-program:start', '2026-09-07'));
+  await page.addInitScript(value => localStorage.setItem('runlift-member',JSON.stringify(value)),session);
   await page.goto('/antrenamente-online');
 
   const start = page.getByRole('button', { name: /Prima zi a programului/ });
@@ -131,4 +135,31 @@ test('în previzualizare, Escape închide doar selectorul activ', async ({ page,
   await expect(start).toContainText('5 octombrie 2026');
   await expect(start).toBeFocused();
   expect(await page.evaluate(() => localStorage.getItem('runlift-online-program:start'))).toBeNull();
+});
+
+test('salvează progresul în cont și îl recitește după reîncărcare', async ({page, network}) => {
+  let history:object[]=[];
+  installAdminResponses(network,{member_portal:({p_action,p_data}:{p_action:string;p_data:object})=>{
+    if(p_action==='log') {
+      history=[{...p_data,title:'Sesiunea 1',logged_at:new Date().toISOString()}];
+      return {saved:true};
+    }
+    return {...member,online:true,program,program_key:'program',history};
+  }});
+  await page.addInitScript(value=>localStorage.setItem('runlift-member',JSON.stringify(value)),session);
+  await page.goto('/antrenamente-online');
+  const firstWeek = async () => {
+    await page.getByRole('button',{name:/^Săptămâna.*din 12/}).click();
+    await page.getByRole('button',{name:'Săptămâna 1',exact:true}).click();
+  };
+  await firstWeek();
+  await page.getByLabel('Am terminat antrenamentul').check();
+  await page.getByLabel('Rezultat sau observații').fill('10 km');
+  await page.getByRole('button',{name:'Salvează jurnalul'}).click();
+  await expect(page.getByText('Jurnal salvat în cont.')).toBeVisible();
+  await page.reload();
+  await firstWeek();
+  await expect(page.getByLabel('Rezultat sau observații')).toHaveValue('10 km');
+  await expect(page.getByText('1 din 12 antrenamente finalizate')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('10 km');
 });

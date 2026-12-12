@@ -58,6 +58,7 @@ const continut: Record<EcranRegistru['cheie'], (ecran: Locator) => Locator> = {
   'grup-prezente': textVizibil(/Parcul Dumitru Râșcanu/),
   antrenament: textVizibil('Forță și tempo'),
   'grup-analiza': (ecran) => ecran.getByRole('heading', { name: 'Fiecare antrenament' }),
+  conturi: textVizibil('Niciun cont găsit.'),
   'grup-membri': textVizibil('@alergator_nou'),
   'grup-feedback': textVizibil(sugestie),
   'grup-probe': (ecran) => ecran.getByRole('button', { name: /Ana Rusu/ }),

@@ -82,7 +82,7 @@ export const RegistrationOverlay = ({ reg, stats, onClose }: Props) => {
   // vine". Orice atingere/tastă/scroll oprește numărătoarea: altfel i-am smulge
   // de sub deget butoanele „Adaugă în calendar" / „Distribuie" din confirmare.
   useEffect(() => {
-    if (reg.phase !== 'success') return;
+    if (reg.phase !== 'success' || reg.activation) return;
 
     let cancelled = false;
     const stop = () => {
@@ -102,7 +102,7 @@ export const RegistrationOverlay = ({ reg, stats, onClose }: Props) => {
       window.clearTimeout(id);
       for (const ev of events) window.removeEventListener(ev, stop);
     };
-  }, [reg.phase, onClose]);
+  }, [reg.phase, reg.activation, onClose]);
 
   return (
     <div
