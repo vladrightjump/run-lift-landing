@@ -87,7 +87,7 @@ const TABELE = [
   'group_home_settings',
   'site_pages',
   'online_program',
-  'member_accounts', 'member_workouts',
+  'member_accounts', 'member_workouts', 'google_admin_links', 'google_proofs', 'google_member_sessions',
   'donation_months', 'donation_members', 'training_dm_log',
   'telegram_feedback_invites',
   'giveaway_entries',

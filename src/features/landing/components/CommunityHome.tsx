@@ -1,4 +1,4 @@
-import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
+import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import { useEffect, useRef, useState } from 'react';
 import { groupDefaults, photoSource, type GroupSettings } from '../../../shared/content/groupHome';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
@@ -67,7 +67,7 @@ function GroupBooking({ homepage, settings }: { homepage: PublicHomepage; settin
     {settings.schedule && <p><strong>{settings.schedule}</strong></p>}
     {location && <address>{location}</address>}
     <div id="prima-vizita">
-      {memberAccountsEnabled && <a className={styles.join} href="/cont?grup=1">Solicită acces în grup →</a>}
+      {profilesEnabled && <a className={styles.join} href="/cont?grup=1">Solicită acces în grup →</a>}
       {upcoming && <p className={styles.next}><strong>Următorul antrenament</strong> · <time dateTime={upcoming.starts_at}>{momentComplet(upcoming.starts_at)}</time></p>}
       {href ? <a className={styles.bookingButton} href={href}>Rezervă primul antrenament <span aria-hidden="true">↗</span></a>
         : gata && status !== 'pending' && (status === 'error'
@@ -109,7 +109,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
         {homepage.onlineProgram && <a href="/antrenamente-online">Program HYROX</a>}
         {online.length > 0 && <a href="#antrenamente-online">Antrenamente online</a>}
         {homepage.giveawayVisible && <GiveawayLink />}
-        {memberAccountsEnabled && <a href="/cont">Contul meu</a>}
+        {profilesEnabled && <a href="/cont">Contul meu</a>}
       </nav>
     </header>
     <main>

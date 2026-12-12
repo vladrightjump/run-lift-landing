@@ -1,4 +1,4 @@
-import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
+import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import shared1 from '../zones/evenimente/EvenimenteStyles.module.css';
 import adminStyles from '../components/AdminStyles.module.css';
 import styles from './AdminDashboard.module.css';
@@ -613,7 +613,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
             încarce odată cu participanții. */}
         {tab === 'grup-prezente' && <EcranPrezente />}
         {tab === 'grup-probe' && <EcranProbe />}
-        {memberAccountsEnabled && tab === 'conturi' && <EcranConturi />}
+        {profilesEnabled && tab === 'conturi' && <EcranConturi />}
         {tab === 'grup-membri' && <EcranMembri />}
         {tab === 'grup-donatii' && <EcranDonatii />}
         {tab === 'grup-feedback' && <EcranFeedback />}

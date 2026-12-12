@@ -31,6 +31,12 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Conectare Google — 12 decembrie 2026
+
+[Migrarea 20261212163242_runlift_google_signin](supabase/sql/supabase-migration-google-signin.sql)
+a fost aplicată prin Supabase CLI. Sesiunile Google ale sportivilor sunt locale schemei Run + Lift.
+Asocierea conturilor de organizator cere parola existentă. [Configurare și recuperare](docs/features/google-signin.md).
+
 ## Confirmări și remindere la antrenament — 12 decembrie 2026
 
 Migrarea [20261212160318_runlift_training_dms](supabase/sql/supabase-migration-training-dms.sql)
@@ -48,7 +54,7 @@ Datele din `public.payments` rămân separate. [Ghid pentru organizatori](GHID-G
 
 ## Conturi Run + Lift — instalare privată aplicată, activare în așteptare
 
-Conturile rămân oprite până la configurarea explicită a `VITE_MEMBER_ACCOUNTS=true`.
+Conturile prin cod de email rămân oprite până la configurarea explicită a `VITE_MEMBER_ACCOUNTS=true`.
 [Pașii de activare](docs/features/member-accounts.md) acoperă accesul aplicației vecine și emailurile Auth.
 [Instalarea privată](supabase/sql/supabase-migration-member-accounts.sql) a fost aplicată prin Supabase CLI
 pe 12 decembrie 2026, versiunea `20261212150442_runlift_member_accounts_private`.

@@ -1,4 +1,4 @@
-import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
+import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import shared4 from '../../../shared/ui/PublicControls.module.css';
 import shared3 from '../../../shared/ui/PublicLayout.module.css';
 import shared2 from './LandingStyles.module.css';
@@ -62,7 +62,7 @@ export const TopBar = ({ cd, onInscrie, showCta = true }: Props) => {
         <a href="/despre-noi" className={shared4['e3-link'] + ' ' + styles['e3-topbar-link']} data-css={"e3-link e3-topbar-link"}>
           Despre noi
         </a>
-        {memberAccountsEnabled && <a className={styles.account} href="/cont" aria-label="Contul meu">Cont</a>}
+        {profilesEnabled && <a className={styles.account} href="/cont" aria-label="Contul meu">Cont</a>}
         {showCta && (
           <a
             href="/inscriere"

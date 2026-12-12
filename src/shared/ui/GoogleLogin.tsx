@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from 'react';
+import { googleClientId } from '../lib/memberAccess';
+import { SUPABASE } from '../lib/backend';
+import styles from './GoogleLogin.module.css';
+
+type GoogleId = {
+  initialize: (options: {client_id: string; nonce: string; callback: (r: {credential: string}) => void}) => void;
+  renderButton: (container: HTMLElement, options: Record<string, string>) => void;
+};
+type Result = { token: string; user_id?: string } | { ticket: string; email: string };
+let loading: Promise<GoogleId> | undefined;
+function loadGoogle() {
+  return loading ??= new Promise<GoogleId>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = () => {
+      const api = (window as Window & {google?: {accounts?: {id?: GoogleId}}}).google?.accounts?.id;
+      if (api) resolve(api);
+      else reject();
+    };
+    script.onerror = () => reject();
+    document.head.append(script);
+  }).catch(error => { loading = undefined; throw error; });
+}
+
+export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSuccess: (result: Result) => void}) {
+  const host = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [nonce, setNonce] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    const container = host.current!;
+    const controller = new AbortController();
+    const {signal} = controller;
+    let used = false;
+    async function signIn(credential: string) {
+      if (signal.aborted || used) return;
+      used = true;
+      setBusy(true);
+      try {
+        const response = await fetch(SUPABASE.url + '/functions/v1/google-signin', {
+          method: 'POST', signal, cache: 'no-store',
+          headers: { apikey: SUPABASE.publishableKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({kind, credential, nonce}),
+        });
+        const data = await response.json();
+        if (signal.aborted) return;
+        if (response.ok && (kind === 'admin' ? data.token || (data.ticket && data.email) : data.token && data.user_id)) {
+          onSuccess(data);
+        } else if (data.error === 'mailbox') {
+          setError('Folosește o adresă Gmail sau Google Workspace pentru a confirma căsuța de email.');
+        } else throw new Error();
+      } catch {
+        if (!signal.aborted) setError('Conectarea cu Google a eșuat.');
+      } finally { if (!signal.aborted) setBusy(false); }
+    }
+    void loadGoogle().then(api => {
+      if (signal.aborted) return;
+      api.initialize({client_id: googleClientId, nonce: kind + '-' + nonce, callback: r => void signIn(r.credential)});
+      api.renderButton(container, {theme: 'outline', size: 'large', locale: 'ro', text:'continue_with'});
+    }).catch(() => { if (!signal.aborted) setError('Google nu s-a putut încărca.'); });
+    return () => { controller.abort(); container.replaceChildren(); };
+  }, [kind, onSuccess, nonce]);
+  return <div className={styles.google}>
+    <div ref={host} hidden={busy || !!error} />
+    {busy && <p role="status">Se verifică…</p>}
+    {error && <p role="alert">{error} <button type="button" onClick={() => {
+      setError(''); setNonce(crypto.randomUUID());
+    }}>Încearcă din nou</button></p>}
+  </div>;
+}

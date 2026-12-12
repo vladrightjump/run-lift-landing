@@ -135,6 +135,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
    * trebuie trecută AICI, conștient, sau revocată.
    */
   const PERMISE_PUBLIC = [
+    'google_manage', 'google_member',
     'public_trial_config', 'admin_trial_data', 'admin_trial_config', 'admin_trial_attendance', 'admin_trial_reply', 'admin_trial_retry',
     'public_stats',
     'public_config',
@@ -207,6 +208,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
 
   /** Funcțiile care poartă date pe care clientul nu trebuie să le vadă. */
   const DOAR_SERVER = [
+    'google_exchange', 'account_portal',
     'anunt_recipients',
     'admin_replay_anunt_lookup',
     'log_emails',

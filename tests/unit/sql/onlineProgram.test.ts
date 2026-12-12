@@ -15,7 +15,7 @@ beforeEach(async () => {
   await db.query(`insert into auth.users(id,email,email_confirmed_at)
     values($1,'ana@example.com',now()),($2,'ion@example.com',now()) on conflict do nothing`, [ana,ion]);
   await identify(ana);
-  await db.query('insert into runlift.member_accounts(user_id,online) values($1,true)', [ana]);
+  await db.query('insert into runlift.member_accounts(user_id,auth_id,online) values($1,$1,true)', [ana]);
 });
 
 const rest = { status: 'rest', title: '', blocks: [] };

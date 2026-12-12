@@ -1,3 +1,5 @@
+import { googleMembers } from './memberAccess';
+import { googleRequest, watchGoogleMember } from './googleMember';
 import { AuthClient } from '@supabase/auth-js';
 import { useEffect, useRef, useState } from 'react';
 import { SUPABASE } from './backend';
@@ -40,6 +42,10 @@ export async function verifyCode(email: string, token: string) {
 
 type Action = 'read' | 'profile' | 'apply' | 'program' | 'log' | 'start';
 export async function memberRequest<A extends Action>(id: string, action: A, payload: object = {}, signal?: AbortSignal) {
+  if (googleMembers) {
+    const result = await googleRequest(id, action, payload, signal);
+    return validateResult(id, action, result);
+  }
   const { data: { session } } = await memberAuth().getSession();
   // Refuse stale UI actions if another tab changed the signed-in user.
   if (!session || session.user.id !== id) throw new Error('session_changed');
@@ -52,7 +58,10 @@ export async function memberRequest<A extends Action>(id: string, action: A, pay
     body: JSON.stringify({ p_action: action, p_data: payload }),
   });
   if (!response.ok) throw new Error('member_request_failed');
-  const result = await response.json();
+  return validateResult(id, action, await response.json());
+}
+
+function validateResult<A extends Action>(id: string, action: A, result: Record<string,unknown>) {
   if (action === 'start' || action === 'log' ? result?.saved !== true : result?.user_id !== id) {
     throw new Error('invalid_result');
   }
@@ -65,6 +74,11 @@ export function useMember(page: 'read' | 'program') {
   const [failed, setFailed] = useState(false);
   const retry = useRef<() => void>(() => {});
   useEffect(() => {
+    if (googleMembers) return watchGoogleMember(next => {
+      setFailed(false);
+      setId(next);
+      if (!next) setMember(undefined);
+    });
     const {data: {subscription}} = memberAuth().onAuthStateChange((_, session) => {
       setId(session?.user.id ?? null);
       if (!session) setMember(undefined);

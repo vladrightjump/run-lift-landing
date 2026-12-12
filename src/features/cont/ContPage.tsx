@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { googleMembers } from '../../shared/lib/memberAccess';
+import { signOutGoogle } from '../../shared/lib/googleMember';
 import { memberAuth, memberRequest, useMember, type Portal } from '../../shared/lib/member';
 import { EmailLogin } from '../../shared/ui/EmailLogin';
 import styles from './ContPage.module.css';
@@ -18,6 +20,11 @@ export function ContPage() {
   }, []);
   const logout = async () => {
     try {
+      if (googleMembers) {
+        await signOutGoogle();
+        setError(false);
+        return;
+      }
       const result = await memberAuth().signOut({scope:'local'});
       if (result.error) throw result.error;
       setError(false);
@@ -107,7 +114,7 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
       </section>
       <section className={styles.wide}><h2>Antrenamente online</h2>
         {member.online ? <>
-          <a className={styles.primary} href="/antrenamente-online">Deschide programul →</a>
+          <a className={styles.primary} href={googleMembers ? '/antrenamente-online?cont=1' : '/antrenamente-online'}>Deschide programul →</a>
           <h3>Progresul meu</h3>
           {!member.history.length ? <p>Salvează un antrenament în jurnal pentru a-l vedea aici.</p> : <>
             <p>Antrenamente finalizate · {completed} din {member.history.length}{member.history.length === 200 && ' (ultimele 200 de înregistrări)'}</p>
