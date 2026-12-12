@@ -42,6 +42,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-online-training.sql',
   '../../../supabase/sql/supabase-migration-hyrox-program.sql',
   '../../../supabase/sql/supabase-migration-member-accounts.sql',
+  '../../../supabase/sql/supabase-migration-member-activation.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `

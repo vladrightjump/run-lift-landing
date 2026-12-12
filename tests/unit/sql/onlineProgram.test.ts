@@ -140,15 +140,23 @@ const access = (action: string) => caRol(db, 'anon', () =>
   db.query('select runlift.admin_accounts($1,$2,$3)', [ADMIN_TOKEN,ion,action]));
 
 describe('Conturi Run + Lift', () => {
-  it('blochează migrarea pe schema veche fără să schimbe permisiunile aplicației vecine', async () => {
+  it('separă instalarea privată de activare pe schema veche a aplicației vecine', async () => {
     const legacy = await porneste({aplicaMigrari:false});
     try {
       const sql = readFileSync('supabase/sql/supabase-migration-member-accounts.sql','utf8');
-      await expect(legacy.exec(sql)).rejects.toThrow('member_accounts_require_private_gym_tables');
+      await legacy.exec(readFileSync('supabase/sql/supabase-migration-hyrox-program.sql','utf8'));
+      await legacy.exec(sql);
+      const activation = readFileSync('supabase/sql/supabase-migration-member-activation.sql','utf8');
+      await expect(legacy.exec(activation)).rejects.toThrow('member_accounts_require_private_gym_tables');
       await legacy.exec('rollback');
       const result = await legacy.query(`select to_regclass('runlift.member_accounts') as accounts,
         has_table_privilege('authenticated','public.payments','SELECT') as legacy_grant`);
-      expect(result.rows[0]).toEqual({accounts:null,legacy_grant:true});
+      expect(result.rows[0]).toEqual({accounts:'runlift.member_accounts',legacy_grant:true});
+      await caRol(legacy,'anon',()=>legacy.query('select runlift.public_online_program()'));
+      for (const role of ['anon','authenticated']) {
+        await expect(caRol(legacy,role,()=>legacy.query("select runlift.member_portal('read')"))).rejects.toThrow('permission denied');
+        await expect(caRol(legacy,role,()=>legacy.query('select runlift.admin_accounts(null)'))).rejects.toThrow('permission denied');
+      }
     } finally { await legacy.close(); }
   }, 60_000);
   it('refuză accesul anonim, neverificat și scrierea directă', async () => {

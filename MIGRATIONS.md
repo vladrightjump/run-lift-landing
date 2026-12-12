@@ -36,9 +36,10 @@ Exposed schemas (`public, graphql_public, runlift`).
 Conturile rămân oprite până la configurarea explicită a `VITE_MEMBER_ACCOUNTS=true`.
 [Pașii de activare](docs/features/member-accounts.md) acoperă accesul aplicației vecine și emailurile Auth.
 [Migrarea conturilor](supabase/sql/supabase-migration-member-accounts.sql) se aplică după programul HYROX.
-Ea se oprește dacă rolurile web au încă drepturi directe pe membrii sau plățile aplicației vecine.
-Nu schimbă permisiunile acesteia. Coordonați migrarea și activarea pe site într-o singură lansare,
-pentru că migrarea elimină accesul public la program.
+Prima etapă instalează tabelele și funcțiile private, fără a schimba accesul existent.
+[Activarea](supabase/sql/supabase-migration-member-activation.sql) se oprește dacă rolurile web au încă
+drepturi directe pe membrii sau plățile aplicației vecine. Nu schimbă permisiunile acesteia.
+Coordonați a doua etapă cu pornirea pe site, deoarece elimină accesul public la program.
 
 ## Migrare pregătită — Conținutul programului HYROX
 

@@ -1,18 +1,8 @@
 -- Apply after supabase-migration-hyrox-program.sql. The web account is separate
 -- from Telegram membership and the backoffice session.
 begin;
--- public.payments belongs to the other app. Stop before making any change
--- until its owner has closed direct client access on the shared project.
-do $$
-begin
-  if exists (
-    select 1 from (values ('public.members'), ('public.payments')) as t(name)
-      cross join (values ('anon'), ('authenticated')) as r(name)
-    where has_table_privilege(r.name, t.name, 'SELECT, INSERT, UPDATE, DELETE')
-  ) then raise exception 'member_accounts_require_private_gym_tables'; end if;
-end
-$$;
-
+-- Stage 1 is additive. Keep RPCs private and the existing online page working
+-- until the shared project and email provider are ready for stage 2.
 create table if not exists runlift.member_accounts (
   user_id uuid primary key references auth.users(id) on delete cascade,
   first_name text not null default '' check (length(first_name) <= 80),
@@ -37,9 +27,6 @@ create table if not exists runlift.member_workouts (
 alter table runlift.member_accounts enable row level security;
 alter table runlift.member_workouts enable row level security;
 revoke all on runlift.member_accounts, runlift.member_workouts from public, anon, authenticated, service_role;
-
--- No alternate anonymous path to the program. Homepage still advertises it.
-drop function if exists runlift.public_online_program();
 
 -- Only edition and status are shared with a verified mailbox. A registration
 -- may have been submitted by another person, so never import its personal data.
@@ -128,7 +115,6 @@ begin
 end
 $$;
 revoke all on function runlift.member_portal(text,jsonb) from public, anon, authenticated, service_role;
-grant execute on function runlift.member_portal(text,jsonb) to authenticated;
 
 create or replace function runlift.admin_accounts(p_token uuid, p_user uuid default null, p_action text default 'list')
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -156,5 +142,4 @@ begin
 end
 $$;
 revoke all on function runlift.admin_accounts(uuid,uuid,text) from public, anon, authenticated, service_role;
-grant execute on function runlift.admin_accounts(uuid,uuid,text) to anon, authenticated;
 commit;
