@@ -13,6 +13,7 @@ import { ComingSoon } from '../../src/features/landing/components/ComingSoon';
 import { server } from '../support/vitest.setup';
 import { rpcResponse } from '../support/responses';
 import { DespreNoi } from '../../src/features/despre-noi/pages/DespreNoiPage';
+import { EmailLogin } from '../../src/shared/ui/EmailLogin';
 import { GiveawayForm } from '../../src/features/giveaway/components/GiveawayForm';
 
 /**
@@ -57,6 +58,7 @@ const CuInscriere = ({ variant }: { variant: 'sectiune' | 'formular' }) => {
 };
 
 const SUPRAFETE: { nume: string; element: () => ReactElement; deschide?: string }[] = [
+  { nume: 'Conectare prin email', element: () => <EmailLogin /> },
   {
     nume: 'RegistrationSection (secțiunea 03 de pe landing)',
     element: () => <CuInscriere variant="sectiune" />,
@@ -99,6 +101,7 @@ describe('niciun formular din src/ nu scapă fără capcană', () => {
    * ajunge la ele, deci capcana n-ar prinde nimic.
    */
   const EXCEPTII = new Set([
+    'src/features/cont/ContPage.tsx', // Formularul de profil cere o sesiune verificată.
     'src/features/admin/pages/AdminLogin.tsx',
     'src/features/admin/zones/antrenamente/EcranPrezente.tsx',
     'src/features/admin/zones/antrenamente/EcranMembri.tsx',

@@ -3,7 +3,7 @@
 Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
 (gym-app + botul de Telegram) care împarte același proiect Supabase.
 
-Ultima actualizare: 7 decembrie 2026.
+Ultima actualizare: 12 decembrie 2026.
 
 ---
 
@@ -30,6 +30,19 @@ Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET)
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## Conturi Run + Lift — instalare privată aplicată, activare în așteptare
+
+Conturile rămân oprite până la configurarea explicită a `VITE_MEMBER_ACCOUNTS=true`.
+[Pașii de activare](docs/features/member-accounts.md) acoperă accesul aplicației vecine și emailurile Auth.
+[Instalarea privată](supabase/sql/supabase-migration-member-accounts.sql) a fost aplicată prin Supabase CLI
+pe 12 decembrie 2026, versiunea `20261212150442_runlift_member_accounts_private`.
+Verificarea în producție a confirmat RLS pe ambele tabele și lipsa accesului pentru rolurile
+`anon` și `authenticated` la cele două tabele și cele trei funcții. Cititorul public a rămas disponibil.
+Instantaneul `runlift.sql` include și paginile modulare, setările grupului și programul HYROX.
+[Activarea](supabase/sql/supabase-migration-member-activation.sql) se oprește dacă rolurile web au încă
+drepturi directe pe membrii sau plățile aplicației vecine. Nu schimbă permisiunile acesteia.
+Coordonați a doua etapă cu pornirea pe site, deoarece elimină accesul public la program.
 
 ## Migrare pregătită — Conținutul programului HYROX
 

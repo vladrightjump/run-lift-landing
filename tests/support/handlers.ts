@@ -31,6 +31,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     public_training_reels: [],
     public_weekly_workouts: [],
     public_giveaway: null,
+    admin_accounts: [],
     admin_check_token: true,
     admin_login: 'token-test',
     admin_logout: null,
@@ -56,6 +57,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     ...overrides,
   };
   return [
+    http.post(SUPABASE.url + '/auth/v1/otp', () => HttpResponse.json({})),
     ...Object.entries(defaults).map(([name, body]) => rpcHandler(name,
       async ({ request }) => {
         if (latencyMs) await delay(latencyMs);

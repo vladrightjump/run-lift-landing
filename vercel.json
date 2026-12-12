@@ -6,6 +6,7 @@
     }
   },
   "rewrites": [
+    { "source": "/cont", "destination": "/index.html" },
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/despre-noi", "destination": "/index.html" },
     { "source": "/confirmare", "destination": "/index.html" },

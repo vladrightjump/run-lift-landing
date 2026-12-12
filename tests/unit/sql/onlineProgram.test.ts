@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ADMIN_TOKEN, caRol, porneste, reseteaza, type BazaTest } from './db';
 
@@ -6,7 +7,16 @@ let db: BazaTest;
 
 beforeAll(async () => { db = await porneste(); }, 60_000);
 afterAll(async () => { await db.close(); });
-beforeEach(() => reseteaza(db));
+const ana = '00000000-0000-4000-8000-000000000001';
+const ion = '00000000-0000-4000-8000-000000000002';
+const identify = (id: string) => db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
+beforeEach(async () => {
+  await reseteaza(db);
+  await db.query(`insert into auth.users(id,email,email_confirmed_at)
+    values($1,'ana@example.com',now()),($2,'ion@example.com',now()) on conflict do nothing`, [ana,ion]);
+  await identify(ana);
+  await db.query('insert into runlift.member_accounts(user_id,online) values($1,true)', [ana]);
+});
 
 const rest = { status: 'rest', title: '', blocks: [] };
 const training = {
@@ -36,9 +46,9 @@ const scrie = (revision: number | null, document: unknown, action: string | null
     );
     return rows[0].document;
   });
-const publice = () => caRol(db, 'anon', async () => {
+const publice = () => caRol(db, 'authenticated', async () => {
   const { rows } = await db.query<{ program: unknown; homepage: Record<string, unknown> }>(
-    'select runlift.public_online_program() as program, runlift.public_homepage() as homepage',
+    `select runlift.member_portal('program')->'program' as program, runlift.public_homepage() as homepage`,
   );
   return rows[0];
 });
@@ -120,5 +130,85 @@ describe('Program online', () => {
       });
     }
     expect((await publice()).program).toEqual(program);
+  });
+});
+
+const portal = (action: string, data = {}) => caRol(db, 'authenticated', async () =>
+  (await db.query<{result: Record<string, unknown>}>('select runlift.member_portal($1,$2) as result',
+    [action, JSON.stringify(data)])).rows[0].result);
+const access = (action: string) => caRol(db, 'anon', () =>
+  db.query('select runlift.admin_accounts($1,$2,$3)', [ADMIN_TOKEN,ion,action]));
+
+describe('Conturi Run + Lift', () => {
+  it('separă instalarea privată de activare pe schema veche a aplicației vecine', async () => {
+    const legacy = await porneste({aplicaMigrari:false});
+    try {
+      const sql = readFileSync('supabase/sql/supabase-migration-member-accounts.sql','utf8');
+      await legacy.exec(sql);
+      const activation = readFileSync('supabase/sql/supabase-migration-member-activation.sql','utf8');
+      await expect(legacy.exec(activation)).rejects.toThrow('member_accounts_require_private_gym_tables');
+      await legacy.exec('rollback');
+      const result = await legacy.query(`select to_regclass('runlift.member_accounts') as accounts,
+        has_table_privilege('authenticated','public.payments','SELECT') as legacy_grant`);
+      expect(result.rows[0]).toEqual({accounts:'runlift.member_accounts',legacy_grant:true});
+      await caRol(legacy,'anon',()=>legacy.query('select runlift.public_online_program()'));
+      for (const role of ['anon','authenticated']) {
+        await expect(caRol(legacy,role,()=>legacy.query("select runlift.member_portal('read')"))).rejects.toThrow('permission denied');
+        await expect(caRol(legacy,role,()=>legacy.query('select runlift.admin_accounts(null)'))).rejects.toThrow('permission denied');
+      }
+    } finally { await legacy.close(); }
+  }, 60_000);
+  it('refuză accesul anonim, neverificat și scrierea directă', async () => {
+    for (const table of ['public.members','public.payments','runlift.member_workouts']) {
+      for (const role of ['anon','authenticated']) {
+        const permission = await db.query<{ok:boolean}>(`select has_table_privilege($1,$2,'SELECT,INSERT,UPDATE,DELETE') as ok`,[role,table]);
+        expect(permission.rows[0].ok).toBe(false);
+      }
+    }
+    await expect(caRol(db,'anon', () => db.query("select runlift.member_portal('read')"))).rejects.toThrow('permission denied');
+    await expect(db.query('select runlift.public_online_program()')).rejects.toThrow('does not exist');
+    await expect(caRol(db,'authenticated', () => db.query('select * from runlift.member_accounts'))).rejects.toThrow('permission denied');
+    await db.exec("insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000003','test@example.com') on conflict do nothing");
+    await identify('00000000-0000-4000-8000-000000000003');
+    await expect(portal('read')).rejects.toThrow('verification_required');
+  });
+  it('înscrierile și cererea nu oferă acces. Grupul și online sunt independente', async () => {
+    await scrie(0,program,'publish');
+    await db.exec(`insert into public.training_sessions(session_date) values (runlift.sala_azi()+1);
+      insert into runlift.registrations(nume,telefon,email,acord) values('Ion Exemplu','069123456','Ion@example.com',true)`);
+    expect((await portal('read')).events).toEqual([]);
+    await identify(ion);
+    const profile = {first_name:'Ion',last_name:'Exemplu',user_id:ana,online:true,group_status:'approved'};
+    expect(await portal('apply',profile)).toMatchObject({user_id:ion, group_status:'pending',online:false,
+      events:[{edition:7,status:'registered'}],schedule:[]});
+    await access('decline');
+    expect((await portal('read')).group_status).toBe('declined');
+    await portal('apply',profile);
+    await access('approve');
+    expect(await portal('program')).toMatchObject({group_status:'approved',schedule:[{starts_at:'06:30:00'}],program:null});
+    await access('enable');
+    expect(await portal('program')).toMatchObject({online:true,program,group_status:'approved'});
+    await access('revoke');
+    expect(await portal('program')).toMatchObject({online:true,program,schedule:[],group_status:'none'});
+  });
+  it('izolează jurnalele, verifică ziua publicată și oprește scrierea după retragerea accesului', async () => {
+    await scrie(0,program,'publish');
+    const {program_key} = await portal('program');
+    const log = {program_key,day_index:0,done:true,effort:'4',note:'Privat'};
+    await portal('log',log);
+    await expect(portal('log',{...log,day_index:2})).rejects.toThrow('training_required');
+    await expect(portal('log',{...log,program_key:'old'})).rejects.toThrow('program_changed');
+    await identify(ion);
+    await portal('read');
+    await access('enable');
+    expect((await portal('read')).history).toEqual([]);
+    await portal('start',{program_key,date:'2026-09-07'});
+    await portal('log',{...log,note:'Bine'});
+    expect(await portal('program')).toMatchObject({starts_on:'2026-09-07',history:[{note:'Bine'}]});
+    await access('disable');
+    await expect(portal('log',log)).rejects.toThrow('online_required');
+    expect(await portal('program')).toMatchObject({program:null,history:[]});
+    await identify(ana);
+    expect((await portal('read')).history).toMatchObject([{note:'Privat'}]);
   });
 });

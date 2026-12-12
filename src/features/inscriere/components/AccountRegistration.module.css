@@ -1,0 +1,7 @@
+.choice { display:grid; grid-column:1/-1; gap:.4rem; font-size:.87rem; line-height:1.4; color:var(--e3-muted-strong); overflow-wrap:anywhere; }
+.choice { border: 0; margin: 0; padding: 0; min-width:0; }
+.choice legend { padding:0; margin-bottom:.4rem; font-weight:700; }
+.choice label { display:flex; gap:.55rem; align-items:center; min-height: 38px; cursor:pointer; }
+.choice input { font-size: 16px; flex:0 0 auto; width:1.1rem; height:1.1rem; accent-color:var(--e3-accent); }
+.choice a, .account { color:var(--e3-accent); font-weight:700; }
+.account { display:inline-flex; min-height:44px; align-items:center; }

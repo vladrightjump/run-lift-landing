@@ -1,3 +1,5 @@
 .content { width: min(100%, 1040px); margin-inline: auto; text-align: start; }
 .group { display: inline-flex; align-items: center; min-height: 44px; margin: 8px 0; color: #d4ff3f; }
 .srOnly { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+.progress { display:flex; align-items:center; flex-wrap:wrap; gap:.8rem; margin-bottom:1rem; font-weight:600; }
+.progress progress { accent-color:var(--e3-accent); flex:1; min-width:7rem; }

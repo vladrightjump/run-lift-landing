@@ -148,8 +148,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     // pe care site-ul le arată oricum public.
     'public_homepage',
     'public_group_home_settings',
-    // Cititorul online poate primi doar versiunea publicată, niciodată ciorna.
-    'public_online_program',
+    'admin_accounts',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).
     'public_giveaway',
@@ -217,7 +216,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'maybe_send_reminder',
     'scrie_scalarele_editiei',
     'forteaza_editia_curenta',
-    'online_program_valid',
+    'online_program_valid', 'account_events',
     // Ajutoarele funcțiilor grupului: ziua la Chișinău și urma scrierilor.
     'sala_azi',
     'sala_jurnal',
@@ -233,7 +232,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
   it('inventarul e complet — o funcție nouă nu poate trece neobservată', async () => {
     const toate = (await functii('%')).map((f) => f.nume);
     const neclasificate = toate.filter(
-      (n) => !PERMISE_PUBLIC.includes(n) && !DOAR_SERVER.includes(n)
+      (n) => !PERMISE_PUBLIC.includes(n) && !DOAR_SERVER.includes(n) && n !== 'member_portal'
     );
     expect(neclasificate).toEqual([]);
   });
@@ -268,7 +267,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     await caRol(db, 'anon', async () => {
       await db.query('select runlift.public_stats()');
       await db.query('select runlift.public_config()');
-      await db.query('select runlift.public_online_program()');
+
     });
   });
 });

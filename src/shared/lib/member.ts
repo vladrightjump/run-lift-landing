@@ -1,0 +1,102 @@
+import { AuthClient } from '@supabase/auth-js';
+import { useEffect, useRef, useState } from 'react';
+import { SUPABASE } from './backend';
+import { getTurnstileToken } from './turnstile';
+
+export type MemberEvent = { edition: number; status: 'registered' | 'waiting' | 'withdrawn' };
+export type WorkoutResult = { done: boolean; effort: string; note: string };
+export type Entry = WorkoutResult & { day_index: number; logged_at: string; title: string };
+export type Member = {
+  user_id: string; first_name: string; last_name: string; email: string; goal: string;
+  group_status: 'none' | 'pending' | 'approved' | 'declined'; online: boolean;
+  events: MemberEvent[];
+};
+export type Portal = Member & {
+  schedule: { session_date: string; starts_at: string; location: string }[];
+  starts_on: string; program: unknown; program_key: string | null; history: Entry[];
+};
+
+let client: InstanceType<typeof AuthClient> | undefined;
+export const memberAuth = () => client ??= new AuthClient({
+  url: SUPABASE.url + '/auth/v1',
+  headers: { apikey: SUPABASE.publishableKey },
+  storageKey: 'runlift-member',
+  detectSessionInUrl: false,
+});
+
+export async function sendCode(email: string) {
+  const captchaToken = await getTurnstileToken();
+  const { error } = await memberAuth().signInWithOtp({
+    email, options: { shouldCreateUser: true, captchaToken: captchaToken || undefined },
+  });
+  if (error) throw error;
+}
+
+export async function verifyCode(email: string, token: string) {
+  const { data, error } = await memberAuth().verifyOtp({ email, token, type: 'email' });
+  if (error || !data.session) throw error ?? new Error('no_session');
+  return data.session.user.id;
+}
+
+type Action = 'read' | 'profile' | 'apply' | 'program' | 'log' | 'start';
+export async function memberRequest<A extends Action>(id: string, action: A, payload: object = {}, signal?: AbortSignal) {
+  const { data: { session } } = await memberAuth().getSession();
+  // Refuse stale UI actions if another tab changed the signed-in user.
+  if (!session || session.user.id !== id) throw new Error('session_changed');
+  const response = await fetch(SUPABASE.url + '/rest/v1/rpc/member_portal', {
+    method: 'POST', signal, cache: 'no-store',
+    headers: {
+      apikey: SUPABASE.publishableKey, Authorization: 'Bearer ' + session.access_token,
+      'Content-Profile': SUPABASE.schema, 'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_action: action, p_data: payload }),
+  });
+  if (!response.ok) throw new Error('member_request_failed');
+  const result = await response.json();
+  if (action === 'start' || action === 'log' ? result?.saved !== true : result?.user_id !== id) {
+    throw new Error('invalid_result');
+  }
+  return result as A extends 'log' | 'start' ? {saved: true} : Portal;
+}
+
+export function useMember(page: 'read' | 'program') {
+  const [id, setId] = useState<string | null>();
+  const [member, setMember] = useState<Portal>();
+  const [failed, setFailed] = useState(false);
+  const retry = useRef<() => void>(() => {});
+  useEffect(() => {
+    const {data: {subscription}} = memberAuth().onAuthStateChange((_, session) => {
+      setId(session?.user.id ?? null);
+      if (!session) setMember(undefined);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!id) return;
+    let pending: AbortController | undefined;
+    const load = () => {
+      pending?.abort();
+      pending = new AbortController();
+      const {signal} = pending;
+      void memberRequest(id, page, {}, signal).then(data => {
+        if (!signal.aborted) { setMember(data); setFailed(false); }
+      }).catch(() => {
+        if (!signal.aborted) { setMember(undefined); setFailed(true); }
+      });
+    };
+    retry.current = load;
+    load();
+    const focus = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', focus);
+    window.addEventListener('pageshow', focus);
+    const timer = window.setInterval(focus, 60000);
+    return () => {
+      pending?.abort();
+      document.removeEventListener('visibilitychange', focus);
+      window.removeEventListener('pageshow', focus);
+      window.clearInterval(timer);
+    };
+  }, [page, id]);
+  return { signedOut: id === null, member: member?.user_id === id ? member : undefined,
+    failed, reload: () => retry.current(), setMember };
+}

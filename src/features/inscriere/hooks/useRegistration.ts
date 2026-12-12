@@ -1,3 +1,4 @@
+import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -72,6 +73,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [phase, setPhase] = useState<Phase>('form');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [dateErrMsg, setDateErrMsg] = useState('Introdu data nașterii.');
+  const [activation, setActivation] = useState<{email:string; first:string; last:string; sent:Promise<boolean>}>();
   const [confirmName, setConfirmName] = useState('atlet');
   const [submittedAsWaitlist, setSubmittedAsWaitlist] = useState(false);
   const [wlFull, setWlFull] = useState(false);
@@ -108,7 +110,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     const base = stats?.count ?? config.slots.occupiedFallback;
     const occupied = Math.min(config.slots.total, base + sessionSignups);
     return { occupied, remaining: config.slots.total - occupied };
-  }, [stats, sessionSignups]);
+  }, [stats, sessionSignups, config.slots.total, config.slots.occupiedFallback]);
 
   const isEventEnded = now > EVENT_END_DATE.getTime();
   const isRegClosed = now > REGISTRATION_DEADLINE.getTime();
@@ -153,6 +155,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       acord: !!fd.get('acord'),
     };
 
+    const activate = memberAccountsEnabled && fd.get('account') === 'create';
     const errs = validate(data, config.start);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
@@ -183,6 +186,15 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     };
 
     const finishSuccess = (wasWaitlist = asWaitlist) => {
+      if (activate) {
+        // Do not roll back an accepted registration if the OTP service is unavailable.
+        const sent = import('../../../shared/lib/member').then(async ({memberAuth, sendCode}) => {
+          if ((await memberAuth().getSession()).data.session) return false;
+          await sendCode(data.email);
+          return true;
+        }).catch(() => false);
+        setActivation({email:data.email, first:data.prenume, last:data.nume, sent});
+      }
       setConfirmName(firstName);
       setSubmittedAsWaitlist(wasWaitlist);
       if (!wasWaitlist) {
@@ -295,6 +307,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   };
 
   const resetForm = () => {
+    setActivation(undefined);
     formRef.current?.reset();
     setBirth({ d: '', m: '', y: '' });
     setErrors({});
@@ -310,6 +323,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     errors,
     setErrors,
     dateErrMsg,
+    activation,
     confirmName,
     submittedAsWaitlist,
     birth,
