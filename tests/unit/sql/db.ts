@@ -88,6 +88,7 @@ const TABELE = [
   'site_pages',
   'online_program',
   'member_accounts', 'member_workouts',
+  'donation_months', 'donation_members',
   'telegram_feedback_invites',
   'giveaway_entries',
   'giveaways',

@@ -31,6 +31,7 @@ import { AdminAntrenamentTab } from '../zones/antrenamente/AdminAntrenamentTab';
 import { EcranPrezente } from '../zones/antrenamente/EcranPrezente';
 import { EcranConturi } from '../zones/antrenamente/EcranConturi';
 import { EcranMembri } from '../zones/antrenamente/EcranMembri';
+import { EcranDonatii } from '../zones/antrenamente/EcranDonatii';
 import { EcranFeedback } from '../zones/antrenamente/EcranFeedback';
 import { EcranAnaliza } from '../zones/antrenamente/EcranAnaliza';
 import { EcranGhidBot } from '../zones/antrenamente/EcranGhidBot';
@@ -230,6 +231,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
     'grup-prezente': null,
     'conturi': null,
     'grup-membri': null,
+    'grup-donatii': null,
     'grup-feedback': null,
     'grup-probe': null,
     'grup-analiza': null,
@@ -613,6 +615,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
         {tab === 'grup-probe' && <EcranProbe />}
         {memberAccountsEnabled && tab === 'conturi' && <EcranConturi />}
         {tab === 'grup-membri' && <EcranMembri />}
+        {tab === 'grup-donatii' && <EcranDonatii />}
         {tab === 'grup-feedback' && <EcranFeedback />}
         {tab === 'grup-analiza' && <EcranAnaliza />}
         {tab === 'grup-ghid' && <EcranGhidBot onEcran={schimbaTab} />}

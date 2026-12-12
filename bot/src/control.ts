@@ -290,6 +290,7 @@ const HELP = [
   "• /feedback_grup · pregătește invitația de feedback și profil",
   "• /feedback_rezultate · vezi răspunsurile fără nume",
   "• /profiluri · vezi profilurile trimise",
+  "• /donation · donațiile lunare și reminderele private",
   "• /scoate Nume · caută persoana, apoi cere confirmarea scoaterii",
   ...Object.values(EXAMPLES).map((e) => `• ${e}`),
   "",
@@ -439,6 +440,7 @@ export function summaryKeyboard(
 export const ORGANIZER_COMMANDS = [
   { command: "mesaj", description: "Publică un mesaj în grup, cu confirmare" },
   { command: "poll", description: "Sondaj liber: /poll Întrebare | A | B" },
+  { command: "donation", description: "Donații lunare și remindere private" },
   { command: "scoate", description: "Scoate un membru: /scoate Nume" },
   { command: "antrenament", description: "Cardul antrenamentului următor" },
   { command: "maine", description: "Cine vine" },

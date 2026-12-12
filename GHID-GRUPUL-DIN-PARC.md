@@ -17,6 +17,29 @@ intră cu contul lui și vede tot, inclusiv ecranele edițiilor.
 
 ---
 
+## Donații lunare
+
+Deschide **Antrenamente → Donații** sau scrie `/donation` în privat botului, dintr-un cont
+de organizator. Ambele deschid aceeași evidență. Prima lună este ianuarie 2027.
+
+1. Alege luna curentă sau următoare și apasă **Pregătește lista**. Confirmă includerea membrilor
+   activi din grupul Telegram, cu excepția administratorilor. Pentru cei veniți ulterior,
+   apasă **Adaugă membri noi**. În fiecare lună pornești o listă nouă.
+2. Din listă alege un membru. Ultimele patru cifre din ID-ul Telegram ajută la deosebirea numelor
+   identice. Alege ziua donației sau marchează o excepție pentru luna respectivă.
+   Pentru corecturi poți schimba data sau readuce persoana în așteptare. Salvarea unei
+   modificări anulează mesajul încă programat pentru acea persoană.
+3. În bot, la **Text și programări**, personalizează mesajul lunii. Pentru a schimba un mesaj
+   programat, anulează întâi programările. Din lista lunii sau din fișa unei persoane, alege
+   **Reminder privat**, verifică textul și destinatarii și confirmă. Poți trimite acum, prin
+   următoarea rulare a botului, sau alege o dată din luna selectată, la ora 10:00 în Chișinău.
+   Pregătirea listei singură nu trimite nimic.
+4. Verifică rezultatul în listă. Fiecare membru trebuie să trimită `/start` în privat pentru
+   a activa mesajele. `/stop` le oprește. Numai persoanele eligibile la confirmare intră în
+   programare. Cei care au donat între timp, au ieșit din grup sau au oprit mesajele sunt omiși.
+   Poți relua manual o trimitere refuzată. Botul nu repetă o trimitere acceptată sau cu rezultat
+   incert. Programările expiră după două ore sau la sfârșitul lunii.
+
 ## Privirea de săptămână
 
 Pe ecranul de pornire, lângă blocul „În fiecare săptămână", stă cardul **Grupul din parc**: o

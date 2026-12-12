@@ -1,3 +1,4 @@
+import { donationReminders } from './jobs/donation-reminders.js';
 import { processTrialMessages } from './jobs/trial-messages.js';
 import "dotenv/config";
 import { botFailure, unreportedFailure } from "./lib/log.js";
@@ -122,8 +123,11 @@ if (schedulerEnabled()) cron.schedule(
       const { weekday, hhmm } = localWeekdayAndTime(GYM_TZ, localNow);
       const claim = (action: string) => claimScheduledRun(localToday, hhmm, action);
 
-      // Public birthday posts require a known master-switch state.
+      // Donation reminders and birthday posts require a known master-switch state.
       if (read.updatedAt !== null) {
+        const donationStarted = performance.now();
+        void donationReminders(process.env.TELEGRAM_GROUP_CHAT_ID)
+          .catch(error => unreportedFailure('donations.worker', donationStarted, error));
         const birthdayStarted = performance.now();
         void scheduleBirthdayGreetings(process.env.TELEGRAM_GROUP_CHAT_ID, localToday, hhmm)
           .catch((error) => unreportedFailure("birthday.schedule", birthdayStarted, error));

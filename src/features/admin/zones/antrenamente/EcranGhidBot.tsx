@@ -34,6 +34,7 @@ const GRUPE = [
   {
     titlu: 'Administrează membrii',
     comenzi: [
+      { exemplu: '/donation', titlu: 'Gestionează donațiile lunare', text: 'Pregătește lista lunii, alege un membru și data donației sau marchează o excepție. Verifică textul și destinatarii, apoi confirmă trimiterea în privat sau programarea la ora 10:00. Membrii activează mesajele prin /start în privat.' },
       { exemplu: '/scoate Ion', titlu: 'Scoate o persoană din grup', text: 'Poți căuta și cu /scoate @utilizator. Alegi persoana din rezultate, verifici contul și grupul, apoi confirmi. Numele identice nu sunt alese automat. Botul trimite rezultatul în privat; istoricul persoanei rămâne.' },
     ],
   },
