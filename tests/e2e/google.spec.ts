@@ -38,7 +38,7 @@ test('organizer explicitly links a verified address with a password', async ({pa
   await page.goto('/admin');
   await page.getByRole('button',{name:'Google',exact:true}).click();
   await expect(page.getByText('demo@gmail.com')).toBeVisible();
-  await page.getByPlaceholder('vlad').fill('demo');
+  await page.getByLabel('Utilizator', {exact:true}).fill('demo');
   await page.locator('input[name=parola]').fill('test');
   await page.getByRole('button',{name:'Asociază și intră'}).click();
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('runlift_admin_token'))).toBe('linked');

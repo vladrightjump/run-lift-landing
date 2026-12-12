@@ -8,7 +8,7 @@
 -- `supabase-migration-*.sql`. Ăsta e „ce e acum în producție", regenerat după
 -- fiecare migrare aplicată — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 12 decembrie 2026 (conturi cu parolă).
+-- Ultima regenerare: 12 decembrie 2026 (acces organizatori).
 
 CREATE OR REPLACE FUNCTION runlift.account_events(p_email text)
  RETURNS jsonb
@@ -756,31 +756,47 @@ CREATE OR REPLACE FUNCTION runlift.admin_login(p_username text, p_password text)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'runlift', 'extensions'
+ SET search_path TO ''
 AS $function$
-declare v_user_id bigint; v_token uuid; v_locked timestamptz;
+declare
+  organizer runlift.admin_users;
+  attempt runlift.admin_login_attempts;
+  session_id uuid;
+  failures integer;
+  started timestamptz := clock_timestamp();
 begin
-  delete from admin_sessions where expires_at < now();
-  select locked_until into v_locked from admin_login_attempts where username = p_username;
-  if v_locked is not null and v_locked > now() then
+  -- Serialize checks per organizer, including the first failed attempt.
+  select * into organizer from runlift.admin_users where username=p_username for update;
+  if not found then
     perform pg_sleep(1);
     return null;
   end if;
-  select id into v_user_id from admin_users
-  where username = p_username and password_hash = crypt(p_password, password_hash);
-  if v_user_id is null then
+  select * into attempt from runlift.admin_login_attempts where username=p_username;
+  if attempt.locked_until > now() then
     perform pg_sleep(1);
-    insert into admin_login_attempts as a (username, failed_count, updated_at)
-    values (p_username, 1, now())
-    on conflict (username) do update
-      set failed_count = a.failed_count + 1, updated_at = now(),
-          locked_until = case when a.failed_count + 1 >= 5 then now() + interval '15 minutes' else a.locked_until end;
     return null;
   end if;
-  delete from admin_login_attempts where username = p_username;
-  insert into admin_sessions (user_id) values (v_user_id) returning token into v_token;
-  return v_token;
-end;
+  if nullif(p_password,'') is null or extensions.crypt(p_password,organizer.password_hash)
+     is distinct from organizer.password_hash then
+    failures := case when attempt.locked_until is null and attempt.updated_at > now()-interval '15 minutes'
+      then attempt.failed_count+1 else 1 end;
+    insert into runlift.admin_login_attempts(username,failed_count,locked_until,updated_at)
+      values(p_username,failures,case when failures>=5 then now()+interval '15 minutes' end,now())
+      on conflict(username) do update set failed_count=excluded.failed_count,
+        locked_until=excluded.locked_until,updated_at=excluded.updated_at;
+    perform pg_sleep(greatest(0,1-extract(epoch from clock_timestamp()-started)));
+    return null;
+  end if;
+  -- Upgrade legacy bcrypt costs only after verifying the password.
+  if split_part(organizer.password_hash,'$',3)::int < 11 then
+    update runlift.admin_users set password_hash=extensions.crypt(p_password,extensions.gen_salt('bf',11))
+      where id=organizer.id;
+  end if;
+  delete from runlift.admin_login_attempts where username=p_username;
+  delete from runlift.admin_sessions where expires_at <= now();
+  insert into runlift.admin_sessions(user_id) values(organizer.id) returning token into session_id;
+  return session_id;
+end
 $function$
 ;
 
@@ -3552,7 +3568,9 @@ begin
   insert into runlift.google_proofs(nonce) values(p_nonce) on conflict do nothing;
   if not found then return null; end if;
   if p_kind='admin' then
-    select user_id into organizer from runlift.google_admin_links where subject=p_subject for share;
+    select user_id into organizer from runlift.organizer_google_access where subject=p_subject for share;
+    if not found then return jsonb_build_object('error','restricted'); end if;
+    perform 1 from runlift.google_admin_links where user_id=organizer and subject=p_subject for share;
     if not found then
       update runlift.google_proofs set ticket=gen_random_uuid(),subject=p_subject
         where nonce=p_nonce returning ticket into session_id;
@@ -3601,14 +3619,20 @@ declare
   google_id text;
 begin
   if p_action='link' then
+    -- Lock in the same order as password login and unlink.
+    select id into organizer from runlift.admin_users where username=p_username for update;
     select subject into google_id from runlift.google_proofs where ticket=p_ticket and expires_at>now() for update;
     if google_id is null then return jsonb_build_object('error','expired'); end if;
+    perform 1 from runlift.organizer_google_access where user_id=organizer and subject=google_id for share;
+    if not found then return jsonb_build_object('error','restricted'); end if;
   elsif p_action is distinct from 'unlink' then return null;
   end if;
   session_id := runlift.admin_login(p_username,p_password);
   if session_id is null then return jsonb_build_object('error','password'); end if;
   select user_id into organizer from runlift.admin_sessions where token=session_id;
   if p_action='unlink' then
+    update runlift.google_proofs set ticket=null,subject=null where subject in
+      (select subject from runlift.organizer_google_access where user_id=organizer);
     delete from runlift.google_admin_links where user_id=organizer;
     delete from runlift.admin_sessions where user_id=organizer and token<>session_id;
   else
@@ -4426,7 +4450,7 @@ create table runlift.admin_sessions (
   token uuid default gen_random_uuid() not null,
   user_id bigint not null,
   created_at timestamp with time zone default now() not null,
-  expires_at timestamp with time zone default (now() + '7 days'::interval) not null
+  expires_at timestamp with time zone default (now() + '12:00:00'::interval) not null
 );
 
 create table runlift.admin_users (
@@ -4641,6 +4665,11 @@ create table runlift.online_program (
   published_at timestamp with time zone
 );
 
+create table runlift.organizer_google_access (
+  user_id bigint not null,
+  subject text not null
+);
+
 create table runlift.registrations (
   id uuid default gen_random_uuid() not null,
   created_at timestamp with time zone default now() not null,
@@ -4751,6 +4780,8 @@ alter table runlift.member_challenges add constraint member_challenges_pkey PRIM
 alter table runlift.member_passwords add constraint member_passwords_pkey PRIMARY KEY (user_id);
 alter table runlift.member_workouts add constraint member_workouts_pkey PRIMARY KEY (user_id, program_key, day_index);
 alter table runlift.online_program add constraint online_program_pkey PRIMARY KEY (id);
+alter table runlift.organizer_google_access add constraint organizer_google_access_pkey PRIMARY KEY (user_id);
+alter table runlift.organizer_google_access add constraint organizer_google_access_subject_key UNIQUE (subject);
 alter table runlift.registrations add constraint registrations_pkey PRIMARY KEY (id);
 alter table runlift.registrations_backup add constraint registrations_backup_pkey PRIMARY KEY (id);
 alter table runlift.site_pages add constraint site_pages_pkey PRIMARY KEY (page);
@@ -4801,6 +4832,8 @@ alter table runlift.online_program add constraint online_program_draft_check CHE
 alter table runlift.online_program add constraint online_program_id_check CHECK ((id = 1));
 alter table runlift.online_program add constraint online_program_published_check CHECK ((jsonb_typeof(published) = 'object'::text));
 alter table runlift.online_program add constraint online_program_revision_check CHECK ((revision > 0));
+alter table runlift.organizer_google_access add constraint organizer_google_access_subject_check CHECK ((length(subject) > 0));
+alter table runlift.organizer_google_access add constraint organizer_google_access_user_id_fkey FOREIGN KEY (user_id) REFERENCES runlift.admin_users(id) ON DELETE CASCADE;
 alter table runlift.registrations add constraint registrations_acord_check CHECK (acord);
 alter table runlift.registrations add constraint registrations_echipa_check CHECK ((char_length(echipa) <= 100));
 alter table runlift.registrations add constraint registrations_email_check CHECK (((email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text) AND (char_length(email) <= 254)));
@@ -5341,56 +5374,24 @@ grant execute on function runlift.waitlist_recipients() to authenticated;
 grant execute on function runlift.waitlist_recipients() to service_role;
 
 revoke all on table runlift.admin_events from public, anon, authenticated, service_role;
-grant select on table runlift.admin_events to anon;
-grant insert on table runlift.admin_events to anon;
-grant update on table runlift.admin_events to anon;
-grant delete on table runlift.admin_events to anon;
-grant select on table runlift.admin_events to authenticated;
-grant insert on table runlift.admin_events to authenticated;
-grant update on table runlift.admin_events to authenticated;
-grant delete on table runlift.admin_events to authenticated;
 grant select on table runlift.admin_events to service_role;
 grant insert on table runlift.admin_events to service_role;
 grant update on table runlift.admin_events to service_role;
 grant delete on table runlift.admin_events to service_role;
 alter table runlift.admin_events enable row level security;
 revoke all on table runlift.admin_login_attempts from public, anon, authenticated, service_role;
-grant select on table runlift.admin_login_attempts to anon;
-grant insert on table runlift.admin_login_attempts to anon;
-grant update on table runlift.admin_login_attempts to anon;
-grant delete on table runlift.admin_login_attempts to anon;
-grant select on table runlift.admin_login_attempts to authenticated;
-grant insert on table runlift.admin_login_attempts to authenticated;
-grant update on table runlift.admin_login_attempts to authenticated;
-grant delete on table runlift.admin_login_attempts to authenticated;
 grant select on table runlift.admin_login_attempts to service_role;
 grant insert on table runlift.admin_login_attempts to service_role;
 grant update on table runlift.admin_login_attempts to service_role;
 grant delete on table runlift.admin_login_attempts to service_role;
 alter table runlift.admin_login_attempts enable row level security;
 revoke all on table runlift.admin_sessions from public, anon, authenticated, service_role;
-grant select on table runlift.admin_sessions to anon;
-grant insert on table runlift.admin_sessions to anon;
-grant update on table runlift.admin_sessions to anon;
-grant delete on table runlift.admin_sessions to anon;
-grant select on table runlift.admin_sessions to authenticated;
-grant insert on table runlift.admin_sessions to authenticated;
-grant update on table runlift.admin_sessions to authenticated;
-grant delete on table runlift.admin_sessions to authenticated;
 grant select on table runlift.admin_sessions to service_role;
 grant insert on table runlift.admin_sessions to service_role;
 grant update on table runlift.admin_sessions to service_role;
 grant delete on table runlift.admin_sessions to service_role;
 alter table runlift.admin_sessions enable row level security;
 revoke all on table runlift.admin_users from public, anon, authenticated, service_role;
-grant select on table runlift.admin_users to anon;
-grant insert on table runlift.admin_users to anon;
-grant update on table runlift.admin_users to anon;
-grant delete on table runlift.admin_users to anon;
-grant select on table runlift.admin_users to authenticated;
-grant insert on table runlift.admin_users to authenticated;
-grant update on table runlift.admin_users to authenticated;
-grant delete on table runlift.admin_users to authenticated;
 grant select on table runlift.admin_users to service_role;
 grant insert on table runlift.admin_users to service_role;
 grant update on table runlift.admin_users to service_role;
@@ -5532,6 +5533,8 @@ revoke all on table runlift.member_workouts from public, anon, authenticated, se
 alter table runlift.member_workouts enable row level security;
 revoke all on table runlift.online_program from public, anon, authenticated, service_role;
 alter table runlift.online_program enable row level security;
+revoke all on table runlift.organizer_google_access from public, anon, authenticated, service_role;
+alter table runlift.organizer_google_access enable row level security;
 revoke all on table runlift.registrations from public, anon, authenticated, service_role;
 grant select on table runlift.registrations to anon;
 grant update on table runlift.registrations to anon;

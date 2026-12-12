@@ -395,6 +395,10 @@ describe('autentificarea în backoffice', () => {
   it('parola corectă întoarce un token de sesiune valid', async () => {
     const token = await login('operator', PAROLA_ADMIN);
     expect(token).toBeTruthy();
+    const upgraded = await db.query(`select split_part(password_hash,'$',3)::int as cost,
+      s.expires_at=s.created_at+interval '12 hours' as limited from runlift.admin_users u
+      join runlift.admin_sessions s on s.user_id=u.id where s.token=$1`, [token]);
+    expect(upgraded.rows).toEqual([{cost:11,limited:true}]);
     const ok = await db.query<{ admin_check_token: boolean }>(
       'select runlift.admin_check_token($1)',
       [token]
@@ -417,7 +421,11 @@ describe('autentificarea în backoffice', () => {
       'select locked_until from runlift.admin_login_attempts'
     );
     expect(blocat.rows[0].locked_until).toBeTruthy();
-    // Fiecare încercare greșită doarme o secundă, deliberat.
+    await db.exec("update runlift.admin_login_attempts set locked_until=now()-interval '1 second'");
+    expect(await login('operator','gresit')).toBeNull();
+    expect((await db.query('select failed_count, locked_until from runlift.admin_login_attempts')).rows)
+      .toEqual([{failed_count:1,locked_until:null}]);
+    expect(await login('operator',PAROLA_ADMIN)).toBeTruthy();
   }, 30_000);
 
   it('o sesiune expirată nu mai e validă', async () => {

@@ -35,7 +35,7 @@ it('keeps password recovery available on script failure, retries and links after
   await credential();
   expect(await screen.findByText('organizer@gmail.com')).toBeTruthy();
   expect(onLogin).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByPlaceholderText('vlad'),{target:{value:'organizer'}});
+  fireEvent.change(screen.getByLabelText('Utilizator'),{target:{value:'organizer'}});
   fireEvent.change(screen.getByPlaceholderText('••••••••'),{target:{value:'test'}});
   fireEvent.click(screen.getByText('Asociază și intră'));
   await waitFor(()=>expect(onLogin).toHaveBeenCalledWith('session'));
@@ -108,4 +108,14 @@ it('uses a code for registration and recovery, then signs in with password alone
   click('Schimbă emailul');
   click('Înapoi la conectare');
   expect(screen.getByLabelText('Adresa de email')).toBeTruthy();
+});
+
+it('keeps password sign-in available when organizer Google access is restricted',async () => {
+  const onLogin = vi.fn();
+  render(<AdminLogin onLogin={onLogin}/>);
+  server.use(functionReply('google-signin',{error:'restricted'}));
+  await credential();
+  expect((await screen.findByRole('alert')).textContent).toContain('nu are acces de organizator');
+  expect(screen.getByRole('button',{name:'Intră în cont'})).toBeTruthy();
+  expect(onLogin).not.toHaveBeenCalled();
 });

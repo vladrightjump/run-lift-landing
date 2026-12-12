@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useAdminMutation } from '../data/useAdminMutation';
 import adminStyles from '../components/AdminStyles.module.css';
 import publicForm from '../../../shared/ui/PublicForm.module.css';
 import styles from './AdminApp.module.css';
@@ -50,7 +49,15 @@ const SesiuneAdmin = () => {
       setSession({ status: 'anonymous' });
     }
   }, [session.status, tokenDeVerificat, verificare.isSuccess, verificare.isError, verificare.data]);
-  const logout = useAdminMutation(adminLogout);
+  useEffect(() => {
+    if (session.status !== 'authenticated') return;
+    const changed = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== 'runlift_admin_token') return;
+      if (getStoredToken() !== session.token) setSession({ status: 'anonymous' });
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, [session]);
 
   const handleLogin = useCallback((token: string) => {
     storeToken(token);
@@ -58,11 +65,11 @@ const SesiuneAdmin = () => {
   }, []);
 
   const handleLogout = useCallback(() => {
-    const token = getStoredToken();
-    if (token) logout(token).catch(() => {});
-    clearStoredToken();
+    if (session.status !== 'authenticated') return;
+    void adminLogout(session.token).catch(() => {});
+    if (getStoredToken() === session.token) clearStoredToken();
     setSession({ status: 'anonymous' });
-  }, [logout]);
+  }, [session]);
 
   if (session.status === 'checking') {
     return (

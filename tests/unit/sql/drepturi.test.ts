@@ -282,8 +282,16 @@ describe('citirea directă a tabelelor', () => {
     );
   });
 
+  it.each(['anon', 'authenticated'])('%s nu are privilegii directe asupra datelor de autentificare', async role => {
+    const permissions = await db.query(`select table_name from information_schema.table_privileges
+      where grantee in ($1, 'PUBLIC') and table_schema='runlift' and table_name in
+      ('admin_users','admin_sessions','admin_login_attempts','admin_events','google_admin_links',
+       'organizer_google_access','google_proofs','google_member_sessions','member_passwords','member_challenges')`,[role]);
+    expect(permissions.rows).toEqual([]);
+  });
+
   /** RLS e singurul lucru dintre cheia publică și lista de adrese. */
-  it.each(['registrations', 'event_waitlist', 'launch_notifications', 'email_log', 'admin_users'])(
+  it.each(['registrations', 'event_waitlist', 'launch_notifications', 'email_log'])(
     '`anon` nu poate citi %s',
     async (tabel) => {
       const r = await caRol(db, 'anon', () => db.query(`select * from runlift.${tabel}`));

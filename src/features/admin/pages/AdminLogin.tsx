@@ -1,4 +1,3 @@
-import { useAdminMutation } from '../data/useAdminMutation';
 import shared1 from '../components/AdminStyles.module.css';
 import publicForm from '../../../shared/ui/PublicForm.module.css';
 import styles from './AdminLogin.module.css';
@@ -14,7 +13,6 @@ type Props = {
 };
 
 export const AdminLogin = ({ onLogin }: Props) => {
-  const login = useAdminMutation(adminLogin);
   const [error, setError] = useState('');
   const [shake, setShake] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
@@ -37,12 +35,15 @@ export const AdminLogin = ({ onLogin }: Props) => {
     setError('');
     try {
       const result = link ? await manageGoogle(username, password, link === 'unlink' ? null : link.ticket) : null;
-      const token = link ? result?.token : await login(username, password);
+      const token = link ? result?.token : await adminLogin(username, password);
       if (token) {
         onLogin(token);
         return;
       }
-      if (result?.error === 'linked' || result?.error === 'expired') {
+      if (result?.error === 'restricted') {
+        setLink(undefined);
+        setError('Asocierea nu este permisă. Folosește utilizatorul și parola.');
+      } else if (result?.error === 'linked' || result?.error === 'expired') {
         setLink(undefined);
         setError(result.error === 'expired' ? 'Confirmarea a expirat. Alege din nou contul Google.'
           : 'Există deja o asociere. Elimină asocierea veche înainte de a o schimba.');
@@ -75,7 +76,7 @@ export const AdminLogin = ({ onLogin }: Props) => {
               name="utilizator"
               type="text"
               required
-              placeholder="vlad"
+              placeholder="Nume de utilizator"
               autoComplete="username"
               autoCapitalize="none"
             />

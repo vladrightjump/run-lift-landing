@@ -1,5 +1,5 @@
 import { it, expect, afterEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 import { AdminApp } from './AdminApp';
 import { server } from '../../../../tests/support/vitest.setup';
@@ -43,4 +43,15 @@ it('un corp RPC gol păstrează refuzul falsy al verificării vechi', async () =
   render(<AdminApp />);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Intră în cont' })).toBeDefined());
   expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+});
+
+it('închide panoul când o altă filă înlocuiește sesiunea', async () => {
+  localStorage.setItem(TOKEN_KEY, 'prima');
+  server.use(rpcHandler('admin_check_token', () => HttpResponse.json(true)));
+  render(<AdminApp />);
+  await screen.findByRole('heading', { name: 'Acum', level: 1 });
+  localStorage.setItem(TOKEN_KEY, 'alta');
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: TOKEN_KEY })); });
+  await screen.findByRole('button', { name: 'Intră în cont' });
+  expect(localStorage.getItem(TOKEN_KEY)).toBe('alta');
 });

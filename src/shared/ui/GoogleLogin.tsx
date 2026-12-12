@@ -48,6 +48,8 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
         if (signal.aborted) return;
         if (response.ok && (kind === 'admin' ? data.token || (data.ticket && data.email) : data.token && data.user_id)) {
           onSuccess(data);
+        } else if (data.error === 'restricted') {
+          setError('Acest cont Google nu are acces de organizator. Folosește utilizatorul și parola.');
         } else if (data.error === 'mailbox') {
           setError('Folosește o adresă Gmail sau Google Workspace pentru a confirma căsuța de email.');
         } else throw new Error();
