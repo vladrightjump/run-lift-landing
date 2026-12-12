@@ -12,6 +12,9 @@ export type Member = {
   user_id: string; first_name: string; last_name: string; email: string; goal: string;
   group_status: 'none' | 'pending' | 'approved' | 'declined'; online: boolean;
   events: MemberEvent[];
+  schedule_access?: boolean;
+  event_visible?: boolean;
+  registration_open?: boolean;
 };
 export type Portal = Member & {
   schedule: { session_date: string; starts_at: string; location: string }[];

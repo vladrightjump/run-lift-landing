@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, it, expect } from 'vitest';
-import { caRol, porneste, reseteaza, type BazaTest } from './db';
+import { ADMIN_TOKEN, PAROLA_ADMIN, caRol, porneste, reseteaza, type BazaTest } from './db';
 
 let db: BazaTest;
 beforeAll(async()=>{ db=await porneste(); },60000);
@@ -58,4 +58,65 @@ it('locks codes after five guesses and rejects stale codes',async()=>{
   for(const role of ['anon','authenticated']) for(const table of ['member_passwords','member_challenges']) {
     await expect(caRol(db,role,()=>db.query('select * from runlift.'+table))).rejects.toThrow('permission denied');
   }
+});
+
+const owner = (uid:string,action:string,password=PAROLA_ADMIN,token=ADMIN_TOKEN) =>
+  caRol(db,'anon',async()=>(await db.query<{result:Record<string,unknown>}>(
+    'select runlift.admin_organizer($1,$2,$3,$4,$5) result',[token,uid,action,password,email])).rows[0].result);
+const validAdmin = async(token:string) => (await db.query<{ok:boolean}>(
+  'select runlift.admin_check_token($1) ok',[token])).rows[0].ok;
+
+it('only original organizers can delegate, and removal immediately revokes all delegated sessions',async()=>{
+  await auth('register');
+  const user=await auth('confirm');
+  expect(await auth('admin')).toEqual({error:'credentials'});
+  await expect(owner(user.user_id,'grant_admin',PAROLA_ADMIN,user.token)).rejects.toThrow('invalid_token');
+  expect(await owner(user.user_id,'grant_admin','wrong')).toEqual({error:'password'});
+  expect(await auth('admin')).toEqual({error:'credentials'});
+  expect(await owner(user.user_id,'grant_admin')).toEqual({saved:true});
+  expect(await validAdmin(user.token)).toBe(false);
+  expect(await auth('admin','','wrong')).toEqual({error:'credentials'});
+  const admin=await auth('admin');
+  expect(await validAdmin(admin.token)).toBe(true);
+  await expect(owner(user.user_id,'grant_admin',PAROLA_ADMIN,admin.token)).rejects.toThrow('invalid_token');
+  await expect(profile(admin.token)).rejects.toThrow('invalid_token');
+  await db.exec("update runlift.member_challenges set sent_at=now()-interval '2 minutes'");
+  await auth('recover');
+  await auth('reset','verified','new');
+  expect(await validAdmin(admin.token)).toBe(false);
+  const next=await auth('admin','','new');
+  expect(await validAdmin(next.token)).toBe(true);
+  expect(await owner(user.user_id,'revoke_admin')).toEqual({saved:true});
+  expect(await validAdmin(next.token)).toBe(false);
+  expect(await auth('admin','','new')).toEqual({error:'credentials'});
+  expect(await validAdmin(ADMIN_TOKEN)).toBe(true);
+  expect((await auth('login','','new')).user_id).toBe(user.user_id);
+},30000);
+
+it('allows the signed-in owner to preapprove their own verified Google identity only after password confirmation',async()=>{
+  const user=await google();
+  await expect(owner(user.user_id,'grant_admin')).rejects.toThrow('password_required');
+  expect(await owner(user.user_id,'allow_google')).toEqual({saved:true});
+  const result=await caRol(db,'service_role',()=>db.query<{value:Record<string,string>}>(
+    "select runlift.google_exchange('admin',$1,'google-id',$2) value",[crypto.randomUUID(),email]));
+  expect(result.rows[0].value.ticket).toBeTruthy();
+  expect(result.rows[0].value.token).toBeUndefined();
+  await expect(owner(user.user_id,'grant_admin')).rejects.toThrow('account_changed');
+});
+
+it('only exposes the current released event and closes the link at the registration deadline',async()=>{
+  const user=await google();
+  await db.query("insert into runlift.registrations(nume,telefon,email,acord) values('Ion Test','069123456',$1,true)",[email]);
+  expect(await profile(user.token)).toMatchObject({event_visible:true,registration_open:true,
+    events:[{edition:7,status:'registered'}],schedule_access:false,group_status:'none',online:false});
+  await db.exec(`update runlift.event_config set config=config || '{"registrationDeadline":"2020-01-01T00:00:00"}'`);
+  expect(await profile(user.token)).toMatchObject({event_visible:true,registration_open:false});
+  await db.exec(`update runlift.event_config set config=config || '{"start":"2020-01-01T10:00:00"}'`);
+  expect(await profile(user.token)).toMatchObject({event_visible:false,registration_open:false,events:[]});
+  await db.exec(`update runlift.event_config set config=config || '{"launchAt":"2099-01-01T00:00:00","start":"2099-02-01T00:00:00"}'`);
+  expect((await db.query('select runlift.public_config() config')).rows[0]).toEqual({config:null});
+  expect(await profile(user.token)).toMatchObject({event_visible:false,events:[]});
+  await expect(db.query("insert into runlift.registrations(nume,telefon,email,acord) values('Ana Test','069123444',$1,true)",[email])).rejects.toThrow('registration_closed');
+  await db.exec("update runlift.event_config set status='draft'");
+  expect(await profile(user.token)).toMatchObject({event_visible:false,events:[]});
 });

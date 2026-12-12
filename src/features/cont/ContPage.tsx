@@ -53,7 +53,9 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState(!member.first_name || (join && ['declined','none'].includes(member.group_status)));
   const completed = member.history.filter(row => row.done).length;
-  const canApply = member.group_status === 'none' || member.group_status === 'declined';
+  const canApply = join && (member.group_status === 'none' || member.group_status === 'declined');
+  const showGroup = join || member.group_status === 'approved' || member.group_status === 'pending';
+  const noAccess = !member.event_visible && !showGroup && !member.online && !member.schedule_access;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -61,7 +63,7 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
     setBusy(true);
     setMessage('');
     try {
-      update(await memberRequest(member.user_id, action, Object.fromEntries(form)));
+      update(await memberRequest(member.user_id, action, {goal:member.goal,...Object.fromEntries(form)}));
       setMessage(action === 'apply' ? 'Cererea a fost trimisă organizatorilor.' : 'Profil salvat.');
       setEditing(false);
     } catch { setMessage('Verifică numele și încearcă din nou. Modificările nu au fost confirmate.'); }
@@ -81,8 +83,8 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
         <label>Prenume<input name="first_name" defaultValue={member.first_name} autoComplete="given-name" required maxLength={80} /></label>
         <label>Nume<input name="last_name" defaultValue={member.last_name} autoComplete="family-name" required maxLength={80} /></label>
       </div>
-      <label>Obiectiv de antrenament (opțional)<textarea rows={2} name="goal" defaultValue={member.goal} maxLength={400} /></label>
-      <p>Organizatorii pot vedea profilul, înscrierile și numărul de antrenamente finalizate. Notele din jurnal sunt private.</p>
+      {(showGroup || member.schedule_access || member.online || member.goal) && <label>Obiectiv de antrenament (opțional)<textarea rows={2} name="goal" defaultValue={member.goal} maxLength={400} /></label>}
+      <p>Organizatorii pot vedea datele profilului tău. Notele personale din jurnal rămân private.</p>
       <div className={styles.actions}>
         <button className={join && canApply ? '' : styles.primary} disabled={busy}>Salvează profilul</button>
         {canApply && <button type="submit" className={join ? styles.primary : ''} value="apply" disabled={busy}>Salvează și solicită acces în grup</button>}
@@ -91,29 +93,37 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
     </form>}
     {message && <p role="status">{message}</p>}
     {!editing && <div className={styles.grid}>
-      <section><h2>Evenimente</h2>
+      {noAccess && <section className={styles.wide}>
+        <h2>Profilul meu</h2>
+        <p>{member.first_name} {member.last_name}</p>
+        <a href="/">Înapoi la site →</a>
+      </section>}
+      {member.event_visible && <section><h2>Evenimente</h2>
         {member.events.length === 0 && <p>Nu ai înscrieri pe această adresă de email.</p>}
         {member.events.map((e,i) => <div className={styles.row} key={i}>
           <strong>Run + Lift · Ediția {e.edition}</strong><span>{eventLabel[e.status]}</span>
         </div>)}
-        <a href="/inscriere">Înscrie-te la eveniment →</a>
-      </section>
-      <section><h2>Grupul din parc</h2>
-        {member.group_status === 'approved' ? <>
-          <p>Ai acces la programul grupului pentru următoarele 14 zile.</p>
-          {!member.schedule.length && <p>Nu sunt programate antrenamente.</p>}
-          {member.schedule.map(s => <div className={styles.row} key={s.session_date + s.starts_at}>
-            <strong>{date(s.session_date)} · {s.starts_at.slice(0,5)}</strong> {s.location}
-          </div>)}
-        </> : member.group_status === 'pending' ? <p>Organizatorii verifică cererea ta.</p>
+        {member.registration_open && !member.events.some(e => e.status !== 'withdrawn') &&
+          <a href="/inscriere">Înscrie-te la eveniment →</a>}
+        {!member.registration_open && member.events.length === 0 && <p>Înscrierile sunt închise.</p>}
+      </section>}
+      {showGroup && <section><h2>Grupul din parc</h2>
+        {member.group_status === 'approved' ? <p>Ești membru al grupului Run + Lift.</p>
+          : member.group_status === 'pending' ? <p>Organizatorii verifică cererea ta.</p>
           : <>
-            <p>{member.group_status === 'declined' ? 'Cererea ta nu a fost aprobată.' : 'Solicită acces la programul antrenamentelor de grup.'}</p>
-            <a href="#profil" onClick={() => { setEditing(true); setMessage(''); }}>Completează cererea →</a>
+            {member.group_status === 'declined' && <p>Cererea ta nu a fost aprobată.</p>}
+            <a href="#profil" onClick={event => { event.preventDefault(); setEditing(true); setMessage(''); }}>Completează cererea →</a>
           </>}
-      </section>
-      <section className={styles.wide}><h2>Antrenamente online</h2>
-        {member.online ? <>
-          <a className={styles.primary} href={googleMembers ? '/antrenamente-online?cont=1' : '/antrenamente-online'}>Deschide programul →</a>
+      </section>}
+      {member.schedule_access && <section><h2>Antrenamente în parc</h2>
+        <p>Programul următoarelor 14 zile</p>
+        {!member.schedule.length && <p>Nu sunt programate antrenamente.</p>}
+        {member.schedule.map(s => <div className={styles.row} key={s.session_date + s.starts_at}>
+          <strong>{date(s.session_date)} · {s.starts_at.slice(0,5)}</strong> {s.location}
+        </div>)}
+      </section>}
+      {member.online && <section className={styles.wide}><h2>Antrenamente online</h2>
+          <a className={styles.primary} href="/antrenamente-online">Deschide programul →</a>
           <h3>Progresul meu</h3>
           {!member.history.length ? <p>Salvează un antrenament în jurnal pentru a-l vedea aici.</p> : <>
             <p>Antrenamente finalizate · {completed} din {member.history.length}{member.history.length === 200 && ' (ultimele 200 de înregistrări)'}</p>
@@ -122,8 +132,7 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
               <p>{row.effort && 'Efort ' + row.effort + '/5 · '}{row.note || 'Fără observații'}</p>
             </details>)}
           </>}
-        </> : <p>Organizatorii activează separat accesul la program și la jurnalul de progres.</p>}
-      </section>
+      </section>}
     </div>}
   </main>;
 }

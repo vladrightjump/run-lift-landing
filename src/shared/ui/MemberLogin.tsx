@@ -75,7 +75,7 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
     <header>
       <Heading>{titles[step]}</Heading>
       {verifying ? <p>Verifică mesajul trimis la <strong>{email}</strong>. Codul este valabil 10 minute. Verifică și dosarul Spam.</p>
-        : entering ? <p>{join ? 'Conectează-te pentru a solicita acces în grup.' : 'Vezi înscrierile, programul și progresul tău.'}</p>
+        : entering ? <p>{join ? 'Conectează-te pentru a solicita acces în grup.' : 'Folosește emailul și parola pentru a deschide profilul.'}</p>
         : step==='register' ? <p>Confirmă adresa de email o singură dată, apoi alege o parolă pentru contul tău.</p>
         : <p>Introdu adresa contului tău ca să primești codul pentru resetarea parolei.</p>}
     </header>

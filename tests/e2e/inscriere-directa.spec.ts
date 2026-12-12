@@ -63,7 +63,7 @@ test.describe('/inscriere — pagina cu link direct', () => {
     const email = 'pw@example.com';
     network.use(submitFormResponse(),
       http.post(SUPABASE.url+'/auth/v1/verify',()=>HttpResponse.json({...session,user:{...session.user,email}})),
-      rpcResponse('member_portal',{...member,email,events:[{edition:7,status:'registered'}]}));
+      rpcResponse('member_portal',{...member,email,event_visible:true,registration_open:true,events:[{edition:7,status:'registered'}]}));
     await page.goto('/inscriere');
     await fillValid(page);
     await submitBtn(page).click();
@@ -71,6 +71,7 @@ test.describe('/inscriere — pagina cu link direct', () => {
     await page.getByRole('button',{name:'Confirmă codul'}).click();
     await page.getByRole('link',{name:/Vezi contul/}).click();
     await expect(page.getByText('Run + Lift · Ediția 7')).toBeVisible();
+    await expect(page.locator('a[href="/inscriere"]')).toHaveCount(0);
   });
 
   test('submit valid → aceleași date ca de pe landing', async ({ page, network }) => {

@@ -71,8 +71,9 @@ export function handler(deps: Dependencies) {
       if (
         email.length > 254 ||
         !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) ||
-        !["login", "register", "confirm", "recover", "reset"].includes(action)
+        !["login", "admin", "register", "confirm", "recover", "reset"].includes(action)
       ) return fail("invalid");
+      const signingIn = action === "login" || action === "admin";
       const sending = action === "register" || action === "recover";
       if (
         !sending &&
@@ -80,7 +81,7 @@ export function handler(deps: Dependencies) {
           password.length > 128)
       ) return fail("password");
       if (
-        !sending && action !== "login" &&
+        !sending && !signingIn &&
         (typeof otp !== "string" || !/^\d{6}$/.test(otp))
       ) return fail("code");
       if (
@@ -115,7 +116,7 @@ export function handler(deps: Dependencies) {
         false,
         ["sign"],
       );
-      const proof = action === "login" ? null : hex(
+      const proof = signingIn ? null : hex(
         await crypto.subtle.sign(
           "HMAC",
           key,
@@ -129,7 +130,7 @@ export function handler(deps: Dependencies) {
         if (result.mail !== "none") await deps.send(email, result.mail, value);
         return ok({ sent: true });
       }
-      const info = action === "login" ? await exchange("salt") : null;
+      const info = signingIn ? await exchange("salt") : null;
       if (info?.error === "limit") return fail("limit", 429);
       // Do the same work for unknown users, without exposing the salt or digest.
       const salt = info?.salt || crypto.randomUUID();
@@ -141,7 +142,7 @@ export function handler(deps: Dependencies) {
       );
       if (result?.error === "limit") return fail("limit", 429);
       if (!result?.token || !result.user_id) {
-        return fail(action === "login" ? "credentials" : "code", 401);
+        return fail(signingIn ? "credentials" : "code", 401);
       }
       return ok({ token: result.token, user_id: result.user_id });
     } catch {

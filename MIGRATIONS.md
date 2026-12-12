@@ -31,6 +31,16 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Program online privat — 12 decembrie 2026
+
+[Migrarea 20261212183430_runlift_private_program](supabase/sql/supabase-migration-private-program.sql)
+retrage accesul direct al browserelor la programul online. Se aplică odată cu trecerea paginii `/antrenamente-online` la verificarea drepturilor. Programul săptămânal public de la `/antrenament` este separat.
+
+## Drepturi în profil — 12 decembrie 2026
+
+[Migrarea 20261212183150_runlift_profile_permissions](supabase/sql/supabase-migration-profile-permissions.sql)
+a fost aplicată prin Supabase CLI, urmată de publicarea funcției `member-login`. Separă programul din parc de apartenența la grup, păstrând programul pentru membrii deja aprobați. Adaugă [delegarea administrării](docs/features/google-signin.md) și filtrează edițiile după publicare, lansare și data încheierii. Înregistrarea publică prin Supabase Auth a fost oprită separat în proiectul partajat. Profilurile Run + Lift folosesc propriul flux de verificare.
+
 ## Acces individual pentru organizatori — 12 decembrie 2026
 
 [Migrarea 20261212182125_runlift_organizer_guard](supabase/sql/supabase-migration-organizer-guard.sql)

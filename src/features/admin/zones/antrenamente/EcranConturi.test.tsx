@@ -52,3 +52,31 @@ it('nu raportează succes când schimbarea nu a fost confirmată',async ()=>{
   click('Confirmă');
   await waitFor(()=>expect(toast).toHaveBeenCalledWith(expect.objectContaining({kind:'error'})));
 });
+
+it('cere parola titularului și nu acordă drepturi când parola este refuzată',async()=>{
+  const writes:unknown[] = [];
+  server.use(rpcHandler('admin_accounts',()=>HttpResponse.json([{...member,has_password:true,can_delegate:true}])),
+    rpcHandler('admin_organizer',async({request})=>{
+      const args=await request.json() as {p_action:string};
+      if(args.p_action==='owners')return HttpResponse.json([{username:'principal',self:true,google:false}]);
+      writes.push(args);
+      return HttpResponse.json({error:'password'});
+    }));
+  const toast=show();
+  await screen.findByText('principal (tu) · Parolă');
+  click('Acordă drepturi de administrator');
+  fireEvent.change(screen.getByLabelText('Parola ta de organizator'),{target:{value:'fixture-only'}});
+  click('Confirmă');
+  expect((await screen.findByRole('alert')).textContent).toContain('Verifică parola');
+  expect(writes).toEqual([{p_action:'grant_admin',p_user:member.user_id,p_email:member.email,p_token:'tok',p_password:'fixture-only'}]);
+  expect(toast).not.toHaveBeenCalled();
+  click('Renunță');
+});
+
+it('ascunde administrarea rolurilor pentru un administrator delegat',async()=>{
+  server.use(rpcHandler('admin_accounts',()=>HttpResponse.json([{...member,is_admin:true,can_delegate:false,has_password:true}])));
+  show();
+  await screen.findByText(member.email);
+  expect(screen.queryByRole('button',{name:/drepturi.*administrator/})).toBeNull();
+  expect(screen.getByRole('button',{name:'Arată programul din parc'})).toBeTruthy();
+});

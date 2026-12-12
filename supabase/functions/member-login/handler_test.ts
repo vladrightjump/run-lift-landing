@@ -18,7 +18,7 @@ Deno.test("member credentials stay server-side and a code is specific to the mai
       if (a.p_action === "confirm" && a.p_proof === proof) {
         digest = a.p_digest!;
         salt = a.p_salt!;
-      } else if (a.p_action !== "login" || digest !== a.p_digest) return null;
+      } else if (!(a.p_action === "login" || a.p_action === "admin") || digest !== a.p_digest) return null;
       return { token: "session", user_id: "fixture" };
     },
   });
@@ -54,7 +54,7 @@ Deno.test("member credentials stay server-side and a code is specific to the mai
   ) throw Error("misbound code");
   if (
     !(await submit("confirm")).ok || digest.length !== 64 ||
-    !(await submit("login")).ok
+    !(await submit("login")).ok || !(await submit("admin", { otp: undefined })).ok
   ) throw Error("login");
   if ((await submit("login", { password: "wrong-password" })).ok) {
     throw Error("bad password");
