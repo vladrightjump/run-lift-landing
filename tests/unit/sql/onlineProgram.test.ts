@@ -151,7 +151,9 @@ describe('Conturi Run + Lift', () => {
       const result = await legacy.query(`select to_regclass('runlift.member_accounts') as accounts,
         has_table_privilege('authenticated','public.payments','SELECT') as legacy_grant`);
       expect(result.rows[0]).toEqual({accounts:'runlift.member_accounts',legacy_grant:true});
-      await caRol(legacy,'anon',()=>legacy.query('select runlift.public_online_program()'));
+      for (const role of ['anon','authenticated']) {
+        await expect(caRol(legacy,role,()=>legacy.query('select runlift.public_online_program()'))).rejects.toThrow('permission denied');
+      }
       for (const role of ['anon','authenticated']) {
         await expect(caRol(legacy,role,()=>legacy.query("select runlift.member_portal('read')"))).rejects.toThrow('permission denied');
         await expect(caRol(legacy,role,()=>legacy.query('select runlift.admin_accounts(null)'))).rejects.toThrow('permission denied');

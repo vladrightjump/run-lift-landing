@@ -1,4 +1,4 @@
-import { memberAccountsEnabled } from '../../../../shared/lib/memberAccess';
+import { profilesEnabled } from '../../../../shared/lib/memberAccess';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '../../../../shared/content/onlineProgram';
 import { rpc } from '../../../../shared/lib/rpc';
@@ -213,7 +213,7 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
       </div>
 
       <div className={styles.actions}>
-        {doc?.published && <a className={ghost} data-css="admin-btn-ghost" href="/antrenamente-online" target="_blank" rel="noopener">{memberAccountsEnabled ? 'Vezi pagina sportivilor' : 'Vezi programul public'} ↗</a>}
+        {doc?.published && <a className={ghost} data-css="admin-btn-ghost" href="/antrenamente-online" target="_blank" rel="noopener">{profilesEnabled ? 'Vezi pagina sportivilor' : 'Vezi programul public'} ↗</a>}
         <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={!program || busy}
           onClick={() => setPreview(true)}>Previzualizează programul</button>
         <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={!program || !canChange || !dirty || conflict}
@@ -240,7 +240,7 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
         <Dialog titlu={confirmation === 'publish' ? 'Publici programul?' : 'Retragi programul?'} rol="alertdialog"
           onInchide={() => { if (!active.current) setConfirmation(null); }}>
           <p>{confirmation === 'publish'
-            ? memberAccountsEnabled
+            ? profilesEnabled
               ? 'Programul complet va fi disponibil numai sportivilor cu acces online activ.'
               : 'Programul complet va fi disponibil oricărui vizitator, prin pagina Antrenamente online.'
             : 'Programul va dispărea de pe site. Ciorna rămâne disponibilă în editor.'}</p>

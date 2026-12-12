@@ -123,7 +123,7 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
         </div>)}
       </section>}
       {member.online && <section className={styles.wide}><h2>Antrenamente online</h2>
-          <a className={styles.primary} href={googleMembers ? '/antrenamente-online?cont=1' : '/antrenamente-online'}>Deschide programul →</a>
+          <a className={styles.primary} href="/antrenamente-online">Deschide programul →</a>
           <h3>Progresul meu</h3>
           {!member.history.length ? <p>Salvează un antrenament în jurnal pentru a-l vedea aici.</p> : <>
             <p>Antrenamente finalizate · {completed} din {member.history.length}{member.history.length === 200 && ' (ultimele 200 de înregistrări)'}</p>

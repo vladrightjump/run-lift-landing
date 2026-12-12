@@ -5425,8 +5425,6 @@ grant execute on function runlift.public_homepage() to anon;
 grant execute on function runlift.public_homepage() to authenticated;
 grant execute on function runlift.public_homepage() to service_role;
 revoke all on function runlift.public_online_program() from public, anon, authenticated, service_role;
-grant execute on function runlift.public_online_program() to anon;
-grant execute on function runlift.public_online_program() to authenticated;
 grant execute on function runlift.public_online_program() to service_role;
 revoke all on function runlift.public_stats() from public, anon, authenticated, service_role;
 grant execute on function runlift.public_stats() to anon;

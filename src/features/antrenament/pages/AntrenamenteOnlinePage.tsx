@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '../../../shared/content/onlineProgram';
 import { memberRequest, useMember, type Portal, type WorkoutResult } from '../../../shared/lib/member';
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
+import { googleMembers } from '../../../shared/lib/memberAccess';
+import { AccessLayout } from '../../../shared/ui/AccessLayout';
+import { MemberLogin } from '../../../shared/ui/MemberLogin';
 import { EmailLogin } from '../../../shared/ui/EmailLogin';
 import { OnlineProgramReader } from '../../../shared/ui/OnlineProgramReader';
 import styles from '../styles/AntrenamenteOnlinePage.module.css';
@@ -37,6 +40,7 @@ export function AntrenamenteOnlinePage() {
     document.title = 'Antrenamente online · Run + Lift';
     return () => { document.title = previous; };
   }, []);
+  if (signedOut && googleMembers) return <AccessLayout><MemberLogin page /></AccessLayout>;
   return <CadruScurt meta={<a className={styles.group} href="/cont">Contul meu</a>} subsol={false}>
     <div className={styles.content}>
       {member?.online && program && member.program_key && !onlineProgramHasGaps(program)

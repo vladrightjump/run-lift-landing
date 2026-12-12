@@ -18,10 +18,9 @@ test.beforeEach(({network}) => {
   `, {headers:{'Content-Type':'text/javascript'}})));
 });
 
-test('Google member, sign out and public reader', async ({page,network}) => {
+test('Google member, sign out and private online program', async ({page,network}) => {
   network.use(functionReply('google-signin',{token:'sample',user_id:'member'}),
-    rpcResponse('google_member',{user_id:'member',first_name:'Ana',last_name:'Test',email:'demo@gmail.com',events:[],history:[]}),
-    rpcResponse('public_online_program',null));
+    rpcResponse('google_member',{user_id:'member',first_name:'Ana',last_name:'Test',email:'demo@gmail.com',events:[],history:[],online:false}));
   await page.goto('/cont');
   await page.getByRole('button',{name:'Google',exact:true}).click();
   await expect(page.getByText('Ana!')).toBeVisible();
@@ -29,7 +28,9 @@ test('Google member, sign out and public reader', async ({page,network}) => {
   await page.getByRole('button',{name:'Deconectare'}).click();
   await expect(page.getByRole('button',{name:'Google',exact:true})).toBeVisible();
   await page.goto('/antrenamente-online');
-  await expect(page.getByText('Programul nu este publicat.')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Intră în cont'})).toBeVisible();
+  await page.getByRole('button',{name:'Google',exact:true}).click();
+  await expect(page.getByText(/Accesul la antrenamente online/)).toBeVisible();
 });
 
 test('organizer explicitly links a verified address with a password', async ({page,network}) => {

@@ -31,6 +31,11 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Program online privat — 12 decembrie 2026
+
+[Migrarea 20261212183430_runlift_private_program](supabase/sql/supabase-migration-private-program.sql)
+retrage accesul direct al browserelor la programul online. Se aplică odată cu trecerea paginii `/antrenamente-online` la verificarea drepturilor. Programul săptămânal public de la `/antrenament` este separat.
+
 ## Drepturi în profil — 12 decembrie 2026
 
 [Migrarea 20261212183150_runlift_profile_permissions](supabase/sql/supabase-migration-profile-permissions.sql)
