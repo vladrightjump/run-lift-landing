@@ -7,6 +7,7 @@ bot/src/*
 bot/src/lib/*
 !bot/src/lib/trial-copy.ts
 !bot/src/lib/feedback-invitation.ts
+!bot/src/lib/donations.ts
 !bot/src/lib/poll-text.ts
 !bot/src/lib/sessions.ts
 

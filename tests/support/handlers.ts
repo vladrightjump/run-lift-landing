@@ -48,6 +48,10 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     admin_list_weekly_workout: [workout()],
     admin_sala_date: dateSala(),
     admin_sala_birthdays_status: [],
+    admin_sala_donations: {
+      month: '2027-01-01', firstSchedule: '2027-01-06', today: '2027-01-05', revision: 1, newCount: 0, message: 'Mulțumim!',
+      members: [{ id: '1234', name: 'Maria Ionescu', dm: false, date: null, excluded: false, delivery: null, due: null }],
+    },
     admin_sala_feedback_dashboard: dateFeedback(),
     admin_sala_feedback_profile: null,
     admin_sala_voturi: { posted_at: null, votes: [] },

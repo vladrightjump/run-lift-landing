@@ -117,6 +117,14 @@ export const ZONE: ZonaRegistru[] = [
         ],
       },
       {
+        cheie: 'donatii',
+        eticheta: 'Donații',
+        ecrane: [{
+          cheie: 'grup-donatii', eticheta: 'Donații',
+          descriere: 'Evidența lunară și reminderele private din Telegram',
+        }],
+      },
+      {
         cheie: 'feedback',
         eticheta: 'Feedback',
         ecrane: [{

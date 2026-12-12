@@ -8,7 +8,7 @@
 -- `supabase-migration-*.sql`. Ăsta e „ce e acum în producție", regenerat după
 -- fiecare migrare aplicată — vezi MIGRATIONS.md.
 --
--- Ultima regenerare: 12 decembrie 2026 (conturi private, înainte de activare).
+-- Ultima regenerare: 12 decembrie 2026 (donații lunare, conturi private).
 
 CREATE OR REPLACE FUNCTION runlift.account_events(p_email text)
  RETURNS jsonb
@@ -1258,6 +1258,18 @@ begin
   );
 end;
 $function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_donations(p_token uuid, p_month date, p_change jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  return runlift.donations(p_month,p_change);
+end $function$
 ;
 
 CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer)
@@ -2810,6 +2822,37 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION runlift.claim_donation()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  item record;
+begin
+  update runlift.donation_members set delivery='unknown'
+    where delivery='sending' and claimed_at<now()-interval '5 minutes';
+  for item in select month,recipient,due_at from runlift.donation_members
+    where delivery='queued' and due_at<=now() order by due_at for update skip locked
+  loop
+    if item.month<>date_trunc('month',runlift.sala_azi())::date or item.due_at<now()-interval '2 hours'
+       or not exists(select from runlift.donation_roster() r where r.recipient=item.recipient and r.dm)
+    then
+      update runlift.donation_members set delivery='failed' where month=item.month and recipient=item.recipient;
+      continue;
+    end if;
+    update runlift.donation_members set delivery='sending',claimed_at=now()
+      where month=item.month and recipient=item.recipient and donated_on is null and not excluded;
+    if found then
+      return jsonb_build_object('month',item.month,'id',item.recipient::text,
+        'message',(select message from runlift.donation_months where month=item.month));
+    end if;
+  end loop;
+  return null;
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION runlift.confirm_lookup(p_id uuid)
  RETURNS TABLE(email text, nume text, token_renunt uuid)
  LANGUAGE sql
@@ -2901,6 +2944,95 @@ begin
   return 'renuntat';
 end;
 $function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.donation_roster()
+ RETURNS TABLE(recipient bigint, name text, dm boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select m.telegram_user_id, m.full_name, m.bot_dm_enabled
+    from public.members m join public.telegram_group_memberships g using (telegram_user_id)
+    where m.status='active' and not m.is_admin and m.telegram_user_id>0 and g.state='in_group'
+$function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.donations(p_month date, p_change jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  today date := runlift.sala_azi();
+  current_month date := date_trunc('month',today)::date;
+  period date := coalesce(p_month,greatest(date '2027-01-01',current_month));
+  default_message text := 'Salut! Dacă dorești să contribui la Run + Lift luna aceasta, poți aduce donația la următorul antrenament. Mulțumim!';
+  action text := coalesce(p_change->>'action','read');
+  version integer;
+  body text;
+  received date;
+  scheduled date;
+  due timestamptz;
+  people jsonb;
+begin
+  if period < date '2027-01-01' or period > current_month + interval '1 month'
+     or extract(day from period)<>1 then raise exception 'invalid_month'; end if;
+
+  if action <> 'read' then
+    perform pg_advisory_xact_lock(hashtextextended('donations/' || period::text,0));
+    select revision into version from runlift.donation_months where month=period for update;
+    if coalesce(version,0) is distinct from (p_change->>'revision')::integer then
+      raise exception 'stale_register';
+    end if;
+    if action='sync' and period>=current_month then
+      insert into runlift.donation_months(month,message) values(period,default_message) on conflict do nothing;
+      insert into runlift.donation_members(month,recipient,name)
+        select period,r.recipient,r.name from runlift.donation_roster() r on conflict do nothing;
+    elsif version is null then raise exception 'unopened_month';
+    elsif action='member' then
+      received := (p_change->>'date')::date;
+      if received>today or jsonb_typeof(p_change->'excluded') is distinct from 'boolean'
+        then raise exception 'invalid_record'; end if;
+      update runlift.donation_members set donated_on=received, excluded=(p_change->>'excluded')::boolean,
+        delivery=case when delivery='queued' then null else delivery end
+        where month=period and recipient=(p_change->>'id')::bigint and delivery is distinct from 'sending';
+      if not found then raise exception 'member_unavailable'; end if;
+    elsif action='message' and period>=current_month then
+      if exists(select from runlift.donation_members where month=period and delivery='queued')
+        then raise exception 'cancel_first'; end if;
+      update runlift.donation_months set message=btrim(p_change->>'message') where month=period;
+    elsif action='remind' and period>=current_month then
+      scheduled := (p_change->>'date')::date;
+      due := coalesce((scheduled + time '10:00') at time zone 'Europe/Chisinau',now());
+      if due<now() or date_trunc('month',coalesce(scheduled,today))::date<>period then
+        raise exception 'invalid_schedule'; end if;
+      update runlift.donation_members d set due_at=due, delivery='queued', claimed_at=null
+        from runlift.donation_roster() r
+        where d.month=period and d.recipient=r.recipient and r.dm
+          and not d.excluded and d.donated_on is null and (d.delivery is null or d.delivery='failed')
+          and jsonb_typeof(p_change->'ids')='array' and (p_change->'ids') ? d.recipient::text;
+      if not found then raise exception 'nobody_eligible'; end if;
+    elsif action='cancel' then
+      update runlift.donation_members set delivery=null,due_at=null where month=period and delivery='queued';
+    else raise exception 'invalid_action'; end if;
+    update runlift.donation_months set revision=revision+1 where month=period;
+  end if;
+  select revision,message into version,body from runlift.donation_months where month=period;
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'id',d.recipient::text,'name',d.name,'date',d.donated_on,'excluded',d.excluded,
+      'dm',coalesce(r.dm,false),'delivery',d.delivery,
+      'due',case when d.delivery='queued' then to_char(d.due_at at time zone 'Europe/Chisinau','YYYY-MM-DD HH24:MI') end
+    ) order by d.name,d.recipient),'[]') into people
+    from runlift.donation_members d left join runlift.donation_roster() r on r.recipient=d.recipient
+    where d.month=period;
+  return jsonb_build_object('month',period,'today',today,'revision',coalesce(version,0),
+    'message',coalesce(body,default_message),'members',people,
+    'firstSchedule',greatest(period,today + case when (now() at time zone 'Europe/Chisinau')::time >= time '10:00' then 1 else 0 end),
+    'newCount',(select count(*) from runlift.donation_roster() r where not exists
+      (select from runlift.donation_members d where d.month=period and d.recipient=r.recipient)));
+end $function$
 ;
 
 CREATE OR REPLACE FUNCTION runlift.edition2_recipients()
@@ -3131,6 +3263,20 @@ begin
   return new;
 end;
 $function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.finish_donation(p_month date, p_id bigint, p_status text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if p_status in ('sent','failed','unknown') then
+    update runlift.donation_members set delivery=p_status
+      where month=p_month and recipient=p_id and delivery='sending';
+  end if;
+end $function$
 ;
 
 CREATE OR REPLACE FUNCTION runlift.forteaza_editia_curenta()
@@ -4019,6 +4165,23 @@ create table runlift.app_config (
   value text not null
 );
 
+create table runlift.donation_members (
+  month date not null,
+  recipient bigint not null,
+  name text not null,
+  donated_on date,
+  excluded boolean default false not null,
+  due_at timestamp with time zone,
+  delivery text,
+  claimed_at timestamp with time zone
+);
+
+create table runlift.donation_months (
+  month date not null,
+  message text not null,
+  revision integer default 1 not null
+);
+
 create table runlift.email_log (
   id uuid default gen_random_uuid() not null,
   created_at timestamp with time zone default now() not null,
@@ -4241,6 +4404,8 @@ alter table runlift.admin_sessions add constraint admin_sessions_pkey PRIMARY KE
 alter table runlift.admin_users add constraint admin_users_pkey PRIMARY KEY (id);
 alter table runlift.admin_users add constraint admin_users_username_key UNIQUE (username);
 alter table runlift.app_config add constraint app_config_pkey PRIMARY KEY (key);
+alter table runlift.donation_members add constraint donation_members_pkey PRIMARY KEY (month, recipient);
+alter table runlift.donation_months add constraint donation_months_pkey PRIMARY KEY (month);
 alter table runlift.email_log add constraint email_log_pkey PRIMARY KEY (id);
 alter table runlift.email_templates add constraint email_templates_pkey PRIMARY KEY (cheie);
 alter table runlift.event_config add constraint event_config_pkey PRIMARY KEY (id);
@@ -4261,6 +4426,13 @@ alter table runlift.telegram_feedback_invites add constraint telegram_feedback_i
 alter table runlift.training_reels add constraint training_reels_pkey PRIMARY KEY (id);
 alter table runlift.weekly_workout add constraint weekly_workout_pkey PRIMARY KEY (id);
 alter table runlift.admin_sessions add constraint admin_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES runlift.admin_users(id);
+alter table runlift.donation_members add constraint donation_members_check CHECK (((donated_on >= month) AND (donated_on < (month + '1 mon'::interval))));
+alter table runlift.donation_members add constraint donation_members_check1 CHECK (((NOT excluded) OR (donated_on IS NULL)));
+alter table runlift.donation_members add constraint donation_members_delivery_check CHECK ((delivery = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'failed'::text, 'unknown'::text])));
+alter table runlift.donation_members add constraint donation_members_month_fkey FOREIGN KEY (month) REFERENCES runlift.donation_months(month);
+alter table runlift.donation_members add constraint donation_members_recipient_check CHECK ((recipient > 0));
+alter table runlift.donation_months add constraint donation_months_message_check CHECK (((length(btrim(message)) >= 1) AND (length(btrim(message)) <= 600)));
+alter table runlift.donation_months add constraint donation_months_month_check CHECK (((month >= '2027-01-01'::date) AND (EXTRACT(day FROM month) = (1)::numeric)));
 alter table runlift.event_config add constraint event_config_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'superseded'::text])));
 alter table runlift.giveaway_entries add constraint giveaway_entries_acord_regulament_check CHECK (acord_regulament);
 alter table runlift.giveaway_entries add constraint giveaway_entries_email_check CHECK (((char_length(email) >= 5) AND (char_length(email) <= 254)));
@@ -4311,6 +4483,7 @@ alter table runlift.training_reels add constraint training_reels_youtube_ok CHEC
 alter table runlift.weekly_workout add constraint weekly_workout_status_check CHECK ((status = ANY (ARRAY['published'::text, 'superseded'::text])));
 
 CREATE INDEX admin_sessions_user_id_idx ON runlift.admin_sessions USING btree (user_id);
+CREATE INDEX donation_due ON runlift.donation_members USING btree (due_at) WHERE (delivery = 'queued'::text);
 CREATE INDEX email_log_editie_idx ON runlift.email_log USING btree (editie, created_at DESC);
 CREATE INDEX email_log_email_idx ON runlift.email_log USING btree (lower(email));
 CREATE INDEX email_log_status_idx ON runlift.email_log USING btree (status);
@@ -4502,6 +4675,8 @@ revoke all on function runlift.admin_sala_date(p_token uuid) from public, anon, 
 grant execute on function runlift.admin_sala_date(p_token uuid) to anon;
 grant execute on function runlift.admin_sala_date(p_token uuid) to authenticated;
 grant execute on function runlift.admin_sala_date(p_token uuid) to service_role;
+revoke all on function runlift.admin_sala_donations(p_token uuid, p_month date, p_change jsonb) from public, anon, authenticated, service_role;
+grant execute on function runlift.admin_sala_donations(p_token uuid, p_month date, p_change jsonb) to anon;
 revoke all on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) from public, anon, authenticated, service_role;
 grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to anon;
 grant execute on function runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer) to authenticated;
@@ -4669,6 +4844,8 @@ revoke all on function runlift.broadcast_secret() from public, anon, authenticat
 grant execute on function runlift.broadcast_secret() to anon;
 grant execute on function runlift.broadcast_secret() to authenticated;
 grant execute on function runlift.broadcast_secret() to service_role;
+revoke all on function runlift.claim_donation() from public, anon, authenticated, service_role;
+grant execute on function runlift.claim_donation() to service_role;
 revoke all on function runlift.confirm_lookup(p_id uuid) from public, anon, authenticated, service_role;
 grant execute on function runlift.confirm_lookup(p_id uuid) to anon;
 grant execute on function runlift.confirm_lookup(p_id uuid) to authenticated;
@@ -4689,6 +4866,9 @@ revoke all on function runlift.decline_spot(p_token uuid) from public, anon, aut
 grant execute on function runlift.decline_spot(p_token uuid) to anon;
 grant execute on function runlift.decline_spot(p_token uuid) to authenticated;
 grant execute on function runlift.decline_spot(p_token uuid) to service_role;
+revoke all on function runlift.donation_roster() from public, anon, authenticated, service_role;
+revoke all on function runlift.donations(p_month date, p_change jsonb) from public, anon, authenticated, service_role;
+grant execute on function runlift.donations(p_month date, p_change jsonb) to service_role;
 revoke all on function runlift.edition2_recipients() from public, anon, authenticated, service_role;
 grant execute on function runlift.edition2_recipients() to anon;
 grant execute on function runlift.edition2_recipients() to authenticated;
@@ -4703,6 +4883,8 @@ revoke all on function runlift.event_waitlist_cap() from public, anon, authentic
 grant execute on function runlift.event_waitlist_cap() to anon;
 grant execute on function runlift.event_waitlist_cap() to authenticated;
 grant execute on function runlift.event_waitlist_cap() to service_role;
+revoke all on function runlift.finish_donation(p_month date, p_id bigint, p_status text) from public, anon, authenticated, service_role;
+grant execute on function runlift.finish_donation(p_month date, p_id bigint, p_status text) to service_role;
 revoke all on function runlift.forteaza_editia_curenta() from public, anon, authenticated, service_role;
 grant execute on function runlift.forteaza_editia_curenta() to service_role;
 revoke all on function runlift.giveaway_cheie_telefon(p_telefon text) from public, anon, authenticated, service_role;
@@ -4873,6 +5055,10 @@ grant insert on table runlift.app_config to service_role;
 grant update on table runlift.app_config to service_role;
 grant delete on table runlift.app_config to service_role;
 alter table runlift.app_config enable row level security;
+revoke all on table runlift.donation_members from public, anon, authenticated, service_role;
+alter table runlift.donation_members enable row level security;
+revoke all on table runlift.donation_months from public, anon, authenticated, service_role;
+alter table runlift.donation_months enable row level security;
 revoke all on table runlift.email_log from public, anon, authenticated, service_role;
 grant select on table runlift.email_log to anon;
 grant insert on table runlift.email_log to anon;

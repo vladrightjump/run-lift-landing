@@ -31,6 +31,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Donații lunare — 12 decembrie 2026
+
+Migrarea [20261212152520_runlift_monthly_donations](supabase/sql/supabase-migration-donations.sql)
+a fost aplicată în schema `runlift`. Tabelele lunare sunt private, cu RLS. Botul folosește
+rolul de serviciu, iar adminul folosește `admin_sala_donations` cu token de sesiune.
+Prima lună permisă este ianuarie 2027. Instalarea lasă listele și coada goale.
+Datele din `public.payments` rămân separate. [Ghid pentru organizatori](GHID-GRUPUL-DIN-PARC.md#donații-lunare).
+
 ## Conturi Run + Lift — instalare privată aplicată, activare în așteptare
 
 Conturile rămân oprite până la configurarea explicită a `VITE_MEMBER_ACCOUNTS=true`.

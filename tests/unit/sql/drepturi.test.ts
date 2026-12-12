@@ -198,7 +198,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
       'admin_sala_leaga_cont', 'admin_sala_membru_din_cont', 'admin_sala_uneste',
       'admin_sala_read_birthday', 'admin_sala_set_birthday', 'admin_sala_birthdays_status',
       'admin_sala_feedback_dashboard', 'admin_sala_feedback_profile', 'admin_sala_feedback_invite',
-      'admin_sala_onboarding_profile',
+      'admin_sala_onboarding_profile', 'admin_sala_donations',
       // Giveaway-ul: participările, închiderea înscrierilor, extragerea și încheierea.
       'admin_giveaway_date', 'admin_giveaway_sterge', 'admin_giveaway_extrage', 'admin_giveaway_extrage_verificat',
       'admin_giveaway_opreste_inscrierile', 'admin_giveaway_confirma', 'admin_giveaway_incheie',
@@ -218,7 +218,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'forteaza_editia_curenta',
     'online_program_valid', 'account_events',
     // Ajutoarele funcțiilor grupului: ziua la Chișinău și urma scrierilor.
-    'sala_azi',
+    'sala_azi', 'donations', 'donation_roster', 'claim_donation', 'finish_donation',
     'sala_jurnal',
     'sala_capture_poll',
     // Ajutoarele giveaway-ului și garda de înscriere: le cheamă doar triggerul
