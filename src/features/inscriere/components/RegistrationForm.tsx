@@ -4,13 +4,12 @@ import shared1 from './RegistrationStyles.module.css';
 import styles from './RegistrationForm.module.css';
 import { useEffect, useRef } from 'react';
 import { useEventConfig, useEditionStrings } from '../../../shared/lib/useEventConfig';
-import type { FieldName } from '../../../shared/lib/validation';
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { markJustSignedUp } from '../../../shared/lib/justSignedUp';
 import { useSuccessRedirect } from '../hooks/useSuccessRedirect';
 import { AccountChoice, AccountActivation } from './AccountRegistration';
-import { BirthDateField } from './BirthDateField';
+import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
 import {
   ActiuniSucces,
   AntetLocuri,
@@ -20,7 +19,6 @@ import {
   ButonReincearca,
   ButonReset,
   ButonTrimite,
-  CampText,
   IconEroare,
   LinkContact,
   BaraIncarcare,
@@ -61,8 +59,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
   const { EVENT_SUMMARY_LINE, SUCCESS_SEE_YOU } = useEditionStrings();
   const {
     waitlistMode, waitlistLeft, slots, isSoldOut, isWaitlistFull, showForm, closedReason,
-    phase, errors, birthISO, dateErrMsg, confirmName, submittedAsWaitlist,
-    formRef, handleSubmit, clearErrorFor, setBirth, resetForm, setErrors, setPhase, hpProps,
+    phase, errors, confirmName, submittedAsWaitlist, formRef, clearErrorFor, resetForm,
   } = reg;
 
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -81,12 +78,6 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
   }, [phase, redirect, confirmName, submittedAsWaitlist, slots.occupied]);
 
   const rd = useSuccessRedirect({ active: phase === 'success', enabled: redirect && !reg.activation });
-
-  /** BirthDateField ne dă ISO; `useRegistration` ține {d,m,y}. */
-  const setBirthFromISO = (iso: string) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    setBirth(m ? { d: String(Number(m[3])), m: String(Number(m[2])), y: m[1] } : { d: '', m: '', y: '' });
-  };
 
   return (
     <div className={styles.layout1}>
@@ -111,73 +102,13 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
       </div>
 
       {showForm && (
-        <form
-          ref={formRef}
-          noValidate
-          onSubmit={handleSubmit}
-          onInput={(e) => {
-            const el = e.target as HTMLElement;
-            const name = el.getAttribute('name') as FieldName | null;
-            if (name && name !== 'acord') clearErrorFor(name);
-          }}
-          className={styles.element5}
-        >
-          {/* Capcană anti-bot: invizibilă pentru oameni, tentantă pentru
-              scripturile care completează orice câmp. Verificată pe server.
-              Formularul ăsta e montat de DOUĂ ori — pagina /inscriere și
-              overlay-ul de pe landing — deci fără linia asta două din cele
-              cinci suprafețe publice ar trimite fără capcană. */}
-          <input type="text" {...hpProps} />
-          <CampText
-            nume="nume"
-            eticheta="Nume *"
-            tip="text"
-            placeholder="Popescu"
-            autoComplete="family-name"
-            eroare={errors.nume}
-            mesajEroare="Completează numele de familie."
-            campRef={firstFieldRef}
-          />
-          <CampText
-            nume="prenume"
-            eticheta="Prenume *"
-            tip="text"
-            placeholder="Ana"
-            autoComplete="given-name"
-            eroare={errors.prenume}
-            mesajEroare="Completează prenumele."
-          />
-          <CampText
-            nume="telefon"
-            eticheta="Telefon *"
-            tip="tel"
-            inputMode="tel"
-            placeholder="07xx xxx xxx"
-            autoComplete="tel"
-            eroare={errors.telefon}
-            mesajEroare="Numărul de telefon nu e valid."
-          />
-          <CampText
-            nume="email"
-            eticheta="Email *"
-            tip="email"
-            inputMode="email"
-            placeholder="ana@email.ro"
-            autoComplete="email"
-            eroare={errors.email}
-            mesajEroare="Adresa de email nu e validă."
-          />
+        <FormularInscriere reg={reg} className={styles.element5}>
+          <CampInscriere reg={reg} nume="nume" campRef={firstFieldRef} />
+          <CampInscriere reg={reg} nume="prenume" />
+          <CampInscriere reg={reg} nume="telefon" inputMode="tel" />
+          <CampInscriere reg={reg} nume="email" inputMode="email" />
 
-          <BirthDateField
-            value={birthISO}
-            onChange={(iso) => {
-              setBirthFromISO(iso);
-              clearErrorFor('dataNasterii');
-            }}
-            error={!!errors.dataNasterii}
-            errMsg={dateErrMsg}
-            hint="Minim 14 ani în ziua evenimentului."
-          />
+          <CampDataNasterii reg={reg} hint="Minim 14 ani în ziua evenimentului." />
 
           {memberAccountsEnabled && <AccountChoice formRef={formRef} />}
           <BifaAcord
@@ -191,7 +122,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
             Primești confirmarea pe email imediat. {EVENT_SUMMARY_LINE}
           </p>
           {footerSlot}
-        </form>
+        </FormularInscriere>
       )}
 
       {closedReason && (
@@ -262,10 +193,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
             {TEXT_EROARE_MESAJ}
           </p>
           <ButonReincearca
-            onClick={() => {
-              setErrors({});
-              setPhase('form');
-            }}
+            onClick={() => reiaFormularul(reg)}
           />
         </div>
       )}

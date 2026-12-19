@@ -262,6 +262,8 @@ PR separat: ecranele se folosesc în fiecare zi de antrenament, deci se schimbă
 
 ### Etapa 6 (PR 6): paginile publice
 
+**Stare:** livrată în PR-ul care adaugă această notă.
+
 PR separat: atinge formularul de înscriere, deci ajunge în producție doar când nu sunt înscrieri deschise sau cu o înscriere de probă.
 
 **Waits on:** PR 1, doar ordinea de merge.

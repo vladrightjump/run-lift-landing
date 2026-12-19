@@ -1,6 +1,5 @@
-import { SUPABASE } from './config';
 import { parseEventConfig, type EventConfig } from '../content/eventConfig';
-import { SubmitHttpError } from './errors';
+import { rpcStrict } from './rpc';
 /**
  * Configurarea ediției publicate. Date publice, ne-personale — aceeași formă ca
  * `fetchStats`: RPC stabil peste un tabel închis de RLS, cu cheia publicabilă.
@@ -10,18 +9,5 @@ import { SubmitHttpError } from './errors';
  * instantaneul de build în loc să afișeze o pagină ciuntită.
  */
 export const fetchPublicConfig = async (signal?: AbortSignal): Promise<EventConfig | null> => {
-  const res = await fetch(`${SUPABASE.url}/rest/v1/rpc/public_config`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE.publishableKey,
-      'Content-Type': 'application/json',
-      'Content-Profile': SUPABASE.schema,
-    },
-    body: '{}',
-    signal,
-  });
-  if (!res.ok) {
-    throw new SubmitHttpError(res.status, await res.text().catch(() => ''));
-  }
-  return parseEventConfig(await res.json());
+  return parseEventConfig(await rpcStrict<unknown>('public_config', {}, signal));
 };
