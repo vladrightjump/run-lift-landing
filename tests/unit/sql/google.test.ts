@@ -13,9 +13,9 @@ beforeEach(async () => {
   `);
 });
 
-const exchange = (kind: string, subject='one', nonce=crypto.randomUUID()) =>
+const exchange = (kind: string, subject='one', nonce=crypto.randomUUID(), email='demo@gmail.com') =>
   caRol(db,'service_role', async () => (await db.query<{result: Record<string,string>}>(
-    "select runlift.google_exchange($1,$2,$3,'demo@gmail.com') as result", [kind,nonce,subject])).rows[0].result);
+    "select runlift.google_exchange($1,$2,$3,$4) as result", [kind,nonce,subject,email])).rows[0].result);
 const manage = (ticket: string | null, password=PAROLA_ADMIN) => caRol(db,'anon',async () =>
   (await db.query<{result: Record<string,string>}>("select runlift.google_manage('operator',$1,$2,$3) as result",
     [password,ticket?'link':'unlink',ticket])).rows[0].result);
@@ -68,7 +68,9 @@ describe('Google', () => {
     const result = await portal(member.token,'apply',{first_name:'Ana',last_name:'Test',online:true,group_status:'approved'});
     expect(result).toMatchObject({user_id:member.user_id, online:false, group_status:'pending'});
     expect(result).not.toHaveProperty('google_subject');
-    const other = await exchange('member','two');
+    // Another Google subject never joins this profile, and never gets a second one on its address.
+    expect(await exchange('member','two')).toEqual({error:'email_taken'});
+    const other = await exchange('member','two',crypto.randomUUID(),'two@gmail.com');
     expect((await portal(other.token)).first_name).toBe('');
     expect((await portal((await exchange('member')).token)).first_name).toBe('Ana');
     const list = await caRol(db,'anon',()=>db.query<{result:unknown}>('select runlift.admin_accounts($1) as result',[ADMIN_TOKEN]));

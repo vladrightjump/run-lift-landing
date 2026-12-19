@@ -31,7 +31,7 @@
 // schimbi șabloanele + badge-ul din /admin (sau din DB).
 
 import { fillEventVars, type ConfigEveniment } from "./eventVars.ts";
-import { anunt, rejoacaAnunt, type DepsAnunt } from "./anunt.ts";
+import { anunt, rejoacaAnunt, LOT_JURNAL, type DepsAnunt } from "./anunt.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 // Cheia pentru apelurile RPC server-side. `log_emails` (jurnalul de livrare) e
@@ -44,6 +44,8 @@ const SERVICE_KEY =
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
   Deno.env.get("SUPABASE_ANON_KEY")!;
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
+/** Cât așteptăm un singur email la Resend înainte să-l socotim eșuat. */
+const RESEND_TIMEOUT_MS = 15_000;
 const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "Run + Lift <noreply@parktraining.fit>";
 // Tabelele/funcțiile Run + Lift stau în schema `runlift` a proiectului ironworks-gym.
 const DB_SCHEMA = Deno.env.get("DB_SCHEMA") ?? "runlift";
@@ -309,22 +311,32 @@ async function sendOne(
   unsubPageUrl?: string,
   unsubApiUrl?: string
 ): Promise<{ ok: boolean; status: number; body: string }> {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: MAIL_FROM,
-      to: m.to,
-      subject: m.subject,
-      text: unsubPageUrl ? `${m.text}\n\n—\nDezabonare: ${unsubPageUrl}` : m.text,
-      html: renderHtml(m.subject, m.text, badge, unsubPageUrl),
-      // List-Unsubscribe pointează spre endpoint-ul care ONORează POST-ul one-click (RFC 8058):
-      // funcția Edge `unsubscribe`. Linkul vizibil din email rămâne pagina brandată.
-      ...(unsubApiUrl
-        ? { headers: { "List-Unsubscribe": `<${unsubApiUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
-        : {}),
-    }),
-  });
+  // Nu aruncă niciodată: o pană de rețea sau un Resend blocat devine un eșec al
+  // ACESTUI destinatar (status 0), jurnalizat, iar lista merge mai departe. O
+  // excepție aici oprea toată trimiterea după ce zăvorul `once_key` era deja
+  // consumat și înainte ca jurnalul să fie scris (auditul din 19 dec 2026, M1).
+  let res: Response;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: MAIL_FROM,
+        to: m.to,
+        subject: m.subject,
+        text: unsubPageUrl ? `${m.text}\n\n—\nDezabonare: ${unsubPageUrl}` : m.text,
+        html: renderHtml(m.subject, m.text, badge, unsubPageUrl),
+        // List-Unsubscribe pointează spre endpoint-ul care ONORează POST-ul one-click (RFC 8058):
+        // funcția Edge `unsubscribe`. Linkul vizibil din email rămâne pagina brandată.
+        ...(unsubApiUrl
+          ? { headers: { "List-Unsubscribe": `<${unsubApiUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
+          : {}),
+      }),
+    });
+  } catch (err) {
+    return { ok: false, status: 0, body: err instanceof Error ? err.message : String(err) };
+  }
   return { ok: res.ok, status: res.status, body: await res.text().catch(() => "") };
 }
 
@@ -701,6 +713,9 @@ Deno.serve(async (req: Request) => {
         eroare: r.ok ? undefined : r.body,
         editie,
       });
+      // Jurnalul se scrie pe parcurs, ca la `anunt`: dacă invocarea moare la
+      // jumătatea listei, rămâne urma cui a primit și cui nu.
+      if (logs.length >= LOT_JURNAL) await logSends(logs.splice(0));
     }
     await logSends(logs);
     return json(200, { sent, failed: errors.length, errors });
@@ -960,6 +975,7 @@ Deno.serve(async (req: Request) => {
         provider_status: res.status,
         eroare: res.ok ? undefined : res.body,
       });
+      if (logs.length >= LOT_JURNAL) await logSends(logs.splice(0));
     }
     await logSends(logs);
     return json(200, { sent, failed: errors.length, errors });

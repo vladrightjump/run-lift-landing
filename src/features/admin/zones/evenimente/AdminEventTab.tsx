@@ -439,7 +439,11 @@ export const AdminEventTab = ({
    */
   const previzualizeaza = async () => {
     if (!ciorna || probleme.length > 0) return;
-    const fereastra = window.open('', '_blank', 'noopener');
+    // Fără 'noopener' în al treilea argument: cu el, `window.open` întoarce
+    // `null`, iar tabul rămânea gol, fără să-l mai putem îndrepta sau închide.
+    // Legătura înapoi o tăiem de mână.
+    const fereastra = window.open('', '_blank');
+    if (fereastra) fereastra.opener = null;
     setRefuz(null);
     setSalveaza(true);
     try {

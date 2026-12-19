@@ -122,3 +122,21 @@ it('keeps past registrations, only opens the current released event and closes t
   await db.exec("update runlift.event_config set status='draft'");
   expect(await profile(user.token)).toMatchObject({registration_open:false,events:[{edition:7,current:false}]});
 });
+
+it('never puts two profiles on one address, so password sign-in keeps working for it',async()=>{
+  await auth('register');
+  const owner=await auth('confirm');
+  const moved=(subject:string,address:string)=>caRol(db,'service_role',async()=>(await db.query<{result:Record<string,string>}>(
+    "select runlift.google_exchange('member',$1,$2,$3) result",[crypto.randomUUID(),subject,address])).rows[0].result);
+  const other=await moved('other-google','old@gmail.com');
+  // The Google account now reports the address that already has a password profile.
+  expect(await moved('other-google',email)).toEqual({error:'email_taken'});
+  // A different Google subject claiming a bound address is refused too.
+  expect((await moved('google-id',email)).user_id).toBe(owner.user_id);
+  expect(await moved('third-google',email)).toEqual({error:'email_taken'});
+  expect((await db.query<{n:number}>('select count(*)::int n from runlift.member_accounts where lower(member_email)=$1',[email])).rows[0].n).toBe(1);
+  expect((await moved('other-google','old@gmail.com')).user_id).toBe(other.user_id);
+  expect((await auth('login','')).user_id).toBe(owner.user_id);
+  await expect(db.query("insert into runlift.member_accounts(user_id,member_email) values(gen_random_uuid(),'ANA@gmail.com')"))
+    .rejects.toThrow('duplicate key');
+});

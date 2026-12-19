@@ -50,6 +50,8 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
           onSuccess(data);
         } else if (data.error === 'restricted') {
           setError('Acest cont Google nu are acces de organizator. Folosește utilizatorul și parola.');
+        } else if (data.error === 'email_taken') {
+          setError('Adresa acestui cont Google are deja un profil Run + Lift. Intră cu emailul și parola.');
         } else if (data.error === 'mailbox') {
           setError('Folosește o adresă Gmail sau Google Workspace pentru a confirma căsuța de email.');
         } else throw new Error();
