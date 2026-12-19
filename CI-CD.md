@@ -27,7 +27,8 @@ pull request spre main  sau  push main (= merge-ul unui PR)
    └─ job „deploy": doar pe main, doar dacă poarta e verde. Pe un PR, „skipped".
         1. POST la Vercel Deploy Hook  →  Vercel face build + deploy
         2. poll pe https://parktraining.fit/version.json
-             până commit == SHA-ul push-ului  (timeout 4 min → roșu)
+             până commit == SHA-ul push-ului sau unul mai nou care îl
+             conține  (timeout 4 min → roșu)
         3. verifică CSP-ul live permite originul Supabase din vercel.json
              (exact regresia din 4 aug → roșu dacă e greșit)
 ```
@@ -119,7 +120,15 @@ La build, `scripts/write-version.ts` scrie `dist/version.json`:
 
 SHA-ul vine din `VERCEL_GIT_COMMIT_SHA` (env-ul de build Vercel). După deploy, CI
 face poll pe `/version.json` și așteaptă până `commit` == commit-ul pe care tocmai
-l-a push-uit. Așa distingem „chiar s-a deployat noul cod" de „a rămas build-ul vechi".
+l-a push-uit, sau un urmaș al lui. Așa distingem „chiar s-a deployat noul cod" de „a
+rămas build-ul vechi".
+
+De ce și un urmaș: deploy hook-ul construiește mereu vârful lui `main`. La două merge-uri
+apropiate, rularea primului publică direct commit-ul celui de-al doilea, care îl conține
+și pe al ei. Până pe 19 dec 2026, rularea aștepta un commit care nu mai venea și ieșea
+roșie degeaba. Relația o spune API-ul GitHub (`compare`, cu `contents: read`): trec
+`identical` și `ahead`. Un commit mai vechi, divergent sau necunoscut nu trece, iar o
+eroare a comparației înseamnă „mai încearcă", niciodată succes.
 
 Verificarea live: `scripts/check-live-deploy.mjs` (Node pur, fără toolchain).
 
@@ -167,6 +176,8 @@ vercel --prod --yes
 - **„Declanșează deploy-ul" roșu** → lipsește `VERCEL_DEPLOY_HOOK_URL` (vezi Setup).
 - **„Verifică pe live" roșu, „Build-ul nou NU e live"** → Vercel n-a terminat/n-a
   reușit build-ul în 4 min. Verifică deploy-ul în dashboard-ul Vercel (build logs).
+  Dacă logul spune „comparația cu GitHub a eșuat", deploy-ul poate fi bun: compară
+  de mână commit-ul din `/version.json` cu `main`.
 - **„Verifică pe live" roșu, „CSP live nu permite …"** → `vercel.json` connect-src e
   desincronizat cu `SUPABASE.url` (vezi `ERROR-HANDLING.md`).
 

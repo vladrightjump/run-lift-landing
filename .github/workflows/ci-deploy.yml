@@ -267,6 +267,9 @@ jobs:
     # nu publică. Pe un PR job-ul apare „skipped", iar asta nu blochează merge-ul.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Doar citire: checkout-ul și comparația de commituri din verificarea live.
+    permissions:
+      contents: read
     steps:
       # Job-ul are nevoie de exact două fișiere: scriptul de verificare și
       # `vercel.json` (din care citește CSP-ul așteptat). Un checkout parțial
@@ -293,6 +296,7 @@ jobs:
       - name: Verifică pe live că build-ul nou e sus (+ CSP corect)
         env:
           EXPECTED_SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
           SITE_URL: https://parktraining.fit
           TIMEOUT_MS: '240000'
         run: node scripts/check-live-deploy.mjs
