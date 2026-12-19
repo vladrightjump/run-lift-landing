@@ -375,11 +375,37 @@ export type SendEmailResult = {
 const FUNCTIONS_URL = `${SUPABASE.url}/functions/v1`;
 
 /**
+ * Cererea către `send-email`, aceeași pentru toate modurile din backoffice.
+ *
+ * Un 401 înseamnă mereu sesiune expirată. Restul refuzurilor le traduce
+ * `refuz`, pentru că ecranul anunțului are codurile lui.
+ */
+const cheamaSendEmail = async <T>(
+  corp: Record<string, unknown>,
+  signal?: AbortSignal,
+  refuz: (status: number, body: { error?: string }) => Error = (status, body) =>
+    new SubmitHttpError(status, JSON.stringify(body))
+): Promise<T> => {
+  const res = await fetch(`${FUNCTIONS_URL}/send-email`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE.publishableKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(corp),
+    signal,
+  });
+  const body = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) {
+    if (res.status === 401) throw new InvalidTokenError();
+    throw refuz(res.status, body);
+  }
+  return body as T;
+};
+
+/**
  * Trimitere în masă din backoffice — protejată de token pe server.
  * `audience`/`editie` nu schimbă ce se trimite; ajung doar în `email_log`, ca
  * tab-ul „Livrare" să știe pe ce listă și pe ce ediție a fost trimis emailul.
  */
-export const sendBulkEmail = async (
+export const sendBulkEmail = (
   token: string,
   messages: EmailMessage[],
   meta?: {
@@ -393,27 +419,18 @@ export const sendBulkEmail = async (
     onceKey?: string;
   },
   signal?: AbortSignal
-): Promise<SendEmailResult> => {
-  const res = await fetch(`${FUNCTIONS_URL}/send-email`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE.publishableKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+): Promise<SendEmailResult> =>
+  cheamaSendEmail(
+    {
       mode: 'admin',
       token,
       messages,
       audience: meta?.audience,
       editie: meta?.editie,
       once_key: meta?.onceKey,
-    }),
-    signal,
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 401) throw new InvalidTokenError();
-    throw new SubmitHttpError(res.status, JSON.stringify(body));
-  }
-  return body as SendEmailResult;
-};
+    },
+    signal
+  );
 
 export type EmailPreview = {
   /** HTML-ul exact cum pleacă — randat de aceeași funcție ca trimiterile. */
@@ -445,23 +462,16 @@ export const previewEmailHtml = async (
   signal?: AbortSignal
 ): Promise<EmailPreview> => {
   const { email, ciorna } = optiuni;
-  const res = await fetch(`${FUNCTIONS_URL}/send-email`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE.publishableKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: 'preview', token, template, email, ...ciorna }),
-    signal,
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 401) throw new InvalidTokenError();
-    throw new SubmitHttpError(res.status, JSON.stringify(body));
-  }
+  const body = await cheamaSendEmail<EmailPreview>(
+    { mode: 'preview', token, template, email, ...ciorna },
+    signal
+  );
   // O funcție `send-email` mai veche decât site-ul ignoră ciorna și randează
   // șablonul din bază. Fără confirmare, ecranul l-ar prezenta drept ciornă.
-  if (ciorna && (body as EmailPreview).ciorna !== true) {
+  if (ciorna && body.ciorna !== true) {
     throw new Error('draft_not_rendered');
   }
-  return body as EmailPreview;
+  return body;
 };
 
 /* ---- Anunțul către toți participanții de până acum (`send-email` → `anunt`) ---- */
@@ -487,20 +497,12 @@ export class AnuntError extends Error {
   }
 }
 
-const postAnunt = async <T>(token: string, corp: Record<string, unknown>, signal?: AbortSignal): Promise<T> => {
-  const res = await fetch(`${FUNCTIONS_URL}/send-email`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE.publishableKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: 'anunt', token, ...corp }),
+const postAnunt = <T>(token: string, corp: Record<string, unknown>, signal?: AbortSignal): Promise<T> =>
+  cheamaSendEmail<T>(
+    { mode: 'anunt', token, ...corp },
     signal,
-  });
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) {
-    if (res.status === 401) throw new InvalidTokenError();
-    throw new AnuntError(res.status, body.error ?? `http_${res.status}`);
-  }
-  return body as T;
-};
+    (status, body) => new AnuntError(status, body.error ?? `http_${status}`)
+  );
 
 /** Cine ar primi anunțul acum. Nu trimite și nu scrie nimic. */
 export const previewAnunt = (
@@ -554,19 +556,8 @@ export type ReplayRefuz =
  * starea de acum a destinatarului. De aceea poate refuza — cine s-a dezabonat
  * între timp nu mai e destinatar, iar o înscriere ștearsă n-are cui primi.
  */
-export const replayEmail = async (
+export const replayEmail = (
   token: string,
   logId: string
-): Promise<{ sent: number; failed: number; mod: string }> => {
-  const res = await fetch(`${FUNCTIONS_URL}/send-email`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE.publishableKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: 'replay', token, log_id: logId }),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 401) throw new InvalidTokenError();
-    throw new SubmitHttpError(res.status, JSON.stringify(body));
-  }
-  return body as { sent: number; failed: number; mod: string };
-};
+): Promise<{ sent: number; failed: number; mod: string }> =>
+  cheamaSendEmail({ mode: 'replay', token, log_id: logId });
