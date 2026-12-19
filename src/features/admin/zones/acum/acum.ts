@@ -1,7 +1,7 @@
 import type { EventConfig } from '../../../../shared/content/eventConfig';
 import {
   antrenamentulUrmator, cineVine, zileAnulate,
-  frazaSondaj, numeZi, plusZile, urmatorulSondaj, ziuaSaptamanii, stareBot,
+  RO_DOW, frazaSondaj, numeZi, plusZile, urmatorulSondaj, ziuaSaptamanii, stareBot,
   type ComandaAcum, type SalaComanda, type SalaDate,
 } from '../antrenamente';
 import { reperele, type Reper } from '../evenimente/reperele';
@@ -21,6 +21,12 @@ const LUNI = [
   'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie',
 ];
 const SCURT = ['Du', 'Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ'];
+
+/** Numele întreg al zilei: „Marți”. */
+export const ziLunga = (iso: string) => {
+  const [y, l, z] = iso.split('-').map(Number);
+  return RO_DOW[new Date(Date.UTC(y, l - 1, z)).getUTCDay()];
+};
 
 /** Ziua de azi la Chișinău, `YYYY-MM-DD`. */
 export const aziLaChisinau = (acum: Date): string =>

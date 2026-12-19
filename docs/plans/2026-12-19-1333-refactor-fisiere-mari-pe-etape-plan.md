@@ -231,6 +231,8 @@ PR separat: funcția Edge se publică manual, după merge, nu odată cu site-ul.
 
 ### Etapa 5 (PR 5): grupul din parc
 
+**Stare:** livrată în PR-ul care adaugă această notă.
+
 PR separat: ecranele se folosesc în fiecare zi de antrenament, deci se schimbă într-o zi liberă.
 
 **Waits on:** PR 3, doar ordinea de merge, ca limita să poată coborî.

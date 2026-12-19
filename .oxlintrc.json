@@ -24,13 +24,28 @@
     "max-lines": [
       "error",
       {
-        "max": 650,
+        "max": 500,
         "skipBlankLines": true,
         "skipComments": true
       }
     ]
   },
   "overrides": [
+    {
+      "files": [
+        "bot/**"
+      ],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 600,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    },
     {
       "files": [
         "**/*.test.ts",
