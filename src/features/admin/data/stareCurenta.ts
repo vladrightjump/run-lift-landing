@@ -52,7 +52,9 @@ export type EcranAdmin =
   | 'grup-probe'
   | 'grup-analiza'
   | 'grup-bot'
-  | 'grup-ghid';
+  | 'grup-ghid'
+  // Tot istoricul, peste grup și ediții.
+  | 'statistici';
 
 /**
  * Reperul pe care-l raportează panoul de stare vine acum din `reperele.ts`.

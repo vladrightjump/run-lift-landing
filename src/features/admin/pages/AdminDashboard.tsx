@@ -34,6 +34,7 @@ import { EcranMembri } from '../zones/antrenamente/EcranMembri';
 import { EcranDonatii } from '../zones/antrenamente/EcranDonatii';
 import { EcranFeedback } from '../zones/antrenamente/EcranFeedback';
 import { EcranAnaliza } from '../zones/antrenamente/EcranAnaliza';
+import { EcranStatistici } from '../zones/statistici/EcranStatistici';
 import { EcranGhidBot } from '../zones/antrenamente/EcranGhidBot';
 import { EcranProbe } from '../zones/antrenamente/EcranProbe';
 import { EcranBot } from '../zones/antrenamente/EcranBot';
@@ -237,6 +238,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
     'grup-analiza': null,
     'grup-bot': null,
     'grup-ghid': null,
+    statistici: null,
   };
 
   /**
@@ -618,6 +620,7 @@ const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
         {tab === 'grup-donatii' && <EcranDonatii />}
         {tab === 'grup-feedback' && <EcranFeedback />}
         {tab === 'grup-analiza' && <EcranAnaliza />}
+        {tab === 'statistici' && <EcranStatistici />}
         {tab === 'grup-ghid' && <EcranGhidBot onEcran={schimbaTab} />}
         {tab === 'grup-bot' && <EcranBot inregistreazaGardaIesire={inregistreazaGardaIesire} />}
 

@@ -1,0 +1,56 @@
+.ecran { display: grid; gap: 20px; }
+.titlu { margin: 0 0 10px; }
+.titluMic { margin: 18px 0 8px; font-size: 15px; }
+.text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--pa-text); }
+.antet { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.antet h3 { margin: 0; }
+
+.cifre {
+  margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
+  background: var(--pa-line); border: 1px solid var(--pa-line);
+}
+.cifra { background: var(--pa-surface-3); padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.cifra dt { order: 2; font-size: 11px; font-weight: 700; color: var(--pa-muted); }
+.cifra dd { order: 1; margin: 0; font-family: Anton, sans-serif; font-size: 40px; line-height: 1; color: var(--pa-text); }
+.sub { order: 3; font-size: 12px; color: var(--pa-muted); }
+
+.grafic {
+  display: flex; align-items: flex-end; gap: 6px; height: 190px; margin-top: 16px;
+  padding: 0 0 4px; border-bottom: 1px solid var(--pa-line); overflow-x: auto;
+}
+.coloana {
+  flex: 1 1 36px; min-width: 36px; max-width: 72px; height: 100%;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 4px;
+}
+.valoare { font-size: 12px; font-weight: 700; color: var(--pa-text-2); text-align: center; font-variant-numeric: tabular-nums; }
+.bara {
+  display: block; min-height: 2px; background: var(--pa-accent); opacity: 0.55;
+  border-radius: 4px 4px 0 0;
+}
+.bara[data-cea] { opacity: 1; }
+.coloana:hover .bara { opacity: 1; }
+.eticheta { font-size: 11px; color: var(--pa-muted); text-align: center; white-space: nowrap; }
+
+.tabelWrap { overflow-x: auto; margin-top: 12px; }
+.tabel { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tabel :is(th, td) { border-bottom: 1px solid var(--pa-line-soft); padding: 7px 10px 7px 0; text-align: right; white-space: nowrap; }
+.tabel :is(th, td):first-child { text-align: left; }
+.tabel thead th { color: var(--pa-muted); font-weight: 600; }
+.tabel tbody th { font-weight: 500; color: var(--pa-text); }
+.tabel tr[data-record] th { color: var(--pa-accent-text); font-weight: 700; }
+
+.doua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.lista li {
+  display: flex; justify-content: space-between; gap: 12px; padding: 7px 0;
+  border-bottom: 1px solid var(--pa-line-soft); font-size: 14px; color: var(--pa-text);
+}
+.lista li:last-child { border-bottom: 0; }
+.lista strong { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .cifre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cifra { padding: 12px; }
+  .cifra dd { font-size: 30px; }
+  .doua { grid-template-columns: 1fr; }
+}

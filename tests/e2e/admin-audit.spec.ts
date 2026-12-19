@@ -58,6 +58,7 @@ const continut: Record<EcranRegistru['cheie'], (ecran: Locator) => Locator> = {
   'grup-prezente': textVizibil(/Parcul Dumitru Râșcanu/),
   antrenament: textVizibil('Forță și tempo'),
   'grup-analiza': (ecran) => ecran.getByRole('heading', { name: 'Fiecare antrenament' }),
+  statistici: (ecran) => ecran.getByRole('heading', { name: 'Lună de lună, în parc' }),
   conturi: textVizibil('Niciun cont găsit.'),
   'grup-membri': textVizibil('@alergator_nou'),
   'grup-donatii': textVizibil('Maria Ionescu · 1234'),
@@ -102,7 +103,9 @@ for (const { width, height } of [{ width: 1280, height: 900 }, { width: 375, hei
             await expect(page).toHaveURL(new RegExp(`#${ecran.cheie}$`));
 
             const telefon = width === 375;
-            const numeNavigatie = telefon && zona.cheie === 'acum' ? 'Zone'
+            // O zonă cu un singur ecran (Acum, Statistici) n-are rând de file pe telefon.
+            const faraFile = zona.file.length === 1 && zona.file[0].ecrane.length === 1;
+            const numeNavigatie = telefon && faraFile ? 'Zone'
               : telefon ? `Ecrane din ${zona.eticheta}` : 'Zone și ecrane';
             const navigatie = page.getByRole('navigation', { name: numeNavigatie, exact: true });
             await expect(navigatie.locator('[aria-current="page"]')).toHaveText(new RegExp(`^${fila.eticheta}`));

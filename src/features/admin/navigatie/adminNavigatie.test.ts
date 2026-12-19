@@ -27,11 +27,12 @@ const CHEI_VECHI: EcranAdmin[] = [
   'grup-feedback',
   'grup-analiza',
   'grup-bot',
+  'statistici',
 ];
 
 describe('zonele', () => {
-  it('sunt patru, în ordinea Acum · Antrenamente · Evenimente · Site', () => {
-    expect(ZONE.map((z) => z.cheie)).toEqual(['acum', 'antrenamente', 'evenimente', 'site']);
+  it('sunt cinci, în ordinea Acum · Antrenamente · Evenimente · Statistici · Site', () => {
+    expect(ZONE.map((z) => z.cheie)).toEqual(['acum', 'antrenamente', 'evenimente', 'statistici', 'site']);
   });
 
   it('fiecare dintre cele 14 ecrane vechi e o filă validă (R1)', () => {

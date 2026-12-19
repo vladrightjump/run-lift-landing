@@ -14,6 +14,7 @@ const CAI = {
     </>
   ),
   evenimente: <path d="M5 21V4M5 4h11.5l-2.2 4 2.2 4H5" />,
+  statistici: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
   site: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="1.5" />

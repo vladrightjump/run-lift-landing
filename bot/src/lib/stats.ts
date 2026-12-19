@@ -50,9 +50,6 @@ export function weekStart(iso: string): string {
   return new Date(d.getTime() - back * 86_400_000).toISOString().slice(0, 10);
 }
 
-const addDays = (iso: string, n: number) =>
-  new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86_400_000).toISOString().slice(0, 10);
-
 /**
  * Weeks in a row with at least one training. A week without any training held
  * (holiday, everything cancelled) neither breaks nor extends a streak. The
