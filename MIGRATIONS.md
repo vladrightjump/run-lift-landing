@@ -31,6 +31,12 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Anunțurile botului în grup — 19 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-bot-anunturi](supabase/sql/supabase-migration-bot-anunturi.sql) creează `public.bot_announcements`, unde botul rezervă o singură dată fiecare anunț din grup: pragurile atinse (10, 25, 50… antrenamente) și rezumatul lunar din ziua de 1. Doar cheia de service îl folosește. Până la aplicare, botul sare peste cele două anunțuri; `/eu` și `/prezenta` merg și fără ea. Ordinea nu contează (botul tolerează tabelul lipsă). Întoarcere: `drop table public.bot_announcements;`.
+
+**Verificare după aplicare:** `select count(*) from public.bot_announcements;` (0), apoi a doua zi după un antrenament, de la 10:00, rândurile `milestone:*` cu `outcome = 'sent'`.
+
 ## O singură adresă pe profil — 19 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-adresa-unica](supabase/sql/supabase-migration-adresa-unica.sql) pune un index unic pe `lower(member_email)` și face ca `google_exchange` să întoarcă `email_taken` când un cont Google ar ajunge pe adresa altui profil (adresă schimbată la Google sau alt subiect Google pe o adresă deja legată). Două profiluri pe aceeași adresă blocau definitiv autentificarea cu parola pentru ea. Se oprește singură dacă găsește dubluri (în producție: zero pe 19 decembrie). Independentă de migrarea căilor de acces; site-ul arată deja mesajul pentru `email_taken`. Auditul: M2 din auditul de cod din 19 decembrie 2026.

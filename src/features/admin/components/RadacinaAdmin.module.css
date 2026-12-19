@@ -198,6 +198,19 @@
       transition-duration: 0.001ms !important; scroll-behavior: auto !important;
     }
   }
-  /* Rolul terțiar. */
-  .admin-btn-ghost { background: transparent; border-color: var(--pa-line); color: var(--pa-text-2); }
+  /*
+   * Rolul terțiar. Clasa poartă și forma, nu doar culorile: un buton care o
+   * primește fără data-css nu mai cade pe chenarul în relief al browserului.
+   */
+  .admin-btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    box-sizing: border-box; min-height: var(--pa-control-h); padding: 0 var(--pa-control-px);
+    border: 1px solid var(--pa-line); border-radius: 8px;
+    background: var(--pa-surface); color: var(--pa-text-2); box-shadow: var(--pa-shadow-sm);
+    font-family: var(--pa-font); font-size: var(--pa-control-font); font-weight: 600; line-height: 1.2;
+    text-decoration: none; white-space: nowrap;
+  }
   .admin-btn-ghost:hover:not(:disabled) { background: var(--pa-surface-2); border-color: var(--pa-line-control); color: var(--pa-text); }
+  .admin-btn-ghost:active:not(:disabled) { box-shadow: none; transform: translateY(1px); }
+  .admin-btn-ghost :global([data-css~="admin-icon"]) { flex: none; color: var(--pa-muted); }
+  .admin-btn-ghost:hover:not(:disabled) :global([data-css~="admin-icon"]) { color: var(--pa-text); }

@@ -13,6 +13,7 @@ import { morningSummary } from "./jobs/morning-summary.js";
 import { processCommands } from "./jobs/process-commands.js";
 import { inactivityAlert } from "./jobs/inactivity-alert.js";
 import { createBirthdayScheduler } from "./jobs/birthday-greetings.js";
+import { createGroupPostScheduler } from "./stats-features.js";
 import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
 import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, ymdInTz } from "./lib/tz.js";
 import { readBotConfig } from "./lib/config.js";
@@ -87,6 +88,7 @@ app.listen(PORT, () => {
 //   feedback-invites — processes confirmed invitations from admin independently
 const claimScheduledRun = localScheduleClaims();
 const scheduleBirthdayGreetings = createBirthdayScheduler();
+const scheduleGroupPosts = createGroupPostScheduler();
 const processFeedbackInvites = createFeedbackInviteWorker();
 // Trainings already auto-reminded while this process runs (KTD12).
 const remindedSessions = new Set<string>();
@@ -135,6 +137,10 @@ if (schedulerEnabled()) cron.schedule(
         const birthdayStarted = performance.now();
         void scheduleBirthdayGreetings(process.env.TELEGRAM_GROUP_CHAT_ID, localToday, hhmm)
           .catch((error) => unreportedFailure("birthday.schedule", birthdayStarted, error));
+        // Milestone shout-outs and, on the 1st, last month's recap (from 10:00).
+        const postsStarted = performance.now();
+        void scheduleGroupPosts(process.env.TELEGRAM_GROUP_CHAT_ID, localToday, hhmm)
+          .catch((error) => unreportedFailure("stats.schedule", postsStarted, error));
       }
 
       if (

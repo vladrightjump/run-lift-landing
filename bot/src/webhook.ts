@@ -8,6 +8,9 @@ import { trialCallback, trialJoinRequest, trialPrivateMessage, trialOrganizerTex
 import { currentTelegramMember, membershipState, recordMembershipUpdate } from "./lib/membership.js";
 import { memberControl, memberControlDeps } from "./member-control.js";
 import { inactivityCallback, inactivityControlDeps } from "./inactivity-control.js";
+import { attendanceControl, attendancePorts } from "./attendance-control.js";
+import { handleMyStats, myStatsPorts } from "./stats-features.js";
+import { todayInTz } from "./lib/tz.js";
 import type { TelegramMember } from "./lib/telegram.js";
 import { withinDeadline } from "./lib/deadline.js";
 import { botEvent, botFailure, observeDatabase, unreportedFailure } from "./lib/log.js";
@@ -183,7 +186,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
       return true;
     }
     if (cb?.message?.chat.type === 'private' && cb.message.chat.id === cb.from.id &&
-        /^[btmic]:/.test(cb.data ?? '')) {
+        /^(?:[btmic]|pz):/.test(cb.data ?? '')) {
       await memberForms.close(cb.from.id);
     }
     if (cb?.data?.startsWith('b:')) {
@@ -204,6 +207,15 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
         chatId: cb.message?.chat.id ?? cb.from.id, chatType: cb.message?.chat.type ?? 'private',
         messageId: cb.message?.message_id ?? null, data: cb.data!,
       }, memberControlDeps()));
+      return true;
+    }
+    if (cb?.data?.startsWith("pz:")) {
+      // /prezenta: an organizer ticks who actually came.
+      await organizerSafely(cb.message?.chat.id ?? cb.from.id, () => attendanceControl.callback({
+        id: cb.id, fromId: cb.from.id, fromName: cb.from.first_name ?? String(cb.from.id),
+        chatId: cb.message?.chat.id ?? cb.from.id, chatType: cb.message?.chat.type ?? 'unknown',
+        messageId: cb.message?.message_id ?? null, data: cb.data!,
+      }, attendancePorts()));
       return true;
     }
     if (cb?.data?.startsWith("i:")) {
@@ -537,6 +549,24 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
   }
   if (msg.chat.id === msg.from.id && /^\/aniversare(?:@\w+)?$/i.test(text)) {
     await birthdaySettings.open(msg.from.id);
+    return;
+  }
+  if (msg.chat.id === msg.from.id && /^\/eu(?:@\w+)?$/i.test(text)) {
+    const started = performance.now();
+    try {
+      await handleMyStats(msg.chat.id, msg.from.id, msg.from.first_name ?? 'prietene', myStatsPorts(todayInTz()));
+    } catch (error) {
+      unreportedFailure("stats.my_stats", started, error);
+      await sendMessage(msg.chat.id, 'Nu am putut citi statisticile acum. Încearcă din nou peste un minut.').catch(() => {});
+    }
+    return;
+  }
+  if (/^\/prezenta(?:@\w+)?$/i.test(text)) {
+    const from = msg.from;
+    await organizerSafely(msg.chat.id, async () => {
+      await attendanceControl.text({ chatId: msg.chat.id, chatType: msg.chat.type, fromId: from.id,
+        fromName: from.first_name ?? String(from.id), text }, attendancePorts());
+    });
     return;
   }
   if (await handleFormReport(msg.chat.id, msg.from.id, text)) return;
