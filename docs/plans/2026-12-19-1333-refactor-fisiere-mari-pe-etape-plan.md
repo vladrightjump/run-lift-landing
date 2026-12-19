@@ -96,6 +96,8 @@ Detectorul de duplicate găsește 21 de blocuri, 0,57% din cod. Contează cele �
 
 ### Etapa 1 (PR 1): ecranul Participanți
 
+**Stare:** livrată în PR-ul care adaugă acest plan. Următoarea este Etapa 2.
+
 **Waits on:** nimic.
 
 ### U1. Testele comportamentului de azi
@@ -146,6 +148,8 @@ Detectorul de duplicate găsește 21 de blocuri, 0,57% din cod. Contează cele �
 - **Approach:** regula e eroare, cu testele exceptate. Tot aici se șterge planul livrat al curățeniei din 19 decembrie.
 - **Test expectation:** none -- configurare. Se verifică rulând linterul cu o limită coborâtă temporar.
 - **Verification:** `npm run lint` trece, iar sub o limită de 600 pică pe `AdminEventTab.tsx` și `EcranMembri.tsx`.
+
+Limita nu acoperă `supabase/`, pe care linterul îl ignoră. Funcția de email se măsoară separat, în Etapa 4.
 
 ### Etapa 2 (PR 2): emailurile din admin
 
