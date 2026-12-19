@@ -396,7 +396,7 @@ describe('autentificarea în backoffice', () => {
     const token = await login('operator', PAROLA_ADMIN);
     expect(token).toBeTruthy();
     const upgraded = await db.query(`select split_part(password_hash,'$',3)::int as cost,
-      s.expires_at=s.created_at+interval '12 hours' as limited from runlift.admin_users u
+      s.expires_at=s.created_at+interval '2 hours' as limited from runlift.admin_users u
       join runlift.admin_sessions s on s.user_id=u.id where s.token=$1`, [token]);
     expect(upgraded.rows).toEqual([{cost:11,limited:true}]);
     const ok = await db.query<{ admin_check_token: boolean }>(

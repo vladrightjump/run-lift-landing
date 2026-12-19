@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { SUPABASE } from '../lib/backend';
-import { saveGoogleMember } from '../lib/googleMember';
+import { saveGoogleMember, sessionExpired } from '../lib/googleMember';
 import { getTurnstileToken, isTurnstileError } from '../lib/turnstile';
 import { GoogleLogin } from './GoogleLogin';
 import styles from './MemberLogin.module.css';
@@ -32,6 +32,7 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
   const [visible,setVisible] = useState(false);
   const [seconds,setSeconds] = useState(0);
   const [resent,setResent] = useState(false);
+  const [expired] = useState(sessionExpired);
   const hpProps = {name:'website',tabIndex:-1,autoComplete:'off',hidden:true};
   const entering = step==='login';
   const verifying = step==='confirm' || step==='reset';
@@ -76,7 +77,7 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
     <header>
       <Heading>{titles[step]}</Heading>
       {verifying ? <p>Verifică mesajul trimis la <strong>{email}</strong>. Codul este valabil 10 minute. Verifică și dosarul Spam.</p>
-        : entering ? <p>{join ? 'Conectează-te pentru a solicita acces în grup.' : 'Folosește emailul și parola pentru a deschide profilul.'}</p>
+        : entering ? <p>{expired ? 'Sesiunea a expirat. Intră din nou în cont.' : join ? 'Conectează-te pentru a solicita acces în grup.' : 'Folosește emailul și parola pentru a deschide profilul.'}</p>
         : step==='register' ? <p>Confirmă adresa de email o singură dată, apoi alege o parolă pentru contul tău.</p>
         : <p>Introdu adresa contului tău ca să primești codul pentru resetarea parolei.</p>}
     </header>
