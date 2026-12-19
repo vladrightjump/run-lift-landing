@@ -10,7 +10,8 @@ import { adminLogout, checkToken, clearStoredToken, getStoredToken, storeToken }
 
 type Session =
   | { status: 'checking' }
-  | { status: 'anonymous' }
+  // `expirata`: serverul a refuzat tokenul, deci login-ul spune de ce a cerut din nou datele.
+  | { status: 'anonymous'; expirata?: boolean }
   // `salvat`: tokenul chiar a ajuns în stocarea browserului. Când stocarea e blocată,
   // sesiunea trăiește doar în pagină și lipsa tokenului nu înseamnă deconectare.
   | { status: 'authenticated'; token: string; salvat: boolean };
@@ -45,7 +46,7 @@ const SesiuneAdmin = () => {
       setSession({ status: 'anonymous' });
     } else if (verificare.isSuccess) {
       if (verificare.data?.valid) setSession({ status: 'authenticated', token: tokenDeVerificat, salvat: true });
-      else { clearStoredToken(); setSession({ status: 'anonymous' }); }
+      else { clearStoredToken(); setSession({ status: 'anonymous', expirata: true }); }
     } else if (verificare.isError) {
       // API indisponibil — nu ștergem token-ul, dar cerem login din nou.
       setSession({ status: 'anonymous' });
@@ -79,6 +80,12 @@ const SesiuneAdmin = () => {
     setSession({ status: 'anonymous' });
   }, [session]);
 
+  const handleExpired = useCallback(() => {
+    if (session.status !== 'authenticated') return;
+    if (getStoredToken() === session.token) clearStoredToken();
+    setSession({ status: 'anonymous', expirata: true });
+  }, [session]);
+
   if (session.status === 'checking') {
     return (
       <main className={adminStyles['admin-auth']} data-css="admin-auth">
@@ -91,8 +98,8 @@ const SesiuneAdmin = () => {
   }
 
   if (session.status === 'anonymous') {
-    return <AdminLogin onLogin={handleLogin} />;
+    return <AdminLogin onLogin={handleLogin} expirata={session.expirata} />;
   }
 
-  return <AdminDashboard token={session.token} onLogout={handleLogout} />;
+  return <AdminDashboard token={session.token} onLogout={handleLogout} onExpired={handleExpired} />;
 };

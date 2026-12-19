@@ -31,6 +31,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Sesiuni care expiră după inactivitate — 19 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-sesiuni-inactivitate](supabase/sql/supabase-migration-sesiuni-inactivitate.sql) face ca sesiunile să se închidă după o perioadă fără activitate, cu o limită absolută de la autentificare. Organizatori: 2 ore fără activitate, cel mult 12 ore. Sportivi (Google și parolă): 7 zile fără activitate, cel mult 30 de zile. Fiecare cerere validă prelungește sesiunea până la limită: `admin_check_token` pentru panou, `google_member` pentru profil. Adaugă `created_at` în `google_member_sessions`; sesiunile deja deschise ale sportivilor primesc ora migrării ca început. Ordinea nu contează: site-ul nou arată „Sesiunea a expirat" și fără migrare.
+
+**Verificare după aplicare:** `select count(*) filter (where expires_at > now()+interval '2 hours') from runlift.admin_sessions;` devine 0 după prima cerere a fiecărui organizator; `select max(expires_at-created_at) from runlift.google_member_sessions;` rămâne sub 30 de zile.
+
+**Întoarcere:** blocul comentat de la finalul fișierului (expirare fixă: 12 ore și 7 zile).
+
 ## Anunțurile botului în grup — 19 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-bot-anunturi](supabase/sql/supabase-migration-bot-anunturi.sql) creează `public.bot_announcements`, unde botul rezervă o singură dată fiecare anunț din grup: pragurile atinse (10, 25, 50… antrenamente) și rezumatul lunar din ziua de 1. Doar cheia de service îl folosește. Până la aplicare, botul sare peste cele două anunțuri; `/eu` și `/prezenta` merg și fără ea. Ordinea nu contează (botul tolerează tabelul lipsă). Întoarcere: `drop table public.bot_announcements;`.
@@ -105,7 +113,7 @@ a fost aplicată prin Supabase CLI, urmată de publicarea funcției `member-logi
 
 [Migrarea 20261212182125_runlift_organizer_guard](supabase/sql/supabase-migration-organizer-guard.sql)
 a fost aplicată prin Supabase CLI. Google este permis doar pentru [perechile aprobate](docs/features/google-signin.md).
-Sesiunile noi au o durată de 12 ore. La autentificarea cu parola corectă se actualizează automat costul bcrypt la minimum 11.
+Sesiunile noi au o durată de 12 ore (din 19 decembrie 2026: 2 ore fără activitate, cel mult 12 ore, vezi migrarea sesiuni-inactivitate). La autentificarea cu parola corectă se actualizează automat costul bcrypt la minimum 11.
 Drepturile directe ale browserului asupra tabelelor de autentificare au fost retrase.
 
 ## Conturi cu parolă — 12 decembrie 2026

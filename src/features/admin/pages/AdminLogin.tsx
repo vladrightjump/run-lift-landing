@@ -10,9 +10,10 @@ import { AccessLayout } from '../../../shared/ui/AccessLayout';
 
 type Props = {
   onLogin: (token: string) => void;
+  expirata?: boolean;
 };
 
-export const AdminLogin = ({ onLogin }: Props) => {
+export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
   const [error, setError] = useState('');
   const [shake, setShake] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
@@ -65,7 +66,7 @@ export const AdminLogin = ({ onLogin }: Props) => {
         >
           <div className={styles['admin-auth-head']} data-css={"admin-auth-head"}>
             <h1>{!link ? 'Autentificare' : link === 'unlink' ? 'Elimină asocierea' : 'Asociază contul'}</h1>
-            {!link ? <p>Acces doar pentru organizatori.</p>
+            {!link ? <p>{expirata ? 'Sesiunea a expirat. Intră din nou în cont.' : 'Acces doar pentru organizatori.'}</p>
               : link === 'unlink' ? <p>Confirmă parola pentru a elimina asocierea Google și a închide celelalte sesiuni.</p>
               : <p>Confirmă utilizatorul și parola de organizator pentru a asocia <strong>{link.email}</strong> acestui cont.</p>}
           </div>

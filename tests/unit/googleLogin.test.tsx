@@ -64,11 +64,14 @@ it('rejects unverified mailboxes, supports logout and clears expired sessions',a
   await expect(googleRequest('another','read',{})).rejects.toThrow('session_changed');
   fireEvent.click(screen.getByText('Deconectare'));
   await screen.findByText('Nu ai cont?');
+  expect(screen.queryByText('Sesiunea a expirat. Intră din nou în cont.')).toBeNull();
   server.use(rpcResponse('google_member',{message:'invalid_token'},{status:400}));
   act(()=>saveGoogleMember({token:'expired',user_id:'ana'}));
   await waitFor(()=>expect(localStorage.getItem('runlift-google-member')).toBeNull());
   act(()=>window.dispatchEvent(new StorageEvent('storage')));
-  await screen.findByText('Nu ai cont?');
+  await screen.findByText('Sesiunea a expirat. Intră din nou în cont.');
+  act(()=>saveGoogleMember({token:'fresh',user_id:'ana'}));
+  expect(sessionStorage.getItem('runlift-session-expired')).toBeNull();
 });
 
 it('uses a code for registration and recovery, then signs in with password alone',async()=>{

@@ -57,7 +57,7 @@ afterEach(() => {
  */
 const randeaza = (ecran = 'participanti') => {
   window.location.hash = `#${ecran}`;
-  return render(<AdminDashboard token="token-test" onLogout={() => {}} />);
+  return render(<AdminDashboard token="token-test" onLogout={() => {}} onExpired={() => {}} />);
 };
 
 /** Un rând din inventarul edițiilor; numărătorile nu contează aici. */
@@ -210,7 +210,7 @@ describe('AdminDashboard — publicarea mută ediția curentă', () => {
     window.location.hash = '#acum';
     const { rerender } = render(
       <EventConfigProvider override={SNAPSHOT_CONFIG}>
-        <AdminDashboard token="token-test" onLogout={onLogout} />
+        <AdminDashboard token="token-test" onLogout={onLogout} onExpired={onLogout} />
       </EventConfigProvider>
     );
     await waitFor(() => expect(api.current!.listEditions).toHaveBeenCalledTimes(1));
@@ -228,7 +228,7 @@ describe('AdminDashboard — publicarea mută ediția curentă', () => {
     };
     rerender(
       <EventConfigProvider override={publicata}>
-        <AdminDashboard token="token-test" onLogout={onLogout} />
+        <AdminDashboard token="token-test" onLogout={onLogout} onExpired={onLogout} />
       </EventConfigProvider>
     );
     await waitFor(() => expect(api.current!.listEditions).toHaveBeenCalledTimes(2));
@@ -313,7 +313,7 @@ describe('AdminDashboard — navigarea între taburi', () => {
 
   it('aterizarea e pe Acum, nu pe tabelul de participanți', async () => {
     window.location.hash = '';
-    render(<AdminDashboard token="token-test" onLogout={() => {}} />);
+    render(<AdminDashboard token="token-test" onLogout={() => {}} onExpired={() => {}} />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Acum' })).toBeDefined();
     expect(screen.queryByLabelText('Caută în lista de participanți')).toBeNull();
   });
@@ -487,12 +487,12 @@ describe('AdminDashboard — sesiunea expirată', () => {
   it('un token invalid la încărcare duce înapoi la login', async () => {
     const { InvalidTokenError } = await import('../zones/evenimente/api');
     api.current!.listRegistrations.mockRejectedValue(new InvalidTokenError());
-    const onLogout = vi.fn();
+    const onExpired = vi.fn();
 
     window.location.hash = '#participanti';
-    render(<AdminDashboard token="token-test" onLogout={onLogout} />);
+    render(<AdminDashboard token="token-test" onLogout={() => {}} onExpired={onExpired} />);
 
-    await waitFor(() => expect(onLogout).toHaveBeenCalled());
+    await waitFor(() => expect(onExpired).toHaveBeenCalled());
   });
 });
 

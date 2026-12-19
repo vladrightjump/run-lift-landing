@@ -27,6 +27,7 @@ it('un token refuzat este șters înainte de afișarea autentificării', async (
   render(<AdminApp />);
   await screen.findByRole('button', { name: 'Intră în cont' });
   expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+  expect(screen.getByText('Sesiunea a expirat. Intră din nou în cont.')).toBeDefined();
 });
 
 it('o verificare indisponibilă cere autentificarea și păstrează tokenul', async () => {
@@ -35,6 +36,7 @@ it('o verificare indisponibilă cere autentificarea și păstrează tokenul', as
   render(<AdminApp />);
   await screen.findByRole('button', { name: 'Intră în cont' });
   expect(localStorage.getItem(TOKEN_KEY)).toBe('token-salvat');
+  expect(screen.getByText('Acces doar pentru organizatori.')).toBeDefined();
 });
 
 it('un corp RPC gol păstrează refuzul falsy al verificării vechi', async () => {
