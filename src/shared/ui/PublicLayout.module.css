@@ -34,7 +34,7 @@
   .e3-sec { position: relative; padding-block: clamp(72px, 11vw, 144px); border-top: 1px solid var(--e3-border); }
   [data-css~="e3-sec-head"] .e3-title-num {
     display: flex; align-items: center; gap: 16px;
-    font-family: Anton, sans-serif; font-size: 18px; letter-spacing: 0.14em;
+    font-family: Anton, sans-serif; font-size: var(--fs-3xl); letter-spacing: 0.14em;
     color: var(--e3-accent); font-variant-numeric: tabular-nums;
   }
   [data-css~="e3-sec-head"] .e3-title-num::after { content: ''; flex: 1; height: 2px; background: var(--e3-border); }

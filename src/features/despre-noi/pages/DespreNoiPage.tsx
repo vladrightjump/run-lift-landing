@@ -2,6 +2,7 @@ import shared5 from '../../../shared/ui/PublicControls.module.css';
 import shared4 from '../../../shared/ui/PublicSurface.module.css';
 import shared3 from '../../../shared/ui/PublicLayout.module.css';
 import shared2 from '../../../shared/ui/PublicMotion.module.css';
+import formular from '../../../shared/ui/FormularPublic.module.css';
 import styles from './DespreNoiPage.module.css';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ABOUT_STORY, initialPageBlocks, isEditorialBlock, type SystemPageBlock } from '../../../shared/content/sitePages';
@@ -331,8 +332,8 @@ export const DespreNoi = () => {
             </div>
 
             {state === 'success' ? (
-              <div className={styles['dn-success']} data-css={"dn-success"}>
-                <div className={styles['dn-success-check']} data-css={"dn-success-check"} aria-hidden="true">
+              <div className={formular.raspuns} data-css={"dn-success"}>
+                <div className={formular.semn + ' ' + styles['dn-success-check']} data-css={"dn-success-check"} aria-hidden="true">
                   ✓
                 </div>
                 <h3>Te-am notat!</h3>
@@ -353,7 +354,7 @@ export const DespreNoi = () => {
                 {/* Capcană anti-bot — invizibilă; verificată pe server. */}
                 <input type="text" {...hpProps} />
                 <div className={styles['dn-form-row']} data-css={"dn-form-row"}>
-                  <label className={styles['dn-field'] + ' ' + (errors.nume ? styles.invalid : '')} data-css={`dn-field${errors.nume ? ' invalid' : ''}`}>
+                  <label className={formular.camp + ' ' + (errors.nume ? formular.invalid : '')} data-css={`dn-field${errors.nume ? ' invalid' : ''}`}>
                     <span>Nume</span>
                     <input
                       type="text"
@@ -363,7 +364,7 @@ export const DespreNoi = () => {
                       onChange={(e) => setField('nume', e.target.value)}
                     />
                   </label>
-                  <label className={styles['dn-field'] + ' ' + (errors.prenume ? styles.invalid : '')} data-css={`dn-field${errors.prenume ? ' invalid' : ''}`}>
+                  <label className={formular.camp + ' ' + (errors.prenume ? formular.invalid : '')} data-css={`dn-field${errors.prenume ? ' invalid' : ''}`}>
                     <span>Prenume</span>
                     <input
                       type="text"
@@ -374,7 +375,7 @@ export const DespreNoi = () => {
                     />
                   </label>
                 </div>
-                <label className={styles['dn-field'] + ' ' + (errors.email ? styles.invalid : '')} data-css={`dn-field${errors.email ? ' invalid' : ''}`}>
+                <label className={formular.camp + ' ' + (errors.email ? formular.invalid : '')} data-css={`dn-field${errors.email ? ' invalid' : ''}`}>
                   <span>Email</span>
                   <input
                     type="email"
@@ -384,7 +385,7 @@ export const DespreNoi = () => {
                     onChange={(e) => setField('email', e.target.value)}
                   />
                 </label>
-                <label className={styles['dn-field'] + ' ' + (errors.telefon ? styles.invalid : '')} data-css={`dn-field${errors.telefon ? ' invalid' : ''}`}>
+                <label className={formular.camp + ' ' + (errors.telefon ? formular.invalid : '')} data-css={`dn-field${errors.telefon ? ' invalid' : ''}`}>
                   <span>Telefon</span>
                   <input
                     type="tel"
@@ -396,12 +397,12 @@ export const DespreNoi = () => {
                 </label>
 
                 {eroare && (
-                  <p className={styles['dn-error']} data-css={"dn-error"} role="alert">
+                  <p className={formular.eroare} data-css={"dn-error"} role="alert">
                     {eroare}
                   </p>
                 )}
 
-                <button type="submit" className={styles['dn-submit'] + ' ' + shared5['e3-shine']} data-css={"dn-submit e3-shine"} disabled={state === 'loading'}>
+                <button type="submit" className={formular.trimite + ' ' + shared5['e3-shine']} data-css={"dn-submit e3-shine"} disabled={state === 'loading'}>
                   {state === 'loading' ? 'Se trimite…' : 'Ține-mă la curent'}
                 </button>
               </form>

@@ -128,7 +128,7 @@
   border: 1px solid var(--e3-muted-dim);
   background: var(--e3-bg);
   color: var(--e3-text);
-  font: 600 13px/1 Archivo, sans-serif;
+  font: 600 var(--fs-sm)/1 Archivo, sans-serif;
   cursor: pointer;
   transition: color var(--e3-dur-fast) ease, border-color var(--e3-dur-fast) ease;
 }
@@ -181,7 +181,7 @@
 }
 
 .cta span {
-  font-size: 20px;
+  font-size: var(--fs-4xl);
   line-height: 1;
   transition: translate var(--e3-dur-fast) var(--e3-ease);
 }
@@ -200,7 +200,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--e3-muted-dim);

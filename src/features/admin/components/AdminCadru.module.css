@@ -6,12 +6,12 @@
     display: inline-flex; align-items: center; gap: 8px;
     padding: 5px 11px; border: 1px solid var(--pa-line);
     background: var(--pa-input); text-decoration: none;
-    font-size: 12px; font-weight: 600; color: var(--pa-muted);
+    font-size: var(--fs-xs); font-weight: 600; color: var(--pa-muted);
     transition: border-color 0.2s ease, color 0.2s ease;
   }
   .admin-faza:hover { border-color: var(--pa-line-strong); color: var(--pa-text); }
   .admin-faza-eticheta {
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     color: var(--pa-muted-2);
   }
   .admin-faza-valoare { color: var(--pa-text); }
@@ -25,7 +25,7 @@
   .admin-faza.faza-coming-soon .admin-faza-punct { background: var(--pa-muted); }
   .admin-cd {
     margin: 0; display: inline-flex; align-items: center; gap: 8px;
-    font-size: 13px; font-weight: 600; color: var(--pa-accent-text); font-variant-numeric: tabular-nums;
+    font-size: var(--fs-sm); font-weight: 600; color: var(--pa-accent-text); font-variant-numeric: tabular-nums;
   }
   .admin-logout {
     min-height: var(--pa-control-h-sm); white-space: nowrap;
@@ -58,7 +58,7 @@
     border-bottom: 1px solid var(--pa-line);
   }
   .admin-cadru--telefon .admin-antet { padding: 6px 12px 6px 16px; }
-  .admin-antet [data-css~="admin-logo"] { font-size: 19px; white-space: nowrap; }
+  .admin-antet [data-css~="admin-logo"] { font-size: var(--fs-4xl); white-space: nowrap; }
   .admin-antet [data-css~="admin-logo"] [data-css~="accent"] { color: var(--pa-accent-ink); background: var(--pa-accent); padding: 0 4px; border-radius: 3px; }
   .admin-antet-dreapta { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .admin-sina {
@@ -69,7 +69,7 @@
   .admin-sina-zona-buton {
     display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--pa-control-h); padding: 0 10px;
     border: 0; background: none; cursor: pointer; text-align: left;
-    font-family: var(--pa-font); font-weight: 700; font-size: 14.5px; color: var(--pa-text);
+    font-family: var(--pa-font); font-weight: 700; font-size: var(--fs-lg); color: var(--pa-text);
   }
   .admin-sina-zona-buton:hover { background: var(--pa-surface-3); }
   .admin-sina-zona-buton[aria-current="page"] { background: var(--pa-surface); box-shadow: 0 0 0 1px var(--pa-line); }
@@ -77,22 +77,22 @@
   .admin-sina-fila {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     width: 100%; min-height: var(--pa-control-h-sm); padding: 0 10px; border: 0; background: none; cursor: pointer;
-    text-align: left; font-family: var(--pa-font); font-size: 14px; font-weight: 500; color: var(--pa-muted);
+    text-align: left; font-family: var(--pa-font); font-size: var(--fs-md); font-weight: 500; color: var(--pa-muted);
   }
   .admin-sina-fila:hover { color: var(--pa-text); background: var(--pa-surface-3); }
   .admin-sina-fila[aria-current="page"] { background: var(--pa-accent); color: var(--pa-accent-ink); font-weight: 700; }
-  .admin-sina-contor { font-size: 12.5px; font-weight: 600; opacity: 0.8; }
+  .admin-sina-contor { font-size: var(--fs-sm); font-weight: 600; opacity: 0.8; }
   .admin-sina-nota {
     margin: 18px 0 0; padding: 12px 10px 0; border-top: 1px solid var(--pa-line);
-    font-size: 12.5px; line-height: 1.45; color: var(--pa-muted);
+    font-size: var(--fs-sm); line-height: 1.45; color: var(--pa-muted);
   }
   .admin-zona-cap { display: grid; gap: 6px; }
   .admin-zona-titlu {
     margin: 0; font-family: var(--pa-font-display); font-weight: 400; font-size: 32px; line-height: 1;
     letter-spacing: 0.5px; text-transform: uppercase; color: var(--pa-text);
   }
-  .admin-cadru--telefon .admin-zona-titlu { font-size: 28px; }
-  .admin-zona-sub { margin: 0; max-width: 70ch; font-size: 14px; font-weight: 500; color: var(--pa-muted); }
+  .admin-cadru--telefon .admin-zona-titlu { font-size: var(--fs-7xl); }
+  .admin-zona-sub { margin: 0; max-width: 70ch; font-size: var(--fs-md); font-weight: 500; color: var(--pa-muted); }
   .admin-file {
     display: flex; overflow-x: auto; scrollbar-width: none;
     margin: 0 -16px; padding: 0 16px; border-bottom: 1px solid var(--pa-line);
@@ -101,7 +101,7 @@
   .admin-fila {
     flex: none; min-height: var(--pa-control-h); padding: 0 12px; margin-bottom: -1px; cursor: pointer;
     border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; white-space: nowrap;
-    font-family: var(--pa-font); font-size: 14.5px; font-weight: 600; color: var(--pa-muted);
+    font-family: var(--pa-font); font-size: var(--fs-lg); font-weight: 600; color: var(--pa-muted);
   }
   .admin-fila:hover { color: var(--pa-text); background: var(--pa-surface-2); }
   .admin-fila[aria-current="page"] { color: var(--pa-text); border-bottom-color: var(--pa-text); }
@@ -111,7 +111,7 @@
   }
   .admin-subfila {
     flex: none; min-height: var(--pa-control-h); padding: 0 14px; border: 0; background: transparent; cursor: pointer;
-    white-space: nowrap; font-family: var(--pa-font); font-size: 14.5px; font-weight: 600; color: var(--pa-muted);
+    white-space: nowrap; font-family: var(--pa-font); font-size: var(--fs-lg); font-weight: 600; color: var(--pa-muted);
   }
   .admin-subfila:hover { color: var(--pa-text); }
   .admin-subfila[aria-current="page"] { background: var(--pa-ink); color: var(--pa-ink-text); }
@@ -123,10 +123,10 @@
   .admin-bara-jos-zona {
     position: relative; min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 3px; min-width: 0; padding: 0 2px; border: 0; border-radius: 0; background: none; cursor: pointer;
-    font-family: var(--pa-font); font-size: 11px; font-weight: 600; color: var(--pa-muted); white-space: nowrap;
+    font-family: var(--pa-font); font-size: var(--fs-2xs); font-weight: 600; color: var(--pa-muted); white-space: nowrap;
   }
   /* Cinci zone pe 320px: „Antrenamente” încape doar puțin mai mic. */
-  @media (max-width: 340px) { .admin-bara-jos-zona { font-size: 10px; } }
+  @media (max-width: 340px) { .admin-bara-jos-zona { font-size: var(--fs-3xs); } }
   .admin-cadru--telefon .admin-logout { min-height: var(--pa-control-h); }
   .admin-bara-jos-zona[aria-current="page"] { color: var(--pa-text); }
   .admin-bara-jos-icon {
@@ -143,7 +143,7 @@
     position: absolute; left: -9999px;
     background: var(--pa-accent); color: var(--pa-accent-ink);
     padding: 10px 16px; font-family: Archivo, sans-serif;
-    font-size: 13px; font-weight: 700; text-decoration: none;
+    font-size: var(--fs-sm); font-weight: 700; text-decoration: none;
   }
   .admin-sari:focus {
     left: 12px; top: 12px; z-index: 10;

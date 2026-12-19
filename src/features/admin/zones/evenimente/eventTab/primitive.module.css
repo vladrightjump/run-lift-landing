@@ -7,23 +7,23 @@
   }
   .admin-config-grup-cap:hover { background: var(--pa-surface-2); }
   .admin-config-grup-sageata {
-    color: var(--pa-muted-2); font-size: 12px; flex: none; width: 10px;
+    color: var(--pa-muted-2); font-size: var(--fs-xs); flex: none; width: 10px;
   }
   .admin-config-grup-titlu {
-    font-family: var(--pa-font); font-weight: 700; font-size: 17px; color: var(--pa-accent-text);
+    font-family: var(--pa-font); font-weight: 700; font-size: var(--fs-2xl); color: var(--pa-accent-text);
     flex: none;
   }
   .admin-config-grup-rezumat {
-    font-size: 13px; color: var(--pa-muted); min-width: 0;
+    font-size: var(--fs-sm); color: var(--pa-muted); min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .admin-config-grup-corp { padding: 0 20px 22px; }
   .admin-config-grup-corp > :global([data-css~="admin-config-hint"]) { margin: 0 0 18px; max-width: 62ch; }
   .admin-config-atentie {
-    font-size: 13px; color: var(--pa-warn); line-height: 1.4;
+    font-size: var(--fs-sm); color: var(--pa-warn); line-height: 1.4;
     display: flex; gap: 7px;
   }
-  .admin-config-atentie::before { content: "▲"; font-size: 9px; line-height: 1.7; flex: none; }
+  .admin-config-atentie::before { content: "▲"; font-size: var(--fs-3xs); line-height: 1.7; flex: none; }
   .admin-cronologie {
     grid-column: 1 / -1; list-style: none; margin: 0 0 4px; padding: 0;
     position: relative; font-variant-numeric: tabular-nums;
@@ -42,15 +42,15 @@
     background: var(--pa-input); border: 1px solid var(--pa-muted-2);
     align-self: center; position: relative; z-index: 1;
   }
-  .admin-cronologie-nume { font-size: 13px; color: var(--pa-text-2); }
-  .admin-cronologie-cand { font-size: 13px; color: var(--pa-text); }
-  .admin-cronologie-fata { font-size: 12px; color: var(--pa-muted-2); }
+  .admin-cronologie-nume { font-size: var(--fs-sm); color: var(--pa-text-2); }
+  .admin-cronologie-cand { font-size: var(--fs-sm); color: var(--pa-text); }
+  .admin-cronologie-fata { font-size: var(--fs-xs); color: var(--pa-muted-2); }
   .admin-cronologie-reper:global(.start) .admin-cronologie-punct {
     background: var(--pa-accent); border-color: var(--pa-accent-text);
     box-shadow: 0 0 0 3px var(--pa-focus-soft);
   }
   .admin-cronologie-reper:global(.start) .admin-cronologie-nume {
-    color: var(--pa-accent-text); font-weight: 700; font-size: 12px;
+    color: var(--pa-accent-text); font-weight: 700; font-size: var(--fs-xs);
   }
   .admin-cronologie-reper:global(.start) .admin-cronologie-cand { color: var(--pa-text); font-weight: 600; }
   .admin-cronologie-reper:global(.trecut) .admin-cronologie-nume,

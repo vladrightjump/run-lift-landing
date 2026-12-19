@@ -17,7 +17,7 @@
 .heading h3, .heading p, .notice p, .summary, .problem { margin: 0; }
 .heading h3 { font-size: clamp(18px, 2.5vw, 24px); }
 .heading p, .summary, .status span { color: var(--pa-muted); }
-.status { display: grid; font-size: 13px; gap: 3px; }
+.status { display: grid; font-size: var(--fs-sm); gap: 3px; }
 
 .notice {
   border-inline-start: 3px solid var(--pa-warn);
@@ -26,7 +26,7 @@
 }
 
 .editor { display: grid; gap: 10px; margin-block: 18px; }
-.import, .input { display: grid; gap: 5px; font-size: 13px; font-weight: 700; }
+.import, .input { display: grid; gap: 5px; font-size: var(--fs-sm); font-weight: 700; }
 .import input { max-width: 100%; }
 .input textarea {
   box-sizing: border-box;
@@ -35,7 +35,7 @@
   resize: vertical;
   width: 100%;
 }
-.problem { color: var(--pa-warn); font-size: 13px; }
+.problem { color: var(--pa-warn); font-size: var(--fs-sm); }
 
 .actions, .confirmActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions a { align-items: center; display: inline-flex; text-decoration: none; }

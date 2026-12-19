@@ -2,6 +2,6 @@
 
   .admin-mostenire-marca {
     display: inline-block; margin-left: 8px; padding: 1px 6px;
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     border: 1px solid var(--pa-accent-text); color: var(--pa-accent-text);
   }

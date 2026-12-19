@@ -1,6 +1,6 @@
-import shared4 from '../../../shared/ui/PublicMotion.module.css';
 import shared3 from './LandingStyles.module.css';
 import shared1 from '../../../shared/ui/PublicLayout.module.css';
+import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './ParticipantsSection.module.css';
 import type { CSSProperties } from 'react';
 import { useEventConfig } from '../../../shared/lib/useEventConfig';
@@ -70,7 +70,7 @@ export const ParticipantsSection = ({ stats, canSignUp = true, signupHref = '#in
         )}
         {!stats && (
           <div role="status" aria-busy="true" className={styles['e3-people-grid']} data-css={"e3-people-grid"}>
-            <span className={shared4['e3-sr']} data-css={"e3-sr"}>Se încarcă lista…</span>
+            <span className={comun.ascuns} data-css={"e3-sr"}>Se încarcă lista…</span>
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className={styles['e3-bib'] + ' ' + styles['e3-bib-skel']} data-css={"e3-bib e3-bib-skel"} aria-hidden="true">
                 <span className={styles['e3-skel'] + ' ' + styles.text1} data-css={"e3-skel"}  />

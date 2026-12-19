@@ -56,7 +56,7 @@
 .e3-format-tab[aria-selected='true']::after { transform: scaleX(1); }
 
 .e3-format-tab-nr {
-  font-size: 14px;
+  font-size: var(--fs-md);
   letter-spacing: 0.12em;
 }
 
@@ -141,7 +141,7 @@
   position: relative;
   padding-left: 26px;
   color: var(--e3-muted-strong);
-  font-size: 16px;
+  font-size: var(--fs-xl);
   line-height: 1.55;
 }
 

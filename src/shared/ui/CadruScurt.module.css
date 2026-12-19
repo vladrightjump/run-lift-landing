@@ -29,12 +29,12 @@
   }
   .cs-logo {
     font-family: 'Anton', sans-serif;
-    font-size: 22px;
+    font-size: var(--fs-5xl);
     letter-spacing: 1px;
     color: var(--e3-text);
   }
   .cs-brand-meta {
-    font-size: 11px;
+    font-size: var(--fs-2xs);
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
@@ -58,7 +58,7 @@
     border-top: 1px solid var(--e3-border);
     position: relative; z-index: 1; display: flex; flex-wrap: wrap;
     align-items: center; justify-content: center; gap: 10px 20px;
-    padding: 18px 20px; font-size: 12px; font-weight: 600;
+    padding: 18px 20px; font-size: var(--fs-xs); font-weight: 600;
     letter-spacing: 1.5px; text-transform: uppercase; color: var(--e3-muted);
   }
   .cs-footer a { color: var(--e3-muted); transition: color 0.2s ease; }
@@ -79,7 +79,7 @@
   .cs-sub {
     max-width: 520px;
     margin: 0;
-    font-size: 16px;
+    font-size: var(--fs-xl);
     line-height: 1.6;
     color: var(--e3-muted-strong);
     animation: fade-up 0.6s ease-out 0.2s both;
@@ -91,7 +91,7 @@
     border: none;
     cursor: pointer;
     font-family: 'Anton', sans-serif;
-    font-size: 18px;
+    font-size: var(--fs-3xl);
     letter-spacing: 1.5px;
     text-transform: uppercase;
     padding: 16px 34px;
@@ -108,7 +108,7 @@
   .cs-cta-secondary {
     margin-top: 6px; background: transparent; color: var(--e3-text);
     border: 1px solid var(--e3-border); cursor: pointer;
-    font-family: Anton, sans-serif; font-size: 18px; letter-spacing: 1.5px;
+    font-family: Anton, sans-serif; font-size: var(--fs-3xl); letter-spacing: 1.5px;
     text-transform: uppercase; padding: 16px 34px;
     transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
   }

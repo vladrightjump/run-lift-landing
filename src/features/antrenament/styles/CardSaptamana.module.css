@@ -17,7 +17,7 @@
      să vadă imediat UNDE a aterizat în program, nu doar ce scrie acolo. */
   .card .eticheta {
     margin: 0 0 6px;
-    font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase;
+    font-size: var(--fs-xs); letter-spacing: 1.4px; text-transform: uppercase;
     color: var(--e3-muted);
   }
   .titlu {
@@ -68,7 +68,7 @@
     padding: 4px 6px;
     background: var(--e3-accent-dim);
     color: var(--e3-accent);
-    font-size: 12px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
@@ -76,9 +76,9 @@
   .continut-faza :is(h3, h4), .notite :is(h3, h4) {
     margin: 1px 0 4px;
     color: var(--e3-text);
-    font: 750 15px/1.4 Archivo, sans-serif;
+    font: 750 var(--fs-lg)/1.4 Archivo, sans-serif;
   }
-  .card .continut-faza .corp, .card .notite .corp { font-size: 14px; color: var(--e3-muted-strong); }
+  .card .continut-faza .corp, .card .notite .corp { font-size: var(--fs-md); color: var(--e3-muted-strong); }
   .notite { border-top: 1px solid var(--e3-border); padding-top: 12px; }
 
 @media (prefers-reduced-motion: reduce) {

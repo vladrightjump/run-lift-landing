@@ -1,7 +1,7 @@
 
   .admin-config-optiune {
     display: inline-flex; align-items: center; gap: 8px; margin-top: 4px;
-    font-size: 13.5px; color: var(--pa-text); cursor: pointer; user-select: none;
+    font-size: var(--fs-md); color: var(--pa-text); cursor: pointer; user-select: none;
   }
   .admin-reels-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
   .admin-reels-list li {

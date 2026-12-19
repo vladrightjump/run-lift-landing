@@ -1,6 +1,6 @@
-import shared4 from '../../../shared/ui/PublicMotion.module.css';
 import shared3 from '../../../shared/ui/PublicControls.module.css';
 import shared2 from '../../../shared/ui/PublicSurface.module.css';
+import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './ReelsRail.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../../shared/lib/config';
@@ -374,7 +374,7 @@ export const ReelsRail = ({ reels, num, headline, body }: Props) => {
                   /
                 </span>
                 <span className={styles['e3-reels-count-total']} data-css={"e3-reels-count-total"}>{doiDigiti(total)}</span>
-                <span className={shared4['e3-sr']} data-css={"e3-sr"}>
+                <span className={comun.ascuns} data-css={"e3-sr"}>
                   {' '}
                   , {reels[centru]?.caption}
                 </span>
