@@ -119,3 +119,10 @@ it('keeps password sign-in available when organizer Google access is restricted'
   expect(screen.getByRole('button',{name:'Intră în cont'})).toBeTruthy();
   expect(onLogin).not.toHaveBeenCalled();
 });
+
+it('explains when the Google address already belongs to another profile',async () => {
+  render(<ContPage/>);
+  server.use(functionReply('google-signin',{error:'email_taken'}));
+  await credential();
+  expect((await screen.findByRole('alert')).textContent).toContain('are deja un profil Run + Lift');
+});

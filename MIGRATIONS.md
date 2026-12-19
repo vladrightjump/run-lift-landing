@@ -31,6 +31,10 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## O singură adresă pe profil — 19 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-adresa-unica](supabase/sql/supabase-migration-adresa-unica.sql) pune un index unic pe `lower(member_email)` și face ca `google_exchange` să întoarcă `email_taken` când un cont Google ar ajunge pe adresa altui profil (adresă schimbată la Google sau alt subiect Google pe o adresă deja legată). Două profiluri pe aceeași adresă blocau definitiv autentificarea cu parola pentru ea. Se oprește singură dacă găsește dubluri (în producție: zero pe 19 decembrie). Independentă de migrarea căilor de acces; site-ul arată deja mesajul pentru `email_taken`. Auditul: M2 din auditul de cod din 19 decembrie 2026.
+
 ## Cele trei căi ale contului — 19 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-access-paths](supabase/sql/supabase-migration-access-paths.sql) adaugă `events_access` (implicit activ) și `online_request` în `member_accounts`, unește apartenența la grup cu programul din parc (cine are una le primește pe amândouă), permite cererea online din profil și trimite sportivului un email la fiecare decizie, prin modul `access` din `send-email`. Se aplică împreună cu publicarea funcției `send-email`, înainte de deploy-ul site-ului. Până atunci, site-ul nou citește lipsa câmpurilor ca „evenimente active, fără cerere online”. Auditul: [docs/reviews/2026-12-19-audit-trei-cai-acces.md](docs/reviews/2026-12-19-audit-trei-cai-acces.md).

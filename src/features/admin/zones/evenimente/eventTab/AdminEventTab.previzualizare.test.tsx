@@ -8,7 +8,7 @@ describe('previzualizarea arată ce e pe ecran', () => {
 
   /** `window.open` care întoarce o fereastră falsă, ca s-o putem interoga. */
   const fereastraFalsa = () => {
-    const fereastra = { location: { href: '' }, close: vi.fn() };
+    const fereastra = { location: { href: '' }, close: vi.fn(), opener: {} as unknown };
     const open = vi
       .spyOn(window, 'open')
       .mockReturnValue(fereastra as unknown as Window);
@@ -24,6 +24,19 @@ describe('previzualizarea arată ce e pe ecran', () => {
 
     await waitFor(() => expect(saveEventConfigDraft).toHaveBeenCalledTimes(1));
     expect(saveEventConfigDraft.mock.calls[0][2].eventName).toBe('Ediție de test');
+    await waitFor(() => expect(fereastra.location.href).toBe('/?config=draft'));
+  });
+
+  /** Cu 'noopener', browserele întorc `null` și tabul rămânea gol. */
+  it('deschide tabul fără „noopener" și taie singur legătura înapoi', async () => {
+    const { fereastra, open } = fereastraFalsa();
+    await deschideCiorna();
+    fireEvent.change(camp('Numele evenimentului'), { target: { value: 'Ediție de test' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvează și previzualizează/ }));
+
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(fereastra.opener).toBeNull();
     await waitFor(() => expect(fereastra.location.href).toBe('/?config=draft'));
   });
 

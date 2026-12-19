@@ -485,6 +485,39 @@ describe('broadcast — reminderele programate', () => {
     expect((body.errors as { to: string }[])[0].to).toBe('ana@exemplu.ro');
   });
 
+  /** O pană de rețea la Resend nu mai oprește lista după ce zăvorul e consumat. */
+  it('o eroare de rețea la un destinatar devine un eșec jurnalizat, nu o oprire', async () => {
+    const f = await incarca({ stare: stare() });
+    let n = 0;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = String(input);
+      const cerere = { url, init, body: JSON.parse(String(init.body ?? '{}')) };
+      f.cereri.push(cerere);
+      if (url.includes(RESEND)) {
+        n++;
+        if (n === 1) throw new TypeError('network down');
+        return new Response('{"id":"re_1"}', { status: 200 });
+      }
+      return (ruteRpc(stare())(cerere) ?? raspunde(200, null)) as Response;
+    });
+    const { res, body } = await cere(f, { mode: 'broadcast', secret: SECRET, once_key: 'k' });
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ sent: 1, failed: 1 });
+    expect(jurnal(f)).toEqual([
+      expect.objectContaining({ email: 'ana@exemplu.ro', ok: false, provider_status: 0, eroare: 'network down' }),
+      expect.objectContaining({ email: 'ion@exemplu.ro', ok: true }),
+    ]);
+  });
+
+  it('jurnalul se scrie pe loturi, nu doar la final', async () => {
+    const multi = Array.from({ length: 23 }, (_, i) => ({
+      email: `p${i}@exemplu.ro`, nume: `P ${i}`, token_unsub: `u${i}`, token_renunt: `r${i}`,
+    }));
+    const f = await incarca({ stare: stare({ edition2_recipients: multi }) });
+    await cere(f, { mode: 'broadcast', secret: SECRET });
+    expect(f.catre(rpcUrl('log_emails')).map((c) => (c.body as { p_rows: unknown[] }).p_rows.length)).toEqual([10, 10, 3]);
+  });
+
   it('subiectul și textul pot fi impuse de apelant', async () => {
     const f = await incarca({ stare: stare() });
     await cere(f, {
