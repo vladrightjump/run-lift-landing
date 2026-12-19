@@ -29,7 +29,16 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.test.tsx', 'tests/unit/**/*.test.tsx'] },
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          include: ['src/**/*.test.tsx', 'tests/unit/**/*.test.tsx'],
+          // Primul test dintr-un fișier de admin importă la rece tot backoffice-ul
+          // (`await import('./AdminApp')`). Singur durează ~2,5s; pe un runner CI cu
+          // patru fișiere în paralel și acoperire activă trecea de implicitul de 5s
+          // (AdminApp.test și AdminApp.session.test, roșii intermitent pe 19 dec 2026).
+          testTimeout: 15_000,
+        },
       },
     ],
     coverage: {
