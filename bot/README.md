@@ -83,6 +83,9 @@ descris în cod, în **`.railway/railway.ts`** (Infrastructure as Code, la răd�
   trebuie să răspundă pe `/health` și compilarea lui `.railway/`;
 - builderul `RAILPACK`, cu Node din `engines` (`24.x`, LTS-ul din `.nvmrc`);
 - **verificarea de sănătate** `/health`: un deploy care nu pornește nu-l înlocuiește pe cel care merge.
+- **`npm start`** pornește Node cu `--network-family-autoselection-attempt-timeout=1000`: implicit,
+  Node renunță la o încercare de conectare IPv4/IPv6 după 250 ms, iar de pe Railway (SFO) până la
+  Telegram (Amsterdam) conexiunea durează uneori mai mult — de aici veneau erorile `ETIMEDOUT` la ~255 ms.
 
 Fișierul NU e citit la deploy: îl aplică CLI-ul Railway, explicit. Orice schimbare în el
 trece prin `railway config plan` (doar citește și arată diferențele) și apoi
