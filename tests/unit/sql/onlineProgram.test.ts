@@ -227,7 +227,7 @@ describe('Conturi Run + Lift', () => {
     const sql = readFileSync('supabase/sql/supabase-migration-access-paths.sql','utf8');
     const actions = /if p_action in \(([^)]*)\) then\s+update runlift\.member_accounts set\s+group_status/.exec(sql)![1]
       .match(/'([a-z_]+)'/g)!.map(a => a.slice(1,-1)).sort();
-    const edge = readFileSync('supabase/functions/send-email/index.ts','utf8');
+    const edge = readFileSync('supabase/functions/send-email/moduri/access.ts','utf8');
     const messages = /const ACCESS_MESSAGES[^=]*= \{([\s\S]*?)\n\};/.exec(edge)![1].match(/^\s+([a-z_]+):/gm)!.map(k => k.trim().slice(0,-1)).sort();
     expect(messages).toEqual(actions);
   });
