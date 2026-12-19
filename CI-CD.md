@@ -152,6 +152,12 @@ SHA-ul vine din `VERCEL_GIT_COMMIT_SHA` (env-ul de build Vercel). După deploy, 
 face poll pe `/version.json` și așteaptă până `commit` == commit-ul pe care tocmai
 l-a push-uit. Așa distingem „chiar s-a deployat noul cod" de „a rămas build-ul vechi".
 
+Excepție: un commit live **mai nou care îl conține** pe cel așteptat e tot un succes
+(verificat cu compare API-ul GitHub). Deploy Hook-ul construiește `main` așa cum e când
+pornește build-ul, deci la două merge-uri apropiate primul hook poate construi deja al
+doilea commit. Înainte, asta dădea un roșu fals după 4 minute (19 dec 2026) și ținea
+pe loc rularea următoare de pe main.
+
 Verificarea live: `scripts/check-live-deploy.mjs` (Node pur, fără toolchain).
 
 ## Deploy DOAR via CI
