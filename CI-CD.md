@@ -13,15 +13,23 @@ Workflow: `.github/workflows/ci-deploy.yml`.
 ```
 pull request spre main  sau  push main (= merge-ul unui PR)
    │
+   ├─ doar pe push în main: „Refolosește verificările PR-ului"
+   │    commit-ul de merge are același arbore ca ultimul commit din PR, iar
+   │    poarta a fost verde pe el? → sare peste static/unitare/e2e (vezi mai jos)
+   │
    │  în paralel, fiecare pe runner-ul lui:
    ├─ „Verificări — linter, cod mort, typecheck"
-   ├─ „Verificări — teste unitare (cu acoperire)"
-   ├─ „Verificări — e2e (1/2)"  ┐ build (cu garda CSP↔config) + browserul,
-   ├─ „Verificări — e2e (2/2)"  ┘ apoi jumătate din Playwright, PE build
-   ├─ „Botul de Telegram (teste + build)"
+   ├─ „Verificări — teste unitare (1/4 … 4/4)" → „… (cu acoperire)": unește
+   │    rapoartele și verifică pragurile de acoperire pe toată suita
+   ├─ „Verificări — e2e (1/3, 2/3, 3/3)"  build (cu garda CSP↔config) + browserul,
+   │    apoi o treime din Playwright, PE build
+   ├─ „Verificări — e2e pe alte configurări"  build fără conturi + member-release,
+   │    build cu Google simulat + google.spec
+   ├─ „Botul de Telegram (teste + build)"  (rulează mereu, și pe main)
    │
-   ├─ poarta „Verificări (typecheck + teste + build)": verde doar dacă primele
-   │  patru sunt verzi. Ea și „Botul de Telegram" sunt cele cerute de regula de pe main.
+   ├─ poarta „Verificări (typecheck + teste + build)": verde doar dacă toate
+   │  verificările de site sunt verzi (sau, pe main, refolosite). Ea și „Botul de
+   │  Telegram" sunt cele cerute de regula de pe main.
    │   (dacă PICĂ ceva → STOP: PR-ul nu intră, main nu se deployează)
    ▼
    └─ job „deploy": doar pe main, doar dacă poarta e verde. Pe un PR, „skipped".
@@ -41,12 +49,34 @@ Până pe 4 oct, „Verificări" era un singur job, cu pașii la rând: ~3m40s, 
 testele unitare ~65s și e2e ~90s, adică aproape tot. Acum:
 
 - static, unitare și e2e pornesc deodată, pe runnere separate;
-- e2e e tăiat în două (`--shard=1/2`, `2/2`), iar fiecare bucată folosește toate
+- e2e e tăiat în bucăți (`--shard`), iar fiecare bucată folosește toate
   cele 4 nuclee ale runner-ului (`workers: '100%'` pe CI în `playwright.config.ts`;
   implicitul era jumătate);
-- bibliotecile de sistem ale browserului (apt, ~15s) se instalează în timpul build-ului;
 - testele unitare `.ts` rulează în Node, nu în jsdom (vezi `vitest.config.ts`); jsdom
   se construia pentru fiecare fișier și mânca ~47s din timpul cumulat.
+
+### A doua tăiere (19 dec 2026)
+
+Suita crescuse: un PR ajunsese la ~2m50s, iar merge → live la ~4m. Drumul critic
+erau testele unitare cu acoperire (~2m10s într-un singur job) și bucățile e2e
+(~2m20s, din care ~20s erau build-ul și testul unei variante de configurare). Acum:
+
+- **unitarele în patru bucăți** (Vitest le împarte după hash, nu după durată, iar testele SQL pe PGlite sunt grele; cu trei, o bucată ajungea la ~1m20s). Fiecare scrie un raport „blob" cu acoperirea ei,
+  fără praguri. Job-ul „Verificări — teste unitare (cu acoperire)" le unește
+  (`vitest --merge-reports --coverage`, ~1s) și abia acolo verifică pragurile, pe
+  toată suita, exact ca înainte;
+- **e2e în trei bucăți**, iar cele două variante de configurare (fără conturi, cu
+  Google) au job-ul lor, în paralel, în loc să stea la coada bucăților;
+- **browserul:** doar `chromium-headless-shell` (Chromium-ul complet nu era folosit),
+  iar `install-deps` (apt, 9–26s) rulează doar dacă `ldd` găsește o bibliotecă lipsă
+  pe runner. Pașii stau în `.github/actions/playwright-chromium`;
+- **pe main nu se repetă verificările.** Regula cere PR-ul la zi cu main, deci
+  commit-ul de merge are exact arborele de fișiere al ultimului commit din PR, pe
+  care verificările tocmai au trecut. Job-ul `reuse` confirmă asta prin API (același
+  arbore + poarta verde pe acel commit) și atunci static/unitare/e2e sunt „skipped",
+  iar deploy-ul pornește imediat. Dacă ceva nu se potrivește (rulare manuală, arbori
+  diferiți, o eroare de API), rulează totul, ca înainte. Botul rulează mereu: Railway
+  îl așteaptă.
 
 **Poarta.** Regula de pe `main` cere o verificare cu numele vechiului job,
 „Verificări (typecheck + teste + build)". Acum e un job mic care așteaptă celelalte
@@ -55,8 +85,9 @@ verificare obligatorie **„skipped" ca trecută**, iar fără `always()` poarta
 „skipped" exact când un job de dinainte pică. Nu scoate `always()` și nu înlocui
 verificarea rezultatelor cu `success()`.
 
-**Ce costă:** fiecare job își face `npm ci` (~5s, din cache), iar e2e face build-ul
-de două ori (~8s fiecare). Merită: drumul critic e acum cel mai lung job, nu suma lor.
+**Ce costă:** fiecare job își face `npm ci` (~5s, din cache) și pornirea runner-ului
+(~15s); repo-ul e public, deci minutele de Actions sunt gratuite. Merită: drumul
+critic e cel mai lung job, nu suma lor.
 
 ### De ce build-ul e ÎNAINTEA testelor e2e
 
@@ -120,6 +151,12 @@ La build, `scripts/write-version.ts` scrie `dist/version.json`:
 SHA-ul vine din `VERCEL_GIT_COMMIT_SHA` (env-ul de build Vercel). După deploy, CI
 face poll pe `/version.json` și așteaptă până `commit` == commit-ul pe care tocmai
 l-a push-uit. Așa distingem „chiar s-a deployat noul cod" de „a rămas build-ul vechi".
+
+Excepție: un commit live **mai nou care îl conține** pe cel așteptat e tot un succes
+(verificat cu compare API-ul GitHub). Deploy Hook-ul construiește `main` așa cum e când
+pornește build-ul, deci la două merge-uri apropiate primul hook poate construi deja al
+doilea commit. Înainte, asta dădea un roșu fals după 4 minute (19 dec 2026) și ținea
+pe loc rularea următoare de pe main.
 
 Verificarea live: `scripts/check-live-deploy.mjs` (Node pur, fără toolchain).
 

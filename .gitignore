@@ -35,3 +35,6 @@ supabase/.temp/
 
 # Programe importate local, cu conținut preluat din alte aplicații
 imports/
+
+# Rapoartele blob ale bucăților Vitest (CI le unește).
+.vitest-reports/
