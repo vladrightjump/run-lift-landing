@@ -527,6 +527,7 @@ Cod: `AdminLaunchTab.tsx`.
 ### 4.5 Comunicare → Trimite emailuri
 
 Cod: `AdminEmailTab.tsx` (audiențele din ediția deschisă), `AnuntIstoric.tsx` (anunțul către toți),
+`CompunereEmail.tsx` (editorul și previzualizarea, comune celor două),
 `emailAudience.ts`, `sendLock.ts`, `anunt.ts`.
 
 ```mermaid
