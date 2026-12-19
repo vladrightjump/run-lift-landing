@@ -397,6 +397,8 @@ export const useCiornaEveniment = (
   };
 
   const revino = async (id: string, editie: number) => {
+    // Reîncărcarea de după revenire așază ciorna de pe server peste cea de pe ecran.
+    if (!potPleca()) return;
     setRefuz(null);
     try {
       await restoreDraft(token, id);

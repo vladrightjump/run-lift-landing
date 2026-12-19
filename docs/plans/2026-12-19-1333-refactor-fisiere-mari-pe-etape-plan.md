@@ -235,6 +235,8 @@ PR separat: funcția Edge se publică manual, după merge, nu odată cu site-ul.
 
 ### Etapa 5 (PR 5): grupul din parc
 
+**Stare:** livrată în PR-ul care adaugă această notă.
+
 PR separat: ecranele se folosesc în fiecare zi de antrenament, deci se schimbă într-o zi liberă.
 
 **Waits on:** PR 3, doar ordinea de merge, ca limita să poată coborî.
@@ -259,6 +261,8 @@ PR separat: ecranele se folosesc în fiecare zi de antrenament, deci se schimbă
 - **Verification:** `npm run lint` trece cu 500, fără excepții în `src/`.
 
 ### Etapa 6 (PR 6): paginile publice
+
+**Stare:** livrată în PR-ul care adaugă această notă.
 
 PR separat: atinge formularul de înscriere, deci ajunge în producție doar când nu sunt înscrieri deschise sau cu o înscriere de probă.
 

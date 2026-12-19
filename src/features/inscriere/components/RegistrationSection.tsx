@@ -4,12 +4,11 @@ import shared3 from '../../../shared/ui/PublicSurface.module.css';
 import shared1 from '../../../shared/ui/PublicLayout.module.css';
 import styles from './RegistrationSection.module.css';
 import { useEventConfig, useEditionStrings } from '../../../shared/lib/useEventConfig';
-import type { FieldName } from '../../../shared/lib/validation';
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { useCountUp } from '../../../shared/lib/useCountUp';
 import { AccountChoice, AccountActivation } from './AccountRegistration';
-import { BirthDateField } from './BirthDateField';
+import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import {
   AntetLocuri,
@@ -19,7 +18,6 @@ import {
   ButonReincearca,
   ButonReset,
   ButonTrimite,
-  CampText,
   IconEroare,
   LinkContact,
   BaraIncarcare,
@@ -54,19 +52,12 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
   const { EVENT_SUMMARY_LINE, SUCCESS_SEE_YOU } = useEditionStrings();
   const {
     waitlistMode, waitlistLeft, slots, isSoldOut, isWaitlistFull, showForm, closedReason,
-    phase, errors, birthISO, dateErrMsg, confirmName, submittedAsWaitlist,
-    formRef, handleSubmit, clearErrorFor, setBirth, resetForm, setErrors, setPhase, hpProps,
+    phase, errors, confirmName, submittedAsWaitlist, formRef, clearErrorFor, resetForm,
   } = reg;
 
   // Contorul urcă spre valoarea reală în loc să sară de la „–". `null` cât
   // timp statisticile n-au sosit, ca marcajul de gol să rămână.
   const remainingShown = useCountUp(stats ? slots.remaining : null);
-
-  /** BirthDateField ne dă ISO; `useRegistration` ține {d,m,y}. */
-  const setBirthFromISO = (iso: string) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    setBirth(m ? { d: String(Number(m[3])), m: String(Number(m[2])), y: m[1] } : { d: '', m: '', y: '' });
-  };
 
   return (
     <section id="inscriere" className={shared1['e3-sec'] + ' ' + styles['e3-reg']} data-css={"e3-sec e3-reg"}>
@@ -144,68 +135,15 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
             </div>
 
             {showForm && (
-              <form
-                ref={formRef}
-                noValidate
-                onSubmit={handleSubmit}
-                onInput={(e) => {
-                  const el = e.target as HTMLElement;
-                  const name = el.getAttribute('name') as FieldName | null;
-                  if (name && name !== 'acord') clearErrorFor(name);
-                }}
-                className={styles['e3-reg-form']} data-css={"e3-reg-form"}
-              >
-                {/* Capcană anti-bot: invizibilă pentru oameni, tentantă pentru
-                    scripturile care completează orice câmp. Verificată pe server. */}
-                <input type="text" {...hpProps} />
+              <FormularInscriere reg={reg} className={styles['e3-reg-form']} dataCss="e3-reg-form">
                 <div className={styles['e3-reg-fields']} data-css={"e3-reg-fields"}>
-                  <CampText
-                    nume="nume"
-                    eticheta="Nume *"
-                    tip="text"
-                    placeholder="Popescu"
-                    autoComplete="family-name"
-                    eroare={errors.nume}
-                    mesajEroare="Completează numele de familie."
-                  />
-                  <CampText
-                    nume="prenume"
-                    eticheta="Prenume *"
-                    tip="text"
-                    placeholder="Ana"
-                    autoComplete="given-name"
-                    eroare={errors.prenume}
-                    mesajEroare="Completează prenumele."
-                  />
-                  <CampText
-                    nume="telefon"
-                    eticheta="Telefon *"
-                    tip="tel"
-                    placeholder="07xx xxx xxx"
-                    autoComplete="tel"
-                    eroare={errors.telefon}
-                    mesajEroare="Numărul de telefon nu e valid."
-                  />
+                  <CampInscriere reg={reg} nume="nume" />
+                  <CampInscriere reg={reg} nume="prenume" />
+                  <CampInscriere reg={reg} nume="telefon" />
                 </div>
                 <div className={styles['e3-reg-stack']} data-css={"e3-reg-stack"}>
-                  <CampText
-                    nume="email"
-                    eticheta="Email *"
-                    tip="email"
-                    placeholder="ana@email.ro"
-                    autoComplete="email"
-                    eroare={errors.email}
-                    mesajEroare="Adresa de email nu e validă."
-                  />
-                  <BirthDateField
-                    value={birthISO}
-                    onChange={(iso) => {
-                      setBirthFromISO(iso);
-                      clearErrorFor('dataNasterii');
-                    }}
-                    error={!!errors.dataNasterii}
-                    errMsg={dateErrMsg}
-                  />
+                  <CampInscriere reg={reg} nume="email" />
+                  <CampDataNasterii reg={reg} />
                 </div>
                 <p className={styles['e3-reg-note']} data-css={"e3-reg-note"}>
                   Participanții trebuie să aibă minim 14 ani în ziua evenimentului. Stațiile și greutățile sunt
@@ -218,7 +156,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                   className={styles.acord}
                 />
                 <ButonTrimite peListaDeAsteptare={waitlistMode} className={styles.trimite} />
-              </form>
+              </FormularInscriere>
             )}
 
             {/* Închis (eveniment trecut / înscrieri închise / totul plin) */}
@@ -268,10 +206,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                 <div className={shared4['e3-reg-panel-title']} data-css={"e3-reg-panel-title"}>{TEXT_EROARE_TITLU}</div>
                 <p className={shared4['e3-reg-panel-msg']} data-css={"e3-reg-panel-msg"}>{TEXT_EROARE_MESAJ}</p>
                 <ButonReincearca
-                  onClick={() => {
-                    setErrors({});
-                    setPhase('form');
-                  }}
+                  onClick={() => reiaFormularul(reg)}
                   className={styles.retry}
                 />
               </div>

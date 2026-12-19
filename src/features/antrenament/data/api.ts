@@ -1,5 +1,4 @@
-import { SUPABASE } from '../../../shared/lib/config';
-import { SubmitHttpError } from '../../../shared/lib/errors';
+import { rpcStrict } from '../../../shared/lib/rpc';
 
 /** O săptămână din programul de antrenamente, așa cum o vede pagina publică. */
 export type WeeklyWorkout = { numar: number; titlu: string; corp: string };
@@ -21,20 +20,7 @@ export type WeeklyWorkout = { numar: number; titlu: string; corp: string };
  * cheia publicabilă.
  */
 export const fetchWeeklyWorkouts = async (signal?: AbortSignal): Promise<WeeklyWorkout[]> => {
-  const res = await fetch(`${SUPABASE.url}/rest/v1/rpc/public_weekly_workouts`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE.publishableKey,
-      'Content-Type': 'application/json',
-      'Content-Profile': SUPABASE.schema,
-    },
-    body: '{}',
-    signal,
-  });
-  if (!res.ok) {
-    throw new SubmitHttpError(res.status, await res.text().catch(() => ''));
-  }
-  const raw: unknown = await res.json();
+  const raw = await rpcStrict<unknown>('public_weekly_workouts', {}, signal);
   // Tolerant ca `parseEventConfig`: ce nu are forma așteptată se sare, în loc să
   // rupă pagina. O săptămână stricată nu are de ce să le ascundă pe celelalte.
   if (!Array.isArray(raw)) return [];
