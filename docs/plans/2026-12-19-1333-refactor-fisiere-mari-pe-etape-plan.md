@@ -96,7 +96,7 @@ Detectorul de duplicate găsește 21 de blocuri, 0,57% din cod. Contează cele �
 
 ### Etapa 1 (PR 1): ecranul Participanți
 
-**Stare:** livrată în PR-ul care adaugă acest plan. Următoarea este Etapa 2.
+**Stare:** livrată (#138).
 
 **Waits on:** nimic.
 
@@ -152,6 +152,8 @@ Detectorul de duplicate găsește 21 de blocuri, 0,57% din cod. Contează cele �
 Limita nu acoperă `supabase/`, pe care linterul îl ignoră. Funcția de email se măsoară separat, în Etapa 4.
 
 ### Etapa 2 (PR 2): emailurile din admin
+
+**Stare:** livrată în PR-ul care adaugă această notă.
 
 PR separat: merge-ul etapei 1 trebuie văzut în producție înainte ca ecranul din care se trimit emailuri să se schimbe.
 
