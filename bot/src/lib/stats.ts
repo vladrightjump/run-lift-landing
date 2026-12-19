@@ -13,15 +13,15 @@ export interface YesRow { session_id: string; member_id: string }
 /** One "came" record, already joined with its training's date. */
 export interface Visit { member_id: string; session_date: string }
 
-export const MILESTONES = [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500] as const;
+const MILESTONES = [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500] as const;
 
 const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie',
   'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
 const MONTHS_SHORT = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 export const monthOf = (iso: string) => iso.slice(0, 7);
-export const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4);
-export const shortDate = (iso: string) => Number(iso.slice(8, 10)) + ' ' + MONTHS_SHORT[Number(iso.slice(5, 7)) - 1];
+const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4);
+const shortDate = (iso: string) => Number(iso.slice(8, 10)) + ' ' + MONTHS_SHORT[Number(iso.slice(5, 7)) - 1];
 export function previousMonth(ym: string): string {
   const y = Number(ym.slice(0, 4));
   const m = Number(ym.slice(5, 7));

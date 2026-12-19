@@ -33,7 +33,7 @@ export async function readAll<T>(page: (from: number, to: number) => Page<T>): P
 
 export interface StatsData { held: HeldSession[]; all: Visit[] }
 
-export async function readStats(today: string): Promise<StatsData> {
+async function readStats(today: string): Promise<StatsData> {
   const db = createAdminClient();
   const held = await readAll<HeldSession>((from, to) => db.from('training_sessions')
     .select('id, session_date').neq('status', 'cancelled').lte('session_date', today)
@@ -78,7 +78,7 @@ export const myStatsPorts = (today: string): MyStatsPorts => ({
 
 // ── Group posts: milestones and the monthly recap ──────────────────────────
 
-export type Claim = 'claimed' | 'taken' | 'unavailable';
+type Claim = 'claimed' | 'taken' | 'unavailable';
 
 export interface GroupPostPorts {
   group: string;
@@ -133,7 +133,7 @@ export async function runMonthlyRecap(ports: GroupPostPorts): Promise<boolean> {
 const missingTable = (error: { code?: string; message?: string } | null) =>
   !!error && (error.code === '42P01' || error.code === 'PGRST205' || /bot_announcements/.test(error.message ?? '') && /exist|find/.test(error.message ?? ''));
 
-export const groupPostPorts = (group: string, today: string): GroupPostPorts => ({
+const groupPostPorts = (group: string, today: string): GroupPostPorts => ({
   group,
   today,
   stats: () => readStats(today),

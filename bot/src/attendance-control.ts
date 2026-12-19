@@ -21,7 +21,7 @@ import { todayInTz } from './lib/tz.js';
 
 
 export interface CardSession { id: string; session_date: string; starts_at: string; location: string }
-export interface CardMember { id: string; full_name: string }
+interface CardMember { id: string; full_name: string }
 
 export interface AttendancePorts {
   organizers: number[];
@@ -47,7 +47,7 @@ const short = (name: string) => {
   return parts.length > 1 ? `${parts[0]} ${parts.at(-1)![0]}.` : parts[0] ?? '?';
 };
 
-export function cardText(session: CardSession, members: CardMember[], responses: Map<string, 'yes' | 'no'>): string {
+function cardText(session: CardSession, members: CardMember[], responses: Map<string, 'yes' | 'no'>): string {
   const came = members.filter((m) => responses.get(m.id) === 'yes').length;
   return [
     `✅ <b>Cine a venit</b> · ${esc(dayLabel(session.session_date))}, ${esc(session.starts_at.slice(0, 5))}`,
@@ -58,7 +58,7 @@ export function cardText(session: CardSession, members: CardMember[], responses:
   ].join('\n');
 }
 
-export function cardKeyboard(key: string, card: Card, responses: Map<string, 'yes' | 'no'>): InlineKeyboard {
+function cardKeyboard(key: string, card: Card, responses: Map<string, 'yes' | 'no'>): InlineKeyboard {
   const rows: InlineKeyboard = [];
   card.members.forEach((m, i) => {
     const button = { text: (responses.get(m.id) === 'yes' ? '✅ ' : '▫️ ') + short(m.full_name), callback_data: `pz:${key}:${i}` };
