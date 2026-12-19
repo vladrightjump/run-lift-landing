@@ -63,6 +63,15 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
   const current = events?.filter(e => e.current !== false) ?? [];
   const past = events?.filter(e => e.current === false) ?? [];
   const onlineRequest = member.online_request ?? 'none';
+  // Programul se arată după drept, nu doar după aprobare: un program dat înainte de
+  // unirea grupului rămâne vizibil până la decizia pe cerere, ca și înainte de migrare.
+  const schedule = (member.group_status === 'approved' || member.schedule_access) && <>
+    <p>Programul următoarelor 14 zile</p>
+    {!member.schedule.length && <p>Nu sunt programate antrenamente.</p>}
+    {member.schedule.map(s => <div className={styles.row} key={s.session_date + s.starts_at}>
+      <strong>{date(s.session_date)} · {s.starts_at.slice(0,5)}</strong> {s.location}
+    </div>)}
+  </>;
   const open = (apply: boolean) => { setEditing(true); setApplying(apply); setMessage(undefined); };
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,19 +137,17 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
       <section className={events ? undefined : styles.wide}><h2>Grupul din parc</h2>
         {member.group_status === 'approved' ? <>
           <span className={styles.pill} data-tone="ok">Membru</span>
-          <p>Programul următoarelor 14 zile</p>
-          {!member.schedule.length && <p>Nu sunt programate antrenamente.</p>}
-          {member.schedule.map(s => <div className={styles.row} key={s.session_date + s.starts_at}>
-            <strong>{date(s.session_date)} · {s.starts_at.slice(0,5)}</strong> {s.location}
-          </div>)}
+          {schedule}
         </> : member.group_status === 'pending' ? <>
           <span className={styles.pill} data-tone="wait">În verificare</span>
           <p>Organizatorii verifică cererea ta. Primești un email când decid.</p>
+          {schedule}
         </> : <>
           {member.group_status === 'declined' && <span className={styles.pill} data-tone="off">Cerere neaprobată</span>}
           <p>{member.group_status === 'declined' ? 'Cererea ta nu a fost aprobată. Poți trimite una nouă.'
             : 'Antrenamente în parc cu grupul. După aprobare vezi programul următoarelor 14 zile.'}</p>
           <a href="#profil" onClick={event => { event.preventDefault(); open(true); }}>Solicită acces în grup →</a>
+          {schedule}
         </>}
       </section>
       <section className={styles.wide}><h2>Antrenamente online</h2>
