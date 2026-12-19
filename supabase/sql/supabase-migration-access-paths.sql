@@ -15,9 +15,19 @@ do $$ begin
   end if;
 end $$;
 
--- Grupul devine un singur drept: cine are una din jumătăți le primește pe amândouă.
+-- Copia stării dinainte, ca unirea de mai jos să se poată anula (vezi MIGRATIONS.md).
+-- Se creează o singură dată: o rulare repetată nu suprascrie starea originală.
+create table if not exists runlift.member_access_backup_20261219 as
+  select user_id, group_status, schedule_access, now() as saved_at from runlift.member_accounts;
+alter table runlift.member_access_backup_20261219 enable row level security;
+revoke all on runlift.member_access_backup_20261219 from public, anon, authenticated;
+
+-- Grupul devine un singur drept. Membrii aprobați primesc și programul din parc.
+-- Cine avea doar programul, fără nicio cerere, era deja tratat ca membru: devine aprobat.
+-- Cererile în așteptare sau respinse rămân la decizia organizatorilor; programul dat
+-- anterior rămâne vizibil până la acea decizie.
 update runlift.member_accounts set schedule_access=true where group_status='approved' and not schedule_access;
-update runlift.member_accounts set group_status='approved' where schedule_access and group_status<>'approved';
+update runlift.member_accounts set group_status='approved' where schedule_access and group_status='none';
 
 -- Emailul către sportiv după o decizie. Nu blochează niciodată decizia.
 CREATE OR REPLACE FUNCTION runlift.notify_member_access(p_user uuid, p_action text)
@@ -143,13 +153,12 @@ CREATE OR REPLACE FUNCTION runlift.admin_accounts(p_token uuid, p_user uuid DEFA
 AS $function$
 begin
   if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
-  if p_action in ('approve','decline','revoke','enable','disable','decline_online','enable_events','disable_events',
-      'show_schedule','hide_schedule') then
+  if p_action in ('approve','decline','revoke','enable','disable','decline_online','enable_events','disable_events') then
     update runlift.member_accounts set
       group_status=case p_action when 'approve' then 'approved' when 'decline' then 'declined'
         when 'revoke' then 'none' else group_status end,
-      schedule_access=case p_action when 'approve' then true when 'revoke' then false
-        when 'show_schedule' then true when 'hide_schedule' then false else schedule_access end,
+      schedule_access=case p_action when 'approve' then true when 'revoke' then false when 'decline' then false
+        else schedule_access end,
       online=case p_action when 'enable' then true when 'disable' then false else online end,
       online_request=case p_action when 'enable' then 'none' when 'disable' then 'none'
         when 'decline_online' then 'declined' else online_request end,
@@ -158,11 +167,10 @@ begin
       when 'decline' then group_status='pending' when 'revoke' then group_status='approved' or schedule_access
       when 'approve' then group_status <> 'approved' when 'enable' then not online when 'disable' then online
       when 'decline_online' then online_request='pending' and not online
-      when 'enable_events' then not events_access when 'disable_events' then events_access
-      when 'show_schedule' then not schedule_access else schedule_access end;
+      when 'enable_events' then not events_access else events_access end;
     if not found then raise exception 'account_changed'; end if;
     perform runlift.sala_jurnal(p_token,'member_access',jsonb_build_object('user_id',p_user,'action',p_action));
-    if p_action not in ('show_schedule','hide_schedule') then perform runlift.notify_member_access(p_user,p_action); end if;
+    perform runlift.notify_member_access(p_user,p_action);
   elsif p_action is distinct from 'list' then raise exception 'action_invalid'; end if;
   return (select coalesce(jsonb_agg(row_data order by (row_data.group_status='pending' or row_data.online_request='pending') desc,
       row_data.created_at desc),'[]')

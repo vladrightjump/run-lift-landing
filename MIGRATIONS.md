@@ -37,7 +37,53 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ## Cele trei căi ale contului — 19 decembrie 2026 (NEAPLICATĂ)
 
-[Migrarea supabase-migration-access-paths](supabase/sql/supabase-migration-access-paths.sql) adaugă `events_access` (implicit activ) și `online_request` în `member_accounts`, unește apartenența la grup cu programul din parc (cine are una le primește pe amândouă), permite cererea online din profil și trimite sportivului un email la fiecare decizie, prin modul `access` din `send-email`. Se aplică împreună cu publicarea funcției `send-email`, înainte de deploy-ul site-ului. Până atunci, site-ul nou citește lipsa câmpurilor ca „evenimente active, fără cerere online”. Auditul: [docs/reviews/2026-12-19-audit-trei-cai-acces.md](docs/reviews/2026-12-19-audit-trei-cai-acces.md).
+[Migrarea supabase-migration-access-paths](supabase/sql/supabase-migration-access-paths.sql) adaugă `events_access` (implicit activ) și `online_request` în `member_accounts`, unește apartenența la grup cu programul din parc, permite cererea online din profil și trimite sportivului un email la fiecare decizie, prin modul `access` din `send-email`. Auditul: [docs/reviews/2026-12-19-audit-trei-cai-acces.md](docs/reviews/2026-12-19-audit-trei-cai-acces.md).
+
+**Unirea grupului.** Membrii aprobați primesc și programul. Cine avea doar programul, fără nicio cerere (`none`), devine aprobat. Cererile în așteptare sau respinse **nu** se aprobă automat: programul dat anterior rămâne vizibil până la decizia organizatorilor, iar respingerea îl retrage. Starea dinainte se salvează în `runlift.member_access_backup_20261219` (o singură dată, fără acces din browser).
+
+**Ordinea:** migrarea → `supabase functions deploy send-email` → deploy site. Între primii doi pași, deciziile se salvează, dar emailul se pierde (funcția veche răspunde `unknown_mode`). Site-ul nou funcționează și înainte de migrare, cu excepția butonului de cerere online.
+
+**Înainte** (salvează rezultatele):
+
+```sql
+select group_status, schedule_access, online, count(*) from runlift.member_accounts group by 1,2,3 order by 1,2,3;
+select count(*) from runlift.member_accounts;
+-- cine va deveni aprobat automat (doar programul, fără cerere)
+select user_id, first_name, last_name from runlift.member_accounts where schedule_access and group_status='none';
+-- secretul de difuzare trebuie să existe, altfel nu pleacă niciun email
+select runlift.broadcast_secret() is not null as secret_set;
+```
+
+**După** (în 5 minute):
+
+```sql
+select count(*) from runlift.member_accounts;                                            -- = înainte
+select count(*) from runlift.member_access_backup_20261219;                              -- = înainte
+select count(*) from runlift.member_accounts where events_access is not true;            -- 0
+select count(*) from runlift.member_accounts where group_status='approved' and not schedule_access; -- 0
+select count(*) from runlift.member_accounts where schedule_access and group_status='none';         -- 0
+select online, count(*) from runlift.member_accounts group by 1;                         -- = înainte
+select has_function_privilege('anon','runlift.notify_member_access(uuid,text)','execute'); -- false
+```
+
+Test manual: un cont de test, `disable_events` apoi `enable_events` din Conturi; în Livrare apar două rânduri `mod='access'` cu status trimis.
+
+**Anulare:**
+
+1. Redeploy la build-ul anterior al site-ului și la `send-email` anterior.
+2. Reaplică definițiile vechi ale `account_portal` și `admin_accounts` din [supabase-migration-profile-permissions.sql](supabase/sql/supabase-migration-profile-permissions.sql); opțional `drop function runlift.notify_member_access(uuid,text);`.
+3. Restaurează grupul și programul pentru rândurile neschimbate de organizatori de la deploy:
+
+```sql
+update runlift.member_accounts m set group_status=b.group_status, schedule_access=b.schedule_access
+  from runlift.member_access_backup_20261219 b
+  where b.user_id=m.user_id and m.group_status='approved' and m.schedule_access
+    and (b.group_status,b.schedule_access) is distinct from ('approved',true)
+    and not exists (select 1 from runlift.admin_events e where e.tip='member_access'
+      and e.detaliu->>'user_id'=m.user_id::text and e.created_at > b.saved_at);
+```
+
+4. Coloanele `events_access` și `online_request` pot rămâne: funcțiile vechi le ignoră. Tabelul de backup se șterge după ce versiunea nouă e confirmată.
 
 ## Program online privat — 12 decembrie 2026
 

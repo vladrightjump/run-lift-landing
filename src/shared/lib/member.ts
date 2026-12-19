@@ -79,6 +79,7 @@ export function useMember(page: 'read' | 'program') {
   const [member, setMember] = useState<Portal>();
   const [failed, setFailed] = useState(false);
   const retry = useRef<() => void>(() => {});
+  const inflight = useRef<AbortController>(undefined);
   useEffect(() => {
     if (googleMembers) return watchGoogleMember(next => {
       setFailed(false);
@@ -97,6 +98,7 @@ export function useMember(page: 'read' | 'program') {
     const load = () => {
       pending?.abort();
       pending = new AbortController();
+      inflight.current = pending;
       const {signal} = pending;
       void memberRequest(id, page, {}, signal).then(data => {
         if (!signal.aborted) { setMember(data); setFailed(false); }
@@ -118,5 +120,7 @@ export function useMember(page: 'read' | 'program') {
     };
   }, [page, id]);
   return { signedOut: id === null, member: member?.user_id === id ? member : undefined,
-    failed, reload: () => retry.current(), setMember };
+    failed, reload: () => retry.current(),
+    // O citire pornită înaintea unei acțiuni ar suprascrie rezultatul ei cu starea veche.
+    setMember: (value: Portal) => { inflight.current?.abort(); setMember(value); } };
 }

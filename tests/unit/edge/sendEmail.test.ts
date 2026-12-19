@@ -978,6 +978,15 @@ describe('access — sportivul află de o decizie în profil', () => {
     expect(jurnal(f)[0]).toMatchObject({ mod: 'access', email: 'ana@exemplu.ro' });
   });
 
+  it.each(['approve','decline','revoke','enable','decline_online','disable','enable_events','disable_events'])(
+    'are text pentru %s și salută fără prenume', async (action) => {
+      const f = await incarca({ stare: stare() });
+      const { body } = await cere(f, { mode: 'access', secret: SECRET, email: 'ana@exemplu.ro', action });
+      expect(body).toMatchObject({ sent: 1 });
+      expect(trimise(f)[0].subject.length).toBeGreaterThan(5);
+      expect(trimise(f)[0].text).toMatch(/^Salut!\n\n/);
+    });
+
   it('refuză o acțiune necunoscută', async () => {
     const f = await incarca({ stare: stare() });
     const { res } = await cere(f, { mode: 'access', secret: SECRET, email: 'ana@exemplu.ro', action: 'grant_admin' });
