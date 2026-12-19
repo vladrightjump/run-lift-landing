@@ -8,17 +8,16 @@ import {
   trimiteComanda,
   marcheazaComandaVerificata,
   cereFiltruUrmatorul,
-  RO_DOW,
   type FiltruUrmatorul,
 } from '../antrenamente';
 import { useId } from 'react';
 import type { EventConfig } from '../../../../shared/content/eventConfig';
 import { useNow } from '../../../../shared/lib/useNow';
-import { cardAntrenament, deRezolvat, evenimenteleSaptamanii, reperulUrmator, saptamana, aziLaChisinau, ultimulRaspuns, type CardAntrenament, type ElementDeRezolvat, type EvenimentZi, type TipEveniment, type ZiCuEvenimente } from './acum';
+import { cardAntrenament, deRezolvat, evenimenteleSaptamanii, saptamana, aziLaChisinau, ultimulRaspuns, ziLunga, type ElementDeRezolvat, type EvenimentZi, type TipEveniment, type ZiCuEvenimente } from './acum';
 import { Icon, type NumeIcon } from '../../../../shared/ui/Icon';
-import { InelOcupare } from './InelOcupare';
+import { CardulAntrenamentului } from './CardulAntrenamentului';
+import { CardulEditiei } from './CardulEditiei';
 import { useEsteTelefon } from '../../../../shared/ui/useEsteTelefon';
-import { useNumarAnimat } from './useNumarAnimat';
 import type { EcranAdmin, FazaSite, SemnaleAdmin } from '../../data/stareCurenta';
 
 type Props = {
@@ -73,11 +72,6 @@ const CSS_PUNCT: Record<TipEveniment, string> = {
   termen: 'admin-punct admin-punct--termen',
   cursa: 'admin-punct admin-punct--cursa',
   anuntul: 'admin-punct admin-punct--sondaj',
-};
-
-const ziLunga = (iso: string) => {
-  const [y, l, z] = iso.split('-').map(Number);
-  return RO_DOW[new Date(Date.UTC(y, l - 1, z)).getUTCDay()];
 };
 
 /**
@@ -352,186 +346,3 @@ const RandAgenda = ({ z, e }: { z: ZiCuEvenimente; e: EvenimentZi }) => (
     </span>
   </>
 );
-
-/** O cifră care se derulează când se schimbă, cu un mic salt la fiecare valoare nouă. */
-const Cifra = ({ valoare, atentie }: { valoare: number; atentie?: boolean }) => {
-  const afisat = useNumarAnimat(valoare);
-  return (
-    <b
-      key={valoare}
-      className={
-        styles['admin-cifra'] + ' ' + styles['admin-salt'] + (atentie ? ' ' + styles['admin-cifra--atentie'] : '')
-      }
-      data-css={`admin-cifra admin-salt${atentie ? ' admin-cifra--atentie' : ''}`}
-    >
-      {afisat}
-    </b>
-  );
-};
-
-const CardulAntrenamentului = ({
-  card,
-  eroare,
-  onFiltru,
-  onSetari,
-}: {
-  card: CardAntrenament | null;
-  /** Cererea a picat și n-avem nimic de arătat. */
-  eroare: boolean;
-  onFiltru: (f: FiltruUrmatorul) => void;
-  onSetari: () => void;
-}) => {
-  const idTitlu = useId();
-  if (!card && eroare) {
-    // Un schelet care nu se mai termină s-ar citi ca „încă se încarcă" (R35).
-    return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
-        <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
-          Antrenamentul următor
-        </h2>
-        <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"} role="status">
-          Nu s-au putut încărca datele grupului. Se reîncearcă singur în câteva secunde.
-        </p>
-      </section>
-    );
-  }
-  if (!card) {
-    return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-busy="true" aria-label="Antrenamentul următor">
-        <div className={styles['admin-schelet'] + ' ' + styles['admin-schelet--rand']} data-css={"admin-schelet admin-schelet--rand"} />
-        <div className={styles['admin-schelet'] + ' ' + styles['admin-schelet--bloc']} data-css={"admin-schelet admin-schelet--bloc"} />
-      </section>
-    );
-  }
-  if (card.stare === 'oprit' || card.stare === 'fara-orar') {
-    const [titlu, detaliu] =
-      card.stare === 'oprit'
-        ? ['Botul e oprit', 'Sondajele programate nu pleacă până nu-l pornești.']
-        : ['Niciun sondaj programat', 'Alege zilele sondajului în Setări bot.'];
-    return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
-        <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
-          {titlu}
-        </h2>
-        <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"}>{detaliu}</p>
-        <button type="button" className={styles['admin-link']} data-css={"admin-link"} onClick={onSetari}>
-          Setări bot <Icon nume="dreapta" marime={16} />
-        </button>
-      </section>
-    );
-  }
-  const titlu = `${ziLunga(card.data)}, ${card.ora}`;
-  if (card.stare === 'asteapta-sondajul') {
-    return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
-        <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
-          {titlu}
-        </h2>
-        {/* R37: încă nu e întrebat nimeni, deci nimeni nu e „fără răspuns". */}
-        <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"}>{card.fraza}</p>
-        {card.loc && (
-          <p className={styles['admin-acum-card-loc']} data-css={"admin-acum-card-loc"}>
-            <Icon nume="loc" marime={16} /> {card.loc}
-          </p>
-        )}
-      </section>
-    );
-  }
-  const total = card.vin + card.nu + card.fara || 1;
-  return (
-    <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
-      <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
-        {titlu} · după sondaj
-      </h2>
-      <div
-        className={styles['admin-raport']} data-css={"admin-raport"}
-        role="img"
-        aria-label={`${card.vin} vin, ${card.nu} nu pot, ${card.fara} fără răspuns`}
-      >
-        <span className={styles['admin-raport-vin']} data-css={"admin-raport-vin"} style={{ flexGrow: card.vin / total }} />
-        <span className={styles['admin-raport-nu']} data-css={"admin-raport-nu"} style={{ flexGrow: card.nu / total }} />
-        <span className={styles['admin-raport-fara']} data-css={"admin-raport-fara"} style={{ flexGrow: card.fara / total }} />
-      </div>
-      <div className={styles['admin-cifre-antr']} data-css={"admin-cifre-antr"}>
-        <button type="button" className={styles['admin-cifra-buton']} data-css={"admin-cifra-buton"} onClick={() => onFiltru('vin')}>
-          <Cifra valoare={card.vin} />
-          <span>vin</span>
-        </button>
-        <button type="button" className={styles['admin-cifra-buton']} data-css={"admin-cifra-buton"} onClick={() => onFiltru('nu')}>
-          <Cifra valoare={card.nu} />
-          <span>nu pot</span>
-        </button>
-        <button type="button" className={styles['admin-cifra-buton']} data-css={"admin-cifra-buton"} onClick={() => onFiltru('fara')}>
-          <Cifra valoare={card.fara} atentie={card.fara > 0} />
-          <span>fără răspuns</span>
-        </button>
-      </div>
-      <button type="button" className={styles['admin-link']} data-css={"admin-link"} onClick={() => onFiltru('fara')}>
-        Cine n-a răspuns <Icon nume="dreapta" marime={16} />
-      </button>
-    </section>
-  );
-};
-
-const CardulEditiei = ({
-  config,
-  inscrisi,
-  asteptare,
-  acum,
-  faza,
-  onParticipanti,
-  onEditieNoua,
-}: {
-  config: EventConfig;
-  inscrisi: number | null;
-  asteptare: number | null;
-  acum: Date;
-  faza: FazaSite;
-  onParticipanti: () => void;
-  onEditieNoua: () => void;
-}) => {
-  const idTitlu = useId();
-  const reper = reperulUrmator(config, acum);
-  const ziStart = config.start.slice(0, 10);
-  if (faza === 'dupa-cursa' && !reper) {
-    return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
-        <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
-          Ediția {config.number} s-a încheiat
-        </h2>
-        <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"}>Nicio ediție nouă anunțată. Pornește-o când știi data.</p>
-        <button type="button" className={styles['admin-buton']} data-css={"admin-buton"} onClick={onEditieNoua}>
-          Pornește ediția următoare
-        </button>
-      </section>
-    );
-  }
-  return (
-    <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
-      <div className={styles['admin-acum-editie']} data-css={"admin-acum-editie"}>
-        {inscrisi === null ? (
-          <div className={styles['admin-schelet'] + ' ' + styles['admin-schelet--inel']} data-css={"admin-schelet admin-schelet--inel"} />
-        ) : (
-          <InelOcupare ocupate={inscrisi} total={config.slots.total} />
-        )}
-        <div>
-          <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
-            Ediția {config.number} · {ziLunga(ziStart).toLowerCase()}
-          </h2>
-          <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"}>
-            {inscrisi === null ? 'Se încarcă înscrierile…' : `${inscrisi} din ${config.slots.total} înscriși`}
-            {asteptare ? ` · ${asteptare} în așteptare` : ''}
-          </p>
-          {reper && (
-            <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"}>
-              {reper.eticheta} {reper.cand}
-            </p>
-          )}
-        </div>
-      </div>
-      <button type="button" className={styles['admin-link']} data-css={"admin-link"} onClick={onParticipanti}>
-        Participanți <Icon nume="dreapta" marime={16} />
-      </button>
-    </section>
-  );
-};
