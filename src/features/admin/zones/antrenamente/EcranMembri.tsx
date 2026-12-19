@@ -2,7 +2,7 @@ import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranMembri.module.css';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   incarcaSituatieAniversari,
   leagaCont,
@@ -11,22 +11,21 @@ import {
   salveazaMembru,
   salveazaAniversare,
   unesteMembri,
-  type DateMembru,
   type SalaComanda,
-  type SalaDate,
   type SalaMembru,
   type SursaAniversare,
 } from './api';
-import { Dialog } from '../../../../shared/ui/Dialog';
 import { useAdminResource } from '../../data/useAdminResource';
 import { StareComanda } from './StareComanda';
 import { MotivScoatere, ScoateDinGrup, ultimeleScoateri } from './DialogScoatere';
 import { prezentePeMembru } from './analiza';
 import { dataScurta } from './sondaj';
 import { useSala } from './useSala';
+import { ContNelegat } from './ContNelegat';
+import { DialogMembru } from './DialogMembru';
+import { DialogUnire } from './DialogUnire';
 import { DialogZiNastere } from './DialogZiNastere';
 import { DialogProfilMembru } from './DialogProfilMembru';
-import { incarcaProfilTelegram } from './feedbackApi';
 
 /**
  * Membrii grupului — lista ținută la zi (R8, R9, F2).
@@ -399,261 +398,5 @@ export const EcranMembri = () => {
         />
       )}
     </div>
-  );
-};
-
-type PropsCont = {
-  telegramId: number;
-  nume: string;
-  utilizator: string | null;
-  /** Membrii care încă n-au cont legat — singurii de care se poate lega. */
-  membri: SalaMembru[];
-  ocupat: boolean;
-  onLeaga: (m: SalaMembru) => void;
-  onMembruNou: (nume: string) => void;
-};
-
-const ContNelegat = ({ telegramId, nume, utilizator, membri, ocupat, onLeaga, onMembruNou }: PropsCont) => {
-  const [ales, setAles] = useState('');
-  const [deschis, setDeschis] = useState(false);
-  const incarca = useCallback(async (token: string, signal: AbortSignal) => ({
-    profil: await incarcaProfilTelegram(token, telegramId, signal),
-  }), [telegramId]);
-  const { date, eroare, reincarca } = useAdminResource(incarca, null, {
-    queryKey: ['antrenamente', 'profil-telegram', telegramId], enabled: deschis,
-  });
-  const profil = date?.profil === 'migrare_lipsa' ? null : date?.profil;
-  const numeConfirmat = profil?.full_name?.trim();
-  const membru = membri.find((m) => m.id === ales);
-  const sugestii = numeConfirmat ? membri.filter((m) =>
-    m.full_name.trim().replace(/\s+/g, ' ').localeCompare(numeConfirmat, 'ro', { sensitivity: 'accent' }) === 0) : [];
-  const idDetaliu = 'sala-telegram-' + telegramId;
-  const idProfil = 'sala-profil-telegram-' + telegramId;
-  return (
-    <li className={sharedSala['admin-sala-rand'] + ' ' + styles['admin-sala-cont']} data-css="admin-sala-rand admin-sala-cont">
-      <span className={sharedSala['admin-sala-nume']} data-css="admin-sala-nume">
-        {numeConfirmat || nume}
-        {utilizator && <span className={sharedSala['admin-sala-detaliu']} data-css="admin-sala-detaliu"> @{utilizator}</span>}
-        <span id={idDetaliu} className={sharedSala['admin-sala-detaliu']} data-css="admin-sala-detaliu"> ID Telegram {telegramId}</span>
-      </span>
-      <span className={sharedSala['admin-sala-actiuni']} data-css="admin-sala-actiuni">
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-          aria-expanded={deschis} aria-controls={idProfil} onClick={() => setDeschis((curent) => !curent)}>
-          Profil Telegram
-        </button>
-        <select
-          aria-label={`Membrul de care se leagă contul lui ${numeConfirmat || nume}`}
-          aria-describedby={idDetaliu}
-          value={ales}
-          onChange={(e) => setAles(e.target.value)}
-        >
-          <option value="">Alege membrul…</option>
-          {membri.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.full_name}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-          disabled={ocupat || !membru}
-          onClick={() => membru && onLeaga(membru)}
-        >
-          Leagă
-        </button>
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat}
-          onClick={() => onMembruNou(numeConfirmat || nume)}>
-          Membru nou
-        </button>
-      </span>
-      <div id={idProfil} className={styles['admin-sala-profil-telegram']} hidden={!deschis}>
-        {profil ? (
-          <>
-            <p>Nume complet <strong>{numeConfirmat || '—'}</strong></p>
-            <p>Obiectiv de antrenament <strong>{profil.training_goal ?? '—'}</strong></p>
-            <p>Data nașterii {profil.birth_date
-              ? <time dateTime={profil.birth_date}>{dataScurta(profil.birth_date)} {profil.birth_date.slice(0, 4)}</time> : '—'}</p>
-            {sugestii.length === 1 && (
-              <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-                onClick={() => setAles(sugestii[0].id)}>
-                Selectează fișa lui {sugestii[0].full_name}
-              </button>
-            )}
-          </>
-        ) : (
-          <p role="status">{eroare ? 'Profilul nu s-a putut încărca.' : !date ? 'Se încarcă profilul…'
-            : date.profil === 'migrare_lipsa' ? 'Profilurile Telegram vor fi disponibile după actualizarea bazei de date.'
-              : 'Membrul nu a completat încă profilul în Telegram.'}</p>
-        )}
-        {eroare && (
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-            onClick={() => void reincarca()}>Încearcă din nou</button>
-        )}
-      </div>
-    </li>
-  );
-};
-
-type PropsMembru = {
-  membru: SalaMembru;
-  ocupat: boolean;
-  onInchide: () => void;
-  onSalveaza: (d: DateMembru) => void;
-};
-
-/** Editarea unui membru: numele, contul de Telegram, starea și statutul de admin. */
-const DialogMembru = ({ membru: m, ocupat, onInchide, onSalveaza }: PropsMembru) => {
-  const [nume, setNume] = useState(m.full_name);
-  const [tgId, setTgId] = useState(m.telegram_user_id == null ? '' : String(m.telegram_user_id));
-  const [tgUser, setTgUser] = useState(m.telegram_username ?? '');
-  const [stare, setStare] = useState<SalaMembru['status']>(m.status);
-  const [admin, setAdmin] = useState(m.is_admin);
-
-  const idValid = tgId.trim() === '' || /^\d{3,15}$/.test(tgId.trim());
-  const userValid = /^@?[A-Za-z0-9_]{0,40}$/.test(tgUser.trim());
-  const numeValid = nume.replace(/\s+/g, ' ').trim().length >= 2;
-
-  return (
-    <Dialog titlu={`Editează: ${m.full_name}`} onInchide={onInchide}>
-      <form
-        className={styles['admin-sala-formular']} data-css="admin-sala-formular"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!idValid || !userValid || !numeValid) return;
-          onSalveaza({
-            nume,
-            telegramId: tgId.trim() === '' ? null : Number(tgId.trim()),
-            telegramUser: tgUser.trim() === '' ? null : tgUser.trim(),
-            status: stare,
-            admin,
-          });
-        }}
-      >
-        <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="sala-m-nume">
-          Nume
-        </label>
-        <input id="sala-m-nume" type="text" value={nume} onChange={(e) => setNume(e.target.value)} />
-        {!numeValid && <span className={sharedSala['admin-sala-motiv']} data-css="admin-sala-motiv">Cel puțin două litere.</span>}
-
-        <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="sala-m-tgid">
-          Id Telegram
-        </label>
-        <input
-          id="sala-m-tgid"
-          type="text"
-          inputMode="numeric"
-          value={tgId}
-          onChange={(e) => setTgId(e.target.value)}
-        />
-        {!idValid && <span className={sharedSala['admin-sala-motiv']} data-css="admin-sala-motiv">Doar cifre (3–15).</span>}
-
-        <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="sala-m-tguser">
-          Utilizator Telegram
-        </label>
-        <input id="sala-m-tguser" type="text" value={tgUser} onChange={(e) => setTgUser(e.target.value)} />
-        {!userValid && <span className={sharedSala['admin-sala-motiv']} data-css="admin-sala-motiv">Doar litere, cifre și „_”.</span>}
-
-        <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="sala-m-stare">
-          Stare
-        </label>
-        <select
-          id="sala-m-stare"
-          value={stare}
-          onChange={(e) => setStare(e.target.value as SalaMembru['status'])}
-        >
-          <option value="active">Activ</option>
-          <option value="paused">În pauză</option>
-          <option value="cancelled">Ieșit</option>
-        </select>
-
-        <label className={sharedSala['admin-sala-bifa']} data-css="admin-sala-bifa">
-          <input type="checkbox" checked={admin} onChange={(e) => setAdmin(e.target.checked)} /> Admin în grup
-          (nu poate fi scos)
-        </label>
-
-        <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onInchide}>
-            Renunță
-          </button>
-          <button
-            type="submit"
-            className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
-            disabled={ocupat || !idValid || !userValid || !numeValid}
-          >
-            Salvează
-          </button>
-        </div>
-      </form>
-    </Dialog>
-  );
-};
-
-type PropsUnire = {
-  date: SalaDate;
-  ocupat: boolean;
-  onInchide: () => void;
-  onUneste: (pastrat: SalaMembru, eliminat: SalaMembru) => void;
-};
-
-/** Unirea a doi membri: răspunsurile trec pe cel păstrat, duplicatul dispare. */
-const DialogUnire = ({ date, ocupat, onInchide, onUneste }: PropsUnire) => {
-  const [pastratId, setPastratId] = useState('');
-  const [eliminatId, setEliminatId] = useState('');
-  const pastrat = date.membri.find((m) => m.id === pastratId);
-  const eliminat = date.membri.find((m) => m.id === eliminatId);
-  const acelasi = pastratId !== '' && pastratId === eliminatId;
-
-  return (
-    <Dialog titlu="Unește doi membri" onInchide={onInchide}>
-      <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
-        Pentru aceeași persoană înregistrată de două ori. Răspunsurile duplicatului trec pe membrul
-        păstrat, contul de Telegram la fel dacă păstratul n-are, iar duplicatul dispare.
-      </p>
-      <div className={styles['admin-sala-formular']} data-css="admin-sala-formular">
-        <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="sala-u-pastrat">
-          Păstrează
-        </label>
-        <select id="sala-u-pastrat" value={pastratId} onChange={(e) => setPastratId(e.target.value)}>
-          <option value="">Alege…</option>
-          {date.membri.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.full_name}
-            </option>
-          ))}
-        </select>
-        <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="sala-u-eliminat">
-          Duplicatul (dispare)
-        </label>
-        <select id="sala-u-eliminat" value={eliminatId} onChange={(e) => setEliminatId(e.target.value)}>
-          <option value="">Alege…</option>
-          {date.membri.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.full_name}
-            </option>
-          ))}
-        </select>
-        {acelasi && <span className={sharedSala['admin-sala-motiv']} data-css="admin-sala-motiv">Alege doi membri diferiți.</span>}
-        {pastrat && eliminat && !acelasi && (
-          <p>
-            Rămâne <strong>{pastrat.full_name}</strong>; <strong>{eliminat.full_name}</strong> dispare,
-            cu răspunsurile mutate pe {pastrat.full_name}.
-          </p>
-        )}
-      </div>
-      <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onInchide}>
-          Renunță
-        </button>
-        <button
-          type="button"
-          className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
-          disabled={ocupat || !pastrat || !eliminat || acelasi}
-          onClick={() => pastrat && eliminat && onUneste(pastrat, eliminat)}
-        >
-          Unește
-        </button>
-      </div>
-    </Dialog>
   );
 };
