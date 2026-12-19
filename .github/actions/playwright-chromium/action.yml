@@ -1,0 +1,52 @@
+name: Chromium pentru Playwright
+description: >-
+  Pune browserul Playwright pe runner, din cache când se poate. Folosit de toate
+  job-urile e2e din ci-deploy.yml.
+
+runs:
+  using: composite
+  steps:
+    # Browserul se schimbă doar când se schimbă versiunea Playwright din
+    # lockfile, deci cheia e chiar ea. Fără cache, descărcarea costa ~28s.
+    - name: Versiunea Playwright (cheie de cache)
+      id: pw
+      shell: bash
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    # Doar `chromium-headless-shell`: testele rulează headless, iar Chromium-ul
+    # complet nu e folosit niciodată (era jumătate din descărcare și din cache).
+    - name: Cache browsere Playwright
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-shell-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+    # Imaginea ubuntu-latest are deja bibliotecile de sistem ale lui Chrome, deci
+    # `install-deps` (apt update + install, 9–26s, uneori blocat) e de regulă
+    # inutil. Îl rulăm doar dacă `ldd` găsește o bibliotecă lipsă. O instalare
+    # care se agață e oprită după 5 minute și reîncercată o dată.
+    - name: Instalează browserul (și bibliotecile lipsă)
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+      run: |
+        instaleaza() {
+          for i in 1 2; do
+            if timeout 300 "$@"; then return 0; fi
+            echo "::warning::„$*” a eșuat (încercarea $i/2)."
+          done
+          return 1
+        }
+        if [ "$CACHE_HIT" != "true" ]; then
+          instaleaza npx playwright install --only-shell chromium
+        fi
+        bin=$(ls ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-*/chrome-headless-shell 2>/dev/null | head -1)
+        if [ -z "$bin" ]; then echo "::error::chrome-headless-shell lipsește din cache."; exit 1; fi
+        lipsa=$(ldd "$bin" | grep 'not found' || true)
+        if [ -n "$lipsa" ]; then
+          echo "Biblioteci lipsă:"; echo "$lipsa"
+          instaleaza npx playwright install-deps chromium
+        else
+          echo "Toate bibliotecile browserului sunt deja pe runner."
+        fi
