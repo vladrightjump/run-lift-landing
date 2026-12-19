@@ -10,11 +10,11 @@ describe('configurarea ecranului Statistici', () => {
   it('păstrează ce e valid și repară restul', () => {
     const c = citesteConfigurare(JSON.stringify({
       perioada: '6', de: '2026-01-01', pana: 'ieri', zile: [2, 2, 9, 'x'], membri: 'activi', organizatori: 'da',
-      editii: [3, -1], masura: 'altceva', grupare: 'saptamana', top: 7, sectiuni: ['grafic', 'necunoscut'],
+      editii: [3, -1], masura: 'altceva', fila: 'parc', grupare: 'saptamana', top: 7, sectiuni: ['grafic', 'necunoscut'],
     }));
     expect(c).toEqual({
       ...IMPLICIT, perioada: '6', de: '2026-01-01', pana: '', zile: [2], membri: 'activi', organizatori: false,
-      editii: [3], grupare: 'saptamana', sectiuni: ['grafic'],
+      editii: [3], grupare: 'saptamana', sectiuni: ['grafic'], fila: 'parc',
     });
   });
 
@@ -29,6 +29,7 @@ describe('configurarea ecranului Statistici', () => {
 
   it('numără filtrele active', () => {
     expect(filtreActive(IMPLICIT)).toBe(0);
-    expect(filtreActive({ ...IMPLICIT, zile: [1], editii: [2], masura: 'noi' })).toBe(2);
+    expect(filtreActive({ ...IMPLICIT, zile: [1], editii: [2], masura: 'noi' })).toBe(1);
+    expect(filtreActive({ ...IMPLICIT, perioada: '3', organizatori: true })).toBe(2);
   });
 });

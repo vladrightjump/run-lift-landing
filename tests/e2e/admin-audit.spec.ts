@@ -58,7 +58,7 @@ const continut: Record<EcranRegistru['cheie'], (ecran: Locator) => Locator> = {
   'grup-prezente': textVizibil(/Parcul Dumitru Râșcanu/),
   antrenament: textVizibil('Forță și tempo'),
   'grup-analiza': (ecran) => ecran.getByRole('heading', { name: 'Fiecare antrenament' }),
-  statistici: (ecran) => ecran.getByRole('heading', { name: 'Lună de lună, în parc' }),
+  statistici: (ecran) => ecran.getByRole('heading', { name: 'Recordurile' }),
   conturi: textVizibil('Niciun cont găsit.'),
   'grup-membri': textVizibil('@alergator_nou'),
   'grup-donatii': textVizibil('Maria Ionescu · 1234'),

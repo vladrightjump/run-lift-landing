@@ -7,6 +7,7 @@ import type { FiltruGrup, Grupare } from './calcul';
 
 export type Perioada = 'tot' | 'an' | '12' | '6' | '3' | 'alta';
 export type Masura = 'medie' | 'oameni' | 'prezente' | 'antrenamente' | 'noi';
+export type Fila = 'rezumat' | 'parc' | 'evenimente';
 export type Sectiune = 'cifre' | 'grafic' | 'top' | 'zile' | 'retentie' | 'loiali' | 'editii' | 'fideli';
 
 export const PERIOADE: [Perioada, string][] = [
@@ -27,7 +28,7 @@ export const MASURI: [Masura, string][] = [
 ];
 
 export const SECTIUNI: [Sectiune, string][] = [
-  ['cifre', 'Cifrele mari'],
+  ['cifre', 'Cifrele din fiecare secțiune'],
   ['grafic', 'Graficul și tabelul pe perioade'],
   ['top', 'Cele mai pline antrenamente'],
   ['zile', 'Pe zile'],
@@ -43,6 +44,8 @@ export const ZILE_FILTRU: [number, string][] = [
 ];
 
 export type Configurare = {
+  /** Secțiunea deschisă: rezumatul, grupul din parc sau evenimentele. */
+  fila: Fila;
   perioada: Perioada;
   de: string;
   pana: string;
@@ -58,6 +61,7 @@ export type Configurare = {
 };
 
 export const IMPLICIT: Configurare = {
+  fila: 'rezumat',
   perioada: 'tot',
   de: '',
   pana: '',
@@ -87,6 +91,7 @@ export const citesteConfigurare = (brut: string | null): Configurare => {
   const numere = (v: unknown, ok: (n: number) => boolean) =>
     Array.isArray(v) ? [...new Set(v.filter((n): n is number => Number.isInteger(n) && ok(n)))] : [];
   return {
+    fila: c.fila === 'parc' || c.fila === 'evenimente' ? c.fila : 'rezumat',
     perioada: dintre(PERIOADE, c.perioada, IMPLICIT.perioada),
     de: typeof c.de === 'string' && DATA.test(c.de) ? c.de : '',
     pana: typeof c.pana === 'string' && DATA.test(c.pana) ? c.pana : '',
@@ -143,12 +148,11 @@ export const filtruGrup = (c: Configurare, azi: string): FiltruGrup => ({
   organizatori: c.organizatori,
 });
 
-/** Câte filtre diferă de implicit — pentru „Resetează (n)". */
+/** Câte filtre ale parcului diferă de implicit — pentru „Resetează (n)". Edițiile au filtrul lor. */
 export const filtreActive = (c: Configurare): number =>
   [
     c.perioada !== 'tot',
     c.zile.length > 0,
     c.membri !== 'toti',
     c.organizatori,
-    c.editii.length > 0,
   ].filter(Boolean).length;
