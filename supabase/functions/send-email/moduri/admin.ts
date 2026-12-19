@@ -14,6 +14,9 @@ export const admin: Mod = async (payload) => {
   const audienta = payload.audience === "asteptare" ? "asteptare" : "participanti";
   const editie = typeof payload.editie === "number" ? payload.editie : undefined;
 
+  // Citit ÎNAINTEA zăvorului: o pană de rețea aici l-ar lăsa consumat fără niciun email plecat.
+  const badge = await loadBadge();
+
   // Zăvor pe difuzările manuale: aceeași primitivă atomică folosită de
   // reminderul programat mai jos. Cheia o derivă clientul din ediție +
   // audiență + subiect (`src/features/admin/zones/evenimente/sendLock.ts`); fără cheie, comportamentul
@@ -26,7 +29,6 @@ export const admin: Mod = async (payload) => {
     }
   }
 
-  const badge = await loadBadge();
   let sent = 0;
   const errors: { to: string; status: number }[] = [];
   const logs: LogRow[] = [];

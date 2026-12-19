@@ -34,6 +34,9 @@ din admin → „Botul de Telegram" — și:
   decât pragul;
 - caută zilnic, de la 09:00, membrii fără niciun „Da” în 3 săptămâni cu antrenamente și trimite
   organizatorilor câte o alertă cu butoane (vezi „Alerta de inactivitate”); lunea la 09:05 verifică webhook-ul;
+- de la 10:00, felicită în grup membrii care au atins un prag (10, 25, 50… antrenamente) și, pe 1 ale
+  lunii, postează rezumatul lunii trecute (`stats-features.ts`; o singură dată, prin
+  `public.bot_announcements`, migrarea `supabase-migration-bot-anunturi.sql`);
 - golește coada de comenzi (`public.bot_actions`) venite din admin.
 
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),

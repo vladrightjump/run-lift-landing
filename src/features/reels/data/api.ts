@@ -1,6 +1,5 @@
-import { SUPABASE } from '../../../shared/lib/config';
 import { esteIdYouTube } from '../../../shared/lib/youtube';
-import { SubmitHttpError } from '../../../shared/lib/errors';
+import { rpcStrict } from '../../../shared/lib/rpc';
 /**
  * Un clip de antrenament, așa cum îl arată pagina.
  *
@@ -25,20 +24,7 @@ export type Reel = { youtube: string; caption: string; url: string };
  * complet, fără să lase un număr de secțiune sărit.
  */
 export const fetchTrainingReels = async (signal?: AbortSignal): Promise<Reel[]> => {
-  const res = await fetch(`${SUPABASE.url}/rest/v1/rpc/public_training_reels`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE.publishableKey,
-      'Content-Type': 'application/json',
-      'Content-Profile': SUPABASE.schema,
-    },
-    body: '{}',
-    signal,
-  });
-  if (!res.ok) {
-    throw new SubmitHttpError(res.status, await res.text().catch(() => ''));
-  }
-  const raw: unknown = await res.json();
+  const raw = await rpcStrict<unknown>('public_training_reels', {}, signal);
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((element): Reel[] => {
     if (typeof element !== 'object' || element === null) return [];

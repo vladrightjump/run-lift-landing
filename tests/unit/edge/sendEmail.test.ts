@@ -589,6 +589,38 @@ describe('admin — difuzarea compusă în backoffice', () => {
   });
 });
 
+/**
+ * Zăvorul se consumă o singură dată, deci tot ce poate pica înainte de primul email
+ * trebuie citit înaintea lui. Altfel reîncercarea primește „already_sent" pentru un
+ * email pe care nu l-a primit nimeni.
+ */
+describe('o pană de rețea înainte de primul email nu consumă zăvorul', () => {
+  const badgeFaraRetea: Ruta = (c) => {
+    if ((c.body as { p_cheie?: string } | undefined)?.p_cheie === 'event_badge')
+      throw new TypeError('network down');
+    return null;
+  };
+
+  it.each([
+    ['admin', { token: 'x', messages: [{ to: 'ana@exemplu.ro', subject: 'Salut', text: 'Text' }] }],
+    ['broadcast', { secret: SECRET }],
+  ])('%s', async (mode, cerere) => {
+    const stare: StareRpc = {
+      ...ADMIN_OK,
+      broadcast_secret: SECRET,
+      broadcast_once: true,
+      edition2_recipients: [{ email: 'ana@exemplu.ro', nume: 'Ana Popescu', token_unsub: 'u1' }],
+    };
+    const f = await incarcaFunctieEdge(() => import('../../../supabase/functions/send-email/index.ts'), {
+      env: ENV,
+      rute: [badgeFaraRetea, ruteRpc(stare), ruteResend()],
+    });
+    await expect(f.cheama(post({ mode, once_key: 'k', ...cerere }))).rejects.toThrow('network down');
+    expect(trimise(f)).toHaveLength(0);
+    expect(f.catre(rpcUrl('broadcast_once'))).toHaveLength(0);
+  });
+});
+
 describe('alert — anomalia către operator', () => {
   const stare = (over: StareRpc = {}) => ({
     broadcast_secret: SECRET,

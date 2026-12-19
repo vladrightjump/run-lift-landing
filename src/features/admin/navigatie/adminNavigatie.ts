@@ -17,7 +17,7 @@ import type { EcranAdmin } from '../data/stareCurenta';
  * `descriere` nu e decorativă: o arată ecranul, sub titlu.
  */
 
-export type ZonaAdmin = 'acum' | 'antrenamente' | 'evenimente' | 'site';
+export type ZonaAdmin = 'acum' | 'antrenamente' | 'evenimente' | 'statistici' | 'site';
 
 export type EcranRegistru = {
   cheie: EcranAdmin;
@@ -234,6 +234,24 @@ export const ZONE: ZonaRegistru[] = [
             eticheta: 'Abonați',
             descriere: 'Adresele lăsate prin „Anunță-mă la lansare” pe pagina publică',
             peEditie: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    cheie: 'statistici',
+    eticheta: 'Statistici',
+    intrebare: 'Câți oameni au venit, de la început?',
+    file: [
+      {
+        cheie: 'statistici',
+        eticheta: 'Statistici',
+        ecrane: [
+          {
+            cheie: 'statistici',
+            eticheta: 'Statistici',
+            descriere: 'Tot istoricul: antrenamentele din parc lună de lună, recordurile și edițiile evenimentului',
           },
         ],
       },

@@ -22,6 +22,7 @@ const GRUPE = [
       { exemplu: '/extra sâmbătă 08:00 Parcul Valea Morilor', titlu: 'Adaugă un antrenament extra', text: 'Programează o sesiune suplimentară. Pentru o dată exactă poți folosi, de exemplu, /extra 15.10 07:00 Parcul Valea Morilor.' },
       { exemplu: '/sondaj joi', titlu: 'Trimite sondajul', text: 'Cere sondajul pentru antrenamentul ales. Botul verifică dacă acțiunea este posibilă și cere confirmare înainte de trimitere.' },
       { exemplu: '/reaminteste joi', titlu: 'Trimite un reminder', text: 'Cere o reamintire în grup pentru cei care încă n-au răspuns. Citește previzualizarea, apoi confirmă trimiterea.' },
+      { exemplu: '/prezenta', titlu: 'Bifează cine a venit', text: 'După antrenament, deschide lista membrilor cu „Vin” deja bifați. Apasă pe un nume ca să-l schimbi între ✅ a venit și ▫️ n-a venit; se salvează pe loc, ca prezența de mână din admin. Cu ◀ ajungi la antrenamentele dinainte.' },
     ],
   },
   {
@@ -35,6 +36,7 @@ const GRUPE = [
     titlu: 'Administrează membrii',
     comenzi: [
       { exemplu: '/donation', titlu: 'Gestionează donațiile lunare', text: 'Pregătește lista lunii, alege un membru și data donației sau marchează o excepție. Verifică textul și destinatarii, apoi confirmă trimiterea în privat sau programarea la ora 10:00. Membrii activează mesajele prin /start în privat.' },
+      { exemplu: '/eu', titlu: 'Statisticile tale (și ale membrilor)', text: 'Orice membru scrie /eu în privat și vede câte antrenamente are luna asta și în total, seria de săptămâni la rând, locul în grup și pragul următor. Numai el își vede cifrele.' },
       { exemplu: '/scoate Ion', titlu: 'Scoate o persoană din grup', text: 'Poți căuta și cu /scoate @utilizator. Alegi persoana din rezultate, verifici contul și grupul, apoi confirmi. Numele identice nu sunt alese automat. Botul trimite rezultatul în privat; istoricul persoanei rămâne.' },
     ],
   },

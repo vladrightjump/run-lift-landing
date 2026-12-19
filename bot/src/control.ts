@@ -292,6 +292,8 @@ const HELP = [
   "• /profiluri · vezi profilurile trimise",
   "• /donation · donațiile lunare și reminderele private",
   "• /scoate Nume · caută persoana, apoi cere confirmarea scoaterii",
+  "• /prezenta · bifează cine a venit la antrenament (corectează voturile)",
+  "• /eu · statisticile tale; membrii îl au și ei",
   ...Object.values(EXAMPLES).map((e) => `• ${e}`),
   "",
   "Fiecare schimbare îți arată întâi ce se întâmplă și pleacă abia după „Confirmă”.",
@@ -450,6 +452,7 @@ export const ORGANIZER_COMMANDS = [
   { command: "extra", description: "Adaugă un antrenament" },
   { command: "sondaj", description: "Trimite sondajul acum" },
   { command: "reaminteste", description: "Amintește-le celor care n-au răspuns" },
+  { command: "prezenta", description: "Bifează cine a venit la antrenament" },
   { command: "ajutor", description: "Comenzile, cu exemple" },
 ];
 

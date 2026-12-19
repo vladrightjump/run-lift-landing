@@ -45,6 +45,7 @@ const ICON_ZONA: Record<ZonaAdmin, NumeIcon> = {
   acum: 'acum',
   antrenamente: 'antrenamente',
   evenimente: 'evenimente',
+  statistici: 'statistici',
   site: 'site',
 };
 
