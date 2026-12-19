@@ -171,7 +171,7 @@ export async function renderSessionPoll(
   });
 }
 
-export async function loadState(
+async function loadState(
   supabase: Supabase,
   date: string | null,
 ): Promise<{ snapshot: Snapshot; people: People }> {

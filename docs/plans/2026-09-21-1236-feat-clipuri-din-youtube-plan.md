@@ -167,7 +167,7 @@ flowchart TB
 
 ### Sources / Research
 
-- `docs/plans/2026-09-20-1955-feat-reels-despre-noi-plan.md` — planul care a produs conducta de fișiere proprii, cu decizia KTD1 pe care acest plan o întoarce.
+- `docs/plans/2026-09-20-1955-feat-reels-despre-noi-plan.md` (în istoricul git) — planul care a produs conducta de fișiere proprii, cu decizia KTD1 pe care acest plan o întoarce.
 - `src/components/landing/ReelsRail.tsx` — redarea de azi: `IntersectionObserver`, poster, `preload="none"`, garda de mișcare redusă.
 - `src/admin/AdminClipuriTab.tsx` — ecranul de administrare și validările lui de formă.
 - `scripts/encode-reel.ts` — comanda care iese din uz.

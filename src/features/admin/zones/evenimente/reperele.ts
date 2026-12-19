@@ -11,8 +11,8 @@ import type { EventConfig } from '../../../../shared/content/eventConfig';
  * următorul antrenament peste o săptămână. Organizatorul le ținea sincronizate
  * din cap, iar formularul verifica doar două dintre relații.
  *
- * Ce scăpa: `launchAt` rămas în urmă. Ciorna ediției următoare pornește de la
- * cea publicată (`cioarnaPentruEditiaUrmatoare`), deci moștenește momentul de
+ * Ce scăpa: `launchAt` rămas în urmă. Ciorna ediției următoare, copiată după
+ * cea publicată, moștenea momentul de
  * anunț al ediției TRECUTE — un moment deja consumat. Nimic nu-l semnala:
  * validarea nu-l leagă de nimic, iar consecința („homepage-ul nu mai stă pe
  * Coming Soon, oricât ai apăsa comutatorul") se descoperă abia pe site.

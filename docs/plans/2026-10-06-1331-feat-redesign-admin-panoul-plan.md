@@ -280,7 +280,7 @@ Organizatorii sunt Vlad și Roma, cu aceleași drepturi. Lucrează în trei cont
 
 ### Scope Boundaries
 
-- Redesignul paginii publice (`redesign.md`, §1–13) e o lucrare separată.
+- Redesignul paginii publice (`docs/ideation/2026-10-04-directia-de-redesign.md`, §1–13) e o lucrare separată.
 - Fără capabilități noi de backend:
   - plăți și abonamente;
   - profil unic de client;
@@ -306,11 +306,11 @@ Organizatorii sunt Vlad și Roma, cu aceleași drepturi. Lucrează în trei cont
 ### Sources / Research
 
 - `docs/reviews/2026-10-04-admin-ui-audit.md`: problemele verificate, inventarul celor 14 ecrane, fluxurile și ce trebuie păstrat (§5).
-- `redesign.md` §14: legătura cu redesignul paginii publice.
+- `docs/ideation/2026-10-04-directia-de-redesign.md` §14: legătura cu redesignul paginii publice.
 - Prototipul: `.context/compound-engineering/ce-prototype/2026-10-06-admin-finisaj/`. E local și ignorat de git. Se pornește cu `prototip-admin` din `.claude/launch.json`. `decisions.md` descrie ce a câștigat și de ce.
 - Registrul de azi al ecranelor: `src/admin/adminNavigatie.ts`. Adresele și garda de ieșire: `src/admin/useEcranCurent.ts` (garda e folosită azi doar de Eveniment, Clipuri și Setări bot).
 - Semnalele de atenție existente: `src/admin/stareCurenta.ts` (`SemnaleAdmin`, `semnaleDeAtentie`).
-- Planurile anterioare: `docs/plans/2026-09-22-1328-feat-admin-pe-ecrane-plan.md` și `docs/plans/2026-10-03-1107-feat-botul-si-prezentele-in-admin-plan.md`.
+- Planurile anterioare: `docs/plans/2026-09-22-1328-feat-admin-pe-ecrane-plan.md` (în istoricul git) și `docs/plans/2026-10-03-1107-feat-botul-si-prezentele-in-admin-plan.md`.
 
 ---
 

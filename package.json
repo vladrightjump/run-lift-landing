@@ -16,6 +16,7 @@
     "lint": "oxlint --max-warnings=25",
     "lint:arch": "depcruise --config .dependency-cruiser.cjs src",
     "deadcode": "knip",
+    "curatenie": "tsx scripts/curatenie.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "VITE_MEMBER_ACCOUNTS=true playwright test",

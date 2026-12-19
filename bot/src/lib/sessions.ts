@@ -35,7 +35,7 @@ export interface Target {
 }
 
 // How far ahead the card and Extra look.
-export const HORIZON_DAYS = 14;
+const HORIZON_DAYS = 14;
 
 export function addDays(iso: string, n: number): string {
   const [y, m, d] = iso.split("-").map(Number);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { remindereleProgramate, urmatorulReminder, nuMaiPleaca, esteNereusit, type LivrareReminder, type StareReminder } from './remindere';
-import { adaugaReminder, stergeReminder, seteazaReminder, remindereCronologic, validateEventConfig, avertismenteEventConfig } from './eventConfigForm';
+import { adaugaReminder, stergeReminder, seteazaReminder, validateEventConfig, avertismenteEventConfig } from './eventConfigForm';
 import { parseEventConfig, SNAPSHOT_CONFIG, DEFAULT_REMINDERS, MAX_REMINDERS, REMINDER_GRACE_HOURS, REMINDER_TEMPLATE_KEYS, type EventConfig, type ReminderEntry } from '../../../../shared/content/eventConfig';
 import { ETICHETE_SABLOANE } from './eventTab/ajutoare';
 
@@ -383,12 +383,6 @@ describe('helperii de listă', () => {
     const nou = seteazaReminder(lista, 1, 'enabled', false);
     expect(nou[1].enabled).toBe(false);
     expect(nou[0]).toBe(lista[0]);
-  });
-
-  it('cronologic e o copie sortată, nu o mutație', () => {
-    const lista = [rem(3), rem(72)];
-    expect(remindereCronologic(lista).map((r) => r.offsetHours)).toEqual([72, 3]);
-    expect(lista.map((r) => r.offsetHours)).toEqual([3, 72]);
   });
 });
 
