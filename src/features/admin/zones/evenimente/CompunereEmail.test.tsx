@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { participant } from '../../../../../tests/support/builders/registrations';
 
 /**
@@ -75,6 +75,16 @@ describe.each(ECRANE)('compunerea — $nume', ({ ecran, mesaj, subiect, fara, to
     camp().setSelectionRange(7, 8);
     fireEvent.click(screen.getByRole('button', { name: '{prenume}' }));
     expect(camp().value).toBe('Salut, {prenume}! Pa.');
+  });
+
+  it('după inserare cursorul revine în text, după câmp', async () => {
+    await monteaza();
+    fireEvent.change(camp(), { target: { value: 'Salut, X! Pa.' } });
+    camp().setSelectionRange(7, 8);
+    fireEvent.click(screen.getByRole('button', { name: '{prenume}' }));
+    await waitFor(() => expect(document.activeElement).toBe(camp()));
+    expect(camp().selectionStart).toBe('Salut, {prenume}'.length);
+    expect(camp().selectionEnd).toBe('Salut, {prenume}'.length);
   });
 
   it('previzualizarea completează datele și se oprește la capete', async () => {
