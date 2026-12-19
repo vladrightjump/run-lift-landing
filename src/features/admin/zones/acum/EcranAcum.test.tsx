@@ -35,7 +35,7 @@ const config: EventConfig = {
   slots: { ...SNAPSHOT_CONFIG.slots, total: 30 },
 };
 
-const SEMNALE: SemnaleAdmin = { nelivrate: 1, asteptare: 0, ciornaNepublicata: false, metaInUrma: false, arhiva: false };
+const SEMNALE: SemnaleAdmin = { nelivrate: 1, asteptare: 0, ciornaNepublicata: false, arhiva: false };
 
 const showToast = vi.fn();
 const randeaza = (over: Partial<Parameters<typeof EcranAcum>[0]> = {}) => {

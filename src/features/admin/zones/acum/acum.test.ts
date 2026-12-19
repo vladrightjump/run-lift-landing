@@ -174,7 +174,7 @@ describe('cardul antrenamentului', () => {
 });
 
 describe('„De rezolvat" (R9)', () => {
-  const semnale = { nelivrate: 1, asteptare: 4, ciornaNepublicata: false, metaInUrma: false, arhiva: false };
+  const semnale = { nelivrate: 1, asteptare: 4, ciornaNepublicata: false, arhiva: false };
 
   it('emailurile nelivrate au acțiunea lor, care duce la Livrare', () => {
     const lista = deRezolvat(semnale, 'landing', sala(), ACUM);

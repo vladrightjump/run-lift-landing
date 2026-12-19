@@ -11,8 +11,6 @@ describe('publicarea cere confirmare și spune ce urmează', () => {
 
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText(/landing-ul cu înscrieri/)).toBeTruthy();
-    // Share preview-ul rămâne pe build — spus explicit, nu ascuns.
-    expect(within(dialog).getByText(/share preview/i)).toBeTruthy();
     expect(publishEventConfig).not.toHaveBeenCalled();
   });
 

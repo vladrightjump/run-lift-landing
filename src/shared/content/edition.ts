@@ -5,16 +5,12 @@
  * `/admin` → tabul „Eveniment" și citit la runtime prin `public_config()`.
  * Vezi `GHID-EDITIE-NOUA.md`.
  *
- * Fișierul ăsta are exact DOUĂ roluri rămase:
- *
- *  1. randează primul cadru și acoperă cazul „backendul nu răspunde"
- *     (`SNAPSHOT_CONFIG` din `content/eventConfig.ts`);
- *  2. hrănește meta de share, injectată în `index.html` la BUILD, pentru că
- *     scraper-ele de WhatsApp/Facebook nu rulează JS (`content/meta.ts`).
+ * Fișierul ăsta randează primul cadru și acoperă cazul „backendul nu răspunde"
+ * (`SNAPSHOT_CONFIG` din `content/eventConfig.ts`). Meta de share ia de aici doar
+ * `brand`, `urls` și `ogImageVersion`, nimic despre eveniment (`content/meta.ts`).
  *
  * NU-l edita ca să schimbi ediția — publică din admin. Îl aliniezi doar când
- * vrei ca primul cadru și share preview-ul să prindă din urmă ediția publicată,
- * iar atunci e nevoie de deploy oricum. Backoffice-ul îți spune când e cazul.
+ * vrei ca primul cadru să prindă din urmă ediția publicată, cu un deploy.
  *
  * Câmpurile care NU trăiesc în config (rămân doar aici, pentru că nu țin de
  * ediție): `brand`, `urls`, `training` și `ogImageVersion`.
@@ -148,7 +144,7 @@ export const EDITION = {
     instagram: 'https://instagram.com/we_run_and_lift',
   },
 
-  /** Bump la fiecare ediție ca share-preview-ul (og.png) să nu vină din cache. */
-  ogImageVersion: 6,
+  /** Bump când se schimbă `og.png`, ca share preview-ul să nu vină din cache. */
+  ogImageVersion: 7,
 } as const;
 

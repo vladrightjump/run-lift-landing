@@ -1,54 +1,42 @@
 /**
- * Meta pentru share/SEO — derivată din `EDITION`, injectată în `index.html` la
- * build printr-un plugin Vite (`transformIndexHtml` din `vite.config.ts`).
+ * Meta pentru share/SEO, injectată în `index.html` la build printr-un plugin Vite
+ * (`transformIndexHtml` din `vite.config.ts`).
  *
  * De ce build-time și nu runtime: scraper-ele de share (Facebook/WhatsApp/X)
  * citesc HTML-ul STATIC, fără să ruleze JS. Deci Open Graph trebuie să fie deja
  * în HTML la momentul servirii — de asta injectăm la build, nu din React.
  *
- * Proza de marketing (prefix/sufix) e statică; doar data/locația/versiunea og vin
- * din `EDITION`.
+ * De ce nu numește niciun eveniment: HTML-ul se schimbă doar la deploy, iar Google
+ * îl recitește când vrea el. Titlul cu „19 septembrie 2026" a stat în rezultatele
+ * căutării trei luni după cursă. Textul de aici descrie Run + Lift și rămâne adevărat
+ * între evenimente; data și locul ediției publicate le arată pagina, la runtime.
  */
 import { EDITION } from './edition';
-import { formatRoDate, weekdayRo, timeOf, deriveEventStrings } from './format';
-import { SNAPSHOT_CONFIG } from './eventConfig';
-
-const when = `${weekdayRo(EDITION.start, true)}, ${formatRoDate(EDITION.start)}`;
-/**
- * Locul cursei, derivat din INSTANTANEUL de build — nu din configul publicat.
- * Meta se injectează în HTML la build, iar scraper-ele de share nu rulează JS,
- * deci aici nu există „runtime" de citit. O schimbare de locație din admin se
- * vede în share preview abia la următorul deploy; admin-ul o spune explicit.
- */
-const place = deriveEventStrings(SNAPSHOT_CONFIG).EVENT_WHERE;
 
 export const META = {
-  /** „Run + Lift — Hyrox Trial · 8 august 2026". */
-  title: `${EDITION.brand} — ${EDITION.eventName} · ${formatRoDate(EDITION.start)}`,
+  /** Și titlul tabului: pe homepage și pe paginile care nu-și pun unul al lor, ca `/admin`. */
+  title: `${EDITION.brand} · Antrenamente în grup în Chișinău`,
 
-  /** Descrierea de share/SEO. */
+  /** Sub 160 de caractere: atât încape în rezultatul Google. */
   description:
-    `Cursă în stil HYROX în aer liber — alergare + stații funcționale, contra cronometru. ` +
-    `${when}, ${timeOf(EDITION.start)}, ${place}. Înscrie-te — locuri limitate.`,
+    'Comunitate din Chișinău care se antrenează împreună în stil HYROX: alergare, forță, ' +
+    'evenimente și program online. Vino la un antrenament de probă.',
 
   /** URL canonic / og:url. */
   url: EDITION.urls.site,
 
-  /** Imaginea de share, cu bump de versiune per ediție (anti-cache). */
+  /** Imaginea de share, cu versiune (anti-cache). */
   ogImage: `${EDITION.urls.site}/og.png?v=${EDITION.ogImageVersion}`,
 
   /** Alt-textul imaginii de share. */
-  ogImageAlt: `${EDITION.brand} — ${EDITION.eventName}. ${when}, ${place}.`,
+  ogImageAlt: `${EDITION.brand} — alergare și forță, Chișinău. Alergi. Ridici. Repeți.`,
 } as const;
 
 /**
- * Meta pentru `/antrenament` — FIXĂ, nedirivată din ediție.
+ * Meta pentru `/antrenament`.
  *
  * Pagina are shell-ul ei de build tocmai ca să poată avea cardul ăsta: linkul
- * lipit în story sau în Telegram arăta altfel cardul ediției, cu o dată care
- * putea fi deja trecută. Un card corect în fel, chiar dacă nu spune
- * antrenamentul săptămânii curente, e mai bun decât unul corect în detaliu
- * despre altceva.
+ * lipit în story sau în Telegram arăta altfel cardul paginii principale.
  *
  * Nu urmărește conținutul săptămânii, deliberat: asta ar fi cerut randare per
  * cerere, adică infrastructură nouă pentru un card. Meta rămâne injectată
@@ -60,8 +48,7 @@ export const META_ANTRENAMENT = {
     'Antrenamentul de alergare al săptămânii, așa cum îl facem la Run + Lift. ' +
     'Se schimbă în fiecare săptămână, la aceeași adresă.',
   url: `${EDITION.urls.site}/antrenament`,
-  // Aceeași imagine ca pagina principală: e despre același eveniment, iar un
-  // asset separat ar fi cerut un deploy pentru fiecare schimbare de poster.
+  // Aceeași imagine ca pagina principală: descrie Run + Lift, nu un eveniment.
   ogImage: `${EDITION.urls.site}/og.png?v=${EDITION.ogImageVersion}`,
   ogImageAlt: `${EDITION.brand} — antrenamentul săptămânii.`,
 } as const;

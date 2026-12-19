@@ -53,12 +53,12 @@ describe('confirmarea publicării arată diferențele', () => {
     expect(diferente()).toHaveLength(0);
   });
 
-  it('confirmarea păstrează ce vede vizitatorul și nota despre share preview', async () => {
+  it('confirmarea păstrează ce vede vizitatorul și cum se revine', async () => {
     await deschideCiorna();
     deschideConfirmarea();
 
     expect(screen.getByText(/landing-ul cu înscrieri/)).toBeDefined();
-    expect(screen.getByText(/Share preview-ul/)).toBeDefined();
+    expect(screen.getByText(/poți reveni la ea/)).toBeDefined();
   });
 
   it('momentele din listă se citesc, nu se descifrează', async () => {

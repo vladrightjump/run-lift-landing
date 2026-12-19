@@ -1,7 +1,6 @@
 import shared1 from '../EvenimenteStyles.module.css';
 import adminStyles from '../../../components/AdminStyles.module.css';
 import type { AdminEventConfigRow } from '../api';
-import type { campuriVechiInBuild } from '../buildFingerprint';
 
 type PropsCiorne = {
   ciorne: AdminEventConfigRow[];
@@ -38,23 +37,5 @@ export const AvertismentCiorne = ({ ciorne, editieIncarcata, ocupat, onDeschide 
             </button>
           ))}
       </span>
-    </div>
-  );
-
-/** Meta de share vine din build, deci rămâne în urmă până la următorul deploy. */
-export const AvertismentBuildVechi = ({ campuri }: { campuri: ReturnType<typeof campuriVechiInBuild> }) =>
-  campuri.length > 0 && (
-    <div className={adminStyles['admin-banner']} data-css="admin-banner" role="status">
-      <strong>Share preview-ul e mai vechi decât configul publicat.</strong> Build-ul deployat
-      încă poartă{' '}
-      {campuri.map((c, i) => (
-        <span key={c.camp}>
-          {i > 0 && ', '}
-          {c.camp} „{c.inBuild}” (publicat: „{c.publicat}”)
-        </span>
-      ))}
-      . Linkurile trimise pe WhatsApp/Facebook vor arăta valorile vechi până la următorul deploy
-      — scraper-ele citesc HTML-ul static, fără să ruleze JS. Restul paginii e deja pe configul
-      publicat.
     </div>
   );

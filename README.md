@@ -5,8 +5,8 @@ Pagină de înscriere pentru evenimentul **Run + Lift**. React 19 + Vite + TypeS
 Fără server propriu. Deploy pe **Vercel**.
 
 > **Ediția curentă** se configurează din `/admin`, în baza de date.
-> `src/shared/content/edition.ts` este instantaneul de build pentru primul cadru și
-> metadatele de share. Vezi „Ediție nouă” mai jos.
+> `src/shared/content/edition.ts` este instantaneul de build pentru primul cadru.
+> Vezi „Ediție nouă” mai jos.
 
 ## Structura proiectului
 
@@ -17,7 +17,7 @@ verifică atât granițele de import, cât și fișierele din afara acestei stru
 
 ```text
 run-lift-landing/
-├── index.html                  # shell-ul ediției; meta din shared/content/meta.ts
+├── index.html                  # shell-ul principal; meta din shared/content/meta.ts
 ├── antrenament.html            # shell și card de share proprii pentru /antrenament
 ├── admin-preview.html          # demo de dev cu handler-ele MSW comune
 ├── vercel.json                 # rewrites explicite, CSP și deploy git oprit
@@ -87,8 +87,7 @@ Din **`/admin` → tabul „Eveniment"**. Fără editări în cod, fără deploy
 3. „Publică" → site-ul public trece pe configul nou imediat.
 4. Textul emailurilor (dacă vrei să-l schimbi) → `/admin` → „Șabloane de email".
 
-Singurul lucru care mai cere deploy e **share preview-ul** (meta se injectează la build, pentru că
-scraper-ele nu rulează JS). Tabul „Eveniment" îți spune când a rămas în urmă.
+Titlul din Google și cardul de share descriu Run + Lift, nu ediția, deci nu cer deploy la o ediție nouă.
 
 Runbook complet: **`GHID-EDITIE-NOUA.md`**. Decizii de arhitectură: secțiunea de mai jos.
 
@@ -173,8 +172,8 @@ nicio săptămână vizibilă, URL-ul răspunde și spune că nu e nimic publica
 linkurile deja trimise să nu se rupă.
 
 E singura pagină cu **shell propriu de build** (`antrenament.html`). Meta de share se injectează la
-build, deci un card per pagină cere un fișier per pagină — altfel linkul ar arăta cardul ediției, cu
-o dată posibil trecută. Cardul e fix: spune „Antrenamentul săptămânii", nu conținutul săptămânii.
+build, deci un card per pagină cere un fișier per pagină — altfel linkul ar arăta cardul paginii
+principale. Cardul e fix: spune „Antrenamentul săptămânii", nu conținutul săptămânii.
 
 ## Banda cu clipuri de antrenament
 
@@ -206,16 +205,17 @@ De ce arată lucrurile așa, ca să nu se redeschidă degeaba:
 
 - **Ediția trăiește în baza de date, nu în cod.** Sursa de adevăr e rândul `published` din
   `runlift.event_config`, editabil din `/admin`. `src/shared/content/edition.ts` a rămas doar
-  instantaneul de build: randează primul cadru și hrănește meta de share, pentru că
-  scraperele de WhatsApp/Facebook nu rulează JS. Are voie să rămână în urmă față de ediția
-  publicată — tabul „Eveniment" îți spune când s-a întâmplat.
+  instantaneul de build, care randează primul cadru. Are voie să rămână în urmă față de ediția
+  publicată.
 - **Emailuri din DB, fără generator cod→DB.** Textele se editează din `/admin` → „Șabloane";
   un generator din cod ar crea două stăpâne și ar suprascrie editările. Constantele
   `*_FALLBACK` din funcția Edge sunt generice, fără dată, și se folosesc doar dacă DB-ul tace.
 - **Fără `copy.ts` de i18n.** Aplicația e mono-lingvă. Derivăm din config DOAR string-urile
   dependente de ediție (`src/shared/content/format.ts`); proza statică rămâne în componente.
 - **Meta de share injectată la build**, prin plugin Vite, nu din React — scraperele citesc
-  HTML static.
+  HTML static. Textul (`src/shared/content/meta.ts`) nu numește niciun eveniment: HTML-ul se
+  schimbă doar la deploy, iar Google îl recitește când vrea, deci o dată ar rămâne în titlu și
+  după cursă. `tests/unit/meta.test.ts` păzește regula.
 - **Numărul săptămânii e poziția în program, nu un identificator etern.** Mutarea și ștergerea
   renumerotează, ca programul să rămână 1…N fără goluri: un program căruia îi lipsește Săptămâna 2
   e un program stricat, nu unul cu o gaură. Prețul — un `#s5` trimis luna trecută poate ajunge la

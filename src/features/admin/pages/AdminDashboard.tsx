@@ -46,8 +46,6 @@ import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useNow } from '../../../shared/lib/useNow';
 import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { fazaSite, type EcranAdmin } from '../data/stareCurenta';
-import { fetchBuildInfo, campuriVechiInBuild } from '../zones/evenimente/buildFingerprint';
-import { parseEventConfig } from '../../../shared/content/eventConfig';
 import { Toast, useToast } from '../../../shared/ui/ToastAdmin';
 
 type Props = {
@@ -118,21 +116,16 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
   const arhiva = editieDate !== null && editieCurenta !== null && editieDate !== editieCurenta;
 
   /**
-   * Semnalele pentru panoul „Acum" care nu vin din ciclul de participanți:
-   * există o ciornă nepublicată, și a rămas share preview-ul în urmă.
+   * Semnalul pentru panoul „Acum" care nu vine din ciclul de participanți:
+   * există o ciornă nepublicată.
    *
-   * O dată la montare, nu la fiecare poll: amândouă se schimbă doar când
-   * organizatorul acționează în tabul „Eveniment", iar acolo se reîncarcă
-   * oricum. Un poll pe ele ar fi două cereri în plus la fiecare ciclu, pentru
-   * o informație care stă pe loc ore întregi.
+   * O dată la montare, nu la fiecare poll: se schimbă doar când organizatorul
+   * acționează în tabul „Eveniment", iar acolo se reîncarcă oricum. Un poll ar fi
+   * o cerere în plus la fiecare ciclu, pentru o informație care stă pe loc ore
+   * întregi.
    */
   const { date: signalsConfig } = useAdminResource(useCallback((t: string, signal: AbortSignal) => listEventConfig(t, undefined, signal), []), null);
-  const { date: buildInfo } = useAdminResource(useCallback((_token: string, signal: AbortSignal) => fetchBuildInfo(signal), []), null);
   const ciornaNepublicata = signalsConfig?.some((r) => r.status === 'draft') ?? false;
-  const publicat = signalsConfig?.find((r) => r.status === 'published');
-  const configPublicat = publicat ? parseEventConfig(publicat.config) : null;
-  const metaInUrma = buildInfo !== null && configPublicat !== null
-    && campuriVechiInBuild(buildInfo, configPublicat).length > 0;
 
   const participanti = useParticipanti({
     editieDate, rows, waitlist, setRows, setWaitlist, refresh, locuri: config.slots.total,
@@ -224,7 +217,6 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
     nelivrate,
     asteptare: waitAll.length,
     ciornaNepublicata,
-    metaInUrma,
     arhiva,
   };
   /**

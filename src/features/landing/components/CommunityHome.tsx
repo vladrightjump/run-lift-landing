@@ -1,5 +1,6 @@
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import { useEffect, useRef, useState } from 'react';
+import { META } from '../../../shared/content/meta';
 import { groupDefaults, photoSource, type GroupSettings } from '../../../shared/content/groupHome';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
 import { INSTAGRAM_URL } from '../../../shared/lib/config';
@@ -18,7 +19,6 @@ import { GroupGallery, GroupPhotoDialog, runningPhoto } from './GroupGallery';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './CommunityHome.module.css';
 
-const groupTitle = 'Run + Lift · Antrenamente în grup în Chișinău';
 const reducedMotion = '(prefers-reduced-motion: reduce)';
 
 function GroupHero({ heading }: { heading: string }) {
@@ -95,8 +95,8 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
   const showRedesign = blocks === undefined;
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = groupTitle;
-    return () => { if (document.title === groupTitle) document.title = previousTitle; };
+    document.title = META.title;
+    return () => { if (document.title === META.title) document.title = previousTitle; };
   }, []);
 
   const online = homepage.pages?.online?.filter(block => block.visible) ?? [];

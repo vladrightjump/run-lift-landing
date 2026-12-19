@@ -87,7 +87,7 @@ flowchart LR
 ```
 
 **Regula de aur:** sursa de adevăr pentru ediție e rândul `published` din `runlift.event_config`.
-`src/shared/content/edition.ts` e doar instantaneul de build (primul cadru + meta de share).
+`src/shared/content/edition.ts` e doar instantaneul de build (primul cadru).
 
 **Grupul din parc** stă alături, nu în harta de mai sus: tabelele lui sînt în schema `public`, iar
 singurul „server" din repo e botul de Telegram, pe Railway (`bot/`). Harta lui e în 4.11.
@@ -113,7 +113,7 @@ singurul „server" din repo e botul de Telegram, pe Railway (`bot/`). Harta lui
 
 `/antrenament` e singura rută cu **shell propriu de build** (`antrenament.html`, rutat din
 `vercel.json`). Meta de share se injectează la build, deci un card per pagină cere un fișier per
-pagină — altfel linkul antrenamentului ar arăta cardul ediției, cu o dată posibil trecută.
+pagină — altfel linkul antrenamentului ar arăta cardul paginii principale.
 
 Înainte de orice randare, `redirectCanonic` mută vizitatorii de pe `*.vercel.app` (producție) pe
 `parktraining.fit`, cu tot cu cale și parametri.
@@ -615,8 +615,7 @@ flowchart LR
 ```
 
 Din acel moment: site-ul (≤15s), triggerele de capacitate/deadline și cron-ul de remindere citesc
-valorile noi. Singurul lucru care cere deploy e **meta de share** (injectată la build) — tabul îți
-spune când a rămas în urmă (`buildFingerprint.ts`).
+valorile noi. Nimic nu cere deploy: meta de share, injectată la build, nu numește ediția.
 
 Salvarea și publicarea nu sunt o tranzacție comună: dacă publicarea e refuzată, rămâi cu ciorna
 salvată și site-ul pe configul vechi. Mesajul spune la ce pas a picat (`refuzCuPas`).
@@ -862,7 +861,7 @@ Fiecare încercare lasă un rând în `email_log` (`log_emails`), vizibil în 4.
 | Titlul/textul secțiunii Instagram | `/admin` → Evenimentul → Instagram | nu |
 | Ordinea/legenda/vizibilitatea unui clip | `/admin` → Clipuri | nu |
 | Un clip nou în bandă | `/admin` → Clipuri (link YouTube lipit) | nu |
-| Meta de share (titlu/imagine WhatsApp/Facebook) | `src/shared/content/edition.ts` → build | **da** |
+| Titlul din Google și meta de share (text/imagine WhatsApp/Facebook) | `src/shared/content/meta.ts`, `public/og.png` → build | **da** |
 | Proza statică a paginii (texte care nu țin de ediție) | componentele din `src/features/*/components/` | da |
 | Ordinea fazelor / când comută pagina | `src/features/landing/pages/LandingPage.tsx`, `src/shared/lib/usePagePhase.ts`, derivatele din `src/shared/lib/config.ts` | da |
 | Validarea formularului | `src/shared/lib/validation.ts` **și** `validateEventRow` / `validateLaunchRow` din `submit-form` | da + deploy manual al funcției Edge |

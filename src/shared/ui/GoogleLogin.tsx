@@ -24,6 +24,12 @@ function loadGoogle() {
   }).catch(error => { loading = undefined; throw error; });
 }
 
+/**
+ * Tema oficială potrivită fundalului: `/cont` e întunecat, `/admin` e deschis. Interiorul
+ * butonului e un iframe Google, deci tema e singura cale de a-i schimba culorile.
+ */
+const teme = {member:'outline_dark', admin:'outline'};
+
 export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSuccess: (result: Result) => void}) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
@@ -64,9 +70,12 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
       if (signal.aborted) return;
       api.initialize({client_id: googleClientId, nonce: kind + '-' + nonce, callback: r => void signIn(r.credential)});
       const render = () => {
+        // Lățimea dinainte de mărire: `clientWidth` nu vede `transform`-ul din CSS.
         const width = Math.min(400, container.clientWidth || 400);
         container.replaceChildren();
-        api.renderButton(container, {theme:'outline', size:'large', locale:'ro', text:'continue_with', width:String(width)});
+        api.renderButton(container, {
+          theme:teme[kind], size:'large', locale:'ro', text:'continue_with', logo_alignment:'center', width:String(width),
+        });
       };
       render();
       if (typeof ResizeObserver !== 'undefined') {
@@ -86,7 +95,7 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
   return <>
     <div className={styles.separator}>sau</div>
     <div className={styles.google}>
-    <div ref={host} hidden={busy || !!error} />
+    <div className={styles.cadru} data-kind={kind} hidden={busy || !!error}><div ref={host} /></div>
     {busy && <p role="status">Se verifică contul Google…</p>}
     {error && <p role="alert">{error} <button type="button" onClick={() => {
       setError(''); setNonce(crypto.randomUUID());

@@ -206,22 +206,12 @@ câmpuri, publicarea ei ulterioară le suprascrie. Panoul te avertizează când 
 
 ## Ce mai cere deploy
 
-**Doar share preview-ul** (cardul de WhatsApp/Facebook) și imaginea lui.
+**Nimic, la o ediție nouă.** Titlul din Google și cardul de WhatsApp/Facebook descriu Run + Lift, nu
+ediția: HTML-ul se schimbă doar la deploy, deci o dată trecută ar rămâne acolo și după cursă.
 
-Meta (title/description/Open Graph) se injectează în `index.html` la BUILD, pentru că scraper-ele de
-share citesc HTML-ul static, fără să ruleze JS. Deci după o publicare care schimbă data, numele
-evenimentului sau locul, cardul de share rămâne pe datele build-ului.
-
-Tabul **Eveniment** îți spune când se întâmplă asta, numind câmpurile rămase în urmă. Ca să-l aduci
-la zi:
-
-1. Aliniază `src/shared/content/edition.ts` cu ediția publicată (asta e singura ocazie în care îl atingi).
-2. Regenerează `public/og.png` (1200×630) și **incrementează `ogImageVersion`** — altfel preview-ul
-   vine din cache.
-3. `npm run verify`, apoi commit + push.
-4. Vercel nu pornește mereu build la push — finalizează cu `vercel --prod`.
-
-Site-ul funcționează perfect și fără pasul ăsta; doar cardul de share e vechi.
+Textele stau în `src/shared/content/meta.ts`. Imaginea se desenează în `public/og.svg`, se exportă în
+`public/og.png` (1200×630) și cere **incrementarea `ogImageVersion`** din `edition.ts`. După deploy,
+Google arată textul nou abia când recitește pagina.
 
 ---
 
@@ -258,8 +248,7 @@ avertizează dacă o faci, dar nu te oprește — sunt situații în care e inte
 - `reperele.test.ts` — cronologia ediției, semnalele chihlimbar și mutarea în bloc a reperelor.
 - `sectionLayout.test.tsx` — ordinea, vizibilitatea și renumerotarea secțiunilor.
 - `adminEventTab.test.tsx` — nimic nu ajunge pe site fără „Publică".
-- `buildFingerprint.test.ts` — când se anunță că share preview-ul e vechi.
-- `meta.test.ts` — meta de share reflectă instantaneul + `index.html` folosește placeholder-e.
+- `meta.test.ts` — titlul și meta de share nu numesc niciun eveniment + `index.html` folosește placeholder-e.
 - `deploy-config.test.ts` — CSP-ul (`vercel.json`) permite originul Supabase.
 - e2e (landing/inscriere/coming-soon/faze) — derivă din instantaneu, deci NU driftează.
 - `npm run test:integration` (opt-in) — scalarele din `app_config` urmează documentul publicat.

@@ -150,3 +150,15 @@ test('promoted members sign in with email and password at the admin form',async 
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('runlift_admin_token'))).toBe('admin-session');
   expect(action).toBe('admin');
 });
+
+for (const [path,submit,width] of [['/cont','Intră în cont',1440],['/cont','Intră în cont',375],['/admin','Intră în cont',1440],['/admin','Intră în cont',375]] as const) {
+  test(`the Google button lines up with the form on ${path} at ${width}px`,async ({page})=>{
+    await page.setViewportSize({width,height:900});
+    await page.goto(path);
+    await expect(page.getByRole('button',{name:'Google',exact:true})).toBeVisible();
+    const main = (await page.getByRole('button',{name:submit,exact:false}).first().boundingBox())!;
+    const google = (await page.locator('[data-kind] > div').boundingBox())!;
+    for (const side of ['x','width','height'] as const) expect(Math.abs(google[side]-main[side])).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

@@ -298,8 +298,6 @@ export const deRezolvat = (
       });
     } else if (s.cheie === 'ciorna') {
       out.push({ cheie: s.cheie, titlu: 'Ciornă nepublicată', detaliu: 'Ai o ciornă salvată care n-a ajuns pe site.', urgent: false, actiune: { eticheta: 'Deschide', ecran: 'eveniment' } });
-    } else if (s.cheie === 'meta') {
-      out.push({ cheie: s.cheie, titlu: 'Previzualizarea a rămas în urmă', detaliu: 'Share preview-ul e în urma configului publicat — cere un deploy.', urgent: false });
     } else if (s.cheie === 'asteptare') {
       out.push({
         cheie: s.cheie,

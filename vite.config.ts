@@ -6,15 +6,14 @@ import { msw } from 'msw/vite';
 import { META_PLACEHOLDERS, META_PER_SHELL } from './src/shared/content/meta';
 
 // Injectează meta (title/description/Open Graph) în shell-urile HTML la build ȘI
-// în dev, din `src/shared/content/meta.ts` (derivat din EDITION). Astfel meta de share e
-// mereu în sincron cu ediția, fără editări manuale în HTML.
+// în dev, din `src/shared/content/meta.ts`, fără editări manuale în HTML.
 // Vezi README.md („Decizii de arhitectură").
 //
 // Două shell-uri, aceleași placeholdere, seturi diferite de valori: `index.html`
-// primește cardul ediției, `antrenament.html` pe al lui. Un shell necunoscut cade
-// pe setul ediției, ca un fișier nou să nu rămână cu `%META_TITLE%` în titlu.
-const injectEditionMeta = (): Plugin => ({
-  name: 'inject-edition-meta',
+// primește cardul general, `antrenament.html` pe al lui. Un shell necunoscut cade
+// pe setul general, ca un fișier nou să nu rămână cu `%META_TITLE%` în titlu.
+const injectMeta = (): Plugin => ({
+  name: 'inject-meta',
   transformIndexHtml(html: string, ctx: { filename?: string; path?: string }) {
     const nume = (ctx.filename ?? ctx.path ?? '').split('/').pop() ?? '';
     const valori = META_PER_SHELL[nume] ?? META_PLACEHOLDERS;
@@ -47,7 +46,7 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     react(),
-    injectEditionMeta(),
+    injectMeta(),
     // The worker-only plugin emits a build asset unless it is restricted to dev.
     { ...msw({ mode: 'worker-only' }), apply: 'serve' },
   ],

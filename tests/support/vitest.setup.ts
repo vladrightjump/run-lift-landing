@@ -1,7 +1,6 @@
 import { setImmediate } from 'node:timers/promises';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { setupServer } from 'msw/node';
-import { http, HttpResponse } from 'msw';
 import { handlers } from './handlers';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -29,10 +28,7 @@ vi.mock('@testing-library/react', async importOriginal => {
   };
 });
 
-export const server = setupServer(...handlers,
-  // jsdom's development origin has no deployed build fingerprint.
-  http.get('http://localhost:3000/version.json', () => new HttpResponse(null, { status: 404 })),
-);
+export const server = setupServer(...handlers);
 const unhandled: string[] = [];
 const expected: { url: string; observed: boolean }[] = [];
 

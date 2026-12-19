@@ -1,4 +1,5 @@
 import { HttpResponse } from 'msw';
+import { META } from '../../src/shared/content/meta';
 import { newEditorialBlock, type PageBlock, type PageDocument, type PageId } from '../../src/shared/content/sitePages';
 import { installAdminResponses } from '../support/admin';
 import { rpcHandler } from '../support/handlers';
@@ -205,7 +206,7 @@ test('face grupul homepage și restaurează cardul de antrenament într-o ciorn�
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Alergăm și facem forță împreună/ })).toBeVisible();
-  await expect(page).toHaveTitle(/Antrenamente în grup în Chișinău/);
+  await expect(page).toHaveTitle(META.title);
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 850 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

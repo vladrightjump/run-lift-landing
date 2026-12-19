@@ -11,7 +11,7 @@ import { Blocat } from './eventTab/primitive';
 import { DialogEditieNoua } from './eventTab/DialogEditieNoua';
 import { DialogPublicare } from './eventTab/DialogPublicare';
 import { RezumatPublicat } from './eventTab/RezumatPublicat';
-import { AvertismentBuildVechi, AvertismentCiorne } from './eventTab/AvertismenteEditie';
+import { AvertismentCiorne } from './eventTab/AvertismenteEditie';
 import { VersiuniAnterioare } from './eventTab/VersiuniAnterioare';
 import { PREVIEW_URL, useCiornaEveniment } from './eventTab/useCiornaEveniment';
 import { GrupCeArata } from './eventTab/grupuri/GrupCeArata';
@@ -21,7 +21,6 @@ import { GrupEditia } from './eventTab/grupuri/GrupEditia';
 import { GrupRemindere } from './eventTab/grupuri/GrupRemindere';
 import { GrupInstagram } from './eventTab/grupuri/GrupInstagram';
 import { GrupCand } from './eventTab/grupuri/GrupCand';
-import { fetchBuildInfo, campuriVechiInBuild } from './buildFingerprint';
 import { InvelisEditare } from '../../components/InvelisEditare';
 import { descrieMoment, problemePeCamp } from './eventConfigFields';
 import { reperele } from './reperele';
@@ -59,9 +58,6 @@ export const AdminEventTab = ({
     previzualizeaza, salveazaCiorna, publicaCiorna, revino,
   } = useCiornaEveniment(inregistreazaGardaIesire);
   const [dialogEditieNoua, setDialogEditieNoua] = useState(false);
-  const { date: build } = useAdminResource(
-    useCallback((_token: string, signal: AbortSignal) => fetchBuildInfo(signal), []), null
-  );
   /**
    * Livrările ediției din ciornă, ca orarul de remindere să poată spune ce a
    * plecat, nu doar ce ar trebui să plece.
@@ -79,10 +75,6 @@ export const AdminEventTab = ({
         .filter((l) => Number.isFinite(l.la));
     }, [editieCiorna]), null, { enabled: editieCiorna !== undefined, resetKey: editieCiorna }
   );
-
-  // Meta de share e injectată la build, deci o publicare o lasă în urmă până la
-  // următorul deploy. Notificare, nu blocaj.
-  const campuriVechi = build && publicat ? campuriVechiInBuild(build, publicat) : [];
 
   const avertismente = ciorna ? avertismenteEventConfig(ciorna) : [];
   // Aceleași probleme, dar indexate pe câmp — ca să apară lângă inputul vinovat.
@@ -226,7 +218,6 @@ export const AdminEventTab = ({
         ocupat={ocupat}
         onDeschide={deschideCiorna}
       />
-      <AvertismentBuildVechi campuri={campuriVechi} />
 
       {ciorna === null ? (
         <>
