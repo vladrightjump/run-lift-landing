@@ -146,7 +146,6 @@ decizie omenească despre ce te angajezi.
 pornește de la cea publicată […] deci moștenește momentul de anunț al ediției TRECUTE — un moment
 deja consumat. Nimic nu-l semnala: validarea nu-l leagă de nimic, iar consecința […] se descoperă
 abia pe site.” Funcția pură `mutaReperele` există deja și mută întregul grup odată cu startul.
-`AdminEventTab.tsx` are exact 855 de linii.
 
 **De ce contează:** cel mai prost bug cunoscut din configurarea unei ediții e un bug de *copiere*,
 iar funcția care îl repară e deja scrisă. Făcând din calea rapidă comportamentul implicit, bug-ul
@@ -219,22 +218,14 @@ mai descrie `BACKLOG.md`. Merită citite ca informație în sine.
 
 | Idee | Motivul respingerii |
 |---|---|
-| Renunță la ștergere — stare + motiv, o primitivă reversibilă | **Premisă demontată.** Ștergerea unei înscrieri e deja soft-delete cu undo de fidelitate completă (`deleteRegistration`/`undeleteRegistration`, migrarea `runlift_soft_delete_registrations`). Ce rămâne e paritatea pentru lista de așteptare — vezi mai jos. |
-| Publicare atomică într-un singur RPC | **Premisă demontată.** Comentariul din `AdminEventTab.tsx:301-304` continuă dincolo de fraza despre tranzacție și argumentează că starea parțială e „o stare din care poți relua”. Autorul a adjudecat deja întrebarea. |
+| Renunță la ștergere — stare + motiv, o primitivă reversibilă | **Premisă demontată.** Ștergerea unei înscrieri e deja soft-delete cu undo de fidelitate completă (`deleteRegistration`/`undeleteRegistration`, migrarea `runlift_soft_delete_registrations`). Lista de așteptare are și ea undo (`stergeCuAnulare` din `participanti/useParticipanti.ts`). |
+| Publicare atomică într-un singur RPC | **Premisă demontată.** Comentariul de la `publicaCiorna` din `eventTab/useCiornaEveniment.ts` continuă dincolo de fraza despre tranzacție și argumentează că starea parțială e „o stare din care poți relua”. Autorul a adjudecat deja întrebarea. |
 | Numărul de telefon: folosește-l sau scoate-l | **Premisă demontată.** `telefon` are deja linkuri `tel:` în patru vederi de admin și e variabilă activă de șablon. Canalul de reparație „lipsă” există. |
 | Consola ca linie de timp (caietul de regie) | Faptele sunt corecte, dar e absorbită de ideile 1 și 5 la o fracțiune din cost — nu trebuie rearhitecturat formularul ca să dispară „programat”-ul mincinos și capcana `launchAt`. |
 | Landing care știe că te-ai mai înscris (precompletare) | Argument pur inferențial, fără nicio durere citată din cod; infrastructură de token semnat, disproporționată pentru un eveniment ocazional de 30 de locuri. |
 | Ritm, nu stoc — semnalul de raritate („11 înscrieri în ultimele 48h”) | Cere și o modificare de RPC (`public_stats` nu expune `created_at`), pentru un câștig marginal la o raritate deja autentică la 30 de locuri. |
 | Check-in cu scanare de coduri QR | Prea scump raportat la valoare la scara asta: 30 de oameni nu justifică echipament nou când un link personal atinge același semnal. |
 | Regulament versionat, editabil din DB, cu ștampilă de consimțământ | Restrâns în idea 4. Mașinăria de versionare e disproporționată pentru un document editat de câteva ori pe an. |
-
-### Rămășițe mici, adevărate
-
-- [ ] **Paritate de undo pentru lista de așteptare.** `AdminDashboard.tsx:368-399` (ștergere înscriere)
-      are toast cu `undo`; `:355-365` (ștergere din listă) n-are. Tiparul există o funcție mai sus.
-      Presupune un RPC `undeleteWaitlist` — nu e doar UI.
-- [ ] **Dezactivează butoanele în zbor.** Butoanele de editare/ștergere se randează fără `disabled`
-      cât timp acțiunea e în curs, deci dublu-clicurile ajung.
 
 ---
 
