@@ -66,6 +66,9 @@ export const broadcast: Mod = async (payload, req) => {
     >(rpcName, {})) ?? [];
   if (recipients.length === 0) return json(200, { sent: 0, failed: 0, note: "no_recipients" });
 
+  // Citit ÎNAINTEA zăvorului: o pană de rețea aici l-ar lăsa consumat fără niciun email plecat.
+  const badge = await loadBadge();
+
   // Idempotență opțională: dacă se dă `once_key`, trimitem o SINGURĂ dată pentru acea cheie
   // (anti-dublură la reminder-ul programat / curl repetat). Broadcast-urile manuale din
   // /admin nu dau cheie, deci pot fi retrimise intenționat.
@@ -75,7 +78,6 @@ export const broadcast: Mod = async (payload, req) => {
     if (first !== true) return json(200, { sent: 0, skipped: true, note: "already_sent" });
   }
 
-  const badge = await loadBadge();
   let sent = 0;
   const errors: { to: string; status: number }[] = [];
   const logs: LogRow[] = [];
