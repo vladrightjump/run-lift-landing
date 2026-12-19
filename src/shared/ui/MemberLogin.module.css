@@ -22,5 +22,11 @@
 .submit span { font-size:1.45rem; line-height:1; }
 .switch { color:var(--e3-muted-strong); font-size:.94rem; text-align:center; }
 .switch button { min-height:44px; margin-block:-.55rem; }
-.login [role=alert] { color:#ffa79f; font-size:.92rem; }
-@media(max-width:760px){ .login { gap:1.1rem; } .login form { gap:1rem; } }
+.login [role=alert] { color:var(--access-danger,#ffa79f); font-size:.92rem; }
+.login input[aria-invalid=true] { border-color:var(--access-danger,#ffa79f); }
+.login input[aria-invalid=true]:focus { box-shadow:0 0 0 3px #ffa79f24; }
+.login .hint { margin-top:.5rem; font-size:.84rem; line-height:1.45; color:var(--e3-muted); }
+.login [role=status] { color:var(--e3-accent); font-size:.92rem; }
+.alt { display:grid; gap:1.35rem; min-width:0; }
+.alt[inert] { opacity:.55; }
+@media(max-width:760px){ .login, .alt { gap:1.1rem; } .login form { gap:1rem; } }

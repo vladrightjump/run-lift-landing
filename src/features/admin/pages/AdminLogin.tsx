@@ -79,6 +79,8 @@ export const AdminLogin = ({ onLogin }: Props) => {
               placeholder={link ? 'Nume de utilizator' : 'Nume de utilizator sau email'}
               autoComplete="username"
               autoCapitalize="none"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'admin-auth-error' : undefined}
             />
           </label>
 
@@ -91,10 +93,13 @@ export const AdminLogin = ({ onLogin }: Props) => {
                 required
                 placeholder="••••••••"
                 autoComplete="current-password"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'admin-auth-error' : undefined}
               />
               <button
                 type="button"
                 className={styles['admin-password-toggle']} data-css={"admin-password-toggle"}
+                aria-label={showPassword ? 'Ascunde parola' : 'Arată parola'} aria-pressed={showPassword}
                 onClick={() => setShowPassword((v) => !v)}
               >
                 {showPassword ? 'Ascunde' : 'Arată'}
@@ -103,7 +108,7 @@ export const AdminLogin = ({ onLogin }: Props) => {
           </div>
 
           {error && (
-            <p className={styles['admin-auth-error']} data-css={"admin-auth-error"} role="alert">
+            <p id="admin-auth-error" className={styles['admin-auth-error']} data-css={"admin-auth-error"} role="alert">
               <span className={styles['dot']} data-css={"dot"} />
               {error}
             </p>
@@ -113,7 +118,7 @@ export const AdminLogin = ({ onLogin }: Props) => {
             {checking ? 'Se verifică…' : link === 'unlink' ? 'Elimină asocierea și intră' : link ? 'Asociază și intră' : 'Intră în cont'}
           </button>
           {googleClientId && <>
-            {!link && !checking && <GoogleLogin kind="admin" onSuccess={google} />}
+            {!link && <div className={styles.alt} inert={checking}><GoogleLogin kind="admin" onSuccess={google} /></div>}
             <button type="button" disabled={checking} className={styles.manage} onClick={() => {
               setError(''); setLink(link ? undefined : 'unlink');
             }}>{link ? 'Renunță' : 'Elimină asocierea cu Google'}</button>

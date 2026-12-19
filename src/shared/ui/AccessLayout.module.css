@@ -2,11 +2,11 @@
   display:grid; grid-template-columns: 49% minmax(0,1fr); min-height:100dvh;
   background:var(--e3-bg); color:var(--e3-text); color-scheme:dark;
   font: 400 1rem/1.5 Archivo,system-ui,sans-serif; text-align:left;
-  --access-muted:var(--e3-muted-strong); --access-line:#42473b; --access-accent:var(--e3-accent);
+  --access-muted:var(--e3-muted-strong); --access-line:#42473b; --access-accent:var(--e3-accent); --access-danger:#ffa79f;
 }
 .shell[data-admin=true] {
   background:var(--pa-surface); color:var(--pa-text); color-scheme:light;
-  --access-muted:var(--pa-muted); --access-line:var(--pa-line); --access-accent:var(--pa-graph);
+  --access-muted:var(--pa-muted); --access-line:var(--pa-line); --access-accent:var(--pa-graph); --access-danger:var(--pa-danger);
 }
 .shell * { box-sizing:border-box; }
 .cover {

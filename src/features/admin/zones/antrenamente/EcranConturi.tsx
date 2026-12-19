@@ -4,6 +4,7 @@ import { rpc } from '../../../../shared/lib/rpc';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
+import adminStyles from '../../components/AdminStyles.module.css';
 import styles from './EcranConturi.module.css';
 
 type Row = Member & {
@@ -15,6 +16,8 @@ const loadOwners = (token:string, signal:AbortSignal) => rpc<Owner[]>('admin_org
   p_token:token,p_user:null,p_action:'owners',p_password:null,p_email:null,
 },signal);
 const security = new Set(['grant_admin','revoke_admin','allow_google']);
+/** Acțiuni care iau ceva cuiva: butonul de confirmare e marcat ca distructiv. */
+const removals = new Set(['decline','revoke','disable','hide_schedule','revoke_admin']);
 const actions = {
   approve:'Aprobă accesul în grup', decline:'Respinge cererea', revoke:'Retrage accesul în grup',
   enable:'Activează online', disable:'Dezactivează online',
@@ -79,15 +82,20 @@ export function EcranConturi() {
 
   if (eroare) return <p role="alert">Conturile nu au putut fi încărcate. <button onClick={() => void reincarca()}>Reîncearcă</button></p>;
   if (!date) return <p role="status">Se încarcă lista…</p>;
-  const visible = date.filter(row =>
-    (filter === 'all' || filter === row.group_status || (filter === 'online' && row.online)
-      || (filter === 'schedule' && row.schedule_access) || (filter === 'admin' && (row.is_admin || row.owner_google))
-      || (filter === 'basic' && !row.online && !row.schedule_access && row.group_status !== 'approved' && !row.is_admin && !row.owner_google)) &&
-    [row.first_name,row.last_name,row.email].join(' ').toLowerCase().includes(search.toLowerCase().trim()));
+  const matches = (row:Row, key:string) => key === 'all' || key === row.group_status || (key === 'online' && row.online)
+    || (key === 'schedule' && !!row.schedule_access) || (key === 'admin' && (row.is_admin || row.owner_google))
+    || (key === 'basic' && !row.online && !row.schedule_access && row.group_status !== 'approved' && !row.is_admin && !row.owner_google);
+  const count = (key:string) => date.filter(row => matches(row,key)).length;
+  const query = search.toLowerCase().trim();
+  // Cererile în așteptare sînt singurele care cer o decizie: le aducem primele, restul păstrează ordinea serverului.
+  const visible = date.filter(row => matches(row,filter) &&
+    [row.first_name,row.last_name,row.email].join(' ').toLowerCase().includes(query))
+    .sort((a,b) => Number(b.group_status === 'pending') - Number(a.group_status === 'pending'));
   const ask = (row:Row, action:Action) => { setProblem(''); setDecision({row,action}); };
   const toggle = (row:Row,label:string,on:boolean,enable:Action,disable:Action) => {
     const action = on ? disable : enable;
-    return <button type="button" aria-label={actions[action]} title={actions[action]} aria-pressed={on}
+    // Numele accesibil rămâne eticheta vizibilă; starea o spune aria-pressed, iar acțiunea apare în dialog.
+    return <button type="button" title={actions[action]} aria-pressed={on}
       className={styles.toggle} onClick={()=>ask(row,action)}>
       {label}<span aria-hidden="true" />
     </button>;
@@ -102,20 +110,28 @@ export function EcranConturi() {
       <input type="search" placeholder="Caută după nume sau email" aria-label="Caută conturi" value={search} onChange={e=>setSearch(e.target.value)} />
       <select aria-label="Filtrează conturile" value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="all">Toate conturile ({date.length})</option>
-        <option value="pending">Cereri ({date.filter(row=>row.group_status==='pending').length})</option>
-        <option value="basic">Fără drepturi suplimentare</option>
-        <option value="schedule">Program în parc</option>
-        <option value="admin">Administratori</option>
-        <option value="approved">În grup</option>
-        <option value="online">Online activ</option>
+        <option value="pending">Cereri ({count('pending')})</option>
+        <option value="basic">Fără drepturi suplimentare ({count('basic')})</option>
+        <option value="schedule">Program în parc ({count('schedule')})</option>
+        <option value="admin">Administratori ({count('admin')})</option>
+        <option value="approved">În grup ({count('approved')})</option>
+        <option value="online">Online activ ({count('online')})</option>
       </select>
     </div>
-    {!visible.length && <p>Niciun cont găsit.</p>}
-    {visible.map(row => <article key={row.user_id}>
-      <div>
-        <h3>{row.first_name ? row.first_name+' '+row.last_name : 'Profil necompletat'}</h3>
+    {!visible.length && <p className={styles.empty}>Niciun cont găsit.{(query || filter !== 'all') &&
+      <> <button type="button" className={styles.textButton} onClick={()=>{ setSearch(''); setFilter('all'); }}>Arată toate conturile</button></>}</p>}
+    {visible.map(row => <article key={row.user_id} data-pending={row.group_status === 'pending'}>
+      {row.group_status === 'pending' && <div className={styles.request}>
+        <p><strong>Cere acces în grup.</strong>{row.goal ? ' Obiectiv: '+row.goal : ''}</p>
+        <div>
+          <button type="button" className={adminStyles['admin-btn-accent']} onClick={()=>ask(row,'approve')}>{actions.approve}</button>
+          <button type="button" className={styles.textButton} onClick={()=>ask(row,'decline')}>{actions.decline}</button>
+        </div>
+      </div>}
+      <div className={styles.info}>
+        <h3>{row.first_name ? row.first_name+' '+row.last_name : <span className={styles.unnamed}>Profil necompletat</span>}</h3>
         <p>{row.email}</p>
-        <strong>{group[row.group_status]} · {row.online ? 'Online activ' : 'Fără acces online'}</strong>
+        <p className={styles.summary} data-status={row.group_status}>{group[row.group_status]} · {row.online ? 'Online activ' : 'Fără acces online'}</p>
         <details><summary>Profil și activitate</summary>
           <p>{row.goal || 'Niciun obiectiv completat.'}</p>
           <p>Antrenamente online finalizate · {row.completed}</p>
@@ -132,8 +148,6 @@ export function EcranConturi() {
           : row.can_delegate && (row.has_password || row.is_admin) ? toggle(row,'Administrator',row.is_admin,'grant_admin','revoke_admin')
           : row.is_admin ? <strong>Administrator</strong> : row.can_delegate ?
             <small>Administrarea necesită o parolă de sportiv. Se poate seta din „Ai uitat parola?”.</small> : null}
-        {row.group_status === 'pending' &&
-          <button className={styles.textButton} onClick={()=>ask(row,'decline')}>{actions.decline}</button>}
       </div>
     </article>)}
     {decision && <Dialog titlu={actions[decision.action]} onInchide={() => { if (!busy) setDecision(undefined); }}>
@@ -149,7 +163,8 @@ export function EcranConturi() {
         {problem && <p role="alert">{problem}</p>}
         <div className={styles.controls}>
           <button type="button" disabled={busy} onClick={()=>setDecision(undefined)}>Renunță</button>
-          <button type="submit" disabled={busy}>{busy ? 'Se salvează…' : 'Confirmă'}</button>
+          <button type="submit" disabled={busy} className={removals.has(decision.action) ? styles.danger : styles.confirm}>
+            {busy ? 'Se salvează…' : 'Confirmă'}</button>
         </div>
       </form>
     </Dialog>}

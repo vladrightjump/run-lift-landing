@@ -27,6 +27,9 @@
   .admin-auth-error .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pa-danger-solid); flex-shrink: 0; }
   .admin-auth-submit { width: 100%; margin-top: 0; }
   .admin-auth-form strong { overflow-wrap: anywhere; }
-  .manage { background: none; border: 0; padding: 4px; color: var(--pa-muted); font-size: 14px; text-decoration: underline; cursor: pointer; }
+  .alt { display:grid; gap:1.15rem; min-width:0; }
+  .alt[inert] { opacity:.55; }
+  .admin-auth-form input[aria-invalid=true] { border-color: var(--pa-danger); }
+  .manage { background: none; border: 0; padding: 4px; min-height: 44px; justify-self: center; color: var(--pa-muted); font-size: 14px; text-decoration: underline; cursor: pointer; }
   .manage:hover { color: var(--pa-text); }
   @media (prefers-reduced-motion: reduce) { .admin-auth-form.shake { animation:none; } }
