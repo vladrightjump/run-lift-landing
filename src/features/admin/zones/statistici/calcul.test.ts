@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lunaScurta, statisticiEvenimente, statisticiGrup, type AntrenamentStat, type RaspunsStat } from './calcul';
+import { statisticiEvenimente, statisticiGrup, type AntrenamentStat, type RaspunsStat } from './calcul';
 
 const sesiune = (id: string, session_date: string, status = 'done'): AntrenamentStat => ({ id, session_date, status });
 const da = (session_id: string, member_id: string): RaspunsStat => ({ session_id, member_id, response: 'yes' });
@@ -36,15 +36,44 @@ describe('statisticiGrup', () => {
   });
 
   it('pune lunile la rând, cu cele goale, și alege cea mai bună lună după medie', () => {
-    expect(s.luni.map((l) => [l.luna, l.antrenamente, l.medie, l.oameni, l.noi])).toEqual([
-      ['2026-09', 2, 2, 3, 3],
-      ['2026-10', 0, 0, 0, 0],
-      ['2026-11', 1, 1, 1, 0],
+    expect(s.perioade.map((l) => [l.cheie, l.eticheta, l.antrenamente, l.medie, l.oameni, l.noi])).toEqual([
+      ['2026-09', 'sep 26', 2, 2, 3, 3],
+      ['2026-10', 'oct 26', 0, 0, 0, 0],
+      ['2026-11', 'nov 26', 1, 1, 1, 0],
     ]);
-    expect(s.ceaMaiBunaLuna?.luna).toBe('2026-09');
+    expect(s.ceaMaiBuna?.cheie).toBe('2026-09');
     // Bogdan și Cristi n-au mai venit după septembrie; ultima lună ținută nu are „pierduți".
-    expect(s.luni[0].pierduti).toBe(2);
-    expect(s.luni[2].pierduti).toBe(0);
+    expect(s.perioade[0].pierduti).toBe(2);
+    expect(s.perioade[2].pierduti).toBe(0);
+    expect(s.perioade[0].sesiuni).toEqual([{ id: 's1', data: '2026-09-01', oameni: 2 }, { id: 's2', data: '2026-09-03', oameni: 2 }]);
+  });
+
+  it('grupează pe săptămâni, cu cele goale între ele', () => {
+    const sapt = statisticiGrup(antrenamente, raspunsuri, membri, '2026-12-19', {}, 'saptamana');
+    expect(sapt.perioade[0]).toMatchObject({ cheie: '2026-08-31', eticheta: '31 aug', antrenamente: 2, oameni: 3 });
+    expect(sapt.perioade.at(-1)?.cheie).toBe('2026-11-02');
+    expect(sapt.perioade).toHaveLength(10);
+  });
+
+  it('filtrează perioada și zilele, dar „noi" rămâne pe tot istoricul', () => {
+    const toamna = statisticiGrup(antrenamente, raspunsuri, membri, '2026-12-19', { de: '2026-09-02' });
+    expect(toamna.antrenamente).toBe(2);
+    expect(toamna.oameni).toBe(2);
+    expect(toamna.perioade[0].noi).toBe(2);
+    // Ana a venit prima dată în septembrie: în filtrul din noiembrie nu mai e „nouă".
+    const noiembrie = statisticiGrup(antrenamente, raspunsuri, membri, '2026-12-19', { de: '2026-11-01' });
+    expect(noiembrie.perioade).toHaveLength(1);
+    expect(noiembrie.perioade[0]).toMatchObject({ oameni: 1, noi: 0 });
+    const marti = statisticiGrup(antrenamente, raspunsuri, membri, '2026-12-19', { zile: [2] });
+    expect(marti.antrenamente).toBe(2);
+    expect(marti.zile.map((z) => z.zi)).toEqual(['marți']);
+  });
+
+  it('filtrează membrii activi și poate include organizatorii', () => {
+    expect(statisticiGrup(antrenamente, raspunsuri, membri, '2026-12-19', { membri: 'activi' }).oameni).toBe(2);
+    const cuOrg = statisticiGrup(antrenamente, raspunsuri, membri, '2026-12-19', { organizatori: true });
+    expect(cuOrg.oameni).toBe(4);
+    expect(cuOrg.topAntrenamente[0].oameni).toBe(3);
   });
 
   it('dă media pe zilele săptămânii, de luni', () => {
@@ -62,7 +91,7 @@ describe('statisticiGrup', () => {
 
   it('fără antrenamente nu cade', () => {
     const gol = statisticiGrup([], [], membri, '2026-12-19');
-    expect(gol).toMatchObject({ antrenamente: 0, medie: 0, luni: [], ceaMaiBunaLuna: null, retentie: null });
+    expect(gol).toMatchObject({ antrenamente: 0, medie: 0, perioade: [], ceaMaiBuna: null, retentie: null });
   });
 });
 
@@ -83,12 +112,18 @@ describe('statisticiEvenimente', () => {
     expect(s.fideli[0]).toEqual({ nume: 'Ana', editii: 3 });
   });
 
+  it('edițiile alese restrâng cifrele, dar revenirea se judecă pe tot istoricul', () => {
+    const doar23 = statisticiEvenimente([
+      r(1, 'ana@x.md', 'Ana'), r(2, 'ana@x.md', 'Ana'), r(2, 'nou@x.md'), r(3, 'ana@x.md', 'Ana'),
+    ], [2, 3]);
+    expect(doar23.editii.map((e) => [e.editie, e.revenire])).toEqual([[2, 1], [3, 1]]);
+    expect(doar23.inscrieri).toBe(3);
+    expect(doar23.oameni).toBe(2);
+    expect(doar23.fideli).toEqual([{ nume: 'Ana', editii: 2 }]);
+  });
+
   it('„au venit" rămâne gol până la primul check-in bifat', () => {
     expect(s.editii[0].prezenti).toBeNull();
     expect(s.editii[1].prezenti).toBe(1);
   });
-});
-
-it('lunaScurta', () => {
-  expect(lunaScurta('2026-08')).toBe('aug 26');
 });

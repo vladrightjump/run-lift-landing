@@ -19,7 +19,7 @@ export type InscrisStat = { email: string; nume: string; editie: number; prezent
 const ZILE = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
 const LUNI = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-export const lunaScurta = (ym: string) => `${LUNI[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
+const lunaScurta = (ym: string) => `${LUNI[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
 export const dataScurtaAn = (iso: string) => `${Number(iso.slice(8, 10))} ${LUNI[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 const ziuaSaptamanii = (iso: string) => new Date(iso + 'T00:00:00Z').getUTCDay();
 const luna = (iso: string) => iso.slice(0, 7);
@@ -39,18 +39,36 @@ const luniIntre = (prima: string, ultima: string): string[] => {
   }
 };
 
-export type LunaGrup = {
-  luna: string;
+export type Grupare = 'luna' | 'saptamana';
+
+/** Ce intră în cifrele grupului. Lipsă = tot. */
+export type FiltruGrup = {
+  /** `YYYY-MM-DD`, inclusiv. */
+  de?: string | null;
+  pana?: string | null;
+  /** Zilele săptămânii (0 = duminică). Gol = toate. */
+  zile?: number[];
+  /** `activi` = doar cine e membru activ acum. */
+  membri?: 'toti' | 'activi';
+  /** Organizatorii (`is_admin`) intră și ei. Implicit nu, ca pe „Istoric și analiză". */
+  organizatori?: boolean;
+};
+
+export type PerioadaGrup = {
+  /** `YYYY-MM` pentru o lună, data de luni pentru o săptămână. */
+  cheie: string;
+  eticheta: string;
   antrenamente: number;
   prezente: number;
-  /** Media oamenilor la un antrenament; 0 într-o lună fără antrenamente. */
+  /** Media oamenilor la un antrenament; 0 într-o perioadă fără antrenamente. */
   medie: number;
-  /** Oameni diferiți veniți cel puțin o dată în lună. */
+  /** Oameni diferiți veniți cel puțin o dată. */
   oameni: number;
-  /** Au venit prima dată în luna asta. */
+  /** Au venit prima dată (din tot istoricul) în perioada asta. */
   noi: number;
-  /** Ultima venire a fost în luna dinainte și n-au mai venit de atunci (doar pentru lunile încheiate). */
+  /** Ultima lor venire (din tot istoricul) a fost în perioada asta; 0 pentru ultima perioadă. */
   pierduti: number;
+  sesiuni: { id: string; data: string; oameni: number }[];
 };
 
 type MembruLoial = { id: string; nume: string; prezente: number; prima: string; ultima: string; serie: number };
@@ -61,18 +79,29 @@ export type StatisticiGrup = {
   oameni: number;
   medie: number;
   prima: string | null;
+  /** Toate antrenamentele din filtru, cele mai pline primele. */
   topAntrenamente: { id: string; data: string; oameni: number }[];
-  luni: LunaGrup[];
-  ceaMaiBunaLuna: LunaGrup | null;
+  perioade: PerioadaGrup[];
+  ceaMaiBuna: PerioadaGrup | null;
   zile: { zi: string; antrenamente: number; medie: number }[];
+  /** Toți cei veniți în filtru, cei mai constanți primii. */
   loiali: MembruLoial[];
-  /** Dintre cei veniți prima dată acum 1–3 luni, câți mai vin. */
+  /** Dintre cei veniți prima dată acum peste 30 de zile, câți au mai venit. */
   retentie: { noi: number; revenitDupaO_luna: number; activi: number } | null;
 };
 
 const lunesi = (iso: string) => {
   const d = new Date(iso + 'T00:00:00Z');
   return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+};
+const plusZile = (iso: string, n: number) =>
+  new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Săptămâni consecutive (data de luni), de la prima la ultima. */
+const saptamaniIntre = (prima: string, ultima: string): string[] => {
+  const out: string[] = [];
+  for (let s = lunesi(prima); s <= lunesi(ultima); s = plusZile(s, 7)) out.push(s);
+  return out;
 };
 
 /** Cea mai lungă serie de săptămâni la rând cu cel puțin o venire; săptămânile fără antrenament nu rup seria. */
@@ -91,21 +120,40 @@ export const statisticiGrup = (
   raspunsuri: RaspunsStat[],
   membri: MembruStat[],
   azi: string,
+  filtru: FiltruGrup = {},
+  grupare: Grupare = 'luna',
 ): StatisticiGrup => {
-  const tinute = antrenamente
+  // Tot istoricul ținut: de aici vin „prima dată" și „ultima dată" ale fiecăruia.
+  const tinuteToate = antrenamente
     .filter((a) => a.status !== 'cancelled' && a.session_date <= azi)
     .sort((a, b) => a.session_date.localeCompare(b.session_date));
-  const dataLui = new Map(tinute.map((a) => [a.id, a.session_date]));
-  const sportivi = new Map(membri.filter((m) => !m.is_admin).map((m) => [m.id, m]));
+  const zileAlese = filtru.zile?.length ? new Set(filtru.zile) : null;
+  const tinute = tinuteToate.filter((a) =>
+    (!filtru.de || a.session_date >= filtru.de) &&
+    (!filtru.pana || a.session_date <= filtru.pana) &&
+    (!zileAlese || zileAlese.has(ziuaSaptamanii(a.session_date))));
+  const dataLui = new Map(tinuteToate.map((a) => [a.id, a.session_date]));
+  const inFiltru = new Set(tinute.map((a) => a.id));
+  const sportivi = new Map(membri
+    .filter((m) => (filtru.organizatori || !m.is_admin) && (filtru.membri !== 'activi' || m.status === 'active'))
+    .map((m) => [m.id, m]));
 
-  const vizite: { membru: string; data: string; sesiune: string }[] = [];
+  const toate: { membru: string; data: string; sesiune: string }[] = [];
   const vazute = new Set<string>();
   for (const r of raspunsuri) {
     const data = dataLui.get(r.session_id);
     const cheie = r.session_id + '|' + r.member_id;
     if (r.response !== 'yes' || !data || !sportivi.has(r.member_id) || vazute.has(cheie)) continue;
     vazute.add(cheie);
-    vizite.push({ membru: r.member_id, data, sesiune: r.session_id });
+    toate.push({ membru: r.member_id, data, sesiune: r.session_id });
+  }
+  const vizite = toate.filter((v) => inFiltru.has(v.sesiune));
+
+  const primaVenire = new Map<string, string>();
+  const ultimaVenire = new Map<string, string>();
+  for (const v of toate) {
+    if (!primaVenire.has(v.membru) || v.data < primaVenire.get(v.membru)!) primaVenire.set(v.membru, v.data);
+    if (!ultimaVenire.has(v.membru) || v.data > ultimaVenire.get(v.membru)!) ultimaVenire.set(v.membru, v.data);
   }
 
   const peSesiune = new Map<string, number>();
@@ -115,31 +163,30 @@ export const statisticiGrup = (
   for (const v of vizite) peMembru.set(v.membru, [...(peMembru.get(v.membru) ?? []), v.data]);
   for (const lista of peMembru.values()) lista.sort();
 
-  const primaVenire = new Map([...peMembru].map(([id, l]) => [id, l[0]]));
-  const ultimaVenire = new Map([...peMembru].map(([id, l]) => [id, l[l.length - 1]]));
+  const cheieLui = grupare === 'luna' ? luna : lunesi;
+  const chei = !tinute.length ? []
+    : grupare === 'luna'
+      ? luniIntre(luna(tinute[0].session_date), luna(tinute[tinute.length - 1].session_date))
+      : saptamaniIntre(tinute[0].session_date, tinute[tinute.length - 1].session_date);
+  const ultimaCheie = chei.at(-1);
+  const perioade: PerioadaGrup[] = chei.map((cheie) => {
+    const sesiuni = tinute.filter((a) => cheieLui(a.session_date) === cheie);
+    const ale = vizite.filter((v) => cheieLui(v.data) === cheie);
+    const aiLor = new Set(ale.map((v) => v.membru));
+    return {
+      cheie,
+      eticheta: grupare === 'luna' ? lunaScurta(cheie) : `${Number(cheie.slice(8, 10))} ${LUNI[Number(cheie.slice(5, 7)) - 1]}`,
+      antrenamente: sesiuni.length,
+      prezente: ale.length,
+      medie: sesiuni.length ? rotunjit(ale.length / sesiuni.length) : 0,
+      oameni: aiLor.size,
+      noi: [...aiLor].filter((id) => cheieLui(primaVenire.get(id)!) === cheie).length,
+      pierduti: cheie === ultimaCheie ? 0 : [...aiLor].filter((id) => cheieLui(ultimaVenire.get(id)!) === cheie).length,
+      sesiuni: sesiuni.map((a) => ({ id: a.id, data: a.session_date, oameni: peSesiune.get(a.id) ?? 0 })),
+    };
+  });
 
-  const lunaCurenta = luna(azi);
-  const luni: LunaGrup[] = tinute.length
-    ? luniIntre(luna(tinute[0].session_date), luna(tinute[tinute.length - 1].session_date)).map((ym) => {
-        const sesiuni = tinute.filter((a) => luna(a.session_date) === ym);
-        const ale = vizite.filter((v) => luna(v.data) === ym);
-        const incheiata = ym < lunaCurenta;
-        return {
-          luna: ym,
-          antrenamente: sesiuni.length,
-          prezente: ale.length,
-          medie: sesiuni.length ? rotunjit(ale.length / sesiuni.length) : 0,
-          oameni: new Set(ale.map((v) => v.membru)).size,
-          noi: [...primaVenire.values()].filter((d) => luna(d) === ym).length,
-          pierduti: incheiata ? [...ultimaVenire.values()].filter((d) => luna(d) === ym).length : 0,
-        };
-      })
-    : [];
-  // „Pierduți" are sens doar dacă după luna aceea au mai fost antrenamente.
-  const ultimaLunaTinuta = luni.at(-1)?.luna;
-  for (const l of luni) if (l.luna === ultimaLunaTinuta) l.pierduti = 0;
-
-  const ceaMaiBunaLuna = luni.reduce<LunaGrup | null>(
+  const ceaMaiBuna = perioade.reduce<PerioadaGrup | null>(
     (best, l) => (l.antrenamente && (!best || l.medie > best.medie) ? l : best), null);
 
   const zile = [1, 2, 3, 4, 5, 6, 0]
@@ -160,20 +207,22 @@ export const statisticiGrup = (
       ultima: ale[ale.length - 1],
       serie: ceaMaiLungaSerie(ale, saptamani),
     }))
-    .sort((a, b) => b.prezente - a.prezente || b.serie - a.serie || a.nume.localeCompare(b.nume, 'ro'))
-    .slice(0, 10);
+    .sort((a, b) => b.prezente - a.prezente || b.serie - a.serie || a.nume.localeCompare(b.nume, 'ro'));
 
-  // Retenția: cine a venit prima dată în lunile încheiate de dinaintea ultimelor 30 de zile.
-  const prag = new Date(new Date(azi + 'T00:00:00Z').getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
-  const veterani = [...peMembru].filter(([, l]) => l[0] < prag);
+  // Retenția, pe cei veniți în filtru: au început (în tot istoricul) acum peste 30 de zile.
+  const prag = plusZile(azi, -30);
+  const veterani = [...peMembru.keys()].filter((id) => primaVenire.get(id)! < prag);
+  const toateDatele = new Map<string, string[]>();
+  for (const v of toate) toateDatele.set(v.membru, [...(toateDatele.get(v.membru) ?? []), v.data]);
   const retentie = veterani.length
     ? {
         noi: veterani.length,
-        revenitDupaO_luna: veterani.filter(([, l]) => {
-          const limita = new Date(new Date(l[0] + 'T00:00:00Z').getTime() + 30 * 86_400_000).toISOString().slice(0, 10);
-          return l.some((d) => d > l[0] && d <= limita);
+        revenitDupaO_luna: veterani.filter((id) => {
+          const prima = primaVenire.get(id)!;
+          const limita = plusZile(prima, 30);
+          return toateDatele.get(id)!.some((d) => d > prima && d <= limita);
         }).length,
-        activi: veterani.filter(([, l]) => l[l.length - 1] >= prag).length,
+        activi: veterani.filter((id) => ultimaVenire.get(id)! >= prag).length,
       }
     : null;
 
@@ -185,10 +234,9 @@ export const statisticiGrup = (
     prima: tinute[0]?.session_date ?? null,
     topAntrenamente: tinute
       .map((a) => ({ id: a.id, data: a.session_date, oameni: peSesiune.get(a.id) ?? 0 }))
-      .sort((a, b) => b.oameni - a.oameni || a.data.localeCompare(b.data))
-      .slice(0, 10),
-    luni,
-    ceaMaiBunaLuna,
+      .sort((a, b) => b.oameni - a.oameni || a.data.localeCompare(b.data)),
+    perioade,
+    ceaMaiBuna,
     zile,
     loiali,
     retentie,
@@ -212,15 +260,21 @@ export type StatisticiEvenimente = {
   /** Oameni la cel puțin două ediții. */
   revin: number;
   record: EditieStat | null;
-  /** Cei mai fideli: la câte ediții au fost. */
+  /** Cei mai fideli: la câte ediții alese au fost (cel puțin două). */
   fideli: { nume: string; editii: number }[];
 };
 
 /** Emailul normalizat; fără email, numele (un rând fără niciunul nu se poate lega). */
 const persoana = (r: InscrisStat) => r.email.trim().toLowerCase() || 'nume:' + r.nume.trim().toLowerCase();
 
-export const statisticiEvenimente = (inscrisi: InscrisStat[]): StatisticiEvenimente => {
+/**
+ * `alese` = edițiile din cifre (gol sau lipsă = toate). „Noi" și „reveniți" se
+ * judecă tot pe istoricul întreg: cine a fost la ediția 2 rămâne „revenit" la 5,
+ * chiar dacă ediția 2 nu e aleasă.
+ */
+export const statisticiEvenimente = (inscrisi: InscrisStat[], alese: number[] = []): StatisticiEvenimente => {
   const numere = [...new Set(inscrisi.map((r) => r.editie))].sort((a, b) => a - b);
+  const ales = (e: number) => !alese.length || alese.includes(e);
   const vazuti = new Set<string>();
   const editiiPePersoana = new Map<string, { nume: string; editii: Set<number> }>();
   const editii = numere.map((editie) => {
@@ -229,6 +283,7 @@ export const statisticiEvenimente = (inscrisi: InscrisStat[]): StatisticiEvenime
     const revenire = chei.filter((k) => vazuti.has(k)).length;
     for (const r of ale) {
       const k = persoana(r);
+        if (!ales(editie)) continue;
       const p = editiiPePersoana.get(k) ?? { nume: r.nume.trim(), editii: new Set<number>() };
       p.editii.add(editie);
       editiiPePersoana.set(k, p);
@@ -244,16 +299,16 @@ export const statisticiEvenimente = (inscrisi: InscrisStat[]): StatisticiEvenime
     };
   });
   const persoane = [...editiiPePersoana.values()];
+  const alesele = editii.filter((e) => ales(e.editie));
   return {
-    editii,
-    inscrieri: inscrisi.length,
+    editii: alesele,
+    inscrieri: alesele.reduce((n, e) => n + e.inscrisi, 0),
     oameni: persoane.length,
     revin: persoane.filter((p) => p.editii.size >= 2).length,
-    record: editii.reduce<EditieStat | null>((best, e) => (!best || e.inscrisi > best.inscrisi ? e : best), null),
+    record: alesele.reduce<EditieStat | null>((best, e) => (!best || e.inscrisi > best.inscrisi ? e : best), null),
     fideli: persoane
       .filter((p) => p.editii.size >= 2)
       .map((p) => ({ nume: p.nume, editii: p.editii.size }))
-      .sort((a, b) => b.editii - a.editii || a.nume.localeCompare(b.nume, 'ro'))
-      .slice(0, 10),
+      .sort((a, b) => b.editii - a.editii || a.nume.localeCompare(b.nume, 'ro')),
   };
 };
