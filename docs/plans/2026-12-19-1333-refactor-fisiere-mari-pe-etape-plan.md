@@ -204,6 +204,8 @@ PR separat: publică ediția de pe site, deci ajunge în producție singur, cu o
 
 ### Etapa 4 (PR 4): funcția de email
 
+**Stare:** livrată în PR-ul care adaugă această notă. Funcția se publică manual după merge.
+
 PR separat: funcția Edge se publică manual, după merge, nu odată cu site-ul.
 
 **Waits on:** PR 1, doar ordinea de merge.

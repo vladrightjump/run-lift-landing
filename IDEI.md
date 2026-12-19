@@ -87,7 +87,7 @@ necompletată la prima ediție e mai rea decât una absentă.
 **Temei (verificat):** `registrationStates.tsx:250-253` — butoanele de calendar și distribuire sunt
 închise pentru lista de așteptare („n-ai ce pune în calendar până nu se eliberează un loc”), corect
 ca principiu — dar momentul în care devine adevărat e chiar emailul de promovare, iar
-`send-email/index.ts:407-449` (`mode="promoted"`) nu duce niciun atașament. Promovarea automată
+`send-email/moduri/inscriere.ts` (`mode="promoted"`) nu duce niciun atașament. Promovarea automată
 trimite „best-effort” prin `pg_net` și un eșec nu blochează ștergerea
 (`supabase/sql/supabase-migration-waitlist-autopromote.sql:95-107`) — deci cineva poate fi promovat în tăcere.
 Confirmarea inițială e „fire-and-forget” (`useRegistration.ts:206-207`): un email tastat greșit e
@@ -171,7 +171,7 @@ senzația că ai verificat.
       dezabonare sau ar omite linkuri pe care modul original le adaugă. Soluția nu e reîncercarea
       oarbă, ci rejucarea prin funcția reală a fiecărui mod.
 
-**Temei (verificat):** `supabase/functions/send-email/index.ts` definește `renderHtml()` ca funcție
+**Temei (verificat):** `supabase/functions/send-email/mesaj.ts` definește `renderHtml()` ca funcție
 unică folosită de confirm / promoted / info / broadcast. `AdminDeliveryTab.tsx:87-99` restrânge
 reîncercarea la modul `admin`, cu motivul în comentariu: celelalte „se re-declanșează din fluxul
 lor, nu de aici”. Nicio căutare după `dry-run` sau `preview.*email` nu returnează ceva în repo.
