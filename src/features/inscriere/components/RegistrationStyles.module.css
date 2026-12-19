@@ -17,5 +17,5 @@
     letter-spacing: 0.02em; text-transform: uppercase; text-wrap: balance;
   }
   .e3-reg-panel-err .e3-reg-panel-title { color: var(--e3-danger); }
-  .e3-reg-panel-wait { font-size: 22px; color: var(--e3-muted-strong); }
-  .e3-reg-panel-msg { margin: 0; max-width: 380px; font-size: 16px; line-height: 1.55; color: var(--e3-muted); }
+  .e3-reg-panel-wait { font-size: var(--fs-5xl); color: var(--e3-muted-strong); }
+  .e3-reg-panel-msg { margin: 0; max-width: 380px; font-size: var(--fs-xl); line-height: 1.55; color: var(--e3-muted); }

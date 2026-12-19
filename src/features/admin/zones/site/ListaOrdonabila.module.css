@@ -8,13 +8,13 @@
     padding: 10px 14px;
   }
   .admin-ordonabila-nr {
-    font-family: var(--pa-font); font-weight: 700; font-size: 14px; color: var(--pa-muted-2);
+    font-family: var(--pa-font); font-weight: 700; font-size: var(--fs-md); color: var(--pa-muted-2);
     font-variant-numeric: tabular-nums;
   }
   .admin-ordonabila-continut { flex: 1; min-width: 0; }
   .admin-ordonabila-pozitie { display: flex; align-items: center; gap: 6px; }
   .admin-ordonabila-eticheta {
-    font-size: 11px;
+    font-size: var(--fs-2xs);
     color: var(--pa-muted-2);
     overflow-wrap: anywhere;
   }

@@ -29,12 +29,12 @@
   .antren:hover { border-color: var(--e3-accent); transform: translateY(-2px); }
   .antren:focus-visible { outline: 2px solid var(--e3-accent); outline-offset: 3px; }
   .eticheta {
-    font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase;
+    font-size: var(--fs-2xs); letter-spacing: 1.6px; text-transform: uppercase;
     color: var(--e3-accent);
   }
   .cap { display: grid; gap: 2px; }
   .nr {
-    font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
+    font-size: var(--fs-2xs); letter-spacing: 1.4px; text-transform: uppercase;
     color: var(--e3-muted);
   }
   .titlu {
@@ -46,7 +46,7 @@
   }
   .corp {
     white-space: pre-wrap; overflow: hidden; overflow-wrap: break-word;
-    max-height: 7.2em; font-size: 14px; line-height: 1.6; color: var(--e3-muted);
+    max-height: 7.2em; font-size: var(--fs-md); line-height: 1.6; color: var(--e3-muted);
   }
   /* Fade-ul DOAR când chiar s-a tăiat ceva (clasa o pune componenta, după ce
      măsoară). Aplicat mereu, stingea și un antrenament scurt care încăpea
@@ -57,7 +57,7 @@
     mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
   }
   .cta {
-    font-family: Anton, sans-serif; font-size: 14px; letter-spacing: 1.2px;
+    font-family: Anton, sans-serif; font-size: var(--fs-md); letter-spacing: 1.2px;
     text-transform: uppercase; color: var(--e3-accent);
   }
   @media (prefers-reduced-motion: reduce) {

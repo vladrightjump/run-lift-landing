@@ -13,8 +13,8 @@
   .admin-sala-stare-bot--nu-raspunde { border-left: 4px solid var(--pa-danger); }
   .admin-sala-stare-bot :global([data-css~="admin-sala-zi"]) { font-size: 26px; }
   .admin-sala-text-sondaj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-  .admin-sala-probleme { margin: 0; padding: 10px 14px 10px 30px; border: 1px solid var(--pa-danger); color: var(--pa-danger); font-size: 13px; }
-  .admin-sala-nesalvat { font-size: 12px; font-weight: 700; color: var(--pa-warn); }
+  .admin-sala-probleme { margin: 0; padding: 10px 14px 10px 30px; border: 1px solid var(--pa-danger); color: var(--pa-danger); font-size: var(--fs-sm); }
+  .admin-sala-nesalvat { font-size: var(--fs-xs); font-weight: 700; color: var(--pa-warn); }
   .admin-sala-comenzi { justify-content: flex-start; }
   .admin-sala-citat { white-space: pre-wrap; border-left: 3px solid var(--pa-line); padding-left: 12px; color: var(--pa-text); }
   @media (max-width: 720px) {

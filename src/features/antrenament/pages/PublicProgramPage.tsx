@@ -4,6 +4,7 @@ import { rpcStrict } from '../../../shared/lib/rpc';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
 import { OnlineProgramReader } from '../../../shared/ui/OnlineProgramReader';
+import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from '../styles/AntrenamenteOnlinePage.module.css';
 
 async function loadOnlineProgram(signal: AbortSignal) {
@@ -30,7 +31,7 @@ export function PublicProgramPage() {
     <div className={styles.content}>
       {program
         ? <>
-          <h1 className={styles.srOnly}>Antrenamente online</h1>
+          <h1 className={comun.ascuns}>Antrenamente online</h1>
           <OnlineProgramReader program={program} />
         </>
         : <>

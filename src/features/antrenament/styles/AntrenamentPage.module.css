@@ -14,14 +14,14 @@
     animation: fade-up 0.6s ease-out 0.25s both;
   }
   .selectorEticheta {
-    font-size: 13px; color: var(--e3-muted);
+    font-size: var(--fs-sm); color: var(--e3-muted);
   }
   .selectorCamp {
     width: 100%; max-width: 100%;
     padding: 12px 14px;
     background: var(--e3-surface); color: var(--e3-text);
     border: 1px solid var(--e3-border);
-    font-family: inherit; font-size: 15px;
+    font-family: inherit; font-size: var(--fs-lg);
     /* Ținta de atins cu degetul, pe recomandarea uzuală de 44px. */
     min-height: 44px;
   }

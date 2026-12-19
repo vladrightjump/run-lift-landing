@@ -20,7 +20,7 @@
 :where(.fundalDialog) { backdrop-filter: blur(2px); }
 :where(.cutie) { outline: none; }
 :where(.antet) { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-:where(.titlu) { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--pa-text); }
+:where(.titlu) { margin: 0; font-size: var(--fs-2xl); font-weight: 700; line-height: 1.25; color: var(--pa-text); }
 
 :where(.popover) {
     position: fixed; z-index: 61; top: 0; left: 0;
@@ -54,7 +54,7 @@
     animation: admin-dialog-in var(--pa-dur) var(--pa-ease) both;
   }
 :where(.dialog .antet) { margin: 0; }
-:where(.dialog .titlu) { font-size: 19px; }
+:where(.dialog .titlu) { font-size: var(--fs-4xl); }
 
 @keyframes admin-dialog-in { from { opacity: 0; transform: translate(-50%, -46%); } }
 @keyframes admin-fade-in { from { opacity: 0; } }
@@ -62,5 +62,5 @@
 @keyframes admin-sheet-in { from { transform: translateY(100%); } }
 @keyframes admin-panel-in { from { transform: translateX(100%); } }
 
-.dialog p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--pa-muted); overflow-wrap: anywhere; }
+.dialog p { margin: 0; font-size: var(--fs-md); line-height: 1.55; color: var(--pa-muted); overflow-wrap: anywhere; }
 .dialog p strong { color: var(--pa-text); }

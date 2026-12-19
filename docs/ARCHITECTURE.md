@@ -102,6 +102,14 @@ tipografia, focusul vizibil și regula de bază pentru mișcare redusă. Intrăr
 `app/` importă `tokens.css`, apoi `base.css`. Animațiile sunt definite lângă modulele
 care le cer, cu numele și valorile existente.
 
+Un modul nu scrie din nou ce există în `tokens.css`. Mărimea unui text se alege din
+scara `--fs-*`, iar o culoare care are jeton se ia prin `var(--e3-*)`, în admin doar prin
+`var(--pa-*)`. Titlurile mari folosesc `clamp()` sau o mărime proprie de cel puțin 24px.
+Formularele scurte publice pornesc de la `FormularPublic.module.css`, iar textul pentru
+cititoare de ecran folosește `Ascuns.module.css`. Garda
+[`jetoaneCss`](../tests/unit/jetoaneCss.test.ts) pică la o mărime sau o culoare scrisă
+de mână și la o variabilă care nu există.
+
 Modulele comune se importă înaintea modulului propriu, legat ca `styles`, pentru
 ca suprascrierile cu specificitate egală să păstreze ordinea. Piesele comune ale
 adminului sunt în `AdminStyles.module.css`; tema și baza controalelor sunt în
