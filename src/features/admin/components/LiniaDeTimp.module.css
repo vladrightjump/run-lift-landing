@@ -10,11 +10,11 @@
     border-bottom: 1px solid var(--pa-line);
   }
   .admin-linie-eticheta {
-    font-size: 11px; font-weight: 700; color: var(--pa-muted);
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted);
   }
   .admin-linie-faza {
     display: inline-flex; align-items: center; gap: 8px;
-    font-size: 15px; font-weight: 600; color: var(--pa-text);
+    font-size: var(--fs-lg); font-weight: 600; color: var(--pa-text);
   }
   /* Lime cât timp pagina e „vie", stins în rest; pulsează doar în ziua cursei,
      singurul moment în care starea se schimbă sub ochii tăi. */
@@ -27,7 +27,7 @@
     background: var(--pa-accent); animation: dot-blink 1.4s ease-in-out infinite;
   }
 
-  .admin-linie-gol { margin: 0; padding: 20px 24px; font-size: 14px; color: var(--pa-text-2); }
+  .admin-linie-gol { margin: 0; padding: 20px 24px; font-size: var(--fs-md); color: var(--pa-text-2); }
 
   .admin-linie-noduri { list-style: none; margin: 0; padding: 12px 24px 16px; display: grid; }
   .admin-linie-nod {
@@ -56,21 +56,21 @@
   .admin-linie-nod.problema .admin-linie-punct { border-color: var(--pa-danger-solid); }
 
   .admin-linie-nume {
-    grid-column: 2; font-size: 15px; font-weight: 600; color: var(--pa-text);
+    grid-column: 2; font-size: var(--fs-lg); font-weight: 600; color: var(--pa-text);
   }
   .admin-linie-nod.trecut .admin-linie-nume { color: var(--pa-text-2); font-weight: 500; }
   .admin-linie-stare {
     grid-column: 3; grid-row: 1; justify-self: end;
-    font-size: 11px; font-weight: 700; color: var(--pa-muted);
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted);
   }
   .admin-linie-nod.urmatorul .admin-linie-stare { color: var(--pa-accent-text); }
   .admin-linie-cand {
-    grid-column: 2; font-size: 13px; color: var(--pa-accent-text);
+    grid-column: 2; font-size: var(--fs-sm); color: var(--pa-accent-text);
     font-variant-numeric: tabular-nums;
   }
   .admin-linie-nod.trecut .admin-linie-cand { color: var(--pa-muted); }
   .admin-linie-semnal {
-    grid-column: 2; font-size: 13px; line-height: 1.45;
+    grid-column: 2; font-size: var(--fs-sm); line-height: 1.45;
     color: var(--pa-danger-solid); text-wrap: pretty;
   }
   .admin-linie-actiune { grid-column: 3; justify-self: end; margin-top: 4px; }
@@ -80,9 +80,9 @@
     padding: 14px 24px; border-top: 1px solid var(--pa-line);
     background: var(--pa-input);
   }
-  .admin-linie-ok { font-size: 13px; color: var(--pa-muted); }
+  .admin-linie-ok { font-size: var(--fs-sm); color: var(--pa-muted); }
   .admin-linie-atentie-semnal {
-    font-family: inherit; font-size: 13px; line-height: 1.4;
+    font-family: inherit; font-size: var(--fs-sm); line-height: 1.4;
     background: transparent; color: var(--pa-text-2);
     border: 1px solid var(--pa-line); padding: 7px 12px; cursor: pointer;
     transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;

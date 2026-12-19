@@ -1,3 +1,4 @@
+import formular from '../../../shared/ui/FormularPublic.module.css';
 import styles from './GiveawayForm.module.css';
 import type { MouseEventHandler, Ref } from 'react';
 import { momentComplet } from '../../../shared/lib/formatare';
@@ -25,8 +26,8 @@ export const GiveawayForm = ({ sfarsit, onInchis, bifaRegulament, onRegulament }
 
   if (state === 'success' || state === 'duplicate') {
     return (
-      <div className={styles['gw-result']} data-css="gw-result" role="status">
-        <span className={styles['gw-result-mark']} data-css="gw-result-mark" aria-hidden="true">✓</span>
+      <div className={formular.raspuns} data-css="gw-result" role="status">
+        <span className={formular.semn} data-css="gw-result-mark" aria-hidden="true">✓</span>
         {state === 'success' ? (
           <>
             <h2>Ești în giveaway!</h2>
@@ -51,7 +52,7 @@ export const GiveawayForm = ({ sfarsit, onInchis, bifaRegulament, onRegulament }
     );
   }
 
-  const clasaCamp = (gresit: boolean | undefined) => styles['gw-field'] + (gresit ? ' ' + styles.invalid : '');
+  const clasaCamp = (gresit: boolean | undefined) => formular.camp + (gresit ? ' ' + formular.invalid : '');
 
   return (
     <form
@@ -143,12 +144,12 @@ export const GiveawayForm = ({ sfarsit, onInchis, bifaRegulament, onRegulament }
       </label>
 
       {eroare && (
-        <p className={styles['gw-error']} data-css="gw-error" role="alert">
+        <p className={formular.eroare} data-css="gw-error" role="alert">
           {eroare}
         </p>
       )}
 
-      <button type="submit" className={styles['gw-submit']} data-css="gw-submit" disabled={state === 'loading'}>
+      <button type="submit" className={formular.trimite} data-css="gw-submit" disabled={state === 'loading'}>
         {state === 'loading' ? 'Se trimite…' : 'Intră în giveaway'}
       </button>
     </form>

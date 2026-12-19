@@ -30,7 +30,7 @@
   display: flex; align-items: center; justify-content: center;
   width: 34px; border: none; cursor: pointer;
   background: var(--e3-accent); color: var(--e3-bg);
-  font-size: 11px; line-height: 1;
+  font-size: var(--fs-2xs); line-height: 1;
   /* Se vede doar când e nevoie de ea: la hover, la focus de tastatură, sau cât
      timp banda e oprită. În rest ar fi un buton permanent peste un element pur
      decorativ. */

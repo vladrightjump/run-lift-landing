@@ -50,9 +50,9 @@
     --pa-control-h: 44px;
     --pa-control-h-sm: 36px;
     --pa-control-px: 14px;
-    --pa-control-font: 14px;
-    --pa-control-font-sm: 13px;
-    --pa-control-label: 13px;
+    --pa-control-font: var(--fs-md);
+    --pa-control-font-sm: var(--fs-sm);
+    --pa-control-label: var(--fs-sm);
     --pa-control-choice: 18px;
     --pa-textarea-min: 96px;
     --pa-font: Archivo, system-ui, sans-serif;
@@ -147,7 +147,7 @@
   @media (max-width: 760px) {
     .admin-app :where(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea),
     .admin-app :global([data-css~="field"]) input {
-      font-size: 16px;
+      font-size: var(--fs-xl);
     }
   }
   .admin-app :where(

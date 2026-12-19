@@ -6,4 +6,4 @@
 .input3On0.input3On0.input3On0.input3On0 { border-color: var(--e3-danger); }
 .input3Off0.input3Off0.input3Off0.input3Off0 { border-color: var(--e3-border); }
 .text4 { composes: fieldError from './FormControls.module.css'; }
-.text5.text5.text5.text5 { font-size: 13px; color: var(--e3-muted); }
+.text5.text5.text5.text5 { font-size: var(--fs-sm); color: var(--e3-muted); }

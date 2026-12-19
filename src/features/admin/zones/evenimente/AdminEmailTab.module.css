@@ -2,7 +2,7 @@
   .admin-email-unsub-tag {
     display: inline-block; margin-left: 8px; padding: 1px 6px;
     border: 1px solid var(--pa-danger-soft); color: var(--pa-danger);
-    font-size: 10px; font-weight: 700;
+    font-size: var(--fs-3xs); font-weight: 700;
     vertical-align: middle;
   }
   .admin-email-unsub-note { font-weight: 400; color: var(--pa-danger); }

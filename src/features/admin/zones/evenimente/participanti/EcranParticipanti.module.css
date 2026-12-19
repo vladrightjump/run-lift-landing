@@ -6,7 +6,7 @@
     }
   }
   .admin-table-rezultate {
-    font-size: 13px; color: var(--pa-muted); font-variant-numeric: tabular-nums;
+    font-size: var(--fs-sm); color: var(--pa-muted); font-variant-numeric: tabular-nums;
   }
   .admin-participanti:global([data-css~="admin-table"]) { min-width: 1000px; }
   .admin-participanti:global([data-css~="admin-table"]) :global([data-css~="admin-row"]) {

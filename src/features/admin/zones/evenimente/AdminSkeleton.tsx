@@ -1,5 +1,6 @@
 import shared1 from './EvenimenteStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
+import comun from '../../../../shared/ui/Ascuns.module.css';
 import styles from './AdminSkeleton.module.css';
 type Props = {
   /** Câte coloane are tabelul-gazdă (grila vine din `.admin-row`). */
@@ -15,7 +16,7 @@ type Props = {
  */
 export const AdminFeedSkeleton = ({ rows = 3 }: { rows?: number }) => (
   <div role="status" aria-busy="true">
-    <span className={styles['admin-sr']} data-css="admin-sr">Se încarcă…</span>
+    <span className={comun.ascuns} data-css="admin-sr">Se încarcă…</span>
     {Array.from({ length: rows }, (_, r) => (
       <div key={r} className={shared1['admin-activity-item']} data-css="admin-activity-item" aria-hidden="true">
         <span className={shared1['admin-activity-dot'] + ' ' + styles.dot} data-css="admin-activity-dot" />
@@ -27,7 +28,7 @@ export const AdminFeedSkeleton = ({ rows = 3 }: { rows?: number }) => (
 
 export const AdminSkeleton = ({ cols, rows = 5 }: Props) => (
   <div role="status" aria-busy="true">
-    <span className={styles['admin-sr']} data-css="admin-sr">Se încarcă…</span>
+    <span className={comun.ascuns} data-css="admin-sr">Se încarcă…</span>
     {Array.from({ length: rows }, (_, r) => (
       <div key={r} className={adminStyles['admin-row']} data-css="admin-row" aria-hidden="true">
         {Array.from({ length: cols }, (_column, c) => (

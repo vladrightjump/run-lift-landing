@@ -21,7 +21,7 @@
   }
   .admin-password-toggle:hover { background: var(--pa-surface-2); color: var(--pa-text); }
   .admin-auth-error {
-    margin: 0; font-size: 14px; color: var(--pa-danger);
+    margin: 0; font-size: var(--fs-md); color: var(--pa-danger);
     display: flex; align-items: center; gap: 8px;
   }
   .admin-auth-error .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pa-danger-solid); flex-shrink: 0; }
@@ -30,6 +30,6 @@
   .alt { display:grid; gap:1.15rem; min-width:0; }
   .alt[inert] { opacity:.55; }
   .admin-auth-form input[aria-invalid=true] { border-color: var(--pa-danger); }
-  .manage { background: none; border: 0; padding: 4px; min-height: 44px; justify-self: center; color: var(--pa-muted); font-size: 14px; text-decoration: underline; cursor: pointer; }
+  .manage { background: none; border: 0; padding: 4px; min-height: 44px; justify-self: center; color: var(--pa-muted); font-size: var(--fs-md); text-decoration: underline; cursor: pointer; }
   .manage:hover { color: var(--pa-text); }
   @media (prefers-reduced-motion: reduce) { .admin-auth-form.shake { animation:none; } }

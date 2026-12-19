@@ -9,9 +9,9 @@
   .e3-foot-grid {
     display: grid; grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr)); gap: 28px 32px;
     padding-top: 24px; border-top: 1px solid var(--e3-border);
-    font-size: 14px; line-height: 1.6;
+    font-size: var(--fs-md); line-height: 1.6;
   }
-  .e3-foot-year { font-family: Anton, sans-serif; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--e3-muted); }
+  .e3-foot-year { font-family: Anton, sans-serif; font-size: var(--fs-lg); letter-spacing: 0.06em; text-transform: uppercase; color: var(--e3-muted); }
   .e3-foot-org { display: grid; gap: 2px; align-content: start; }
   .e3-foot-name { font-weight: 600; color: var(--e3-muted-strong); }
   .e3-foot-org a { font-weight: 600; width: fit-content; }

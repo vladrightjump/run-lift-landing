@@ -1,6 +1,6 @@
 
   .admin-sala-eticheta-mica {
-    margin-left: 8px; padding: 1px 6px; font-size: 10px; font-weight: 700; color: var(--pa-accent-text); background: var(--pa-accent-soft);
+    margin-left: 8px; padding: 1px 6px; font-size: var(--fs-3xs); font-weight: 700; color: var(--pa-accent-text); background: var(--pa-accent-soft);
   }
   .admin-sala-cauta { flex: 1 1 220px; min-width: 0; }
   .admin-sala-necunoscuti { border-color: var(--pa-warn); }

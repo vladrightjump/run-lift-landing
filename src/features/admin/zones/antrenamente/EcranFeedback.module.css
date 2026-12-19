@@ -1,7 +1,7 @@
 .admin-feedback { display: grid; gap: 16px; min-width: 0; }
 .admin-feedback h2, .admin-feedback h3, .admin-feedback p { margin: 0; }
 .admin-feedback h2 { font: 400 clamp(27px, 4vw, 38px)/1.12 var(--pa-font-display); text-transform: uppercase; }
-.admin-feedback h3 { font-size: 16px; line-height: 1.4; }
+.admin-feedback h3 { font-size: var(--fs-xl); line-height: 1.4; }
 .admin-feedback-antet {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
 }
@@ -12,7 +12,7 @@
   overflow: hidden;
 }
 .admin-feedback-cifre div { background: var(--pa-surface); padding: clamp(9px, 2vw, 16px); }
-.admin-feedback-cifre dt { color: var(--pa-muted); font-size: 12px; font-weight: 600; }
+.admin-feedback-cifre dt { color: var(--pa-muted); font-size: var(--fs-xs); font-weight: 600; }
 .admin-feedback-cifre dd { margin: 3px 0 0; font-size: clamp(23px, 4vw, 34px); font-weight: 700; line-height: 1.1; }
 .admin-feedback-grila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .admin-feedback-panou {
@@ -26,7 +26,7 @@
 .admin-feedback :is(span, i)[data-ton='2'] { background: var(--pa-graph-warn); }
 .admin-feedback :is(span, i)[data-ton='3'] { background: var(--pa-danger-solid); }
 .admin-feedback-repartitie { display: grid; gap: 4px; margin: 0; }
-.admin-feedback-repartitie div, .admin-feedback-teme li > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.admin-feedback-repartitie div, .admin-feedback-teme li > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }
 .admin-feedback-repartitie dt { display: inline-flex; align-items: center; gap: 7px; }
 .admin-feedback-repartitie i { width: 8px; height: 8px; border-radius: 2px; }
 .admin-feedback-repartitie dd { margin: 0; font-weight: 700; }
@@ -40,7 +40,7 @@
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 12px;
   border-bottom: 1px solid var(--pa-line); padding: 8px 0; overflow-wrap: anywhere;
 }
-.admin-feedback-lista time, .admin-feedback-detaliu { color: var(--pa-muted); font-size: 12px; }
+.admin-feedback-lista time, .admin-feedback-detaliu { color: var(--pa-muted); font-size: var(--fs-xs); }
 .admin-feedback-detaliu { display: block; }
 .admin-feedback-previzualizare {
   display: grid; gap: 6px; margin: 0; padding: 10px 12px;

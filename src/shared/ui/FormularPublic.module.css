@@ -1,0 +1,50 @@
+/*
+ * Formularul scurt de pe paginile publice: câmp, eroare, buton și răspunsul care îl
+ * înlocuiește. Îl folosesc „Despre noi" și giveaway-ul. Un formular așezat direct pe
+ * fundalul paginii își schimbă fundalul câmpurilor cu `--camp-fundal`.
+ */
+.camp { display: grid; gap: 8px; }
+.camp > span {
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--e3-muted);
+}
+.camp input {
+  background: var(--camp-fundal, var(--e3-bg)); border: 1px solid var(--e3-border); color: var(--e3-text);
+  font-family: Archivo, sans-serif; font-size: var(--fs-xl); padding: 13px 14px;
+  outline: none; transition: border-color 0.2s ease;
+  min-height: 48px; min-width: 0; width: 100%; box-sizing: border-box;
+}
+.camp input:focus { border-color: var(--e3-accent); }
+.camp.invalid input { border-color: var(--e3-danger-strong); }
+
+.eroare { margin: 0; font-size: var(--fs-md); color: var(--e3-danger-strong); }
+
+.trimite {
+  background: var(--e3-accent); color: var(--e3-bg); border: none; cursor: pointer;
+  font-family: Anton, sans-serif; font-size: var(--fs-3xl); letter-spacing: 1.5px;
+  text-transform: uppercase; padding: 16px 24px; width: 100%;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.trimite:hover { background: var(--e3-accent-hover); transform: translateY(-2px); }
+.trimite:active { transform: translateY(0) scale(0.98); }
+.trimite:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+.raspuns {
+  background: var(--e3-surface); border: 1px solid var(--e3-accent);
+  padding: clamp(24px, 5vw, 40px); display: grid; gap: 14px;
+  justify-items: center; text-align: center;
+}
+.raspuns :is(h2, h3) {
+  margin: 0; font-family: Anton, sans-serif; font-weight: 400; font-size: var(--fs-7xl);
+  letter-spacing: 0.5px; text-transform: uppercase; color: var(--e3-text);
+}
+.raspuns p { margin: 0; font-size: var(--fs-lg); line-height: 1.6; color: var(--e3-muted-strong); }
+.raspuns strong { color: var(--e3-text); }
+.semn {
+  width: 56px; height: 56px; background: var(--e3-accent); color: var(--e3-bg);
+  display: flex; align-items: center; justify-content: center; font-size: var(--fs-7xl);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trimite:hover { transform: none; }
+}

@@ -1,6 +1,6 @@
 
   .admin-sala-cifre--patru { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .admin-sala-sub { order: 3; font-size: 12px; color: var(--pa-muted); }
+  .admin-sala-sub { order: 3; font-size: var(--fs-xs); color: var(--pa-muted); }
   .admin-sala-coloane--doua { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-sala-bare {
     display: flex; align-items: flex-end; gap: 3px; height: 150px;

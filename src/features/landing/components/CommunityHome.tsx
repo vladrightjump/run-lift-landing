@@ -15,6 +15,7 @@ import { CardAntrenament } from '../../antrenament';
 import { trialLink, TrialTraining, usePublicTrialStare } from '../../trial';
 import { GiveawayLink } from './GiveawayLink';
 import { GroupGallery, GroupPhotoDialog, runningPhoto } from './GroupGallery';
+import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './CommunityHome.module.css';
 
 const groupTitle = 'Run + Lift · Antrenamente în grup în Chișinău';
@@ -123,7 +124,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
           <section><h2>Prima vizită</h2><p>{settings.visit}</p><a href="#about">Vezi următorul antrenament</a></section>
         </div>
       </> : <div className={styles.frame}>
-        <h1 className={styles.visuallyHidden}>Antrenamente în grup în Chișinău</h1>
+        <h1 className={comun.ascuns}>Antrenamente în grup în Chișinău</h1>
         <PublishedPageBlocks blocks={blocks} renderSystem={block => {
           if (block.kind === 'training-card') return <CardAntrenament label="Programul grupului" />;
           if (block.kind === 'trial') return <ModularFirstVisit />;

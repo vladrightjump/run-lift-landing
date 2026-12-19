@@ -1,6 +1,6 @@
 
   .admin-saptamanal-eticheta {
-    font-size: 11px; font-weight: 700; color: var(--pa-muted);
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted);
   }
   .admin-sala-urmator {
     border: 1px solid var(--pa-line); background: var(--pa-surface);
@@ -8,7 +8,7 @@
   }
   .admin-sala-coloana { min-width: 0; }
   .admin-sala-coloana-titlu {
-    margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--pa-text-2);
+    margin: 0 0 8px; font-size: var(--fs-xs); font-weight: 700; color: var(--pa-text-2);
   }
   .admin-sala-marcaj { display: inline-flex; gap: 4px; }
   .admin-sala-buton { composes: admin-buton-compact from '../../../../shared/ui/ControlStyles.module.css'; }

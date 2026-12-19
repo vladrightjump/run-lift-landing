@@ -12,10 +12,10 @@
   }
 .admin-toast-punct { width: 8px; height: 8px; border-radius: 50%; background: var(--pa-accent); flex: none; }
 .admin-toast:global(.error) .admin-toast-punct { background: #ff8f80; }
-.admin-toast-text { font-size: 14.5px; font-weight: 600; }
+.admin-toast-text { font-size: var(--fs-lg); font-weight: 600; }
 .admin-toast-actiune {
     min-height: 40px; padding: 0 14px; border: 0; background: transparent; cursor: pointer;
-    color: var(--pa-accent); font-family: var(--pa-font); font-size: 14.5px; font-weight: 700;
+    color: var(--pa-accent); font-family: var(--pa-font); font-size: var(--fs-lg); font-weight: 700;
   }
 .admin-toast-actiune:hover { background: rgba(201, 242, 75, 0.12); }
 .admin-toast-actiune:focus-visible { outline-color: var(--pa-accent); }

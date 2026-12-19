@@ -16,7 +16,7 @@
   overflow-wrap: anywhere;
 }
 
-.antet h3 { font-size: 21px; line-height: 1.25; }
+.antet h3 { font-size: var(--fs-5xl); line-height: 1.25; }
 
 .avatar {
   flex: 0 0 42px;
@@ -26,7 +26,7 @@
   border-radius: 50%;
   color: var(--pa-accent-text);
   background: var(--pa-accent-soft);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
@@ -38,7 +38,7 @@
 
 .obiectiv span, .titluActivitate span, .indicatori dt {
   color: var(--pa-muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .obiectiv p.scop {
@@ -49,7 +49,7 @@
 
 .obiectiv button { margin-top: 8px; }
 .titluActivitate { justify-content: space-between; flex-wrap: wrap; row-gap: 2px; }
-.titluActivitate h3 { font-size: 17px; }
+.titluActivitate h3 { font-size: var(--fs-2xl); }
 
 .indicatori {
   display: grid;
@@ -63,12 +63,12 @@
 .indicatori dd {
   margin: 4px 0 0;
   color: var(--pa-text);
-  font-size: 18px;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   line-height: 1.25;
 }
 
-.istoric { width: 100%; border-collapse: collapse; font-size: 13px; }
+.istoric { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .istoric :is(th, td) {
   border-bottom: 1px solid var(--pa-line-soft);
   padding: 7px 0;
@@ -84,5 +84,5 @@
 @media (max-width: 420px) {
   .dialog { padding: 16px; }
   .indicatori { gap: 8px; }
-  .indicatori dd { font-size: 16px; }
+  .indicatori dd { font-size: var(--fs-xl); }
 }

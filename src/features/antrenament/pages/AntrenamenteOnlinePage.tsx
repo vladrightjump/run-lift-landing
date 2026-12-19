@@ -7,6 +7,7 @@ import { AccessLayout } from '../../../shared/ui/AccessLayout';
 import { MemberLogin } from '../../../shared/ui/MemberLogin';
 import { EmailLogin } from '../../../shared/ui/EmailLogin';
 import { OnlineProgramReader } from '../../../shared/ui/OnlineProgramReader';
+import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from '../styles/AntrenamenteOnlinePage.module.css';
 
 function AthleteProgram({ member, program }: { member: Portal; program: OnlineProgram }) {
@@ -16,7 +17,7 @@ function AthleteProgram({ member, program }: { member: Portal; program: OnlinePr
   const total = program.weeks.flatMap(week => week.days).filter(day => day.status === 'training').length;
   const program_key = member.program_key;
   return <>
-    <h1 className={styles.srOnly}>Antrenamente online</h1>
+    <h1 className={comun.ascuns}>Antrenamente online</h1>
     <div className={styles.progress}>
       <span>{completed} din {total} antrenamente finalizate</span>
       <progress aria-label="Progres în program" value={completed} max={total || 1} />
