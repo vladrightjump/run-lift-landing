@@ -8,6 +8,8 @@ import { EmailLogin } from '../../shared/ui/EmailLogin';
 import styles from './ContPage.module.css';
 
 const eventLabel = { registered: 'Înscris', waiting: 'Pe lista de așteptare', withdrawn: 'Retras' };
+const tone = { registered: 'ok', waiting: 'wait', withdrawn: 'off' } as const;
+const HISTORY_PREVIEW = 5;
 const shortDate = new Intl.DateTimeFormat('ro-MD', { day:'numeric', month:'short', year:'numeric', timeZone:'Europe/Chisinau' });
 const date = (iso: string) => shortDate.format(new Date(iso));
 
@@ -41,32 +43,37 @@ export function ContPage() {
       <a href="/" aria-label="Run + Lift, acasă">R<span>+</span>L</a>
       <button onClick={() => void logout()}>Deconectare</button>
     </header>
-    {error && <p role="alert">Deconectarea nu a reușit. Încearcă din nou.</p>}
+    {error && <p role="alert" className={styles.notice}>Deconectarea nu a reușit. Încearcă din nou.</p>}
     {member ? <Dashboard key={member.user_id} member={member} update={setMember} join={join} />
-      : failed ? <main><p role="alert">Contul nu a putut fi încărcat.</p><button onClick={reload}>Încearcă din nou</button></main>
-      : <p role="status">Se încarcă profilul…</p>}
+      : failed ? <main className={styles.state}><p role="alert">Contul nu a putut fi încărcat.</p><button onClick={reload}>Încearcă din nou</button></main>
+      : <main className={styles.state} aria-busy="true"><p role="status">Se încarcă profilul…</p>
+        <div className={styles.skeleton} aria-hidden="true"><span /><span /><span /></div></main>}
   </div>;
 }
 
 function Dashboard({ member, update, join }: { member: Portal; update: (value: Portal) => void; join: boolean }) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{text:string; ok:boolean}>();
+  const [allHistory, setAllHistory] = useState(false);
   const [editing, setEditing] = useState(!member.first_name || (join && ['declined','none'].includes(member.group_status)));
   const completed = member.history.filter(row => row.done).length;
   const canApply = join && (member.group_status === 'none' || member.group_status === 'declined');
   const showGroup = join || member.group_status === 'approved' || member.group_status === 'pending';
   const noAccess = !member.event_visible && !showGroup && !member.online && !member.schedule_access;
+  const halves = [member.event_visible, showGroup, member.schedule_access].filter(Boolean).length;
+  const lastHalf = halves % 2 ? (member.schedule_access ? 'schedule' : showGroup ? 'group' : 'events') : '';
+  const span = (key:string) => lastHalf === key ? styles.wide : undefined;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply' ? 'apply' : 'profile';
     setBusy(true);
-    setMessage('');
+    setMessage(undefined);
     try {
       update(await memberRequest(member.user_id, action, {goal:member.goal,...Object.fromEntries(form)}));
-      setMessage(action === 'apply' ? 'Cererea a fost trimisă organizatorilor.' : 'Profil salvat.');
+      setMessage({ok:true, text:action === 'apply' ? 'Cererea a fost trimisă organizatorilor.' : 'Profil salvat.'});
       setEditing(false);
-    } catch { setMessage('Verifică numele și încearcă din nou. Modificările nu au fost confirmate.'); }
+    } catch { setMessage({ok:false, text:'Verifică numele și încearcă din nou. Modificările nu au fost confirmate.'}); }
     finally { setBusy(false); }
   }
   return <main className={styles.dashboard} data-editing={editing}>
@@ -75,7 +82,7 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
         <h1>{member.first_name ? <>Salut, <span>{member.first_name}!</span></> : 'Bine ai venit!'}</h1>
         <p>{member.email}</p>
       </div>
-      {!editing && <button onClick={() => { setEditing(true); setMessage(''); }}>Editează profilul</button>}
+      {!editing && <button onClick={() => { setEditing(true); setMessage(undefined); }}>Editează profilul</button>}
     </div>
     {editing && <form className={styles.edit} onSubmit={submit} id="profil">
       <h2>{join && canApply ? 'Cerere de înscriere în grup' : 'Datele mele'}</h2>
@@ -86,36 +93,38 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
       {(showGroup || member.schedule_access || member.online || member.goal) && <label>Obiectiv de antrenament (opțional)<textarea rows={2} name="goal" defaultValue={member.goal} maxLength={400} /></label>}
       <p>Organizatorii pot vedea datele profilului tău. Notele personale din jurnal rămân private.</p>
       <div className={styles.actions}>
-        <button className={join && canApply ? '' : styles.primary} disabled={busy}>Salvează profilul</button>
-        {canApply && <button type="submit" className={join ? styles.primary : ''} value="apply" disabled={busy}>Salvează și solicită acces în grup</button>}
+        {/* Acțiunea principală stă prima și în DOM, nu doar vizual, ca ordinea tabului să urmeze ce se vede. */}
+        {canApply && join && <button type="submit" className={styles.primary} value="apply" disabled={busy}>Salvează și solicită acces în grup</button>}
+        <button className={join && canApply ? '' : styles.primary} disabled={busy}>{busy ? 'Se salvează…' : 'Salvează profilul'}</button>
+        {canApply && !join && <button type="submit" value="apply" disabled={busy}>Salvează și solicită acces în grup</button>}
         {member.first_name && <button type="button" onClick={() => setEditing(false)} disabled={busy}>Renunță</button>}
       </div>
     </form>}
-    {message && <p role="status">{message}</p>}
+    {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? styles.saved : styles.failed}>{message.text}</p>}
     {!editing && <div className={styles.grid}>
       {noAccess && <section className={styles.wide}>
         <h2>Profilul meu</h2>
         <p>{member.first_name} {member.last_name}</p>
         <a href="/">Înapoi la site →</a>
       </section>}
-      {member.event_visible && <section><h2>Evenimente</h2>
+      {member.event_visible && <section className={span('events')}><h2>Evenimente</h2>
         {member.events.length === 0 && <p>Nu ai înscrieri pe această adresă de email.</p>}
         {member.events.map((e,i) => <div className={styles.row} key={i}>
-          <strong>Run + Lift · Ediția {e.edition}</strong><span>{eventLabel[e.status]}</span>
+          <strong>Run + Lift · Ediția {e.edition}</strong><span className={styles.pill} data-tone={tone[e.status]}>{eventLabel[e.status]}</span>
         </div>)}
         {member.registration_open && !member.events.some(e => e.status !== 'withdrawn') &&
           <a href="/inscriere">Înscrie-te la eveniment →</a>}
         {!member.registration_open && member.events.length === 0 && <p>Înscrierile sunt închise.</p>}
       </section>}
-      {showGroup && <section><h2>Grupul din parc</h2>
-        {member.group_status === 'approved' ? <p>Ești membru al grupului Run + Lift.</p>
-          : member.group_status === 'pending' ? <p>Organizatorii verifică cererea ta.</p>
+      {showGroup && <section className={span('group')}><h2>Grupul din parc</h2>
+        {member.group_status === 'approved' ? <><span className={styles.pill} data-tone="ok">Membru</span><p>Ești membru al grupului Run + Lift.</p></>
+          : member.group_status === 'pending' ? <><span className={styles.pill} data-tone="wait">În verificare</span><p>Organizatorii verifică cererea ta.</p></>
           : <>
             {member.group_status === 'declined' && <p>Cererea ta nu a fost aprobată.</p>}
-            <a href="#profil" onClick={event => { event.preventDefault(); setEditing(true); setMessage(''); }}>Completează cererea →</a>
+            <a href="#profil" onClick={event => { event.preventDefault(); setEditing(true); setMessage(undefined); }}>Completează cererea →</a>
           </>}
       </section>}
-      {member.schedule_access && <section><h2>Antrenamente în parc</h2>
+      {member.schedule_access && <section className={span('schedule')}><h2>Antrenamente în parc</h2>
         <p>Programul următoarelor 14 zile</p>
         {!member.schedule.length && <p>Nu sunt programate antrenamente.</p>}
         {member.schedule.map(s => <div className={styles.row} key={s.session_date + s.starts_at}>
@@ -127,10 +136,14 @@ function Dashboard({ member, update, join }: { member: Portal; update: (value: P
           <h3>Progresul meu</h3>
           {!member.history.length ? <p>Salvează un antrenament în jurnal pentru a-l vedea aici.</p> : <>
             <p>Antrenamente finalizate · {completed} din {member.history.length}{member.history.length === 200 && ' (ultimele 200 de înregistrări)'}</p>
-            {member.history.map((row,i) => <details key={i}>
-              <summary>{date(row.logged_at)} · {row.title} · {row.done ? 'Finalizat' : 'În lucru'}</summary>
+            {(allHistory ? member.history : member.history.slice(0, HISTORY_PREVIEW)).map((row,i) => <details key={i}>
+              <summary><span>{date(row.logged_at)} · {row.title}</span>
+                <span className={styles.pill} data-tone={row.done ? 'ok' : 'wait'}>{row.done ? 'Finalizat' : 'În lucru'}</span></summary>
               <p>{row.effort && 'Efort ' + row.effort + '/5 · '}{row.note || 'Fără observații'}</p>
             </details>)}
+            {member.history.length > HISTORY_PREVIEW && <button type="button" className={styles.more} aria-expanded={allHistory}
+              onClick={() => setAllHistory(!allHistory)}>
+              {allHistory ? 'Arată mai puțin' : 'Arată tot istoricul (' + member.history.length + ')'}</button>}
           </>}
       </section>}
     </div>}

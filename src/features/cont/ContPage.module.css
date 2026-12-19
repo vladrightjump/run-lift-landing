@@ -39,9 +39,29 @@
 .edit p { color:var(--e3-muted-strong); }
 .edit h2 { margin:0; }
 .edit input:focus,.edit textarea:focus { border-color:var(--e3-accent); outline:none; box-shadow:0 0 0 3px #c9f24b26; }
-.actions .primary { order:-1; }
 @media (max-width:740px) {
   .actions { gap:.7rem; }
   .actions button { width:100%; margin:0; }
   .edit { gap:1.1rem; }
 }
+
+.pill { display:inline-flex; align-items:center; min-height:1.6rem; padding:.1rem .6rem; border-radius:999px; font-size:.8rem; font-weight:700; line-height:1.2; white-space:nowrap; border:1px solid transparent; }
+.root .pill[data-tone=ok] { color:var(--e3-accent); background:#c9f24b14; border-color:#c9f24b40; }
+.root .pill[data-tone=wait] { color:var(--e3-warn); background:#f2b84b14; border-color:#f2b84b40; }
+.root .pill[data-tone=off] { color:var(--e3-muted); border-color:var(--e3-border); }
+.grid section > h2 + .pill { margin-top:.25rem; }
+.wide summary { display:flex; align-items:center; justify-content:space-between; gap:.75rem; list-style:none; }
+.wide summary::-webkit-details-marker { display:none; }
+.wide summary > span:first-child::before { content:'▸'; display:inline-block; width:1.1rem; color:var(--e3-muted); transition:transform var(--e3-dur-fast) var(--e3-ease); }
+.wide details[open] summary > span:first-child::before { transform:rotate(90deg); }
+.wide summary:focus-visible, .root .more:focus-visible { outline:2px solid var(--e3-accent); outline-offset:3px; border-radius:.25rem; }
+.root .more { margin-top:.5rem; border-color:var(--e3-border); }
+.root .saved { color:var(--e3-accent); }
+.root .failed, .root .notice { color:#ffa79f; }
+.state { max-width:64rem; margin:3rem auto; }
+.skeleton { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1.5rem; }
+.skeleton span { height:9rem; border-radius:1rem; background:linear-gradient(90deg,var(--e3-surface),var(--e3-surface-hover),var(--e3-surface)); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
+.skeleton span:first-child { grid-column:1/-1; height:4rem; background:none; animation:none; }
+@keyframes shimmer { to { background-position:-200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton span { animation:none; } .wide summary > span:first-child::before { transition:none; } }
+@media (max-width:740px) { .skeleton { grid-template-columns:1fr; } }

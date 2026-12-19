@@ -4,3 +4,6 @@
 .google button { background:none; color:inherit; border:0; text-decoration:underline; font:inherit; cursor:pointer; }
 .separator { display:flex; align-items:center; gap:1rem; font:500 .85rem/1.2 Archivo,sans-serif; color:var(--access-muted,var(--e3-muted)); }
 .separator::before,.separator::after { content:""; flex:1; height:1px; background:var(--access-line,var(--e3-border)); }
+.google [role=alert] { color:var(--access-danger,var(--e3-danger)); text-wrap:pretty; }
+.google [role=alert] button { color:var(--access-accent,inherit); font-weight:650; min-height:44px; }
+.google [role=status] { color:var(--access-muted,var(--e3-muted)); }

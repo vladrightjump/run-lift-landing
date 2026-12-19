@@ -34,7 +34,8 @@ it('caută, filtrează, cere confirmarea și reîncarcă accesul pentru contul s
   click('Respinge cererea');
   click('Renunță');
   expect(writes).toEqual([]);
-  click('Activează online');
+  expect(screen.getByRole('button',{name:'Aprobă accesul în grup'})).toBeTruthy();
+  click('Online și jurnal');
   click('Confirmă');
   await screen.findByText('Cerere în așteptare · Online activ');
   expect(writes).toEqual([{p_token:'tok',p_user:member.user_id,p_action:'enable'}]);
@@ -48,7 +49,8 @@ it('nu raportează succes când schimbarea nu a fost confirmată',async ()=>{
   }));
   const toast = show();
   await screen.findByText(member.email);
-  click('Aprobă accesul în grup');
+  click('Membru în grup');
+  expect(screen.getByRole('dialog',{name:'Aprobă accesul în grup'})).toBeTruthy();
   click('Confirmă');
   await waitFor(()=>expect(toast).toHaveBeenCalledWith(expect.objectContaining({kind:'error'})));
 });
@@ -64,7 +66,7 @@ it('cere parola titularului și nu acordă drepturi când parola este refuzată'
     }));
   const toast=show();
   await screen.findByText('principal (tu) · Parolă');
-  click('Acordă drepturi de administrator');
+  click('Administrator');
   fireEvent.change(screen.getByLabelText('Parola ta de organizator'),{target:{value:'fixture-only'}});
   click('Confirmă');
   expect((await screen.findByRole('alert')).textContent).toContain('Verifică parola');
@@ -77,6 +79,6 @@ it('ascunde administrarea rolurilor pentru un administrator delegat',async()=>{
   server.use(rpcHandler('admin_accounts',()=>HttpResponse.json([{...member,is_admin:true,can_delegate:false,has_password:true}])));
   show();
   await screen.findByText(member.email);
-  expect(screen.queryByRole('button',{name:/drepturi.*administrator/})).toBeNull();
-  expect(screen.getByRole('button',{name:'Arată programul din parc'})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'Administrator'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Program în parc'})).toHaveProperty('ariaPressed','false');
 });

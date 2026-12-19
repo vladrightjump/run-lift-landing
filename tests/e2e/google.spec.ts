@@ -116,16 +116,16 @@ test('owners can independently toggle schedule, group and administrator access o
   await page.addInitScript(()=>localStorage.setItem('runlift_admin_token','token-e2e'));
   await page.goto('/admin#conturi');
   await expect(page.getByText('second · Parolă')).toBeVisible();
-  for(const label of ['Arată programul din parc','Aprobă accesul în grup','Ascunde programul din parc',
-    'Acordă drepturi de administrator','Retrage drepturile de administrator']) {
+  for(const label of ['Program în parc','Membru în grup','Program în parc','Administrator','Administrator']) {
     await page.getByRole('button',{name:label,exact:true}).click();
     const modal = page.getByRole('dialog');
-    if(label.includes('administrator')) await modal.getByLabel('Parola ta de organizator').fill('test-only');
+    if(label==='Administrator') await modal.getByLabel('Parola ta de organizator').fill('test-only');
     await modal.getByRole('button',{name:'Confirmă'}).click();
     await expect(modal).toHaveCount(0);
   }
-  await expect(page.getByRole('button',{name:'Retrage accesul în grup'})).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByRole('button',{name:'Arată programul din parc'})).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByRole('button',{name:'Membru în grup'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Program în parc'})).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByRole('button',{name:'Administrator'})).toHaveAttribute('aria-pressed','false');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 

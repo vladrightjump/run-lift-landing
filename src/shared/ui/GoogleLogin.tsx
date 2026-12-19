@@ -54,7 +54,8 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
           setError('Folosește o adresă Gmail sau Google Workspace pentru a confirma căsuța de email.');
         } else throw new Error();
       } catch {
-        if (!signal.aborted) setError('Conectarea cu Google a eșuat.');
+        if (!signal.aborted) setError(kind === 'admin' ? 'Conectarea cu Google a eșuat. Poți folosi utilizatorul și parola.'
+          : 'Conectarea cu Google a eșuat. Poți folosi emailul și parola.');
       } finally { if (!signal.aborted) setBusy(false); }
     }
     void loadGoogle().then(api => {
@@ -77,14 +78,14 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
         observer.observe(container);
         signal.addEventListener('abort', () => observer.disconnect(), {once:true});
       }
-    }).catch(() => { if (!signal.aborted) setError('Google nu s-a putut încărca.'); });
+    }).catch(() => { if (!signal.aborted) setError('Butonul Google nu s-a putut încărca. Verifică conexiunea sau un blocant de reclame.'); });
     return () => { controller.abort(); container.replaceChildren(); };
   }, [kind, onSuccess, nonce]);
   return <>
     <div className={styles.separator}>sau</div>
     <div className={styles.google}>
     <div ref={host} hidden={busy || !!error} />
-    {busy && <p role="status">Se verifică…</p>}
+    {busy && <p role="status">Se verifică contul Google…</p>}
     {error && <p role="alert">{error} <button type="button" onClick={() => {
       setError(''); setNonce(crypto.randomUUID());
     }}>Încearcă din nou</button></p>}

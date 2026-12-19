@@ -37,6 +37,7 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
   const verifying = step==='confirm' || step==='reset';
   const sending = step==='register' || step==='recover';
   const Heading = page ? 'h1' : 'h2';
+  const invalid = error ? {'aria-invalid':true, 'aria-describedby':'member-error'} as const : {};
   useEffect(()=>{
     if (!seconds) return;
     const id = window.setTimeout(()=>setSeconds(seconds-1),1000);
@@ -85,11 +86,11 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
         <input type="hidden" name="email" autoComplete="username" value={email} />
         <label>Cod din email
           <input name="otp" type="text" className={styles.code} autoComplete="one-time-code" inputMode="numeric"
-            pattern="[0-9]{6}" placeholder="000000" maxLength={6} required />
+            pattern="[0-9]{6}" placeholder="000000" maxLength={6} required {...invalid} />
         </label>
       </> : <label>Adresa de email
         <input type="email" name="email" autoComplete="username" autoCapitalize="none" required maxLength={254}
-          placeholder="nume@exemplu.md" value={email} onChange={e=>setEmail(e.target.value)} readOnly={busy}/>
+          placeholder="nume@exemplu.md" value={email} onChange={e=>setEmail(e.target.value)} readOnly={busy} {...invalid}/>
       </label>}
       {!sending && <div>
         <div className={styles.line}>
@@ -98,7 +99,9 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
         </div>
         <div className={styles.password}>
           <input id="member-pass" type={visible?'text':'password'} autoComplete={entering?'current-password':'new-password'}
-            name="password" required minLength={entering?1:12} maxLength={128} placeholder={entering?'••••••••':'Cel puțin 12 caractere'} />
+            name="password" required minLength={entering?1:12} maxLength={128} placeholder={entering?'••••••••':''}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={[!entering && 'member-pass-hint', error && 'member-error'].filter(Boolean).join(' ') || undefined} />
           <button type="button" aria-label={visible?'Ascunde parola':'Arată parola'} aria-pressed={visible} onClick={()=>setVisible(!visible)}>
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
@@ -106,8 +109,9 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
             </svg>
           </button>
         </div>
+        {!entering && <p id="member-pass-hint" className={styles.hint}>Cel puțin 12 caractere. O frază ușor de reținut e mai sigură decât un cuvânt scurt.</p>}
       </div>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p id="member-error" role="alert">{error}</p>}
       {resent && <p role="status">Am trimis un cod nou.</p>}
       <button className={styles.submit} disabled={busy}>
         {busy ? 'Se verifică…' : actions[step]}<span aria-hidden="true">→</span>
@@ -119,7 +123,9 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
         Retrimite codul{seconds>0 && ' ('+seconds+' s)'}
       </button>
     </div>}
-    {(entering || step==='register') && !busy && <GoogleLogin kind="member" onSuccess={saveGoogleMember}/>}
+    {(entering || step==='register') && <div className={styles.alt} inert={busy}>
+      <GoogleLogin kind="member" onSuccess={saveGoogleMember}/>
+    </div>}
     <div className={styles.switch}>
       {entering ? <>Nu ai cont? <button onClick={()=>change('register')} disabled={busy}>Creează un cont</button></>
         : <button onClick={()=>change('login')} disabled={busy}>Înapoi la conectare</button>}

@@ -47,7 +47,7 @@ test('organizatorul activează online separat de grup',async ({page,network})=>{
   }));
   await page.addInitScript(()=>localStorage.setItem('runlift_admin_token','token-e2e'));
   await page.goto('/admin#conturi');
-  for(const label of ['Activează online','Aprobă accesul în grup','Dezactivează online']){
+  for(const label of ['Online și jurnal','Aprobă accesul în grup','Online și jurnal']){
     await page.getByRole('button',{name:label,exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Confirmă'}).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
