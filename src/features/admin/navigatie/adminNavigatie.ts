@@ -332,29 +332,14 @@ export const esteEcran = (cheie: string): cheie is EcranAdmin =>
 export const ecranulDinRegistru = (ecran: EcranAdmin): EcranRegistru | undefined =>
   TOATE_ECRANELE.find((e) => e.cheie === ecran);
 
-/** Eticheta unui ecran, pentru titluri și „ești aici". */
-export const etichetaEcranului = (ecran: EcranAdmin): string => ecranulDinRegistru(ecran)?.eticheta ?? '';
-
 export const estePeEditie = (ecran: EcranAdmin): boolean => ecranulDinRegistru(ecran)?.peEditie === true;
 
 /**
- * Contorul unei zone = suma ecranelor ei.
+ * Contorul unei file = suma subfilelor.
  *
  * `null` (date încă nesosite) nu contează ca zero: un „0" în timpul încărcării
  * e o minciună scurtă, dar tocmai pe aia o citește organizatorul când intră.
  */
-export const contorZona = (
-  zona: ZonaRegistru,
-  contorEcran: Record<EcranAdmin, number | null>
-): number | null => {
-  const valori = zona.file
-    .flatMap((f) => f.ecrane)
-    .map((e) => contorEcran[e.cheie])
-    .filter((v): v is number => v !== null);
-  return valori.length === 0 ? null : valori.reduce((a, b) => a + b, 0);
-};
-
-/** Contorul unei file (suma subfilelor). */
 export const contorFila = (
   fila: FilaRegistru,
   contorEcran: Record<EcranAdmin, number | null>

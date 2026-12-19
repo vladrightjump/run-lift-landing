@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateEventConfig, avertismenteEventConfig, mutaSectiune, comutaVizibilitatea, layoutComplet, cioarnaPentruEditiaUrmatoare, cioarnaEditieNoua, rezumatCiornaNoua } from './eventConfigForm';
+import { validateEventConfig, avertismenteEventConfig, mutaSectiune, comutaVizibilitatea, layoutComplet, cioarnaEditieNoua, rezumatCiornaNoua } from './eventConfigForm';
 import { SNAPSHOT_CONFIG, SECTION_KEYS, type EventConfig } from '../../../../shared/content/eventConfig';
 
 /**
@@ -170,23 +170,6 @@ describe('avertismente — nu blochează, dar spun ce urmează', () => {
   });
 });
 
-describe('ciorna ediției următoare', () => {
-  const ciorna = cioarnaPentruEditiaUrmatoare(SNAPSHOT_CONFIG);
-
-  it('incrementează ediția evenimentului', () => {
-    expect(ciorna.number).toBe(SNAPSHOT_CONFIG.number + 1);
-  });
-
-  it('NU bumpează ediția de lansare — asta se face după cursă', () => {
-    expect(ciorna.launchNumber).toBe(SNAPSHOT_CONFIG.launchNumber);
-  });
-
-  it('păstrează locul și capacitatea, ca punct de plecare', () => {
-    expect(ciorna.venue).toEqual(SNAPSHOT_CONFIG.venue);
-    expect(ciorna.slots).toEqual(SNAPSHOT_CONFIG.slots);
-  });
-});
-
 describe('clipurile nu mai trec prin document', () => {
   it('„Instagram" vizibilă nu avertizează — clipurile vin din cod', () => {
     // Secțiunea se ascunde singură când banda n-are niciun clip.
@@ -203,9 +186,7 @@ describe('clipurile nu mai trec prin document', () => {
  * Ciorna ediției noi, din trei câmpuri.
  *
  * Contractul păzit aici e unul negativ: după dialogul rapid, `launchAt` NU mai
- * poate rămâne în urmă. `cioarnaPentruEditiaUrmatoare` îl copiază — de aceea
- * există și testul care arată diferența dintre cele două, nu doar cel care
- * verifică valoarea nouă.
+ * poate rămâne în urmă, la momentul ediției publicate.
  */
 describe('cioarnaEditieNoua — reperele se recalculează, nu se copiază', () => {
   // Ediția din instantaneu: start 2026-09-05T07:00, check-in 06:45, anunț
@@ -220,8 +201,6 @@ describe('cioarnaEditieNoua — reperele se recalculează, nu se copiază', () =
     const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 30);
     // Startul s-a mutat cu 28 de zile și 2 ore; anunțul face același drum.
     expect(noua.launchAt).toBe('2026-10-01T14:00:00');
-    // Exact ce NU face calea veche — de aici venea capcana.
-    expect(cioarnaPentruEditiaUrmatoare(SNAPSHOT_CONFIG).launchAt).toBe(SNAPSHOT_CONFIG.launchAt);
   });
 
   it('anunțul unei ediții mutate în viitor e în viitor', () => {

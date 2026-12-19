@@ -95,7 +95,7 @@ Planul deține redesignul paginii publice. Împărțirea de mai jos e înțelege
 - Redesignul adminului
   - **Depends on** acest plan: refolosește limbajul vizual și vocabularul de mișcare fixate aici.
   - **Shares** paleta `--e3-*` și fonturile.
-  - **Still to decide:** cum se leagă de criteriile din `docs/plans/2026-09-22-1328-feat-admin-pe-ecrane-plan.md`.
+  - **Still to decide:** cum se leagă de criteriile din `docs/plans/2026-09-22-1328-feat-admin-pe-ecrane-plan.md` (în istoricul git).
 
 ### Scope Boundaries
 

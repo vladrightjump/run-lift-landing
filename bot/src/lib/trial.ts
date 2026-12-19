@@ -36,7 +36,7 @@ async function send(id: number, text: string, kb?: InlineKeyboard) {
   if (!r.ok) throw new Error(r.description ?? 'Mesajul nu a putut fi trimis');
 }
 function intakeReady(c: TrialConfig): boolean { return !!c.permissions_verified_at && Date.now() - Date.parse(c.permissions_verified_at) < 24 * 3600_000; }
-export function trialConditions(c: TrialConfig) {
+function trialConditions(c: TrialConfig) {
   return { trial_price: c.trial_price, trial_conditions: c.trial_conditions, bring_text: c.bring_text };
 }
 export function conditionsText(c: Record<string, string>): string {
@@ -46,7 +46,7 @@ export function bookingText(b: Booking): string {
   const when = new Intl.DateTimeFormat('ro-RO', { timeZone: GYM_TZ, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(b.session_start));
   return `${when} (Chișinău)\nLocație: ${b.session_location}`;
 }
-export async function currentBooking(db: TrialDb, id: string): Promise<Booking | null> {
+async function currentBooking(db: TrialDb, id: string): Promise<Booking | null> {
   const { data, error } = await db.from('trial_bookings').select('*').eq('prospect_id', id)
     .in('status', ['scheduled', 'awaiting_attendance', 'attended']).order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
@@ -56,7 +56,7 @@ async function step(db: TrialDb, p: Prospect, value: string) {
   const { error } = await db.from('trial_prospects').update({ conversation_step: value, updated_at: new Date().toISOString() }).eq('id', p.id);
   if (error) throw error;
 }
-export async function eligibleTrialDates(db: TrialDb) {
+async function eligibleTrialDates(db: TrialDb) {
   // Unlike general poll fallback, public bookings fail closed when config cannot be read.
   const { data: cfg, error: configError } = await db.from('bot_config').select('poll_days,training_time,location').eq('id', 1).single();
   if (configError) throw configError;
@@ -96,7 +96,7 @@ async function prospect(db: TrialDb, id: number): Promise<Prospect | null> {
 // Keeps the Telegram @username and profile name current on every private
 // interaction (R13). Written only when something changed; never blocks the
 // conversation (the profile is informational).
-export async function syncProfile(db: TrialDb, p: Prospect, from: TrialUser): Promise<void> {
+async function syncProfile(db: TrialDb, p: Prospect, from: TrialUser): Promise<void> {
   const next = { telegram_username: from.username ?? null, telegram_first_name: from.first_name ?? null, telegram_last_name: from.last_name ?? null };
   if (next.telegram_username === (p.telegram_username ?? null) && next.telegram_first_name === (p.telegram_first_name ?? null)
     && next.telegram_last_name === (p.telegram_last_name ?? null)) return;

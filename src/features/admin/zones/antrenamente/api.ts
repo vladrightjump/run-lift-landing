@@ -134,30 +134,8 @@ export type SalaDate = {
   scoateri: SalaComanda[];
 };
 
-/** Ce-i trebuie cardului de pe pornire. */
-export type SalaRezumat = {
-  azi: string;
-  /** `null` când rândul de setări nu există încă. */
-  pornit: boolean | null;
-  poll_days: number[] | null;
-  poll_time: string | null;
-  urmatorul: {
-    session_date: string;
-    starts_at: string;
-    location: string;
-    status: SalaAntrenament['status'];
-    /** Sondajul pentru el a plecat deja în grup. */
-    poll_sent: boolean;
-    vin: number;
-    nu_vin: number;
-  } | null;
-};
-
 export const incarcaSala = (token: string, signal?: AbortSignal): Promise<SalaDate> =>
   rpc<SalaDate>('admin_sala_date', { p_token: token }, signal);
-
-export const incarcaRezumatSala = (token: string, signal?: AbortSignal): Promise<SalaRezumat> =>
-  rpc<SalaRezumat>('admin_sala_rezumat', { p_token: token }, signal);
 
 /** Prezența de mână. `clear` șterge răspunsul. */
 export const seteazaPrezenta = (

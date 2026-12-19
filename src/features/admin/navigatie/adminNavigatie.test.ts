@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ZONE, TOATE_ECRANELE, zonaEcranului, filaEcranului, etichetaEcranului, esteEcran, estePeEditie, contorZona, ECRAN_IMPLICIT } from './adminNavigatie';
+import { ZONE, TOATE_ECRANELE, zonaEcranului, filaEcranului, esteEcran, estePeEditie, contorFila, ECRAN_IMPLICIT } from './adminNavigatie';
 import type { EcranAdmin } from '../data/stareCurenta';
 
 /**
@@ -53,7 +53,7 @@ describe('zonele', () => {
 
   it('fiecare ecran are etichetă și descriere vizibilă', () => {
     for (const e of TOATE_ECRANELE) {
-      expect(etichetaEcranului(e.cheie).length).toBeGreaterThan(0);
+      expect(e.eticheta.length).toBeGreaterThan(0);
       expect(e.descriere.length).toBeGreaterThan(0);
     }
   });
@@ -107,23 +107,23 @@ describe('ediția aleasă (R4)', () => {
   });
 });
 
-describe('contorul unei zone', () => {
+describe('contorul unei file', () => {
   const contor = (valori: Partial<Record<EcranAdmin, number | null>>) =>
     Object.fromEntries(TOATE_ECRANELE.map((e) => [e.cheie, valori[e.cheie] ?? null])) as Record<
       EcranAdmin,
       number | null
     >;
-  const evenimente = ZONE.find((z) => z.cheie === 'evenimente')!;
+  const mesaje = filaEcranului('livrare');
 
-  it('e suma filelor', () => {
-    expect(contorZona(evenimente, contor({ participanti: 22, livrare: 1 }))).toBe(23);
+  it('e suma subfilelor', () => {
+    expect(contorFila(mesaje, contor({ email: 22, livrare: 1 }))).toBe(23);
   });
 
-  it('o filă încă neîncărcată (null) nu se numără ca zero', () => {
-    expect(contorZona(evenimente, contor({ participanti: 22 }))).toBe(22);
+  it('o subfilă încă neîncărcată (null) nu se numără ca zero', () => {
+    expect(contorFila(mesaje, contor({ email: 22 }))).toBe(22);
   });
 
-  it('dacă nicio filă nu are încă un număr, contorul e null', () => {
-    expect(contorZona(evenimente, contor({}))).toBeNull();
+  it('dacă nicio subfilă nu are încă un număr, contorul e null', () => {
+    expect(contorFila(mesaje, contor({}))).toBeNull();
   });
 });

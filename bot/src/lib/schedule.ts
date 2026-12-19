@@ -8,7 +8,7 @@ import { hhmm as hhmmOf, trainingDays } from "./sessions.js";
 //   weekday — current local weekday (0=Sun … 6=Sat)
 //   hhmm    — current local time "HH:MM"
 // "HH:MM" minus N minutes, wrapping over midnight.
-export function minusMinutes(hhmm: string, mins: number): string {
+function minusMinutes(hhmm: string, mins: number): string {
   const [h, m] = hhmm.split(":").map(Number);
   let t = h * 60 + m - mins;
   while (t < 0) t += 1440;
@@ -80,7 +80,7 @@ export function schedulerEnabled(env: Record<string, string | undefined> = proce
 // The inactivity check runs once a day, on the first tick from 09:00 on
 // (KTD5): a restart later in the morning still runs it, a second tick the same
 // day does not. Duplicate cycles are prevented in the database anyway.
-export const INACTIVITY_TIME = "09:00";
+const INACTIVITY_TIME = "09:00";
 export function inactivityDue(hhmm: string, today: string, lastRun: string | null): boolean {
   return hhmm >= INACTIVITY_TIME && lastRun !== today;
 }

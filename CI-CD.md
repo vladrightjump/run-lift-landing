@@ -181,7 +181,7 @@ secunde, nu după cinci minute.
 |---|---|---|
 | `npm run lint` | `oxlint` — greșeli de React și de corectitudine | clichet: `--max-warnings=25` |
 | `npm run lint:arch` | granițe de import și structura completă `src/app`, `features`, `shared` | zero toleranță |
-| `npm run deadcode` | `knip` — fișiere, exporturi și dependențe nefolosite | zero toleranță |
+| `npm run deadcode` | `knip` — fișiere, exporturi și dependențe nefolosite, în site și în bot | zero toleranță |
 | `npm run test:coverage` | acoperirea testelor unitare | praguri în `vitest.config.ts` |
 
 **Lint-ul și acoperirea au praguri de clichet; codul nefolosit și încălcările

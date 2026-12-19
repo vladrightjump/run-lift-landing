@@ -212,17 +212,6 @@ export const seteazaReminder = <K extends keyof ReminderEntry>(
   valoare: ReminderEntry[K]
 ): ReminderEntry[] => lista.map((r, j) => (j === i ? { ...r, [camp]: valoare } : r));
 
-/**
- * Orarul în ordinea în care pleacă emailurile (avans mare → avans mic).
- *
- * Pentru REZUMAT, nu pentru rânduri: rândurile rămân în ordinea în care le-a
- * adăugat organizatorul, pentru că o listă care se resortează în timp ce tastezi
- * avansul mută rândul de sub cursor. Rezumatul („următorul pleacă …") are însă
- * nevoie de ordinea reală.
- */
-export const remindereCronologic = (lista: ReminderEntry[]): ReminderEntry[] =>
-  [...lista].sort((a, b) => b.offsetHours - a.offsetHours);
-
 /** Mută o secțiune cu o poziție în sus sau în jos. */
 export const mutaSectiune = (
   layout: SectionLayoutEntry[],
@@ -256,25 +245,16 @@ export const layoutComplet = (layout: SectionLayoutEntry[]): SectionLayoutEntry[
   return [...layout, ...lipsa];
 };
 
-/** Ciorna pentru ediția următoare, pornind de la cea publicată. */
-export const cioarnaPentruEditiaUrmatoare = (publicat: EventConfig): EventConfig => ({
-  ...publicat,
-  number: publicat.number + 1,
-  // `launchNumber` NU se bumpează automat — vezi avertismentul de mai sus.
-  layout: layoutComplet(publicat.layout),
-});
-
 /**
  * Ciorna unei ediții noi din trei câmpuri: startul și numărul de locuri.
  *
- * Diferența față de `cioarnaPentruEditiaUrmatoare` e singurul lucru care
- * contează aici. Aceea COPIAZĂ momentele ediției publicate, inclusiv
- * `launchAt` — un moment deja consumat — iar consecința („homepage-ul nu mai
- * stă pe Coming Soon") se descoperă abia pe site. Asta le mută pe toate odată
- * cu startul, prin `mutaReperele`, deci momentul consumat nu mai are pe unde
- * să intre: nu e o verificare în plus, e o cale care nu-l mai poate produce.
+ * Momentele ediției publicate nu se COPIAZĂ: `launchAt` ar fi un moment deja
+ * consumat, iar consecința („homepage-ul nu mai stă pe Coming Soon") s-ar
+ * descoperi abia pe site. Se mută toate odată cu startul, prin `mutaReperele`,
+ * deci momentul consumat nu mai are pe unde să intre: nu e o verificare în
+ * plus, e o cale care nu-l mai poate produce.
  *
- * `launchNumber` rămâne în urmă și aici, deliberat — bumpul lui e o decizie
+ * `launchNumber` rămâne în urmă, deliberat — bumpul lui e o decizie
  * despre CE ediție se anunță, nu despre când, și are avertismentul lui.
  */
 export const cioarnaEditieNoua = (

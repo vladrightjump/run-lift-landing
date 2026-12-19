@@ -193,7 +193,7 @@ flowchart TB
 
 - `MIGRATIONS.md`: granița de azi dintre schemele `public` și `runlift` și lista migrărilor gym-app.
 - `src/admin/adminNavigatie.ts`: registrul de ecrane, cu grupurile construite pe întrebări.
-- `docs/plans/2026-09-22-1328-feat-admin-pe-ecrane-plan.md`: modelul de ecrane al adminului.
+- `docs/plans/2026-09-22-1328-feat-admin-pe-ecrane-plan.md` (în istoricul git): modelul de ecrane al adminului.
 - `docs/plans/2026-09-26-1417-feat-redesign-pagina-publica-plan.md`: de aici vine amânarea redesignului adminului.
 - Repo-ul `gym-app`: `app/(app)/bot/page.tsx` (pagina Bot), `components/AntrenamenteView.tsx`, `components/AnalizaView.tsx`, `components/MemberAnalytics.tsx` (inclusiv scoaterea din grup), `lib/bot-config-actions.ts`, `lib/member-actions.ts`. Dosarul `bot/` e o versiune veche, nefolosită.
 - Repo-ul `parkgym-telegram-bot` (botul live): `src/index.ts` (orar citit din bază, tic de un minut), `src/jobs/process-commands.ts` (coada de acțiuni din admin), `src/lib/poll-text.ts` (textul sondajului, azi în cod), `context.md` (proiectul Railway, domeniul, variabilele de mediu).

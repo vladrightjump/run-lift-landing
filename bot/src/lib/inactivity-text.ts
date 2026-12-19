@@ -40,10 +40,10 @@ const dayInTz = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: GYM_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 
 // "19 oct" — the day a postponement ends (the alert comes back that morning).
-export const fmtDay = (iso: string) => fmtDate(dayInTz(iso));
+const fmtDay = (iso: string) => fmtDate(dayInTz(iso));
 
 // "12 oct, 09:05" in the gym's timezone.
-export function fmtDateTime(iso: string): string {
+function fmtDateTime(iso: string): string {
   const time = new Intl.DateTimeFormat("en-GB", { timeZone: GYM_TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
   return `${fmtDay(iso)}, ${time}`;
 }
