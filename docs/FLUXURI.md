@@ -479,7 +479,7 @@ flowchart TB
 
 ### 4.3 Oameni → Participanți
 
-Codul: `AdminDashboard.tsx` (handlerele), `AdminRandAdaugare.tsx`, `AdminAsteptare.tsx`,
+Codul: `participanti/useParticipanti.ts` (handlerele), `AdminRandAdaugare.tsx`, `AdminAsteptare.tsx`,
 `AdminActivitate.tsx`, `DialogPrezenta.tsx`, `AdminCifre.tsx`.
 
 | Acțiune | RPC | Observații |
