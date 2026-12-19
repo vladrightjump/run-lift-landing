@@ -575,7 +575,8 @@ Cod: `AdminTemplatesTab.tsx`.
 
 ### 4.8 Setup → Evenimentul
 
-Ciclul de viață al configului unei ediții. Cod: `AdminEventTab.tsx`, grupurile din
+Ciclul de viață al configului unei ediții. Cod: `AdminEventTab.tsx`, starea
+ciornei din `eventTab/useCiornaEveniment.ts`, grupurile din
 `src/features/admin/zones/evenimente/eventTab/grupuri/`, validarea din `eventConfigForm.ts`.
 
 ```mermaid

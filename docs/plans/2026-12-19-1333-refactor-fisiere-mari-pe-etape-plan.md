@@ -179,6 +179,8 @@ PR separat: merge-ul etapei 1 trebuie văzut în producție înainte ca ecranul 
 
 ### Etapa 3 (PR 3): editorul evenimentului
 
+**Stare:** livrată în PR-ul care adaugă această notă.
+
 PR separat: publică ediția de pe site, deci ajunge în producție singur, cu o publicare de probă.
 
 **Waits on:** PR 1, doar ordinea de merge.
