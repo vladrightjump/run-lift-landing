@@ -9,6 +9,7 @@ import { RegistrationSection } from './RegistrationSection';
 import { RegistrationForm } from './RegistrationForm';
 import { EventConfigProvider } from '../../../shared/lib/useEventConfig';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
+import { dataNasteriiError } from '../../../shared/lib/validation';
 import type { PublicStats } from '../data/api';
 
 /**
@@ -314,5 +315,84 @@ describe('înscrierea prin formularul real', () => {
     expect(commands.count).toBe(1);
     expect(commands.bodies[0].mode).toBe('registration');
     await waitFor(() => expect(statsRequests.numar).toBe(2));
+  });
+});
+
+/**
+ * Cele două formulare, cu logica reală: aceleași date greșite dau aceleași
+ * mesaje, iar corectarea unui câmp îi stinge doar eroarea lui.
+ */
+describe('cele două formulare refuză la fel', () => {
+  const ora = new Date(SNAPSHOT_CONFIG.start + SNAPSHOT_CONFIG.tz).getTime() - 3_600_000;
+  const showToast = vi.fn();
+  const Real = ({ Suprafata }: { Suprafata: typeof RegistrationForm | typeof RegistrationSection }) => (
+    <Suprafata reg={useRegistration({ stats, now: ora, showToast })} stats={stats} />
+  );
+  const MESAJE = [
+    'Completează numele de familie.',
+    'Completează prenumele.',
+    'Numărul de telefon nu e valid.',
+    'Adresa de email nu e validă.',
+    'Introdu data nașterii.',
+    'Trebuie să accepți regulamentul ca să te poți înscrie.',
+  ];
+  const vizibile = () => MESAJE.filter((m) => screen.queryByText(m) !== null);
+  const camp = (nume: string) => document.querySelector<HTMLInputElement>(`input[name="${nume}"]`)!;
+  const scrie = (nume: string, value: string) => fireEvent.input(camp(nume), { target: { value } });
+  const data = () => screen.getByLabelText('Data nașterii, în format zi punct lună punct an');
+  const trimite = () => fireEvent.click(screen.getByRole('button', { name: 'Trimite înscrierea' }));
+
+  beforeEach(() => showToast.mockReset());
+
+  it.each([
+    ['secțiunea', RegistrationSection],
+    ['formularul', RegistrationForm],
+  ])('%s: formularul gol, apoi fiecare câmp corectat pe rând', (_nume, Suprafata) => {
+    const comenzi = formResponse();
+    randeaza(<Real Suprafata={Suprafata} />);
+    trimite();
+    expect(vizibile()).toEqual(MESAJE);
+    expect(document.activeElement).toBe(camp('nume'));
+    scrie('nume', 'Popescu');
+    expect(vizibile()).toEqual(MESAJE.slice(1));
+    scrie('prenume', 'Ana');
+    scrie('telefon', '069123456');
+    scrie('email', 'ana@example.com');
+    expect(vizibile()).toEqual(MESAJE.slice(4));
+    fireEvent.change(data(), { target: { value: '15.05.1994' } });
+    expect(camp('dataNasterii').value).toBe('1994-05-15');
+    fireEvent.click(camp('acord'));
+    expect(vizibile()).toEqual([]);
+    expect(comenzi.count).toBe(0);
+  });
+
+  it.each([
+    ['secțiunea', RegistrationSection],
+    ['formularul', RegistrationForm],
+  ])('%s: telefon și email greșite, sub 14 ani', (_nume, Suprafata) => {
+    const comenzi = formResponse();
+    randeaza(<Real Suprafata={Suprafata} />);
+    scrie('nume', 'Popescu');
+    scrie('prenume', 'Ana');
+    scrie('telefon', '12');
+    scrie('email', 'ana@');
+    fireEvent.change(data(), { target: { value: '01.01.2020' } });
+    fireEvent.click(camp('acord'));
+    trimite();
+    expect(vizibile()).toEqual([MESAJE[2], MESAJE[3]]);
+    expect(screen.getByText(dataNasteriiError('2020-01-01', SNAPSHOT_CONFIG.start)!)).toBeDefined();
+    expect(showToast.mock.calls).toEqual([['error', 'Verifică câmpurile marcate cu roșu.']]);
+    expect(comenzi.count).toBe(0);
+  });
+
+  it.each([
+    ['secțiunea', RegistrationSection],
+    ['formularul', RegistrationForm],
+  ])('%s: reîncercarea golește erorile și readuce formularul', (_nume, Suprafata) => {
+    const reg = cu({ phase: 'error', showForm: false });
+    randeaza(<Suprafata reg={reg} stats={stats} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    expect(reg.setErrors).toHaveBeenCalledWith({});
+    expect(reg.setPhase).toHaveBeenCalledWith('form');
   });
 });
