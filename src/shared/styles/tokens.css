@@ -19,6 +19,8 @@
      nu poate însemna și altceva fără să înceteze să însemne ceva. */
   --e3-warn: #F2B84B;
   --e3-danger-strong: #E5484D;
+  /* Textul unei erori pe fundal închis, în ecranele de cont. */
+  --e3-danger-text: #FFA79F;
   --e3-danger-bg: #3A1A1A;
   --e3-text-bright: #F2F3EC;
   --e3-surface-hover: #1E2119;
@@ -39,3 +41,25 @@
     --e3-dur: 0.3s;
     --e3-dur-slow: 0.6s;
   }
+
+/*
+ * Scara de text. O mărime fixă se alege de aici, nu se scrie ca număr; garda e
+ * `tests/unit/jetoaneCss.test.ts`. În `rem`, ca textul să urmeze mărimea aleasă
+ * de om în browser. Titlurile de afiș rămân cu `clamp()`, lângă componenta lor.
+ */
+:root {
+  --fs-3xs: 0.625rem;      /* 10px */
+  --fs-2xs: 0.6875rem;     /* 11px */
+  --fs-xs: 0.75rem;        /* 12px */
+  --fs-sm: 0.8125rem;      /* 13px */
+  --fs-md: 0.875rem;       /* 14px */
+  --fs-lg: 0.9375rem;      /* 15px */
+  --fs-xl: 1rem;           /* 16px */
+  --fs-2xl: 1.0625rem;     /* 17px */
+  --fs-3xl: 1.125rem;      /* 18px */
+  --fs-4xl: 1.25rem;       /* 20px */
+  --fs-5xl: 1.375rem;      /* 22px */
+  --fs-6xl: 1.5rem;        /* 24px */
+  --fs-7xl: 1.75rem;       /* 28px */
+  --fs-8xl: 2.125rem;      /* 34px */
+}

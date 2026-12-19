@@ -4,23 +4,23 @@
   .admin-btn-outline:hover:not(:disabled), .admin-btn-promote:hover:not(:disabled) { background: var(--pa-surface-2); border-color: var(--pa-text-2); color: var(--pa-text); }
   .admin-row-head {
     padding: 12px 24px; border-bottom: 1px solid var(--pa-line);
-    font-size: 11px; font-weight: 700; color: var(--pa-muted-2); animation: none;
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted-2); animation: none;
   }
   .admin-row-head:hover { background: transparent; }
   .admin-row-head :global(.right) { text-align: right; }
-  .admin-cell-nr { font-family: var(--pa-font); font-weight: 700; font-size: 14px; color: var(--pa-muted-2); font-variant-numeric: tabular-nums; }
-  .admin-cell-link { font-size: 14px; color: var(--pa-text-2); font-variant-numeric: tabular-nums; transition: color 0.2s ease; }
+  .admin-cell-nr { font-family: var(--pa-font); font-weight: 700; font-size: var(--fs-md); color: var(--pa-muted-2); font-variant-numeric: tabular-nums; }
+  .admin-cell-link { font-size: var(--fs-md); color: var(--pa-text-2); font-variant-numeric: tabular-nums; transition: color 0.2s ease; }
   .admin-cell-link:hover { color: var(--pa-accent-text); }
   .admin-cell-link:global(.ellipsis) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .admin-cell-actions { display: flex; gap: 6px; justify-content: flex-end; }
-  .admin-empty { padding: 36px 24px; text-align: center; font-size: 15px; color: var(--pa-muted); }
+  .admin-empty { padding: 36px 24px; text-align: center; font-size: var(--fs-lg); color: var(--pa-muted); }
   .admin-wait-head { display: block; }
   .admin-wait-count {
     display: inline-block; background: var(--pa-line); color: var(--pa-accent-text);
-    font-family: Anton, sans-serif; font-size: 13px; padding: 2px 10px;
+    font-family: Anton, sans-serif; font-size: var(--fs-sm); padding: 2px 10px;
     margin-left: 6px; vertical-align: middle; font-variant-numeric: tabular-nums;
   }
-  .admin-wait-note { display: block; margin-top: 8px; font-size: 13px; color: var(--pa-muted); }
+  .admin-wait-note { display: block; margin-top: 8px; font-size: var(--fs-sm); color: var(--pa-muted); }
   .admin-wait:global([data-css~="admin-table"]) { min-width: 900px; }
   .admin-wait:global([data-css~="admin-table"]) :global([data-css~="admin-row"]) {
     grid-template-columns: 48px 1.4fr 1fr 1.4fr 0.9fr 200px;
@@ -31,7 +31,7 @@
   }
   .admin-activity-item {
     display: flex; align-items: center; gap: 10px; padding: 12px 20px;
-    border-bottom: 1px solid var(--pa-line-soft); font-size: 14px;
+    border-bottom: 1px solid var(--pa-line-soft); font-size: var(--fs-md);
     animation: row-in 0.35s ease-out;
   }
   .admin-activity-item:last-child { border-bottom: none; }
@@ -42,7 +42,7 @@
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 18px 22px; align-items: start;
   }
-  .admin-config-eroare { font-size: 13px; color: var(--pa-danger); line-height: 1.4; }
+  .admin-config-eroare { font-size: var(--fs-sm); color: var(--pa-danger); line-height: 1.4; }
   .admin-presetari { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
   .admin-chip { composes: admin-buton-compact from '../../../../shared/ui/ControlStyles.module.css'; }
   @media (max-width: 640px) {
@@ -51,7 +51,7 @@
   .admin-mail-badge {
     display: inline-block; background: transparent; cursor: pointer;
     border: 1px solid var(--pa-line); color: var(--pa-muted-2);
-    font-family: Archivo, sans-serif; font-size: 11px; font-weight: 700;
+    font-family: Archivo, sans-serif; font-size: var(--fs-2xs); font-weight: 700;
     letter-spacing: 0.5px; padding: 5px 9px; white-space: nowrap;
     transition: border-color 0.2s ease, color 0.2s ease;
   }
@@ -75,10 +75,10 @@
   }
   .admin-email-recipients-head h2 {
     margin: 0; font-family: var(--pa-font); font-weight: 700;
-    font-size: 18px;
+    font-size: var(--fs-3xl);
   }
   .admin-email-count {
-    font-size: 12px; font-weight: 700; color: var(--pa-accent-text);
+    font-size: var(--fs-xs); font-weight: 700; color: var(--pa-accent-text);
   }
   .admin-email-recipient {
     display: flex; align-items: center; gap: 12px;
@@ -88,12 +88,12 @@
   .admin-email-recipient:has(input:enabled):hover { background: var(--pa-surface-2); }
   .admin-email-recipient:global(.all) { padding: 12px 20px; }
   .admin-email-all-label {
-    font-size: 12px; font-weight: 700; color: var(--pa-accent-text);
+    font-size: var(--fs-xs); font-weight: 700; color: var(--pa-accent-text);
   }
   .admin-email-recipient-info { display: grid; gap: 2px; min-width: 0; }
-  .admin-email-recipient-info :global(.name) { font-size: 14px; font-weight: 600; color: var(--pa-text); }
+  .admin-email-recipient-info :global(.name) { font-size: var(--fs-md); font-weight: 600; color: var(--pa-text); }
   .admin-email-recipient-info :global(.email) {
-    font-size: 12px; color: var(--pa-muted);
+    font-size: var(--fs-xs); color: var(--pa-muted);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .admin-email-recipient-list { max-height: 440px; overflow-y: auto; }
@@ -116,7 +116,7 @@
     gap: 12px; flex-wrap: wrap;
   }
   .admin-email-vars { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .admin-email-vars > span { font-size: 11px; color: var(--pa-muted-2); }
+  .admin-email-vars > span { font-size: var(--fs-2xs); color: var(--pa-muted-2); }
   .admin-email-vars button {
     background: var(--pa-input); border: 1px dashed var(--pa-line-control); color: var(--pa-accent-text); cursor: pointer;
     font-family: ui-monospace, monospace; font-size: var(--pa-control-font-sm); padding: 0 10px;
@@ -139,18 +139,18 @@
   @media (pointer: coarse) {
     .admin-email-vars button, .admin-email-pager button { min-height: var(--pa-control-h); }
   }
-  .admin-email-pager span { font-size: 12px; color: var(--pa-muted); font-variant-numeric: tabular-nums; }
+  .admin-email-pager span { font-size: var(--fs-xs); color: var(--pa-muted); font-variant-numeric: tabular-nums; }
   .admin-email-preview-body { padding: 18px 24px; display: grid; gap: 12px; }
   .admin-email-preview-meta { display: grid; gap: 4px; }
-  .admin-email-preview-meta :global(.to) { font-size: 12px; color: var(--pa-muted-2); overflow-wrap: anywhere; }
-  .admin-email-preview-meta :global(.subject) { font-size: 15px; font-weight: 700; color: var(--pa-text); }
+  .admin-email-preview-meta :global(.to) { font-size: var(--fs-xs); color: var(--pa-muted-2); overflow-wrap: anywhere; }
+  .admin-email-preview-meta :global(.subject) { font-size: var(--fs-lg); font-weight: 700; color: var(--pa-text); }
   .admin-email-preview-text {
-    font-size: 14px; line-height: 1.6; color: var(--pa-text-2); white-space: pre-wrap;
+    font-size: var(--fs-md); line-height: 1.6; color: var(--pa-text-2); white-space: pre-wrap;
     border-top: 1px solid var(--pa-line-soft); padding-top: 12px;
   }
-  .admin-email-preview-empty { padding: 24px; font-size: 14px; color: var(--pa-muted); }
+  .admin-email-preview-empty { padding: 24px; font-size: var(--fs-md); color: var(--pa-muted); }
   .admin-email-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .admin-email-note { font-size: 12px; color: var(--pa-muted-2); }
+  .admin-email-note { font-size: var(--fs-xs); color: var(--pa-muted-2); }
   .admin-confirm-delete {
     border-color: var(--pa-danger-solid); background: var(--pa-danger-solid); color: #fff;
   }
@@ -160,8 +160,8 @@
     display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
     padding: 8px 12px; background: var(--pa-surface);
   }
-  .admin-mostenire dt { font-size: 12px; color: var(--pa-muted-2); }
-  .admin-mostenire dd { margin: 0; font-size: 14px; color: var(--pa-text); text-align: right; overflow-wrap: anywhere; }
+  .admin-mostenire dt { font-size: var(--fs-xs); color: var(--pa-muted-2); }
+  .admin-mostenire dd { margin: 0; font-size: var(--fs-md); color: var(--pa-text); text-align: right; overflow-wrap: anywhere; }
   .admin-mostenire > div:global(.recalculat) dd { color: var(--pa-accent-text); }
   .admin-sursa-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 

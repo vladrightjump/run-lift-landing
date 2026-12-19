@@ -27,18 +27,18 @@
     transition: background var(--e3-dur) var(--e3-ease);
   }
   .e3-bib:hover { background: var(--e3-surface); }
-  .e3-bib-nr { font-size: 34px; line-height: 1; color: var(--e3-muted-dim); transition: color var(--e3-dur) var(--e3-ease); }
+  .e3-bib-nr { font-size: var(--fs-8xl); line-height: 1; color: var(--e3-muted-dim); transition: color var(--e3-dur) var(--e3-ease); }
   .e3-bib:hover .e3-bib-nr { color: var(--e3-accent); }
-  .e3-bib-name { font-size: 16px; font-weight: 600; color: var(--e3-text); overflow-wrap: anywhere; }
+  .e3-bib-name { font-size: var(--fs-xl); font-weight: 600; color: var(--e3-text); overflow-wrap: anywhere; }
   .e3-bib-new {
     position: absolute; top: 16px; right: 16px;
-    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--e3-bg); background: var(--e3-accent); padding: 3px 8px;
   }
   .e3-bib-skel { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .e3-people-empty {
     margin: 0; padding: 40px 0; border-bottom: 1px solid var(--e3-border);
-    font-size: 16px; color: var(--e3-muted);
+    font-size: var(--fs-xl); color: var(--e3-muted);
   }
   .e3-people-empty a { font-weight: 600; }
   .e3-people-wait { margin-top: clamp(28px, 4vw, 44px); }
@@ -49,7 +49,7 @@
     .e3-bib { padding: 14px 14px 16px; }
 }
   @media (max-width: 480px) {
-    .e3-bib-nr { font-size: 28px; }
+    .e3-bib-nr { font-size: var(--fs-7xl); }
 }
 @keyframes e3-shimmer {
   from { background-position: 200% 0; }

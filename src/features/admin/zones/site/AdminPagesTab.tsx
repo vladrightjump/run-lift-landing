@@ -16,6 +16,7 @@ import { AdminOnlineProgram } from './AdminOnlineProgram';
 import { GroupHomeEditor } from './GroupHomeEditor';
 import { PageBlockInspector } from './PageBlockInspector';
 import { loadSitePage, setHomepageMode, writeSitePage } from './sitePagesApi';
+import comun from '../../../../shared/ui/Ascuns.module.css';
 import styles from './AdminPagesTab.module.css';
 
 type Guard = (() => boolean) | null;
@@ -335,7 +336,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
         </section>
       </div>
     </>}
-    <p className={styles.srOnly} aria-live="polite">{announcement}</p>
+    <p className={comun.ascuns} aria-live="polite">{announcement}</p>
 
     {add && <Dialog titlu="Adaugă un bloc" onInchide={() => setAdd(false)} clasa={styles.chooseDialog}>
       <div className={styles.choices}>

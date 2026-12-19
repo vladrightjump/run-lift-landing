@@ -6,7 +6,7 @@
   .admin-acum { display: grid; gap: 16px; }
   .admin-acum-sub {
     margin: -10px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
-    font-size: 14px; font-weight: 500; color: var(--pa-muted);
+    font-size: var(--fs-md); font-weight: 500; color: var(--pa-muted);
   }
   .admin-viu { display: inline-flex; align-items: center; gap: 6px; color: var(--pa-ok-text); font-weight: 600; }
   .admin-viu-punct {
@@ -18,9 +18,9 @@
     70% { box-shadow: 0 0 0 8px rgba(77, 100, 16, 0); }
     100% { box-shadow: 0 0 0 0 rgba(77, 100, 16, 0); }
   }
-  .admin-acum-titlu { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--pa-text); }
+  .admin-acum-titlu { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-lg); font-weight: 700; color: var(--pa-text); }
   .admin-numar--titlu { margin-left: 0; }
-  .admin-acum-viu { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--pa-ok-text); }
+  .admin-acum-viu { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--pa-ok-text); }
 
   /* Săptămâna, desktop: șapte coloane. */
   .admin-sapt {
@@ -28,23 +28,23 @@
     background: var(--pa-surface); border: 1px solid var(--pa-line); border-radius: var(--pa-r-lg);
   }
   .admin-sapt-cap { display: flex; align-items: baseline; gap: 10px; }
-  .admin-sapt-interval { font-size: 13.5px; color: var(--pa-muted); }
+  .admin-sapt-interval { font-size: var(--fs-md); color: var(--pa-muted); }
   .admin-sapt-grila {
     list-style: none; margin: 0; padding: 0;
     display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-height: 190px;
   }
   .admin-sapt-zi { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: var(--pa-r); background: var(--pa-surface-2); }
   .admin-sapt-zi--azi { background: var(--pa-accent-soft); box-shadow: inset 0 0 0 1px rgba(77, 100, 16, 0.35); }
-  .admin-sapt-data { margin: 0; display: flex; align-items: baseline; gap: 6px; padding: 2px 4px 6px; font-size: 12.5px; font-weight: 600; color: var(--pa-muted); }
-  .admin-sapt-data b { font-size: 18px; color: var(--pa-text); }
+  .admin-sapt-data { margin: 0; display: flex; align-items: baseline; gap: 6px; padding: 2px 4px 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--pa-muted); }
+  .admin-sapt-data b { font-size: var(--fs-3xl); color: var(--pa-text); }
   .admin-sapt-azi { color: var(--pa-ok-text); }
   .admin-sapt-ev {
     display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px; text-align: left;
     border: 1px solid var(--pa-line); border-radius: var(--pa-r); background: var(--pa-surface);
-    font-family: var(--pa-font); font-size: 12.5px; color: var(--pa-text);
+    font-family: var(--pa-font); font-size: var(--fs-sm); color: var(--pa-text);
     animation: admin-intra var(--pa-dur) var(--pa-ease) both;
   }
-  .admin-sapt-ev b { font-size: 13px; font-weight: 700; }
+  .admin-sapt-ev b { font-size: var(--fs-sm); font-weight: 700; }
   .admin-sapt-ev span { color: var(--pa-muted); }
   button.admin-sapt-ev:hover { border-color: var(--pa-line-control); background: var(--pa-surface-2); }
   .admin-sapt-ev--antrenament { border-left: 3px solid var(--pa-graph); }
@@ -64,8 +64,8 @@
     display: grid; gap: 10px; padding: 14px;
     background: var(--pa-surface); border: 1px solid var(--pa-line); border-radius: var(--pa-r-lg);
   }
-  .admin-acum-card-text { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--pa-muted); }
-  .admin-acum-card-loc { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--pa-muted); }
+  .admin-acum-card-text { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--pa-muted); }
+  .admin-acum-card-loc { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--pa-muted); }
   .admin-acum-editie { display: flex; align-items: center; gap: 14px; }
   .admin-acum-editie > div { display: grid; gap: 2px; }
 
@@ -82,10 +82,10 @@
   .admin-inbox-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--pa-r); background: var(--pa-surface-2); color: var(--pa-muted); }
   .admin-inbox-icon--urgent { background: var(--pa-danger-soft); color: var(--pa-danger); }
   .admin-inbox-text { flex: 1; min-width: 0; }
-  .admin-inbox-titlu { margin: 0; font-size: 15px; font-weight: 600; color: var(--pa-text); }
-  .admin-inbox-detaliu { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--pa-muted); }
+  .admin-inbox-titlu { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--pa-text); }
+  .admin-inbox-detaliu { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--pa-muted); }
   .admin-inbox-gol {
-    margin: 0; padding: 14px; font-size: 14px; color: var(--pa-muted);
+    margin: 0; padding: 14px; font-size: var(--fs-md); color: var(--pa-muted);
     background: var(--pa-surface); border: 1px dashed var(--pa-line-strong); border-radius: var(--pa-r-lg);
   }
 
@@ -100,7 +100,7 @@
   .admin-link {
     justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: var(--pa-control-h); padding: 0;
     border: 0; background: none; cursor: pointer;
-    font-family: var(--pa-font); font-size: 14.5px; font-weight: 600; color: var(--pa-accent-text);
+    font-family: var(--pa-font); font-size: var(--fs-lg); font-weight: 600; color: var(--pa-accent-text);
   }
   .admin-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -114,7 +114,7 @@
   .admin-cifra-buton {
     display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 56px; padding: 4px 6px;
     border: 0; background: none; cursor: pointer; text-align: left;
-    font-family: var(--pa-font); font-size: 12.5px; font-weight: 600; color: var(--pa-muted);
+    font-family: var(--pa-font); font-size: var(--fs-sm); font-weight: 600; color: var(--pa-muted);
   }
   .admin-cifra-buton:hover { background: var(--pa-surface-2); }
   .admin-cifra { display: inline-block; font-family: var(--pa-font-display); font-weight: 400; font-size: 30px; line-height: 1.05; color: var(--pa-text); }
@@ -137,9 +137,9 @@
   .admin-banda { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .admin-banda-zi { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; border-radius: var(--pa-r-lg); }
   .admin-banda-zi--azi { background: var(--pa-ink); color: var(--pa-ink-text); }
-  .admin-banda-scurt { font-size: 12px; font-weight: 600; color: var(--pa-muted); }
+  .admin-banda-scurt { font-size: var(--fs-xs); font-weight: 600; color: var(--pa-muted); }
   .admin-banda-zi--azi .admin-banda-scurt { color: var(--pa-surface-3); }
-  .admin-banda-numar { font-size: 17px; font-weight: 700; }
+  .admin-banda-numar { font-size: var(--fs-2xl); font-weight: 700; }
   .admin-banda-puncte { display: flex; gap: 3px; height: 6px; }
   .admin-punct { width: 6px; height: 6px; border-radius: 50%; background: var(--pa-graph-2); }
   .admin-punct--antrenament { background: var(--pa-graph); }
@@ -158,11 +158,11 @@
   button.admin-agenda-buton { cursor: pointer; }
   button.admin-agenda-buton:hover { background: var(--pa-surface-2); }
   button.admin-agenda-buton > [data-css~="admin-icon"] { color: var(--pa-muted); }
-  .admin-agenda-cand { width: 52px; flex: none; font-size: 13px; color: var(--pa-muted); }
-  .admin-agenda-cand b { color: var(--pa-text); font-size: 14px; }
+  .admin-agenda-cand { width: 52px; flex: none; font-size: var(--fs-sm); color: var(--pa-muted); }
+  .admin-agenda-cand b { color: var(--pa-text); font-size: var(--fs-md); }
   .admin-agenda-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .admin-agenda-titlu { font-size: 15px; font-weight: 600; }
-  .admin-agenda-detaliu { font-size: 13.5px; color: var(--pa-muted); }
+  .admin-agenda-titlu { font-size: var(--fs-lg); font-weight: 600; }
+  .admin-agenda-detaliu { font-size: var(--fs-md); color: var(--pa-muted); }
   @media (max-width: 1100px) {
     .admin-acum-coloane { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .admin-acum-coloane > .admin-acum-bloc { grid-column: 1 / -1; }

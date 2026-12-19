@@ -3,7 +3,7 @@
 .e3-row:hover { background: var(--e3-surface-hover); box-shadow: inset 3px 0 0 var(--e3-accent); }
   .e3-arrow-link {
     display: inline-flex; align-items: center; gap: 8px;
-    font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--e3-accent);
   }
   .e3-venue { background: var(--e3-bg-deep); }
@@ -22,8 +22,8 @@
     display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; gap: 16px;
     padding: 16px 12px 16px 0; border-bottom: 1px solid var(--e3-border);
   }
-  .e3-venue-row dd { margin: 0; font-size: 17px; font-weight: 600; color: var(--e3-text); }
-  .e3-venue-note { margin: 20px 0 0; max-width: 44ch; font-size: 14px; line-height: 1.55; color: var(--e3-muted); text-wrap: pretty; }
+  .e3-venue-row dd { margin: 0; font-size: var(--fs-2xl); font-weight: 600; color: var(--e3-text); }
+  .e3-venue-note { margin: 20px 0 0; max-width: 44ch; font-size: var(--fs-md); line-height: 1.55; color: var(--e3-muted); text-wrap: pretty; }
   .e3-venue-map { display: grid; gap: 14px; }
   .e3-venue-map iframe {
     display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--e3-border);

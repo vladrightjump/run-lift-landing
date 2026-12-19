@@ -12,7 +12,7 @@
   }
   .admin-bara-stare {
     display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
-    font-size: 13px; color: var(--pa-muted); min-width: 0;
+    font-size: var(--fs-sm); color: var(--pa-muted); min-width: 0;
   }
   .admin-bara-detaliu { color: var(--pa-muted-2); }
   .admin-bara-problema { color: var(--pa-danger); font-weight: 700; }
@@ -27,7 +27,7 @@
   /* „Nesalvat" nu e o eroare — e diferența dintre ce vezi și ce e pe server.
      Chihlimbar, ca celelalte semnale de atenție din formular. */
   .admin-bara-nesalvat {
-    font-size: 11px;
+    font-size: var(--fs-2xs);
     padding: 2px 7px; border: 1px solid var(--pa-warn); color: var(--pa-warn);
   }
   .admin-bara-butoane { display: flex; gap: 8px; flex-wrap: wrap; }

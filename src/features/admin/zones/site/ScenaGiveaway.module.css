@@ -1,5 +1,5 @@
 .scena {
-  --accent-scena: var(--pa-accent, #c9f24b);
+  --accent-scena: var(--pa-accent);
   --text-scena: #f4f4ed;
   --muted-scena: #b6bab0;
   --linie-scena: #353930;
@@ -27,7 +27,7 @@
 
 .marca {
   flex: none;
-  font: 400 19px/1 Anton, sans-serif;
+  font: 400 var(--fs-4xl)/1 Anton, sans-serif;
   letter-spacing: 0.07em;
 }
 
@@ -91,7 +91,7 @@
 .campanie {
   margin: 0 0 14px;
   color: var(--accent-scena);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 800;
   letter-spacing: 0.12em;
   overflow-wrap: anywhere;
@@ -201,7 +201,7 @@
   overflow-wrap: anywhere;
 }
 
-.mesaje { color: var(--muted-scena); font-size: 14px; }
+.mesaje { color: var(--muted-scena); font-size: var(--fs-md); }
 .mesaje p { margin: 0; max-inline-size: 48ch; line-height: 1.45; }
 .mesaje .eroare { color: #ffb9aa; }
 .actiuni { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }

@@ -1,8 +1,8 @@
 .section {
-  --online-accent: var(--e3-accent, #d4ff3f);
+  --online-accent: var(--e3-accent);
   width: min(100% - 36px, 1080px);
   margin: clamp(40px, 7vw, 90px) auto;
-  color: var(--e3-text, #f1f0e9);
+  color: var(--e3-text);
   container-type: inline-size;
   scroll-margin-top: 24px;
 }

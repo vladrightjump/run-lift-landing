@@ -1,5 +1,5 @@
   .admin-stat-value--text {
     font-family: Archivo, sans-serif !important;
-    font-size: 15px !important; font-weight: 600; line-height: 1.4;
+    font-size: var(--fs-lg) !important; font-weight: 600; line-height: 1.4;
     letter-spacing: 0 !important; text-transform: none !important;
   }

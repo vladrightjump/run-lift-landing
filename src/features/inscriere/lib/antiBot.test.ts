@@ -121,7 +121,10 @@ describe('câmpul-capcană (honeypot)', () => {
     const css = readFileSync(resolve(__dirname, './AntiBot.module.css'), 'utf8');
     expect(css).toMatch(/position:\s*absolute/);
     expect(css).toMatch(/pointer-events:\s*none/);
-    expect(css).toMatch(/font-size:\s*16px/);
+    // 16px: sub atât, iOS face zoom când câmpul primește focus.
+    expect(css).toMatch(/font-size:\s*var\(--fs-xl\)/);
+    const jetoane = readFileSync(resolve(__dirname, '../../../shared/styles/tokens.css'), 'utf8');
+    expect(jetoane).toMatch(/--fs-xl:\s*1rem/);
   });
 });
 

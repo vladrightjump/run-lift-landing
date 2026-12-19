@@ -26,7 +26,7 @@
 .hero h2 { font: 400 clamp(36px, 6.4cqi, 76px)/1.02 Anton, Impact, sans-serif; margin: 5px 0 8px; }
 .hero p { margin: 0; }
 .sessionHeading time, .calendar p { color: var(--program-muted); }
-.reader .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .09em; color: var(--program-accent); }
+.reader .eyebrow { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .09em; color: var(--program-accent); }
 .reader label { display: grid; gap: 6px; font-weight: 700; }
 .reader select, .reader textarea {
   padding: 8px 10px;
@@ -76,9 +76,9 @@
   border-radius: 6px;
 }
 .pickerText { display: grid; gap: 2px; line-height: 1.15; }
-.pickerText small { color: var(--program-muted); font-size: .75rem; }
-.pickerText strong { font-size: 1rem; }
-.pickerText strong span { color: var(--program-muted); font-weight: 500; font-size: .875rem; }
+.pickerText small { color: var(--program-muted); font-size: var(--fs-xs); }
+.pickerText strong { font-size: var(--fs-xl); }
+.pickerText strong span { color: var(--program-muted); font-weight: 500; font-size: var(--fs-md); }
 .pickerTrigger > svg { justify-self: end; color: var(--program-accent); }
 .week > button:last-child { align-self: center; }
 .pickerBackdrop { z-index: 62; background: #05070299; }
@@ -91,13 +91,13 @@
   border: 1px solid var(--program-line);
   border-radius: 14px;
   padding: 14px;
-  font: 500 1rem/1.4 Archivo, sans-serif;
+  font: 500 var(--fs-xl)/1.4 Archivo, sans-serif;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 14px 55px #0008;
 }
 .picker[data-prezentare="dialog"] { width: min(416px, calc(100% - 24px)); }
 .picker[data-prezentare="foaie"] { border-radius: 16px 16px 0 0; padding-bottom: calc(17px + env(safe-area-inset-bottom)); }
-.picker h2 { margin: 0; color: inherit; font-size: 1.125rem; }
+.picker h2 { margin: 0; color: inherit; font-size: var(--fs-3xl); }
 .picker button {
   min-height: 40px;
   color: inherit;
@@ -123,7 +123,7 @@
   scrollbar-color: var(--program-line) var(--program-bg);
 }
 .weekOptions button { display: flex; justify-content: space-between; align-items: center; gap: 5px; text-align: start; padding: 8px; min-height: 44px; }
-.weekOptions small { display: block; font-size: .75rem; overflow-wrap: anywhere; }
+.weekOptions small { display: block; font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .weekOptions button[aria-current="true"], .monthGrid button[aria-pressed="true"] {
   background: var(--program-accent);
   border-color: var(--program-accent);
@@ -133,16 +133,16 @@
 .monthNav strong { text-transform: capitalize; }
 .monthNav button { display: grid; place-items: center; }
 .monthGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.weekday { text-align: center; color: var(--program-muted); font-size: .75rem; font-weight: 700; }
+.weekday { text-align: center; color: var(--program-muted); font-size: var(--fs-xs); font-weight: 700; }
 .monthGrid button { min-height: 38px; padding: 0; border-color: transparent; }
 .monthGrid button[aria-current="date"]:not([aria-pressed="true"]) { border-color: var(--program-accent); color: var(--program-accent); }
 .dateActions { display: flex; gap: 8px; justify-content: space-between; }
 .dateActions button, .manualDate button { padding-inline: 12px; }
 .manualDate { border-top: 1px solid var(--program-line); padding-top: 10px; }
-.manualDate summary { cursor: pointer; color: var(--program-muted); font-size: .875rem; }
+.manualDate summary { cursor: pointer; color: var(--program-muted); font-size: var(--fs-md); }
 .manualFields { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .manualDate:not([open]) .manualFields { display: none; }
-.manualDate label { display: grid; gap: 4px; font-size: .875rem; }
+.manualDate label { display: grid; gap: 4px; font-size: var(--fs-md); }
 .manualDate input {
   color-scheme: dark;
   min-height: 38px;
@@ -232,7 +232,7 @@
   border-radius: 6px;
   background: var(--program-bg);
   color: var(--program-muted);
-  font-size: .875rem;
+  font-size: var(--fs-md);
 }
 .instructionSteps .restStep + li { border-top: 0; }
 .restStep svg { align-self: center; }
@@ -252,7 +252,7 @@
 }
 .prescriptionRow > span {
   color: var(--program-muted);
-  font-size: .875rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 .prescriptionRow strong { font-weight: 700; }
@@ -276,7 +276,7 @@
 .coachNotes {
   margin: 0 var(--block-inset) 12px;
   border-top: 1px solid var(--program-line);
-  font-size: .9375rem;
+  font-size: var(--fs-lg);
   line-height: 1.55;
 }
 .coachNotes > summary {
@@ -306,7 +306,7 @@
   background: var(--program-bg);
   border: 1px solid var(--program-line);
   border-radius: 6px;
-  font: 600 .875rem/1 Archivo, sans-serif;
+  font: 600 var(--fs-md)/1 Archivo, sans-serif;
 }
 .block .videoAction:is(:hover, [aria-expanded="true"]) { border-color: var(--program-accent); }
 .videoOptions { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
