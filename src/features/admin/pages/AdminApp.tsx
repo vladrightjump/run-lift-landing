@@ -11,7 +11,9 @@ import { adminLogout, checkToken, clearStoredToken, getStoredToken, storeToken }
 type Session =
   | { status: 'checking' }
   | { status: 'anonymous' }
-  | { status: 'authenticated'; token: string };
+  // `salvat`: tokenul chiar a ajuns în stocarea browserului. Când stocarea e blocată,
+  // sesiunea trăiește doar în pagină și lipsa tokenului nu înseamnă deconectare.
+  | { status: 'authenticated'; token: string; salvat: boolean };
 
 /**
  * Backoffice-ul (/admin): validează token-ul salvat la încărcare,
@@ -42,7 +44,7 @@ const SesiuneAdmin = () => {
     if (!tokenDeVerificat) {
       setSession({ status: 'anonymous' });
     } else if (verificare.isSuccess) {
-      if (verificare.data?.valid) setSession({ status: 'authenticated', token: tokenDeVerificat });
+      if (verificare.data?.valid) setSession({ status: 'authenticated', token: tokenDeVerificat, salvat: true });
       else { clearStoredToken(); setSession({ status: 'anonymous' }); }
     } else if (verificare.isError) {
       // API indisponibil — nu ștergem token-ul, dar cerem login din nou.
@@ -51,17 +53,23 @@ const SesiuneAdmin = () => {
   }, [session.status, tokenDeVerificat, verificare.isSuccess, verificare.isError, verificare.data]);
   useEffect(() => {
     if (session.status !== 'authenticated') return;
-    const changed = (event: StorageEvent) => {
-      if (event.key !== null && event.key !== 'runlift_admin_token') return;
+    const inchideDacaSaSchimbat = () => {
       if (getStoredToken() !== session.token) setSession({ status: 'anonymous' });
     };
+    const changed = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== 'runlift_admin_token') return;
+      inchideDacaSaSchimbat();
+    };
     window.addEventListener('storage', changed);
+    // Panoul se vede înainte să ruleze efectul: o schimbare din altă filă venită
+    // între timp n-a avut cine s-o audă, așa că o căutăm o dată aici.
+    if (session.salvat) inchideDacaSaSchimbat();
     return () => window.removeEventListener('storage', changed);
   }, [session]);
 
   const handleLogin = useCallback((token: string) => {
     storeToken(token);
-    setSession({ status: 'authenticated', token });
+    setSession({ status: 'authenticated', token, salvat: getStoredToken() === token });
   }, []);
 
   const handleLogout = useCallback(() => {
