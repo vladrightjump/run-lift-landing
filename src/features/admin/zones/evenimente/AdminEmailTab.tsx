@@ -4,7 +4,7 @@ import controlStyles from '../../../../shared/ui/ControlStyles.module.css';
 import styles from './AdminEmailTab.module.css';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { sendBulkEmail, listLaunchNotifications, listEmailTemplates, InvalidTokenError } from './api';
 import type { AdminRegistration, AdminWaitlistEntry, AdminEmailLogEntry } from './api';
 import { cheieDifuzare, ultimaDifuzare, audienteAmbigue } from './sendLock';
@@ -15,6 +15,7 @@ import { useEventConfig } from '../../../../shared/lib/useEventConfig';
 import { ziLunaOra, ziSiLuna } from '../../../../shared/lib/formatare';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { AnuntIstoric } from './AnuntIstoric';
+import { CompunereEmail } from './CompunereEmail';
 
 type Props = {
   rows: AdminRegistration[];
@@ -110,7 +111,6 @@ export const AdminEmailTab = ({
   // fi fost fie aruncat tăcut la încărcarea șabloanelor, fie reportat peste
   // trimiterea următoare. Legarea de cheie rezolvă ambele fără niciun efect.
   const [suprascriere, setSuprascriere] = useState<{ cheie: string; jeton: string } | null>(null);
-  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const buildTemplates = (keys: readonly string[]): Template[] => {
     const named = keys
@@ -164,8 +164,6 @@ export const AdminEmailTab = ({
   const recipients = baseRows.filter(isSelected);
   const selectabile = baseRows.filter((r) => !r.dezabonat);
   const nrDezabonati = baseRows.length - selectabile.length;
-  const pvIdx = Math.min(previewIdx, Math.max(0, recipients.length - 1));
-  const pv = recipients.length ? recipients[pvIdx] : null;
 
   const audienceLabel =
     audience === 'participanti'
@@ -210,21 +208,6 @@ export const AdminEmailTab = ({
     next[row.id] = !next[row.id];
     setSelected(next);
     setPreviewIdx(0);
-  };
-
-  const insertVariable = (v: string) => {
-    const el = bodyRef.current;
-    if (el && typeof el.selectionStart === 'number') {
-      const s = el.selectionStart;
-      const e = el.selectionEnd;
-      setBody(bodyCur.slice(0, s) + v + bodyCur.slice(e));
-      window.setTimeout(() => {
-        el.focus();
-        el.selectionStart = el.selectionEnd = s + v.length;
-      }, 0);
-    } else {
-      setBody(bodyCur + v);
-    }
   };
 
   const send = async () => {
@@ -398,92 +381,42 @@ export const AdminEmailTab = ({
       </div>
 
       <div className={shared1['admin-email-compose-col']} data-css="admin-email-compose-col">
-        <div className={shared1['admin-email-compose']} data-css="admin-email-compose">
-          <div className={shared1['admin-email-field']} data-css="admin-email-field">
-            <span className={shared1['admin-email-label']} data-css="admin-email-label">Template</span>
-            <div className={styles['admin-email-templates']} data-css="admin-email-templates">
-              {templates.map((t, i) => (
-                <button
-                  key={t.nume}
-                  type="button"
-                  className={controlStyles['admin-buton-compact']} data-css="admin-email-template"
-                  aria-pressed={i === activeTemplate}
-                  onClick={() => {
-                    setActiveTemplate(i);
-                    setSubject(t.subiect);
-                    setBody(t.corp);
-                  }}
-                >
-                  {t.nume}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label className={shared1['admin-email-field']} data-css="admin-email-field">
-            <span className={shared1['admin-email-label']} data-css="admin-email-label">Subiect</span>
-            <input
-              type="text"
-              placeholder="Subiectul emailului"
-              value={subjectCur}
-              onChange={(e) => setSubject(e.target.value)}
-            />
-          </label>
-
-          <div className={shared1['admin-email-field']} data-css="admin-email-field">
-            <div className={shared1['admin-email-body-head']} data-css="admin-email-body-head">
-              <span className={shared1['admin-email-label']} data-css="admin-email-label">Mesaj</span>
-              <div className={shared1['admin-email-vars']} data-css="admin-email-vars">
-                <span>Inserează câmp:</span>
-                {VARIABLES.map((v) => (
-                  <button key={v} type="button" onClick={() => insertVariable(v)}>
-                    {v}
+        <CompunereEmail
+          subiect={subjectCur}
+          onSubiect={setSubject}
+          text={bodyCur}
+          onText={setBody}
+          variabile={VARIABLES}
+          exempluSubiect="Subiectul emailului"
+          exempluText="Scrie mesajul aici…"
+          destinatari={recipients}
+          previewIdx={previewIdx}
+          onPreviewIdx={setPreviewIdx}
+          completeaza={fill}
+          faraDestinatar="Selectează cel puțin un destinatar pentru previzualizare."
+          inainte={
+            <div className={shared1['admin-email-field']} data-css="admin-email-field">
+              <span className={shared1['admin-email-label']} data-css="admin-email-label">Template</span>
+              <div className={styles['admin-email-templates']} data-css="admin-email-templates">
+                {templates.map((t, i) => (
+                  <button
+                    key={t.nume}
+                    type="button"
+                    className={controlStyles['admin-buton-compact']} data-css="admin-email-template"
+                    aria-pressed={i === activeTemplate}
+                    onClick={() => {
+                      setActiveTemplate(i);
+                      setSubject(t.subiect);
+                      setBody(t.corp);
+                    }}
+                  >
+                    {t.nume}
                   </button>
                 ))}
               </div>
             </div>
-            <textarea
-              ref={bodyRef}
-              rows={12}
-              placeholder="Scrie mesajul aici…"
-              value={bodyCur}
-              onChange={(e) => setBody(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className={shared1['admin-email-preview']} data-css="admin-email-preview">
-          <div className={shared1['admin-email-preview-head']} data-css="admin-email-preview-head">
-            <span className={shared1['admin-email-label']} data-css="admin-email-label">Previzualizare cu datele destinatarului</span>
-            <div className={shared1['admin-email-pager']} data-css="admin-email-pager">
-              <button type="button" onClick={() => setPreviewIdx(Math.max(0, pvIdx - 1))}>
-                ‹
-              </button>
-              <span>{pv ? `${pvIdx + 1} / ${recipients.length}` : '0 / 0'}</span>
-              <button
-                type="button"
-                onClick={() => setPreviewIdx(Math.min(Math.max(0, recipients.length - 1), pvIdx + 1))}
-              >
-                ›
-              </button>
-            </div>
-          </div>
-          {pv ? (
-            <div className={shared1['admin-email-preview-body']} data-css="admin-email-preview-body">
-              <div className={shared1['admin-email-preview-meta']} data-css="admin-email-preview-meta">
-                <span className="to">
-                  Către: {pv.nume} &lt;{pv.email}&gt;
-                </span>
-                <span className="subject">{fill(subjectCur, pv)}</span>
-              </div>
-              <div className={shared1['admin-email-preview-text']} data-css="admin-email-preview-text">{fill(bodyCur, pv)}</div>
-            </div>
-          ) : (
-            <div className={shared1['admin-email-preview-empty']} data-css="admin-email-preview-empty">
-              Selectează cel puțin un destinatar pentru previzualizare.
-            </div>
-          )}
-        </div>
+          }
+        />
 
         {anterioara && !readOnly && (
           <div className={`${adminStyles['admin-banner']} warn`} data-css="admin-banner warn" role="status">

@@ -3,12 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import shared1 from './EvenimenteStyles.module.css';
-import { useId, useEffect, useMemo, useRef, useState } from 'react';
+import { useId, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { listEmailTemplates, previewAnunt, trimiteAnunt, trimiteTestAnunt } from './api';
 import type { AdminEmailLogEntry, DestinatarAnunt } from './api';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useEventConfig } from '../../../../shared/lib/useEventConfig';
+import { CompunereEmail } from './CompunereEmail';
 import { fillTemplate } from './emailAudience';
 import { cheieDifuzare } from './sendLock';
 import { ziLunaOra } from '../../../../shared/lib/formatare';
@@ -55,7 +56,6 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
   // Jetonul „Trimite oricum", legat de difuzarea pentru care a fost emis — același
   // tipar ca în `AdminEmailTab`.
   const [suprascriere, setSuprascriere] = useState<{ cheie: string; jeton: string } | null>(null);
-  const textRef = useRef<HTMLTextAreaElement | null>(null);
 
   const listaId = useId();
   const { data: lista, error: listaEsuata, refetch: incarca } = useQuery({
@@ -80,9 +80,7 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
     () => (destinatari ? destinatariRamasi(destinatari, excluse) : []),
     [destinatari, excluse]
   );
-  const pvIdx = Math.min(previewIdx, Math.max(0, ramasi.length - 1));
-  const pv = ramasi.length ? caDestinatar(ramasi[pvIdx]) : null;
-  const fill = (t: string) => (pv ? fillTemplate(t, pv, '', configPublicat) : t);
+  const previzualizati = useMemo(() => ramasi.map(caDestinatar), [ramasi]);
 
   const anterior = useMemo(() => ultimulAnunt(emailLog, editie), [emailLog, editie]);
   const cheieCurenta = cheieDifuzare(editie, 'istoric', subiectCur);
@@ -107,17 +105,6 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
         : new Set()
     );
     setPreviewIdx(0);
-  };
-
-  const insereaza = (v: string) => {
-    const el = textRef.current;
-    if (el && typeof el.selectionStart === 'number') {
-      const s = el.selectionStart;
-      const e = el.selectionEnd;
-      setText(textCur.slice(0, s) + v + textCur.slice(e));
-    } else {
-      setText(textCur + v);
-    }
   };
 
   const trimiteTest = async () => {
@@ -240,80 +227,33 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
       </div>
 
       <div className={shared1['admin-email-compose-col']} data-css="admin-email-compose-col">
-        <div className={shared1['admin-email-compose']} data-css="admin-email-compose">
-          <label className={shared1['admin-email-field']} data-css="admin-email-field">
-            <span className={shared1['admin-email-label']} data-css="admin-email-label">Subiect</span>
-            <input
-              type="text"
-              placeholder="Subiectul anunțului"
-              value={subiectCur}
-              onChange={(e) => setSubiect(e.target.value)}
-            />
-          </label>
-
-          <div className={shared1['admin-email-field']} data-css="admin-email-field">
-            <div className={shared1['admin-email-body-head']} data-css="admin-email-body-head">
-              <span className={shared1['admin-email-label']} data-css="admin-email-label">Mesaj</span>
-              <div className={shared1['admin-email-vars']} data-css="admin-email-vars">
-                <span>Inserează câmp:</span>
-                {VARIABILE_ANUNT.map((v) => (
-                  <button key={v} type="button" onClick={() => insereaza(v)}>
-                    {v}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <textarea
-              ref={textRef}
-              rows={12}
-              placeholder="Scrie anunțul aici…"
-              value={textCur}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
-              Linkul de dezabonare se adaugă automat la finalul fiecărui email.
-            </p>
-            {nesuportate.length > 0 && (
-              <p className={shared1['admin-config-eroare']} data-css="admin-config-eroare" role="status">
-                {nesuportate.join(', ')} nu se completează într-un anunț — serverul știe despre
-                destinatar doar numele și adresa. Scoate-le din text.
+        <CompunereEmail
+          subiect={subiectCur}
+          onSubiect={setSubiect}
+          text={textCur}
+          onText={setText}
+          variabile={VARIABILE_ANUNT}
+          exempluSubiect="Subiectul anunțului"
+          exempluText="Scrie anunțul aici…"
+          destinatari={previzualizati}
+          previewIdx={previewIdx}
+          onPreviewIdx={setPreviewIdx}
+          completeaza={(t, destinatar) => fillTemplate(t, destinatar, '', configPublicat)}
+          faraDestinatar="Niciun destinatar selectat pentru previzualizare."
+          subMesaj={
+            <>
+              <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
+                Linkul de dezabonare se adaugă automat la finalul fiecărui email.
               </p>
-            )}
-          </div>
-        </div>
-
-        <div className={shared1['admin-email-preview']} data-css="admin-email-preview">
-          <div className={shared1['admin-email-preview-head']} data-css="admin-email-preview-head">
-            <span className={shared1['admin-email-label']} data-css="admin-email-label">Previzualizare cu datele destinatarului</span>
-            <div className={shared1['admin-email-pager']} data-css="admin-email-pager">
-              <button type="button" onClick={() => setPreviewIdx(Math.max(0, pvIdx - 1))}>
-                ‹
-              </button>
-              <span>{pv ? `${pvIdx + 1} / ${ramasi.length}` : '0 / 0'}</span>
-              <button
-                type="button"
-                onClick={() => setPreviewIdx(Math.min(Math.max(0, ramasi.length - 1), pvIdx + 1))}
-              >
-                ›
-              </button>
-            </div>
-          </div>
-          {pv ? (
-            <div className={shared1['admin-email-preview-body']} data-css="admin-email-preview-body">
-              <div className={shared1['admin-email-preview-meta']} data-css="admin-email-preview-meta">
-                <span className="to">
-                  Către: {pv.nume} &lt;{pv.email}&gt;
-                </span>
-                <span className="subject">{fill(subiectCur)}</span>
-              </div>
-              <div className={shared1['admin-email-preview-text']} data-css="admin-email-preview-text">{fill(textCur)}</div>
-            </div>
-          ) : (
-            <div className={shared1['admin-email-preview-empty']} data-css="admin-email-preview-empty">
-              Niciun destinatar selectat pentru previzualizare.
-            </div>
-          )}
-        </div>
+              {nesuportate.length > 0 && (
+                <p className={shared1['admin-config-eroare']} data-css="admin-config-eroare" role="status">
+                  {nesuportate.join(', ')} nu se completează într-un anunț — serverul știe despre
+                  destinatar doar numele și adresa. Scoate-le din text.
+                </p>
+              )}
+            </>
+          }
+        />
 
         <div className={shared1['admin-email-field']} data-css="admin-email-field">
           <span className={shared1['admin-email-label']} data-css="admin-email-label">Trimite-mi întâi un test</span>
