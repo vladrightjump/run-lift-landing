@@ -735,6 +735,19 @@ describe('preview — ce se vede înainte de trimitere', () => {
     ...over,
   });
 
+  it('fără token valid → 401, fără să citească vreun participant', async () => {
+    // HTML-ul randat conține numele unui om și linkurile lui de renunțare și dezabonare.
+    const f = await incarca({ stare: stare({ admin_check_token: false }) });
+    const { res, body } = await cere(f, {
+      mode: 'preview',
+      token: 'x',
+      template: 'bulk_participant_reminder',
+    });
+    expect(res.status).toBe(401);
+    expect(body).toEqual({ error: 'invalid_token' });
+    expect(f.catre(rpcUrl('edition2_recipients'))).toHaveLength(0);
+  });
+
   it('merge și fără cheie de Resend — nu trimite nimic', async () => {
     const f = await incarca({ env: { RESEND_API_KEY: '' }, stare: stare() });
     const { res } = await cere(f, {
