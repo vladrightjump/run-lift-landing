@@ -92,9 +92,8 @@ export const weekdayRo = (localIso: string, caps = false): string => {
 // pentru care ediția nu putea fi schimbată fără redeploy.
 //
 // Componentele NU apelează funcția asta direct: iau valorile din `useEditionStrings()`,
-// care le derivă din configul activ. Apelul direct rămâne pentru locurile care
-// TREBUIE să folosească instantaneul de build: meta de share (`content/meta.ts`,
-// injectată în HTML la build, pentru că scraper-ele nu rulează JS) și teste.
+// care le derivă din configul activ. Apelul direct rămâne pentru codul din afara
+// React, care primește configul ca argument (`lib/calendar.ts`), și pentru teste.
 
 export type EventStrings = {
   EDITION_ORDINAL: string;

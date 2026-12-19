@@ -8,7 +8,7 @@
  *
  * Ce NU stă aici (rămâne în cod, pentru că nu se schimbă de la o ediție la alta):
  * locul antrenamentelor, URL-urile site-ului, brandul și `ogImageVersion` — acela
- * hrănește meta de share, care e injectată la build (vezi `content/meta.ts`).
+ * ține de imaginea de share, injectată la build (vezi `content/meta.ts`).
  *
  * Datele/orele se scriu FĂRĂ offset și se compun cu `tz`, exact ca înainte.
  */
@@ -151,8 +151,8 @@ export const SNAPSHOT_CONFIG: EventConfig = {
   eventName: EDITION.eventName,
   concept: EDITION.concept,
   // `null`, nu `undefined`: documentele venite din DB au `null`, iar instantaneul
-  // trebuie să aibă aceeași formă ca ele — altfel compararea ciornă/publicat și
-  // amprenta de build ar raporta o diferență care nu există.
+  // trebuie să aibă aceeași formă ca ele — altfel compararea ciornă/publicat
+  // ar raporta o diferență care nu există.
   ordinalOverride: EDITION.ordinalOverride ?? null,
   tz: EDITION.tz,
   start: EDITION.start,

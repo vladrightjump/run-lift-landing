@@ -66,9 +66,7 @@ export const DialogPublicare = ({ ciorna, publicat, onPublica, onInchide }: Prop
           </>
         )}
         <p className={adminStyles['admin-confirm-note']} data-css="admin-confirm-note">
-          Share preview-ul (WhatsApp/Facebook) rămâne pe datele build-ului deployat până la
-          următorul deploy — scraper-ele nu rulează JS, deci meta nu se poate schimba la
-          runtime. Versiunea publicată acum rămâne salvată, deci poți reveni la ea.
+          Versiunea publicată acum rămâne salvată, deci poți reveni la ea.
         </p>
         <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
           <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={onPublica}>

@@ -32,6 +32,10 @@ Vezi și [înregistrarea prin email și parolă](member-password.md), disponibil
 
 La `/cont`, continuă cu Gmail sau Google Workspace. Folosește adresa proprie pentru a vedea participările înregistrate cu ea. Un profil nou are evenimentele active și poate cere accesul în grup și la programul online. Aprobarea din **Antrenamente → Conturi** este separată pentru fiecare. Jurnalul personal se deschide din profil. Pagina `/antrenamente-online` cere o sesiune de sportiv și acces online activ. Pe un dispozitiv comun, apasă **Deconectare** la final.
 
+## Aspectul butonului
+
+Butonul e desenat de Google într-un iframe, deci CSS-ul nostru nu ajunge în interior. Folosim doar [opțiunile oficiale](https://developers.google.com/identity/gsi/web/reference/js-reference): tema `outline_dark` pe pagina întunecată a sportivilor și `outline` pe pagina deschisă a organizatorilor. Google îl desenează la 40px înălțime; îl mărim proporțional, cum permit [regulile de brand](https://developers.google.com/identity/branding-guidelines), până la înălțimea butonului principal al formularului. Dacă vizitatorul a mai intrat cu Google, butonul îi arată numele și adresa. Asta decide Google.
+
 ## Configurare
 
 1. Aplică migrarea privată pentru conturi și apoi `supabase-migration-google-signin.sql`. Lasă vechiul flux Supabase Auth oprit. Browserul nu primește sesiuni Supabase Auth. Rolurile din schema publică rămân neschimbate.

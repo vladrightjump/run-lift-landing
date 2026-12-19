@@ -57,7 +57,7 @@ export const deriveEditionDates = (config: EventConfig): EditionDates => {
 /**
  * Valorile instantaneului de build.
  *
- * DOAR pentru locurile care nu pot citi configul la runtime: meta de share
- * (injectată în HTML la build) și testele. O componentă care ajunge aici în loc
- * de `useEditionDates()` va îngheța pe ediția deployată — folosește hook-ul.
+ * DOAR pentru locurile care nu pot citi configul la runtime, ca testele. O
+ * componentă care ajunge aici în loc de `useEditionDates()` va îngheța pe ediția
+ * deployată — folosește hook-ul.
  */

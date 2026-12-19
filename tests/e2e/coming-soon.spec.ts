@@ -113,11 +113,9 @@ test.describe('Coming Soon — ecran', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
-  test('titlul paginii și meta description reflectă evenimentul', async ({ page }) => {
-    // Meta e statică în index.html și reprezintă evenimentul ediției curente,
-    // fiindcă asta se distribuie ca preview de share.
+  test('titlul paginii și meta description descriu Run + Lift, nu evenimentul', async ({ page }) => {
     await page.goto('/?preview=soon');
-    // Meta e injectată la build/dev din content/meta.ts (derivat din EDITION).
+    // Meta e statică, injectată în index.html la build/dev din content/meta.ts.
     await expect(page).toHaveTitle(META.title);
     const desc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(desc).toBe(META.description);

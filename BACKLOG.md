@@ -43,7 +43,6 @@ Ultima actualizare: 4 august 2026.
       iar `/_vercel/insights/view` întoarce 400 la un POST gol, deci există. Evenimentele pleacă,
       dar nu sunt reținute — API-ul de raportare răspunde `Web Analytics not found` până la
       activare. Fără erori în consolă și fără 404.
-- [ ] **Regenerare `og.png` din EDITION** — momentan asset manual (1200×630) per ediție.
 - [ ] **14 erori de linter, preexistente** — ieșite la iveală când `oxlint` a intrat în repo
       (5 sep 2026). Nu sunt regresii și nimic nu se vede rupt azi, dar niciuna nu e stilistică:
       - `set-state-in-effect` (10×) — `setState` sincron într-un efect, deci randări în cascadă:

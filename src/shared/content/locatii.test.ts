@@ -11,7 +11,6 @@ import { SNAPSHOT_CONFIG } from './eventConfig';
 
 const { EVENT_WHERE, EVENT_META, HERO_KICKER, MAP_EMBED_SRC, MAP_DIRECTIONS_URL } =
   deriveEventStrings(SNAPSHOT_CONFIG);
-import { META } from './meta';
 import { buildEventIcs } from '../lib/calendar';
 
 /**
@@ -73,17 +72,15 @@ describe('locația cursei și locația antrenamentelor sunt izolate', () => {
   /**
    * „name, city" al cursei era calculat în trei locuri independente
    * (`format.ts`, `meta.ts`, `lib/calendar.ts`). Fiecare copie era o șansă în
-   * plus să se strecoare sursa greșită; acum toate derivă din `EVENT_WHERE`.
+   * plus să se strecoare sursa greșită; acum derivă din `EVENT_WHERE`, iar meta
+   * de share nu mai numește niciun loc (`tests/unit/meta.test.ts`).
    */
-  it('meta de share și fișierul .ics folosesc același loc ca pagina', () => {
-    expect(META.description).toContain(EVENT_WHERE);
-    expect(META.ogImageAlt).toContain(EVENT_WHERE);
+  it('fișierul .ics folosește același loc ca pagina', () => {
     // iCalendar (RFC 5545) escapează virgula, deci „a, b" devine „a\, b".
     expect(buildEventIcs(SNAPSHOT_CONFIG)).toContain(`LOCATION:${EVENT_WHERE.replace(/,/g, '\\,')}`);
   });
 
-  it('meta de share și .ics nu pomenesc locul antrenamentelor', () => {
-    expect(META.description).not.toContain(EDITION.training.place.name);
+  it('fișierul .ics nu pomenește locul antrenamentelor', () => {
     expect(buildEventIcs(SNAPSHOT_CONFIG)).not.toContain(EDITION.training.place.name);
   });
 

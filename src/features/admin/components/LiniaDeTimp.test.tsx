@@ -48,7 +48,6 @@ const fara: SemnaleAdmin = {
   nelivrate: 0,
   asteptare: 0,
   ciornaNepublicata: false,
-  metaInUrma: false,
   arhiva: false,
 };
 

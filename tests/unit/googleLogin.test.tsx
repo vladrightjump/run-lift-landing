@@ -126,3 +126,15 @@ it('explains when the Google address already belongs to another profile',async (
   await credential();
   expect((await screen.findByRole('alert')).textContent).toContain('are deja un profil Run + Lift');
 });
+
+it('asks Google for the official theme that matches each page',async () => {
+  const last = () => google.accounts.id.renderButton.mock.lastCall?.[1];
+  const member = render(<ContPage/>);
+  await waitFor(() => expect(initialize).toHaveBeenCalled());
+  expect(last()).toMatchObject({theme:'outline_dark',size:'large',text:'continue_with',locale:'ro'});
+  member.unmount();
+  initialize.mockClear();
+  render(<AdminLogin onLogin={vi.fn()}/>);
+  await waitFor(() => expect(initialize).toHaveBeenCalled());
+  expect(last()).toMatchObject({theme:'outline'});
+});

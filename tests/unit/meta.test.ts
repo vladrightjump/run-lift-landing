@@ -7,11 +7,11 @@ import { META, META_ANTRENAMENT, META_PER_SHELL } from '../../src/shared/content
 import { formatRoDate } from '../../src/shared/content/format';
 
 /**
- * Meta de share/SEO derivă din EDITION și se injectează în index.html la build
- * (plugin Vite `transformIndexHtml`). Testul păzește:
- *  1. că derivarea reflectă EDITION (title/descriere/og image cu versiune);
- *  2. că index.html chiar folosește placeholder-ele (nu valori hardcodate care ar
- *     rămâne în urmă la ediție nouă) — regresia „meta rămasă pe ediția veche".
+ * Meta de share/SEO se injectează în shell-urile HTML la build (plugin Vite
+ * `transformIndexHtml`). Testul păzește:
+ *  1. că niciun eveniment nu ajunge în ea: HTML-ul rămâne live și după cursă, iar
+ *     Google a arătat „19 septembrie 2026" în titlu până în decembrie;
+ *  2. că shell-urile folosesc placeholder-ele, nu valori scrise de mână.
  */
 
 // `new URL(..., import.meta.url)` e transformat de Vite în referință de asset
@@ -20,16 +20,32 @@ import { formatRoDate } from '../../src/shared/content/format';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const indexHtml = readFileSync(resolve(repoRoot, 'index.html'), 'utf8');
 
-describe('META derivat din EDITION', () => {
-  it('titlul conține brandul, numele evenimentului și data', () => {
-    expect(META.title).toBe(
-      `${EDITION.brand} — ${EDITION.eventName} · ${formatRoDate(EDITION.start)}`
-    );
+const LUNI = 'ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie';
+const DATA = new RegExp(`\\b\\d{1,2} (?:${LUNI})\\b|\\b20\\d{2}\\b|\\b\\d{1,2}:\\d{2}\\b`, 'i');
+
+describe('meta rămâne adevărată după ce trece evenimentul', () => {
+  const ogSvg = readFileSync(resolve(repoRoot, 'public/og.svg'), 'utf8').replace(/<[^>]+>/g, ' ');
+  const texte = Object.entries(META_PER_SHELL).flatMap(([shell, valori]) =>
+    Object.entries(valori)
+      .filter(([cheie]) => cheie !== '%META_URL%' && cheie !== '%META_OG_IMAGE%')
+      .map(([cheie, text]) => [`${shell} ${cheie}`, text])
+  );
+
+  it('regula recunoaște titlul vechi', () => {
+    expect(`Run + Lift — Hyrox Trial · ${formatRoDate(EDITION.start)}`).toMatch(DATA);
   });
 
-  it('descrierea conține data și locația ediției', () => {
-    expect(META.description).toContain(formatRoDate(EDITION.start));
-    expect(META.description).toContain(EDITION.venue.name);
+  it.each([...texte, ['public/og.svg', ogSvg]])('%s nu numește data, numele sau locul ediției', (_unde, text) => {
+    expect(text).not.toMatch(DATA);
+    expect(text.toLowerCase()).not.toContain(EDITION.eventName.toLowerCase());
+    expect(text).not.toContain(EDITION.venue.name);
+  });
+
+  it('titlul și descrierea spun cine suntem și încap în rezultatul Google', () => {
+    expect(META.title).toContain(EDITION.brand);
+    expect(META.title).toContain('Chișinău');
+    expect(META.title.length).toBeLessThanOrEqual(60);
+    expect(META.description.length).toBeLessThanOrEqual(160);
   });
 
   it('og:image are versiunea din EDITION (anti-cache la share)', () => {
@@ -69,14 +85,6 @@ describe('cardul paginii /antrenament', () => {
     expect(Object.keys(META_PER_SHELL).sort()).toEqual(['antrenament.html', 'index.html']);
     expect(META_PER_SHELL['index.html']['%META_TITLE%']).toBe(META.title);
     expect(META_PER_SHELL['antrenament.html']['%META_TITLE%']).toBe(META_ANTRENAMENT.title);
-  });
-
-  it('cardul e fix — nu poartă data ediției, care poate fi deja trecută', () => {
-    // Exact regresia pentru care pagina are shell propriu: cu un singur shell,
-    // linkul antrenamentului lipit în Telegram arăta cardul ediției.
-    expect(META_ANTRENAMENT.title).not.toContain(formatRoDate(EDITION.start));
-    expect(META_ANTRENAMENT.description).not.toContain(formatRoDate(EDITION.start));
-    expect(META_ANTRENAMENT.title).toContain('Antrenamentul săptămânii');
   });
 
   it('url-ul canonic e chiar pagina, nu rădăcina site-ului', () => {

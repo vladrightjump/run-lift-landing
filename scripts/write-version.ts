@@ -1,15 +1,6 @@
 /**
- * Ștampilează build-ul în `dist/version.json`, cu două scopuri:
- *
- *  1. commit-ul, ca CI-ul să verifice după deploy că build-ul NOU e chiar cel
- *     live (poll pe `/version.json`);
- *  2. AMPRENTA câmpurilor de ediție care hrănesc meta de share.
- *
- * De ce a doua: meta (title/description/Open Graph) se injectează în HTML la
- * BUILD, pentru că scraper-ele de share nu rulează JS. Restul paginii citește
- * configul publicat la runtime. Deci după o publicare din admin, share preview-ul
- * rămâne pe datele build-ului până la următorul deploy. Amprenta îi dă
- * backoffice-ului cum să vadă asta și să o spună, în loc să pretindă că e live.
+ * Ștampilează commit-ul în `dist/version.json`, ca CI-ul să verifice după deploy că
+ * build-ul NOU e chiar cel live (poll pe `/version.json`).
  *
  * SHA-ul vine din env-ul de build al Vercel (`VERCEL_GIT_COMMIT_SHA`), altfel din
  * GitHub Actions (`GITHUB_SHA`), altfel din git local.
@@ -28,19 +19,6 @@ const gitSha = () => {
 
 const commit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || gitSha();
 
-/**
- * Exact câmpurile din care `content/meta.ts` compune titlul, descrierea și
- * imaginea de share. Dacă vreunul diferă de configul publicat, preview-ul e
- * vechi — și doar acelea contează, nu tot documentul.
- */
-const metaFields = {
-  eventName: EDITION.eventName,
-  start: EDITION.start,
-  venueName: EDITION.venue.name,
-  venueCity: EDITION.venue.city,
-  ogImageVersion: EDITION.ogImageVersion,
-};
-
 const payload = {
   commit,
   builtAt: new Date().toISOString(),
@@ -50,7 +28,6 @@ const payload = {
   // ea pornește doar pe 'production', iar fiind un redirect din JS, un `curl` pe
   // pagină nu l-ar arăta. Aici se vede dintr-o cerere.
   vercelEnv: process.env.VERCEL_ENV ?? 'development',
-  meta: metaFields,
 };
 
 writeFileSync(new URL('../dist/version.json', import.meta.url), JSON.stringify(payload) + '\n');

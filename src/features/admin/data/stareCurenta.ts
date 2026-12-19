@@ -137,8 +137,6 @@ export type SemnaleAdmin = {
   asteptare: number;
   /** Există o ciornă salvată care încă n-a fost publicată. */
   ciornaNepublicata: boolean;
-  /** Share preview-ul (meta din build) a rămas în urma configului publicat. */
-  metaInUrma: boolean;
   /** Ediția deschisă în backoffice e o arhivă, nu cea curentă. */
   arhiva: boolean;
 };
@@ -172,15 +170,6 @@ export const semnaleDeAtentie = (s: SemnaleAdmin, faza: FazaSite): Atentie[] => 
     out.push({
       cheie: 'ciorna',
       text: 'Ai o ciornă salvată care n-a ajuns încă pe site',
-      ecran: 'eveniment',
-      urgent: false,
-    });
-  }
-
-  if (s.metaInUrma) {
-    out.push({
-      cheie: 'meta',
-      text: 'Share preview-ul (WhatsApp/Facebook) e în urma configului publicat — cere un deploy',
       ecran: 'eveniment',
       urgent: false,
     });
