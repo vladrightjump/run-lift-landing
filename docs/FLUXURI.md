@@ -479,7 +479,7 @@ flowchart TB
 
 ### 4.3 Oameni → Participanți
 
-Codul: `AdminDashboard.tsx` (handlerele), `AdminRandAdaugare.tsx`, `AdminAsteptare.tsx`,
+Codul: `participanti/useParticipanti.ts` (handlerele), `AdminRandAdaugare.tsx`, `AdminAsteptare.tsx`,
 `AdminActivitate.tsx`, `DialogPrezenta.tsx`, `AdminCifre.tsx`.
 
 | Acțiune | RPC | Observații |
@@ -527,6 +527,7 @@ Cod: `AdminLaunchTab.tsx`.
 ### 4.5 Comunicare → Trimite emailuri
 
 Cod: `AdminEmailTab.tsx` (audiențele din ediția deschisă), `AnuntIstoric.tsx` (anunțul către toți),
+`CompunereEmail.tsx` (editorul și previzualizarea, comune celor două),
 `emailAudience.ts`, `sendLock.ts`, `anunt.ts`.
 
 ```mermaid
@@ -574,7 +575,8 @@ Cod: `AdminTemplatesTab.tsx`.
 
 ### 4.8 Setup → Evenimentul
 
-Ciclul de viață al configului unei ediții. Cod: `AdminEventTab.tsx`, grupurile din
+Ciclul de viață al configului unei ediții. Cod: `AdminEventTab.tsx`, starea
+ciornei din `eventTab/useCiornaEveniment.ts`, grupurile din
 `src/features/admin/zones/evenimente/eventTab/grupuri/`, validarea din `eventConfigForm.ts`.
 
 ```mermaid

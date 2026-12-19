@@ -30,6 +30,8 @@ Nu se comit exporturi de date, capturi de ecran, variante HTML ale unui `.md` ș
 - Când dispare ultimul consumator, dispar și funcția, stilul și testul ei. O funcție chemată
   doar din teste e cod mort, cu excepția celor făcute anume pentru teste.
 - `npm run deadcode` acoperă site-ul și botul, cu zero toleranță.
+- Un fișier are un singur rol. Linterul pică peste 650 de linii de cod, fără comentarii și
+  fără teste. Când te apropii, scoate o responsabilitate, nu comentariile.
 - Înainte de PR: `npm run verify`.
 
 ## Ramuri și worktree-uri
