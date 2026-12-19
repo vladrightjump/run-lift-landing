@@ -258,7 +258,15 @@ locul, ziua) și arată la sfârșit ce se va întâmpla.
 | `/muta 07:30` · `/muta joi 07:30 Parcul Valea Morilor` | Mută ora, locul sau amândouă |
 | `/extra sâmbătă 08:00` · `/extra 15.10 07:00 Parcul X` | Adaugă un antrenament și trimite imediat sondajul |
 | `/sondaj` · `/reaminteste` | Ca butoanele „Acum" din admin, pentru antrenamentul următor |
+| `/prezenta` | Bifează cine a venit la antrenamentul trecut (◀ pentru cele dinainte); se salvează pe loc, ca prezența de mână din admin |
+| `/eu` | Statisticile tale; îl au și membrii, în privat |
 | `/ajutor` | Lista comenzilor |
+
+**Anunțurile automate din grup.** De la 10:00, botul felicită în grup pe cine a atins 10, 25,
+50, 75, 100… antrenamente (cu antrenamentele din ultimele trei zile), iar pe 1 ale lunii postează
+rezumatul lunii trecute: câte antrenamente, câți oameni diferiți, media, cel mai plin antrenament
+și câți au venit prima dată. Fiecare anunț pleacă o singură dată; au nevoie de migrarea
+`supabase-migration-bot-anunturi.sql` (până atunci, botul sare peste ele).
 
 Zilele se scriu `azi`, `mâine`, numele zilei (cu sau fără diacritice) sau `15.10` / `15 oct`; ora
 `7:30` sau `07.30`.

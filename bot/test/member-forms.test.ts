@@ -218,7 +218,7 @@ test('publishes an invitation only after organizer confirmation and keeps report
   assert.deepEqual(f.calls.findLast(call => call.name === 'setMyCommands')?.body.scope, { type: 'all_private_chats' });
   assert.deepEqual(
     (f.calls.findLast(call => call.name === 'setMyCommands')?.body.commands as { command: string }[]).map(item => item.command),
-    ['feedback', 'profil', 'aniversare'],
+    ['feedback', 'profil', 'aniversare', 'eu'],
   );
   await registerOrganizerMenu(42);
   const commands = f.calls.findLast(call => call.name === 'setMyCommands')!.body.commands as {command:string}[];

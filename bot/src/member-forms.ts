@@ -12,6 +12,7 @@ export const MEMBER_COMMANDS = [
   { command: 'feedback', description: 'Spune-ne cum e în grup' },
   { command: 'profil', description: 'Completează sau editează profilul de antrenament' },
   { command: 'aniversare', description: 'Alege dacă vrei urări la ziua ta de naștere' },
+  { command: 'eu', description: 'Statisticile tale: antrenamente, serie, loc' },
 ];
 
 const PRIVACY = 'Răspunsurile se salvează fără nume și fără legătură cu profilul. Evită detaliile care te pot identifica.';
