@@ -49,13 +49,10 @@ it('verifică emailul, păstrează datele private și permite cererea de grup do
   type(screen.getByLabelText('Prenume'),'Ioana');
   click('Salvează profilul');
   await screen.findByText('Ioana!');
-  expect(screen.queryByText(/Completează cererea/)).toBeNull();
-  window.history.replaceState({},'', '/cont?grup=1');
-  fireEvent(document,new Event('visibilitychange'));
-  fireEvent.click(await screen.findByText(/Completează cererea/));
-  window.history.replaceState({},'', '/cont');
+  expect(screen.queryByRole('button',{name:/Salvează și solicită/})).toBeNull();
+  fireEvent.click(await screen.findByText(/Solicită acces în grup/));
   click(/Salvează și solicită/);
-  await screen.findByText('Organizatorii verifică cererea ta.');
+  await screen.findByText(/Organizatorii verifică cererea ta\./);
   expect(actions).toContain('apply');
   approved=true;
   fireEvent(document,new Event('visibilitychange'));
@@ -63,4 +60,25 @@ it('verifică emailul, păstrează datele private și permite cererea de grup do
   click('Deconectare');
   await screen.findByLabelText('Adresa de email');
   await waitFor(()=>expect(screen.queryByText(/6 km/)).toBeNull());
+});
+
+it('arată cele trei căi, respingerea și cererea online fără parametru în adresă', async ()=>{
+  const actions:string[] = [];
+  server.use(rpcHandler('member_portal',async ({request})=>{
+    const {p_action} = await request.json() as {p_action:string};
+    actions.push(p_action);
+    return HttpResponse.json({...member,first_name:'Ana',group_status:'declined',online:false,events_access:true,
+      online_request:p_action==='request_online' ? 'pending' : 'none',event_visible:true,registration_open:false,
+      events:[{edition:5,status:'registered',current:false}],schedule:[],history:[]});
+  }), http.post(SUPABASE.url+'/auth/v1/verify',()=>HttpResponse.json(session)));
+  localStorage.setItem('runlift-member', JSON.stringify(session));
+  render(<ContPage />);
+  await screen.findByText('Ediții anterioare');
+  expect(screen.getByText('Cererea ta nu a fost aprobată. Poți trimite una nouă.')).toBeTruthy();
+  expect(screen.queryByText('Înscrierile sunt închise.')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Solicită acces online'}));
+  await screen.findByText('Cererea pentru programul online a fost trimisă organizatorilor.');
+  expect(screen.getByText(/verifică cererea ta pentru programul online/)).toBeTruthy();
+  expect(actions).toContain('request_online');
+  localStorage.removeItem('runlift-member');
 });

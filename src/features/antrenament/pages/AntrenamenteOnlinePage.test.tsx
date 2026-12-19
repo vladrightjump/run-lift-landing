@@ -36,6 +36,6 @@ it('reîncearcă citirea, salvează jurnalul personal și retrage programul la r
   expect(screen.getByText('1 din 7 antrenamente finalizate')).toBeTruthy();
   online=false;
   fireEvent(document,new Event('visibilitychange'));
-  await screen.findByText(/Accesul la antrenamente online/);
+  await screen.findByRole('button',{name:'Solicită acces online'});
   expect(screen.queryByText('Salvează jurnalul')).toBeNull();
 });

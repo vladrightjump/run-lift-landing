@@ -32,8 +32,28 @@ function AthleteProgram({ member, program }: { member: Portal; program: OnlinePr
   </>;
 }
 
+/** Fără acces online: cererea se trimite de aici, ca omul venit din linkul public să nu ajungă într-o fundătură. */
+function RequestAccess({ member, update }: { member: Portal; update: (value: Portal) => void }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const request = member.online_request ?? 'none';
+  if (request === 'pending') return <p role="status">Cererea ta pentru programul online este în verificare. Primești un email când organizatorii decid.</p>;
+  if (!member.first_name) return <p>Programul online se acordă de organizatori. <a href="/cont">Completează-ți numele în cont</a>, apoi cere accesul.</p>;
+  const send = async () => {
+    setState('busy');
+    try { update(await memberRequest(member.user_id, 'request_online')); setState('idle'); }
+    catch { setState('failed'); }
+  };
+  return <div className={styles.request}>
+    <p>{request === 'declined' ? 'Cererea ta anterioară nu a fost aprobată. Poți cere din nou.'
+      : 'Programul online se acordă de organizatori. Trimite o cerere și primești un email când decid.'}</p>
+    {state === 'failed' && <p role="alert">Cererea nu a fost confirmată. Încearcă din nou.</p>}
+    <button type="button" onClick={() => void send()} disabled={state === 'busy'}>
+      {state === 'busy' ? 'Se trimite…' : 'Solicită acces online'}</button>
+  </div>;
+}
+
 export function AntrenamenteOnlinePage() {
-  const { member, signedOut, failed, reload } = useMember('program');
+  const { member, signedOut, failed, reload, setMember } = useMember('program');
   const program = parseOnlineProgram(member?.program);
   useEffect(() => {
     const previous = document.title;
@@ -50,8 +70,8 @@ export function AntrenamenteOnlinePage() {
           {signedOut ? <EmailLogin /> : failed || (member?.program && !program) ? <div role="alert">
             <p>Programul nu s-a putut încărca.</p>
             <button type="button" onClick={reload}>Încearcă din nou</button>
-          </div> : <p role="status">{!member ? 'Se încarcă programul…' : member.online
-              ? 'Programul nu este publicat.' : 'Accesul la antrenamente online se activează de către organizatori.'}</p>}
+          </div> : member && !member.online ? <RequestAccess member={member} update={setMember} />
+            : <p role="status">{!member ? 'Se încarcă programul…' : 'Programul nu este publicat.'}</p>}
         </>}
       <a className={styles.group} href="/cont">Profil și istoric →</a>
     </div>

@@ -35,9 +35,10 @@ it('caută, filtrează, cere confirmarea și reîncarcă accesul pentru contul s
   click('Renunță');
   expect(writes).toEqual([]);
   expect(screen.getByRole('button',{name:'Aprobă accesul în grup'})).toBeTruthy();
-  click('Online și jurnal');
+  click('Online');
+  expect(screen.getByRole('dialog',{name:'Activează programul online'}).textContent).toContain('primește un email');
   click('Confirmă');
-  await screen.findByText('Cerere în așteptare · Online activ');
+  await screen.findByText('Evenimente · Cerere grup · Online');
   expect(writes).toEqual([{p_token:'tok',p_user:member.user_id,p_action:'enable'}]);
   await waitFor(()=>expect(toast).toHaveBeenCalledWith(expect.objectContaining({kind:'success'})));
 });
@@ -49,7 +50,7 @@ it('nu raportează succes când schimbarea nu a fost confirmată',async ()=>{
   }));
   const toast = show();
   await screen.findByText(member.email);
-  click('Membru în grup');
+  click('Grup');
   expect(screen.getByRole('dialog',{name:'Aprobă accesul în grup'})).toBeTruthy();
   click('Confirmă');
   await waitFor(()=>expect(toast).toHaveBeenCalledWith(expect.objectContaining({kind:'error'})));
@@ -80,5 +81,36 @@ it('ascunde administrarea rolurilor pentru un administrator delegat',async()=>{
   show();
   await screen.findByText(member.email);
   expect(screen.queryByRole('button',{name:'Administrator'})).toBeNull();
-  expect(screen.getByRole('button',{name:'Program în parc'})).toHaveProperty('ariaPressed','false');
+  expect(screen.getByRole('button',{name:'Grup'})).toHaveProperty('ariaPressed','false');
+  expect(screen.getByRole('button',{name:'Evenimente'})).toHaveProperty('ariaPressed','true');
+});
+
+it('aduce cererea online primele și o poate respinge sau aproba din banner',async()=>{
+  const writes:string[] = [];
+  server.use(rpcHandler('admin_accounts',async ({request})=>{
+    const args = await request.json() as {p_action?:string};
+    if(args.p_action) writes.push(args.p_action);
+    return HttpResponse.json([
+      {...member,user_id:'b',email:'altul@example.com',completed:0},
+      {...member,completed:0,online_request:writes.includes('decline_online') ? 'declined' : 'pending'},
+    ]);
+  }));
+  show();
+  await screen.findByText('Cere programul online.');
+  expect(screen.getAllByRole('article')[0].textContent).toContain(member.email);
+  fireEvent.change(screen.getByRole('combobox'),{target:{value:'pending'}});
+  expect(screen.getAllByRole('article')).toHaveLength(1);
+  click('Respinge cererea online');
+  click('Confirmă');
+  await waitFor(()=>expect(writes).toEqual(['decline_online']));
+  await screen.findByText('Niciun cont găsit.');
+});
+
+it('oprește evenimentele pentru un cont, cu confirmare roșie',async()=>{
+  server.use(rpcHandler('admin_accounts',()=>HttpResponse.json([{...member,completed:0,events_access:true}])));
+  show();
+  await screen.findByText(member.email);
+  click('Evenimente');
+  const dialog = screen.getByRole('dialog',{name:'Oprește evenimentele'});
+  expect(dialog.querySelector('button[type=submit]')?.className).toMatch(/danger/);
 });

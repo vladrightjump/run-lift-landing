@@ -17,12 +17,12 @@ Eliminarea asocierii din formular închide celelalte sesiuni și păstrează per
 
 ### Drepturi individuale
 
-În **Antrenamente → Conturi**, caută un profil verificat. Un cont nou are doar acces la evenimentele lansate. Dacă nu există un eveniment activ, secțiunea lipsește din profil. Istoricul rămâne disponibil în panoul organizatorilor. Linkul de înscriere dispare la termenul limită.
+În **Antrenamente → Conturi**, fiecare cont are trei căi și, separat, administrarea. Fiecare decizie cere confirmare, se înregistrează în jurnal, iar sportivul primește un email.
 
-- **Membru în grup** confirmă apartenența la grup pe site. Cererile din pagina grupului nu acordă automat acces. Telegram se gestionează separat.
-- **Program în parc** arată antrenamentele din următoarele 14 zile. Poate fi activat independent de grup.
-- **Online și jurnal** acordă acces la programul personal și la jurnal. Retragerea păstrează istoricul.
-- **Administrator** deschide întregul panou, inclusiv gestionarea membrilor, evenimentelor, donațiilor și botului. Numai administratorii principali pot acorda sau retrage acest drept. Fiecare decizie cere confirmarea parolei proprii și se înregistrează în jurnal. Retragerea închide imediat sesiunile de administrator și păstrează contul de sportiv.
+- **Evenimente** este activ implicit. Profilul arată înscrierile la toate edițiile și linkul de înscriere cât timp ediția curentă e deschisă. Oprirea ascunde secțiunea; înscrierile rămân în panou.
+- **Grup** înseamnă apartenența la grup și programul din parc pentru următoarele 14 zile. Cererile vin din profil sau din linkul de pe homepage și apar primele în listă. Telegram se gestionează separat.
+- **Online** acordă programul personal și jurnalul. Sportivul îl poate cere din profil sau de pe `/antrenamente-online`; cererea apare primele în listă, cu **Activează** sau **Respinge**. Retragerea păstrează istoricul.
+- **Administrator** deschide întregul panou, inclusiv gestionarea membrilor, evenimentelor, donațiilor și botului. Numai administratorii principali pot acorda sau retrage acest drept, cu parola proprie. Retragerea închide imediat sesiunile de administrator și păstrează contul de sportiv. Pentru administrator nu se trimite email.
 
 Un profil Google fără parolă își poate seta o parolă folosind **Ai uitat parola?** la `/cont`. După acordarea dreptului, noul administrator folosește emailul și parola la `/admin`. O sesiune obișnuită de sportiv nu deschide panoul.
 
@@ -30,7 +30,7 @@ Un profil Google fără parolă își poate seta o parolă folosind **Ai uitat p
 
 Vezi și [înregistrarea prin email și parolă](member-password.md), disponibilă în același profil.
 
-La `/cont`, continuă cu Gmail sau Google Workspace. Folosește adresa proprie pentru a vedea participările înregistrate cu ea. Un profil nou începe fără acces la programul grupului și jurnal. Aprobarea din **Antrenamente → Conturi** este separată pentru fiecare. Jurnalul personal se deschide din profil. Pagina `/antrenamente-online` cere o sesiune de sportiv și acces online activ. Pe un dispozitiv comun, apasă **Deconectare** la final.
+La `/cont`, continuă cu Gmail sau Google Workspace. Folosește adresa proprie pentru a vedea participările înregistrate cu ea. Un profil nou are evenimentele active și poate cere accesul în grup și la programul online. Aprobarea din **Antrenamente → Conturi** este separată pentru fiecare. Jurnalul personal se deschide din profil. Pagina `/antrenamente-online` cere o sesiune de sportiv și acces online activ. Pe un dispozitiv comun, apasă **Deconectare** la final.
 
 ## Configurare
 

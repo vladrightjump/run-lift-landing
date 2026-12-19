@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SUPABASE } from './backend';
 import { getTurnstileToken } from './turnstile';
 
-export type MemberEvent = { edition: number; status: 'registered' | 'waiting' | 'withdrawn' };
+export type MemberEvent = { edition: number; status: 'registered' | 'waiting' | 'withdrawn'; current?: boolean };
 export type WorkoutResult = { done: boolean; effort: string; note: string };
 export type Entry = WorkoutResult & { day_index: number; logged_at: string; title: string };
 export type Member = {
@@ -13,6 +13,9 @@ export type Member = {
   group_status: 'none' | 'pending' | 'approved' | 'declined'; online: boolean;
   events: MemberEvent[];
   schedule_access?: boolean;
+  /** Calea evenimentelor; lipsește doar înainte de migrarea celor trei căi, deci se citește ca activă. */
+  events_access?: boolean;
+  online_request?: 'none' | 'pending' | 'declined';
   event_visible?: boolean;
   registration_open?: boolean;
 };
@@ -43,7 +46,7 @@ export async function verifyCode(email: string, token: string) {
   return data.session.user.id;
 }
 
-type Action = 'read' | 'profile' | 'apply' | 'program' | 'log' | 'start';
+type Action = 'read' | 'profile' | 'apply' | 'request_online' | 'program' | 'log' | 'start';
 export async function memberRequest<A extends Action>(id: string, action: A, payload: object = {}, signal?: AbortSignal) {
   if (googleMembers) {
     const result = await googleRequest(id, action, payload, signal);

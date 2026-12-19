@@ -65,3 +65,6 @@
 @keyframes shimmer { to { background-position:-200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton span { animation:none; } .wide summary > span:first-child::before { transition:none; } }
 @media (max-width:740px) { .skeleton { grid-template-columns:1fr; } }
+.root h3 { font-size:1rem; margin:1.25rem 0 .25rem; }
+.root .past { color:var(--e3-muted-strong); }
+.grid section > .pill + p, .grid section > h2 + p { margin-top:.5rem; }

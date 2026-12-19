@@ -17,28 +17,32 @@ const loadOwners = (token:string, signal:AbortSignal) => rpc<Owner[]>('admin_org
 },signal);
 const security = new Set(['grant_admin','revoke_admin','allow_google']);
 /** Acțiuni care iau ceva cuiva: butonul de confirmare e marcat ca distructiv. */
-const removals = new Set(['decline','revoke','disable','hide_schedule','revoke_admin']);
+const removals = new Set(['decline','revoke','disable','decline_online','disable_events','revoke_admin']);
 const actions = {
   approve:'Aprobă accesul în grup', decline:'Respinge cererea', revoke:'Retrage accesul în grup',
-  enable:'Activează online', disable:'Dezactivează online',
-  show_schedule:'Arată programul din parc', hide_schedule:'Ascunde programul din parc',
+  enable:'Activează programul online', disable:'Oprește programul online', decline_online:'Respinge cererea online',
+  enable_events:'Activează evenimentele', disable_events:'Oprește evenimentele',
   grant_admin:'Acordă drepturi de administrator', revoke_admin:'Retrage drepturile de administrator',
   allow_google:'Permite Google pentru contul meu de organizator',
 };
 type Action = keyof typeof actions;
 const explanations:Record<Action,string> = {
-  approve:'Persoana devine membru al grupului pe site. Programul și grupul Telegram se gestionează separat.',
-  revoke:'Se retrage apartenența la grup pe site. Programul, jurnalul și Telegram rămân neschimbate.',
-  decline:'Cererea de aderare la grup va fi respinsă.',
-  show_schedule:'Persoana va vedea orele și locurile antrenamentelor din următoarele 14 zile, indiferent de apartenența la grup.',
-  hide_schedule:'Programul din parc va fi ascuns. Apartenența la grup rămâne neschimbată.',
-  enable:'Se activează programul online și jurnalul personal.',
-  disable:'Se ascund programul online și jurnalul. Istoricul rămâne salvat.',
+  approve:'Persoana devine membru al grupului și vede programul din parc pentru următoarele 14 zile. Primește un email. Grupul Telegram se gestionează separat.',
+  revoke:'Se retrag apartenența la grup și programul din parc. Online și evenimentele rămân neschimbate. Persoana primește un email.',
+  decline:'Cererea de aderare la grup va fi respinsă. Persoana primește un email și poate cere din nou.',
+  enable:'Se activează programul online și jurnalul personal. Persoana primește un email.',
+  disable:'Se ascund programul online și jurnalul. Istoricul rămâne salvat. Persoana primește un email.',
+  decline_online:'Cererea pentru programul online va fi respinsă. Persoana primește un email și poate cere din nou.',
+  enable_events:'Persoana vede din nou înscrierile și se poate înscrie la ediția curentă. Primește un email.',
+  disable_events:'Secțiunea de evenimente dispare din profil. Înscrierile rămân în panoul organizatorilor. Persoana primește un email.',
   grant_admin:'Acest utilizator va putea gestiona evenimente, membri, donații și botul. Va intra în panou cu emailul și parola de sportiv. Nu poate numi alți administratori.',
   revoke_admin:'Toate sesiunile de administrare ale acestei persoane se închid imediat. Profilul de sportiv rămâne activ.',
   allow_google:'Confirmă numai dacă aceasta este adresa ta Google. Apoi ieși din panou și alege Google la autentificare pentru a finaliza asocierea.',
 };
-const group = { approved:'În grup', pending:'Cerere în așteptare', declined:'Cerere respinsă', none:'Fără grup' };
+const group = { approved:'În grup', pending:'Cerere grup', declined:'Grup respins', none:'Fără grup' };
+const onlineState = (row:Row) => row.online ? 'Online' : row.online_request === 'pending' ? 'Cerere online'
+  : row.online_request === 'declined' ? 'Online respins' : 'Fără online';
+const pending = (row:Row) => row.group_status === 'pending' || row.online_request === 'pending';
 const status = { registered:'înscris', waiting:'în așteptare', withdrawn:'retras' };
 const load = (token:string, signal:AbortSignal) => rpc<Row[]>('admin_accounts',{p_token:token},signal);
 
@@ -82,15 +86,16 @@ export function EcranConturi() {
 
   if (eroare) return <p role="alert">Conturile nu au putut fi încărcate. <button onClick={() => void reincarca()}>Reîncearcă</button></p>;
   if (!date) return <p role="status">Se încarcă lista…</p>;
-  const matches = (row:Row, key:string) => key === 'all' || key === row.group_status || (key === 'online' && row.online)
-    || (key === 'schedule' && !!row.schedule_access) || (key === 'admin' && (row.is_admin || row.owner_google))
-    || (key === 'basic' && !row.online && !row.schedule_access && row.group_status !== 'approved' && !row.is_admin && !row.owner_google);
+  const matches = (row:Row, key:string) => key === 'all' || (key === 'pending' && pending(row))
+    || (key === 'approved' && row.group_status === 'approved') || (key === 'online' && row.online)
+    || (key === 'no_events' && row.events_access === false) || (key === 'admin' && (row.is_admin || row.owner_google))
+    || (key === 'basic' && !row.online && row.group_status !== 'approved' && !row.is_admin && !row.owner_google);
   const count = (key:string) => date.filter(row => matches(row,key)).length;
   const query = search.toLowerCase().trim();
   // Cererile în așteptare sînt singurele care cer o decizie: le aducem primele, restul păstrează ordinea serverului.
   const visible = date.filter(row => matches(row,filter) &&
     [row.first_name,row.last_name,row.email].join(' ').toLowerCase().includes(query))
-    .sort((a,b) => Number(b.group_status === 'pending') - Number(a.group_status === 'pending'));
+    .sort((a,b) => Number(pending(b)) - Number(pending(a)));
   const ask = (row:Row, action:Action) => { setProblem(''); setDecision({row,action}); };
   const toggle = (row:Row,label:string,on:boolean,enable:Action,disable:Action) => {
     const action = on ? disable : enable;
@@ -105,22 +110,22 @@ export function EcranConturi() {
       <strong>Administratori principali</strong>
       {owners.map(o=><span key={o.username}>{o.username}{o.self ? ' (tu)' : ''} · {o.google ? 'Google și parolă' : 'Parolă'}</span>)}
     </div> : null}
-    <p>Un cont nou vede doar evenimentele lansate. Fiecare drept se acordă separat.</p>
+    <p>Fiecare cont are trei căi: evenimente (active implicit), grupul din parc și programul online. La fiecare decizie, persoana primește un email.</p>
     <div className={styles.controls}>
       <input type="search" placeholder="Caută după nume sau email" aria-label="Caută conturi" value={search} onChange={e=>setSearch(e.target.value)} />
       <select aria-label="Filtrează conturile" value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="all">Toate conturile ({date.length})</option>
         <option value="pending">Cereri ({count('pending')})</option>
-        <option value="basic">Fără drepturi suplimentare ({count('basic')})</option>
-        <option value="schedule">Program în parc ({count('schedule')})</option>
-        <option value="admin">Administratori ({count('admin')})</option>
         <option value="approved">În grup ({count('approved')})</option>
         <option value="online">Online activ ({count('online')})</option>
+        <option value="no_events">Evenimente oprite ({count('no_events')})</option>
+        <option value="basic">Doar evenimente ({count('basic')})</option>
+        <option value="admin">Administratori ({count('admin')})</option>
       </select>
     </div>
     {!visible.length && <p className={styles.empty}>Niciun cont găsit.{(query || filter !== 'all') &&
       <> <button type="button" className={styles.textButton} onClick={()=>{ setSearch(''); setFilter('all'); }}>Arată toate conturile</button></>}</p>}
-    {visible.map(row => <article key={row.user_id} data-pending={row.group_status === 'pending'}>
+    {visible.map(row => <article key={row.user_id} data-pending={pending(row)}>
       {row.group_status === 'pending' && <div className={styles.request}>
         <p><strong>Cere acces în grup.</strong>{row.goal ? ' Obiectiv: '+row.goal : ''}</p>
         <div>
@@ -128,10 +133,18 @@ export function EcranConturi() {
           <button type="button" className={styles.textButton} onClick={()=>ask(row,'decline')}>{actions.decline}</button>
         </div>
       </div>}
+      {row.online_request === 'pending' && !row.online && <div className={styles.request}>
+        <p><strong>Cere programul online.</strong>{row.goal && row.group_status !== 'pending' ? ' Obiectiv: '+row.goal : ''}</p>
+        <div>
+          <button type="button" className={adminStyles['admin-btn-accent']} onClick={()=>ask(row,'enable')}>{actions.enable}</button>
+          <button type="button" className={styles.textButton} onClick={()=>ask(row,'decline_online')}>{actions.decline_online}</button>
+        </div>
+      </div>}
       <div className={styles.info}>
         <h3>{row.first_name ? row.first_name+' '+row.last_name : <span className={styles.unnamed}>Profil necompletat</span>}</h3>
         <p>{row.email}</p>
-        <p className={styles.summary} data-status={row.group_status}>{group[row.group_status]} · {row.online ? 'Online activ' : 'Fără acces online'}</p>
+        <p className={styles.summary} data-status={pending(row) ? 'pending' : row.group_status}>
+          {row.events_access === false ? 'Evenimente oprite' : 'Evenimente'} · {group[row.group_status]} · {onlineState(row)}</p>
         <details><summary>Profil și activitate</summary>
           <p>{row.goal || 'Niciun obiectiv completat.'}</p>
           <p>Antrenamente online finalizate · {row.completed}</p>
@@ -140,14 +153,18 @@ export function EcranConturi() {
           {row.events.map((event,i)=><p key={i}>Ediția {event.edition} · {status[event.status]}</p>)}
         </details>
       </div>
+      <div className={styles.access}>
       <div className={styles.rights} role="group" aria-label={'Drepturi pentru '+row.email}>
-        {toggle(row,'Membru în grup',row.group_status==='approved','approve','revoke')}
-        {toggle(row,'Program în parc',!!row.schedule_access,'show_schedule','hide_schedule')}
-        {toggle(row,'Online și jurnal',row.online,'enable','disable')}
+        {toggle(row,'Evenimente',row.events_access !== false,'enable_events','disable_events')}
+        {toggle(row,'Grup',row.group_status==='approved','approve','revoke')}
+        {toggle(row,'Online',row.online,'enable','disable')}
+      </div>
+      <div className={styles.admin}>
         {row.owner_google ? <strong>Administrator principal</strong>
           : row.can_delegate && (row.has_password || row.is_admin) ? toggle(row,'Administrator',row.is_admin,'grant_admin','revoke_admin')
           : row.is_admin ? <strong>Administrator</strong> : row.can_delegate ?
             <small>Administrarea necesită o parolă de sportiv. Se poate seta din „Ai uitat parola?”.</small> : null}
+      </div>
       </div>
     </article>)}
     {decision && <Dialog titlu={actions[decision.action]} onInchide={() => { if (!busy) setDecision(undefined); }}>

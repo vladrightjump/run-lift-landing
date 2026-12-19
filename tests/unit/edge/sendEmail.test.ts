@@ -924,3 +924,31 @@ describe('emailul predat providerului', () => {
     expect(body).toMatchObject({ sent: 1 });
   });
 });
+
+describe('access — sportivul află de o decizie în profil', () => {
+  const stare = () => ({ broadcast_secret: SECRET });
+
+  it('cere secretul de difuzare', async () => {
+    const f = await incarca({ stare: stare() });
+    const { res } = await cere(f, { mode: 'access', email: 'ana@exemplu.ro', action: 'approve' });
+    expect(res.status).toBe(401);
+    expect(trimise(f)).toHaveLength(0);
+  });
+
+  it('trimite doar textul fix al acțiunii și jurnalizează', async () => {
+    const f = await incarca({ stare: stare() });
+    const { body } = await cere(f, { mode: 'access', secret: SECRET, email: 'ana@exemplu.ro', prenume: 'Ana', action: 'approve', text: 'altceva' });
+    expect(body).toMatchObject({ sent: 1 });
+    expect(trimise(f)[0]).toMatchObject({ to: 'ana@exemplu.ro', subject: 'Ești în grupul Run + Lift' });
+    expect(trimise(f)[0].text).toContain('Salut, Ana!');
+    expect(trimise(f)[0].text).not.toContain('altceva');
+    expect(jurnal(f)[0]).toMatchObject({ mod: 'access', email: 'ana@exemplu.ro' });
+  });
+
+  it('refuză o acțiune necunoscută', async () => {
+    const f = await incarca({ stare: stare() });
+    const { res } = await cere(f, { mode: 'access', secret: SECRET, email: 'ana@exemplu.ro', action: 'grant_admin' });
+    expect(res.status).toBe(400);
+    expect(trimise(f)).toHaveLength(0);
+  });
+});

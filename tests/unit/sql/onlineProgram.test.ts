@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_TOKEN, caRol, porneste, reseteaza, type BazaTest } from './db';
+import { ADMIN_TOKEN, caRol, porneste, reseteaza, type BazaTest, apeluriEdge } from './db';
 
 let db: BazaTest;
 
@@ -174,7 +174,7 @@ describe('Conturi Run + Lift', () => {
     await identify('00000000-0000-4000-8000-000000000003');
     await expect(portal('read')).rejects.toThrow('verification_required');
   });
-  it('înscrierile și cererea nu oferă acces. Grupul și online sunt independente', async () => {
+  it('înscrierile și cererea nu oferă acces. Grupul include programul din parc, online e separat', async () => {
     await scrie(0,program,'publish');
     await db.exec(`insert into public.training_sessions(session_date) values (runlift.sala_azi()+1);
       insert into runlift.registrations(nume,telefon,email,acord) values('Ion Exemplu','069123456','Ion@example.com',true)`);
@@ -182,20 +182,51 @@ describe('Conturi Run + Lift', () => {
     await identify(ion);
     const profile = {first_name:'Ion',last_name:'Exemplu',user_id:ana,online:true,group_status:'approved'};
     expect(await portal('apply',profile)).toMatchObject({user_id:ion, group_status:'pending',online:false,
-      events:[{edition:7,status:'registered'}],schedule:[]});
+      events:[{edition:7,status:'registered',current:true}],schedule:[],schedule_access:false});
     await access('decline');
     expect((await portal('read')).group_status).toBe('declined');
     await portal('apply',profile);
     await access('approve');
-    expect(await portal('read')).toMatchObject({group_status:'approved',schedule:[],online:false});
-    await access('show_schedule');
-    expect(await portal('program')).toMatchObject({group_status:'approved',schedule:[{starts_at:'06:30:00'}],program:null});
+    expect(await portal('read')).toMatchObject({group_status:'approved',schedule_access:true,
+      schedule:[{starts_at:'06:30:00'}],online:false});
     await access('enable');
     expect(await portal('program')).toMatchObject({online:true,program,group_status:'approved'});
     await access('revoke');
-    expect(await portal('read')).toMatchObject({group_status:'none',schedule:[{starts_at:'06:30:00'}]});
-    await access('hide_schedule');
-    expect(await portal('program')).toMatchObject({online:true,program,schedule:[],group_status:'none'});
+    expect(await portal('program')).toMatchObject({online:true,program,schedule:[],schedule_access:false,group_status:'none'});
+  });
+  it('online se poate cere din profil; adminul aprobă sau respinge, iar sportivul primește email', async () => {
+    await identify(ion);
+    await expect(portal('request_online')).rejects.toThrow('name_required');
+    await portal('profile',{first_name:'Ion',last_name:'Exemplu'});
+    expect(await portal('request_online')).toMatchObject({online:false,online_request:'pending'});
+    const pending = (await caRol(db,'anon',()=>db.query<{r:{user_id:string;online_request:string}[]}>(
+      'select runlift.admin_accounts($1) r',[ADMIN_TOKEN]))).rows[0].r;
+    expect(pending[0]).toMatchObject({user_id:ion,online_request:'pending'});
+    await access('decline_online');
+    expect(await portal('read')).toMatchObject({online:false,online_request:'declined'});
+    await expect(access('decline_online')).rejects.toThrow('account_changed');
+    await portal('request_online');
+    await access('enable');
+    expect(await portal('read')).toMatchObject({online:true,online_request:'none'});
+    expect(await portal('request_online')).toMatchObject({online:true,online_request:'none'});
+    await access('disable');
+    const mails = (await apeluriEdge(db)).map(a => a.body as Record<string,string>).filter(b => b.mode === 'access');
+    expect(mails.map(m => m.action)).toEqual(['decline_online','enable','disable']);
+    expect(mails[0]).toEqual({mode:'access',email:'ion@example.com',prenume:'Ion',action:'decline_online'});
+  });
+  it('evenimentele sînt active implicit, se pot opri și păstrează toate edițiile', async () => {
+    await db.exec(`insert into runlift.registrations(nume,telefon,email,acord) values('Ion Exemplu','069123456','ion@example.com',true);
+      select set_config('runlift.guard_bypass','1',false);
+      insert into runlift.registrations(nume,telefon,email,acord,editie) values('Ion Exemplu','069123457','ion@example.com',true,5);
+      select set_config('runlift.guard_bypass','',false);`);
+    await identify(ion);
+    expect(await portal('read')).toMatchObject({events_access:true,event_visible:true,registration_open:true});
+    expect((await portal('read')).events).toHaveLength(2);
+    await access('disable_events');
+    expect(await portal('read')).toMatchObject({events_access:false,event_visible:false,registration_open:false,events:[]});
+    await expect(access('disable_events')).rejects.toThrow('account_changed');
+    await access('enable_events');
+    expect((await portal('read')).event_visible).toBe(true);
   });
   it('izolează jurnalele, verifică ziua publicată și oprește scrierea după retragerea accesului', async () => {
     await scrie(0,program,'publish');

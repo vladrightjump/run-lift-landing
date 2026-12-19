@@ -2,7 +2,7 @@
 
 Data: 19 decembrie 2026. Versiunea analizată: `main` la `59fd079` (după PR #132).
 
-**Stare:** document de constatări și recomandări. Nu schimbă cod. Deciziile din secțiunea 5 sînt ale lui Vlad.
+**Stare:** Vlad a aprobat modelul recomandat (D1a, D2, D3, D4). Implementat în același PR; vezi secțiunea 8. D5 (legătura cu Membri Telegram) rămâne deschis.
 
 **Metodă:** pluginul Compound Engineering, ultima versiune (v3.41.0, commit `2797c4f`, 18 dec. 2026), citit din GitHub: fazele `ce-dogfood` (harta fluxurilor → matrice → browser real → persoane → raport) aplicate pe funcționalitate, nu pe un diff, plus lista `ce-code-review` pentru cod. Ecranele au fost randate pe build (`E2E_PREVIEW=1`, mod Google) cu rețeaua simulată prin MSW, la 390 px și 1440 px. Capturile stau în fișierele proiectului, `audit-trei-cai-2026-12-19/`.
 
@@ -119,3 +119,19 @@ Ce merge bine: online e complet și separat corect (retragerea păstrează istor
 3. Profil: card „Ce poți debloca” pentru căile inactive, cu cerere pentru grup și online; mesajul de respingere vizibil mereu (F3, F4, F5).
 4. Notificare email la aprobare (D4).
 5. Teste: e2e pe cele trei căi, acordare și retragere, pe build.
+
+## 8. Ce s-a implementat
+
+| Constatare | Rezolvare |
+| --- | --- |
+| F1 | `events_access` implicit activ, comutator „Evenimente” în admin. Profilul păstrează toate edițiile, cu „Ediții anterioare”. |
+| F2 | Un singur comutator „Grup”: aprobarea dă și programul din parc, retragerea le ia pe amândouă. Programul stă în cardul grupului. |
+| F3 | Respingerea se vede mereu în profil, cu „Solicită acces în grup” disponibil fără parametru în adresă. |
+| F4 | Profilul arată mereu cardurile grupului și online, cu ce se poate obține și butonul de cerere. |
+| F5 | Cerere online din profil și de pe `/antrenamente-online`; banner de cerere în admin cu Activează / Respinge. |
+| F6 | Email la fiecare decizie (modul `access` din `send-email`, texte fixe, cu secretul de difuzare). |
+| F7 | Rândul de stare arată toate trei căile; filtre reordonate (cereri, grup, online, evenimente oprite, doar evenimente, administratori). |
+| F8 | Dialogul rămâne la acordare, fiindcă acum pleacă un email; textul o spune. |
+| F10 | Trei comutatoare pe un rând, administratorul dedesubt. Pe telefon eticheta stă deasupra comutatorului. |
+
+Migrarea nu e aplicată încă: vezi `MIGRATIONS.md`.
