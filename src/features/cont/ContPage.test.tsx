@@ -82,3 +82,29 @@ it('arată cele trei căi, respingerea și cererea online fără parametru în a
   expect(actions).toContain('request_online');
   localStorage.removeItem('runlift-member');
 });
+
+it('o citire mai veche nu șterge cererea online abia trimisă și arată programul dat înainte de aprobare', async ()=>{
+  let release: (() => void) | undefined;
+  let state = {...member,first_name:'Ana',group_status:'pending',schedule_access:true,online:false,online_request:'none',
+    schedule:[{session_date:'2026-12-20',starts_at:'09:00:00',location:'Parcul Valea Morilor'}],history:[],events:[]};
+  server.use(rpcHandler('member_portal',async ({request})=>{
+    const {p_action} = await request.json() as {p_action:string};
+    if(p_action==='request_online') { state={...state,online_request:'pending'}; return HttpResponse.json(state); }
+    const stale = state;
+    if(release === null) await new Promise<void>(resolve => { release = resolve; });
+    return HttpResponse.json(stale);
+  }));
+  localStorage.setItem('runlift-member', JSON.stringify(session));
+  render(<ContPage />);
+  await screen.findByText(/Parcul Valea Morilor/);
+  expect(screen.getByText('În verificare')).toBeTruthy();
+  release = null as unknown as undefined;
+  fireEvent(document,new Event('visibilitychange'));
+  await waitFor(()=>expect(release).toBeTypeOf('function'));
+  fireEvent.click(screen.getByRole('button',{name:'Solicită acces online'}));
+  await screen.findByText(/verifică cererea ta pentru programul online/);
+  release!();
+  await new Promise(resolve => setTimeout(resolve, 50));
+  expect(screen.queryByRole('button',{name:'Solicită acces online'})).toBeNull();
+  localStorage.removeItem('runlift-member');
+});

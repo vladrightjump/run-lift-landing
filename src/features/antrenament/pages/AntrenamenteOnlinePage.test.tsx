@@ -39,3 +39,34 @@ it('reîncearcă citirea, salvează jurnalul personal și retrage programul la r
   await screen.findByRole('button',{name:'Solicită acces online'});
   expect(screen.queryByText('Salvează jurnalul')).toBeNull();
 });
+
+it('fără acces online: cere accesul, arată eroarea, așteptarea și lipsa numelui',async ()=>{
+  localStorage.setItem('runlift-member',JSON.stringify(session));
+  let state = {...member,first_name:'Ana',online:false,online_request:'none'};
+  let fail = true;
+  const actions:string[] = [];
+  server.use(rpcHandler('member_portal',async ({request})=>{
+    const {p_action} = await request.json() as {p_action:string};
+    actions.push(p_action);
+    if(p_action==='request_online') {
+      if(fail) return new HttpResponse(null,{status:500});
+      state = {...state,online_request:'pending'};
+    }
+    return HttpResponse.json(state);
+  }));
+  const view = render(<AntrenamenteOnlinePage />);
+  fireEvent.click(await screen.findByRole('button',{name:'Solicită acces online'}));
+  expect((await screen.findByRole('alert')).textContent).toContain('nu a fost confirmată');
+  expect(screen.getByRole('button',{name:'Solicită acces online'})).toHaveProperty('disabled',false);
+  fail = false;
+  fireEvent.click(screen.getByRole('button',{name:'Solicită acces online'}));
+  await screen.findByText(/este în verificare/);
+  expect(screen.queryByRole('button',{name:'Solicită acces online'})).toBeNull();
+  expect(actions.filter(a=>a==='request_online')).toHaveLength(2);
+  view.unmount();
+  state = {...member,first_name:'',online:false,online_request:'none'};
+  render(<AntrenamenteOnlinePage />);
+  expect((await screen.findByRole('link',{name:/Completează-ți numele/})).getAttribute('href')).toBe('/cont');
+  expect(screen.queryByRole('button',{name:'Solicită acces online'})).toBeNull();
+  localStorage.removeItem('runlift-member');
+});

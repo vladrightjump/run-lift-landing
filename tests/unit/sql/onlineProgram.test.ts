@@ -214,6 +214,43 @@ describe('Conturi Run + Lift', () => {
     expect(mails.map(m => m.action)).toEqual(['decline_online','enable','disable']);
     expect(mails[0]).toEqual({mode:'access',email:'ion@example.com',prenume:'Ion',action:'decline_online'});
   });
+  it('fiecare decizie trimite emailul ei, iar fiecare acțiune are un text în send-email', async () => {
+    await identify(ion);
+    await portal('profile',{first_name:'Ion',last_name:'Exemplu'});
+    await portal('apply',{first_name:'Ion',last_name:'Exemplu'});
+    for (const action of ['decline']) await access(action);
+    await portal('apply',{first_name:'Ion',last_name:'Exemplu'});
+    for (const action of ['approve','revoke','disable_events','enable_events']) await access(action);
+    const sent = (await apeluriEdge(db)).map(a => a.body as Record<string,string>).filter(b => b.mode === 'access');
+    expect(sent.map(m => m.action)).toEqual(['decline','approve','revoke','disable_events','enable_events']);
+    for (const old of ['show_schedule','hide_schedule']) await expect(access(old)).rejects.toThrow('action_invalid');
+    const sql = readFileSync('supabase/sql/supabase-migration-access-paths.sql','utf8');
+    const actions = /if p_action in \(([^)]*)\) then\s+update runlift\.member_accounts set\s+group_status/.exec(sql)![1]
+      .match(/'([a-z_]+)'/g)!.map(a => a.slice(1,-1)).sort();
+    const edge = readFileSync('supabase/functions/send-email/index.ts','utf8');
+    const messages = /const ACCESS_MESSAGES[^=]*= \{([\s\S]*?)\n\};/.exec(edge)![1].match(/^\s+([a-z_]+):/gm)!.map(k => k.trim().slice(0,-1)).sort();
+    expect(messages).toEqual(actions);
+  });
+  it('unirea grupului nu aprobă cererile, salvează starea veche și se poate anula', async () => {
+    const rows = [['00000000-0000-4000-8000-0000000000a1','approved',false],['00000000-0000-4000-8000-0000000000a2','none',true],
+      ['00000000-0000-4000-8000-0000000000a3','pending',true],['00000000-0000-4000-8000-0000000000a4','declined',true],
+      ['00000000-0000-4000-8000-0000000000a5','none',false]] as const;
+    for (const [id,group,schedule] of rows) await db.query(
+      `insert into runlift.member_accounts(user_id,member_email,group_status,schedule_access) values($1,$2,$3,$4)`,
+      [id,id.slice(-2)+'@example.com',group,schedule]);
+    await db.exec('drop table if exists runlift.member_access_backup_20261219');
+    await db.exec(readFileSync('supabase/sql/supabase-migration-access-paths.sql','utf8'));
+    await db.exec(readFileSync('supabase/sql/supabase-migration-access-paths.sql','utf8'));
+    const state = async () => (await db.query<{user_id:string;group_status:string;schedule_access:boolean}>(
+      `select user_id,group_status,schedule_access from runlift.member_accounts where user_id::text like '%00a_' order by 1`)).rows
+      .map(r => [r.group_status, r.schedule_access]);
+    expect(await state()).toEqual([['approved',true],['approved',true],['pending',true],['declined',true],['none',false]]);
+    expect((await db.query("select count(*)::int n from runlift.member_access_backup_20261219 where user_id::text like '%00a_'")).rows[0]).toEqual({n:5});
+    await expect(caRol(db,'anon',()=>db.query('select * from runlift.member_access_backup_20261219'))).rejects.toThrow('permission denied');
+    const rollback = /```sql\n(update runlift\.member_accounts m set group_status=b\.group_status[\s\S]*?)```/.exec(readFileSync('MIGRATIONS.md','utf8'))![1];
+    await db.exec(rollback);
+    expect(await state()).toEqual(rows.map(([,group,schedule]) => [group,schedule]));
+  });
   it('evenimentele sînt active implicit, se pot opri și păstrează toate edițiile', async () => {
     await db.exec(`insert into runlift.registrations(nume,telefon,email,acord) values('Ion Exemplu','069123456','ion@example.com',true);
       select set_config('runlift.guard_bypass','1',false);
