@@ -3,7 +3,7 @@
 Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
 (gym-app + botul de Telegram) care împarte același proiect Supabase.
 
-Ultima actualizare: 12 decembrie 2026.
+Ultima actualizare: 19 decembrie 2026.
 
 ---
 
@@ -30,6 +30,10 @@ Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET)
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## Cele trei căi ale contului — 19 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-access-paths](supabase/sql/supabase-migration-access-paths.sql) adaugă `events_access` (implicit activ) și `online_request` în `member_accounts`, unește apartenența la grup cu programul din parc (cine are una le primește pe amândouă), permite cererea online din profil și trimite sportivului un email la fiecare decizie, prin modul `access` din `send-email`. Se aplică împreună cu publicarea funcției `send-email`, înainte de deploy-ul site-ului. Până atunci, site-ul nou citește lipsa câmpurilor ca „evenimente active, fără cerere online”. Auditul: [docs/reviews/2026-12-19-audit-trei-cai-acces.md](docs/reviews/2026-12-19-audit-trei-cai-acces.md).
 
 ## Program online privat — 12 decembrie 2026
 

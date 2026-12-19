@@ -30,7 +30,7 @@ test('Google member, sign out and private online program', async ({page,network}
   await page.goto('/antrenamente-online');
   await expect(page.getByRole('heading',{name:'Intră în cont'})).toBeVisible();
   await page.getByRole('button',{name:'Google',exact:true}).click();
-  await expect(page.getByText(/Accesul la antrenamente online/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Solicită acces online'})).toBeVisible();
 });
 
 test('organizer explicitly links a verified address with a password', async ({page,network}) => {
@@ -79,31 +79,36 @@ test('email verification at registration, returning password login and recovery'
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test('no event or training panels without a grant, then only the released event',async ({page,network})=>{
+test('a new profile sees what it can unlock, then only the released event',async ({page,network})=>{
   const profile = {user_id:'member',first_name:'Ana',last_name:'Test',email:'demo@example.com',
-    group_status:'none',schedule:[],history:[],online:false,events:[]};
+    group_status:'none',schedule:[],history:[],online:false,events:[],events_access:true,online_request:'none'};
   network.use(functionReply('google-signin',{token:'sample',user_id:'member'}),
     rpcResponse('google_member',profile));
   await page.goto('/cont');
   await page.getByRole('button',{name:'Google',exact:true}).click();
-  await expect(page.getByText('Profilul meu')).toBeVisible();
-  await expect(page.getByRole('heading',{name:/Evenimente|Grupul|Antrenamente/})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:/Solicită acces în grup/})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Solicită acces online'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Evenimente'})).toHaveCount(0);
   await expect(page.locator('a[href="/inscriere"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/antrenamente-online"]')).toHaveCount(0);
   network.use(rpcResponse('google_member',{...profile,event_visible:true,registration_open:true}));
   await page.reload();
   await expect(page.getByRole('link',{name:/Înscrie-te/})).toBeVisible();
-  await expect(page.getByRole('heading',{name:/Grupul|Antrenamente/})).toHaveCount(0);
+  network.use(rpcResponse('google_member',{...profile,event_visible:false,events_access:false,registration_open:false}));
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Grupul din parc'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Evenimente'})).toHaveCount(0);
 });
 
-test('owners can independently toggle schedule, group and administrator access on mobile',async ({page,network})=>{
+test('owners toggle events, group, online and administrator access on mobile',async ({page,network})=>{
   let admin = false;
   const row = {user_id:'member',email:'demo@example.com',first_name:'Ana',last_name:'Test',group_status:'none',
-    has_password:true,can_delegate:true,online:false,schedule_access:false,completed:0,events:[]};
+    has_password:true,can_delegate:true,online:false,schedule_access:false,events_access:true,online_request:'none',completed:0,events:[]};
   network.use(rpcHandler('admin_accounts',async ({request})=>{
     const {p_action} = await request.json() as {p_action:string};
-    if (p_action==='show_schedule') row.schedule_access=true;
-    if (p_action==='approve') row.group_status='approved';
-    if (p_action==='hide_schedule') row.schedule_access=false;
+    if (p_action==='approve') { row.group_status='approved'; row.schedule_access=true; }
+    if (p_action==='disable_events') row.events_access=false;
+    if (p_action==='enable') row.online=true;
     return HttpResponse.json([{...row,is_admin:admin}]);
   }),rpcHandler('admin_organizer',async ({request})=>{
     const args = await request.json() as {p_action:string;p_password:string;p_email:string;p_user:string};
@@ -116,16 +121,19 @@ test('owners can independently toggle schedule, group and administrator access o
   await page.addInitScript(()=>localStorage.setItem('runlift_admin_token','token-e2e'));
   await page.goto('/admin#conturi');
   await expect(page.getByText('second · Parolă')).toBeVisible();
-  for(const label of ['Program în parc','Membru în grup','Program în parc','Administrator','Administrator']) {
-    await page.getByRole('button',{name:label,exact:true}).click();
+  const account = page.getByRole('article');
+  for(const label of ['Grup','Evenimente','Online','Administrator','Administrator']) {
+    await account.getByRole('button',{name:label,exact:true}).click();
     const modal = page.getByRole('dialog');
     if(label==='Administrator') await modal.getByLabel('Parola ta de organizator').fill('test-only');
     await modal.getByRole('button',{name:'Confirmă'}).click();
     await expect(modal).toHaveCount(0);
   }
-  await expect(page.getByRole('button',{name:'Membru în grup'})).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByRole('button',{name:'Program în parc'})).toHaveAttribute('aria-pressed','false');
+  await expect(account.getByRole('button',{name:'Grup',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(account.getByRole('button',{name:'Evenimente',exact:true})).toHaveAttribute('aria-pressed','false');
+  await expect(account.getByRole('button',{name:'Online',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.getByRole('button',{name:'Administrator'})).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByText('Evenimente oprite · În grup · Online')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 

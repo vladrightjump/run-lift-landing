@@ -25,15 +25,15 @@ test('cont nou, cerere, revenire și deconectare',async ({page,network})=>{
   await page.getByLabel('Prenume',{exact:true}).fill('Ana');
   await page.getByLabel('Nume',{exact:true}).fill('Popescu');
   await page.getByRole('button',{name:/Salvează și solicită/}).click();
-  await expect(page.getByText('Organizatorii verifică cererea ta.')).toBeVisible();
+  await expect(page.getByText(/Organizatorii verifică cererea ta\./)).toBeVisible();
   await page.goto('/antrenamente-online');
-  await expect(page.getByText(/Accesul la antrenamente online/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Solicită acces online'})).toBeVisible();
   await page.goto('/cont');
   await expect(page.getByRole('heading',{name:/Salut, Ana/})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.getByRole('button',{name:'Deconectare'}).click();
   await expect(page.getByLabel('Adresa de email')).toBeVisible();
-  await expect(page.getByText('Organizatorii verifică cererea ta.')).toHaveCount(0);
+  await expect(page.getByText(/Organizatorii verifică cererea ta\./)).toHaveCount(0);
 });
 
 test('organizatorul activează online separat de grup',async ({page,network})=>{
@@ -47,10 +47,10 @@ test('organizatorul activează online separat de grup',async ({page,network})=>{
   }));
   await page.addInitScript(()=>localStorage.setItem('runlift_admin_token','token-e2e'));
   await page.goto('/admin#conturi');
-  for(const label of ['Online și jurnal','Aprobă accesul în grup','Online și jurnal']){
+  for(const label of ['Online','Aprobă accesul în grup','Online']){
     await page.getByRole('button',{name:label,exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Confirmă'}).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
-  await expect(page.getByText('În grup · Fără acces online')).toBeVisible();
+  await expect(page.getByText('Evenimente · În grup · Fără online')).toBeVisible();
 });

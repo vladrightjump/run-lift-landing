@@ -102,7 +102,7 @@ export const ZONE: ZonaRegistru[] = [
         eticheta: 'Conturi',
         ecrane: [{
           cheie: 'conturi' as const, eticheta: 'Conturi',
-          descriere: 'Alege separat accesul la grup, programul din parc, antrenamentele online și administrare.',
+          descriere: 'Acordă sau retrage evenimentele, grupul din parc, programul online și administrarea.',
         }],
       }] : []),
       {

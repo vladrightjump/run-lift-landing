@@ -104,7 +104,7 @@ it('allows the signed-in owner to preapprove their own verified Google identity 
   await expect(owner(user.user_id,'grant_admin')).rejects.toThrow('account_changed');
 });
 
-it('only exposes the current released event and closes the link at the registration deadline',async()=>{
+it('keeps past registrations, only opens the current released event and closes the link at the registration deadline',async()=>{
   const user=await google();
   await db.query("insert into runlift.registrations(nume,telefon,email,acord) values('Ion Test','069123456',$1,true)",[email]);
   expect(await profile(user.token)).toMatchObject({event_visible:true,registration_open:true,
@@ -112,11 +112,13 @@ it('only exposes the current released event and closes the link at the registrat
   await db.exec(`update runlift.event_config set config=config || '{"registrationDeadline":"2020-01-01T00:00:00"}'`);
   expect(await profile(user.token)).toMatchObject({event_visible:true,registration_open:false});
   await db.exec(`update runlift.event_config set config=config || '{"start":"2020-01-01T10:00:00"}'`);
-  expect(await profile(user.token)).toMatchObject({event_visible:false,registration_open:false,events:[]});
+  // După încheiere, înscrierea rămâne în istoric, fără link de înscriere.
+  expect(await profile(user.token)).toMatchObject({event_visible:true,registration_open:false,
+    events:[{edition:7,status:'registered',current:false}]});
   await db.exec(`update runlift.event_config set config=config || '{"launchAt":"2099-01-01T00:00:00","start":"2099-02-01T00:00:00"}'`);
   expect((await db.query('select runlift.public_config() config')).rows[0]).toEqual({config:null});
-  expect(await profile(user.token)).toMatchObject({event_visible:false,events:[]});
+  expect(await profile(user.token)).toMatchObject({registration_open:false,events:[{edition:7,current:false}]});
   await expect(db.query("insert into runlift.registrations(nume,telefon,email,acord) values('Ana Test','069123444',$1,true)",[email])).rejects.toThrow('registration_closed');
   await db.exec("update runlift.event_config set status='draft'");
-  expect(await profile(user.token)).toMatchObject({event_visible:false,events:[]});
+  expect(await profile(user.token)).toMatchObject({registration_open:false,events:[{edition:7,current:false}]});
 });
