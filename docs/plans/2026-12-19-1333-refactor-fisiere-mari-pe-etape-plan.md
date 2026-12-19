@@ -96,7 +96,7 @@ Detectorul de duplicate găsește 21 de blocuri, 0,57% din cod. Contează cele �
 
 ### Etapa 1 (PR 1): ecranul Participanți
 
-**Stare:** livrată în PR-ul care adaugă acest plan. Următoarea este Etapa 2.
+**Stare:** livrată (#138).
 
 **Waits on:** nimic.
 
@@ -153,6 +153,8 @@ Limita nu acoperă `supabase/`, pe care linterul îl ignoră. Funcția de email 
 
 ### Etapa 2 (PR 2): emailurile din admin
 
+**Stare:** livrată în PR-ul care adaugă această notă.
+
 PR separat: merge-ul etapei 1 trebuie văzut în producție înainte ca ecranul din care se trimit emailuri să se schimbe.
 
 **Waits on:** PR 1, doar ordinea de merge.
@@ -176,6 +178,8 @@ PR separat: merge-ul etapei 1 trebuie văzut în producție înainte ca ecranul 
 - **Verification:** `AdminEmailTab.test.tsx` și `AnuntIstoric.test.tsx` trec fără modificări.
 
 ### Etapa 3 (PR 3): editorul evenimentului
+
+**Stare:** livrată în PR-ul care adaugă această notă.
 
 PR separat: publică ediția de pe site, deci ajunge în producție singur, cu o publicare de probă.
 
@@ -204,6 +208,8 @@ PR separat: publică ediția de pe site, deci ajunge în producție singur, cu o
 
 ### Etapa 4 (PR 4): funcția de email
 
+**Stare:** livrată în PR-ul care adaugă această notă. Funcția se publică manual după merge.
+
 PR separat: funcția Edge se publică manual, după merge, nu odată cu site-ul.
 
 **Waits on:** PR 1, doar ordinea de merge.
@@ -228,6 +234,8 @@ PR separat: funcția Edge se publică manual, după merge, nu odată cu site-ul.
 - **Verification:** după deploy, o previzualizare din admin și un email de probă ajung corect.
 
 ### Etapa 5 (PR 5): grupul din parc
+
+**Stare:** livrată în PR-ul care adaugă această notă.
 
 PR separat: ecranele se folosesc în fiecare zi de antrenament, deci se schimbă într-o zi liberă.
 
