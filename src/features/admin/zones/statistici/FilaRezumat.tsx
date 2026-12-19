@@ -1,5 +1,6 @@
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranStatistici.module.css';
+import { Icon } from '../../../../shared/ui/Icon';
 import { dataScurtaAn, type StatisticiEvenimente, type StatisticiGrup } from './calcul';
 import type { Fila } from './configurare';
 import { Tendinta, virgula } from './Grafice';
@@ -56,7 +57,7 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
           </dl>
           <div className={styles.subsol}>
             <span className={styles.nota}>Organizatorii nu intră în cifre.</span>
-            <button type="button" className={adminRoot['admin-btn-ghost']} onClick={() => onDeschide('parc')}>Detalii despre parc</button>
+            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => onDeschide('parc')}>Detalii despre parc<Icon nume="dreapta" marime={18} /></button>
           </div>
         </section>
 
@@ -76,7 +77,7 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
           </dl>
           <div className={styles.subsol}>
             <span className={styles.nota}>Aceeași persoană = același email.</span>
-            <button type="button" className={adminRoot['admin-btn-ghost']} onClick={() => onDeschide('evenimente')}>Detalii despre ediții</button>
+            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => onDeschide('evenimente')}>Detalii despre ediții<Icon nume="dreapta" marime={18} /></button>
           </div>
         </section>
       </div>

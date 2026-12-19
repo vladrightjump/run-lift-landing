@@ -1,5 +1,6 @@
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranStatistici.module.css';
+import { Icon } from '../../../../shared/ui/Icon';
 import { useMemo, useState } from 'react';
 import type { SalaDate } from '../antrenamente/api';
 import { dataScurtaAn, statisticiGrup } from './calcul';
@@ -104,7 +105,7 @@ export const FilaParc = ({ date, config, schimba, vede }: {
               <input type="checkbox" checked={config.organizatori} onChange={(e) => actualizeaza({ organizatori: e.target.checked })} />
               Include organizatorii
             </label>
-            <button type="button" className={adminRoot['admin-btn-ghost']} disabled={active === 0}
+            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={active === 0}
               onClick={() => actualizeaza({ perioada: 'tot', de: '', pana: '', zile: [], membri: 'toti', organizatori: false })}>
               Resetează filtrele{active ? ` (${active})` : ''}
             </button>
@@ -165,7 +166,7 @@ export const FilaParc = ({ date, config, schimba, vede }: {
             <div className={styles.detalii} aria-live="polite">
               <div className={styles.antetDetalii}>
                 <h4>{perioadaAleasa.eticheta}: {perioadaAleasa.antrenamente} antrenamente, {perioadaAleasa.oameni} oameni diferiți, {perioadaAleasa.noi} noi</h4>
-                <button type="button" className={adminRoot['admin-btn-ghost']} onClick={() => setAleasa(null)}>Închide</button>
+                <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setAleasa(null)}><Icon nume="x" marime={18} />Închide</button>
               </div>
               <Clasament eticheta={`Antrenamentele din ${perioadaAleasa.eticheta}`}
                 randuri={perioadaAleasa.sesiuni.map((s) => ({ cheie: s.id, nume: dataScurtaAn(s.data), valoare: s.oameni }))} />
@@ -198,7 +199,7 @@ export const FilaParc = ({ date, config, schimba, vede }: {
           </details>
           <div className={styles.subsol}>
             <span className={styles.nota}>Linia punctată e media perioadelor cu antrenamente.</span>
-            <button type="button" className={adminRoot['admin-btn-ghost']} onClick={csvPerioade}>Export CSV</button>
+            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={csvPerioade}><Icon nume="descarca" marime={18} />Export CSV</button>
           </div>
         </section>
       )}
@@ -240,10 +241,10 @@ export const FilaParc = ({ date, config, schimba, vede }: {
         <section className={styles.card} aria-labelledby="stat-loiali">
           <Antet id="stat-loiali" titlu="Cei mai constanți în parc"
             sub="Seria: săptămâni la rând cu cel puțin un antrenament. O săptămână fără antrenament ținut nu o rupe.">
-            <button type="button" className={adminRoot['admin-btn-ghost']} onClick={() => descarca('run-lift-membri-constanti.csv', [
+            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => descarca('run-lift-membri-constanti.csv', [
               ['Nume', 'Antrenamente', 'Cea mai lungă serie (săptămâni)', 'Prima dată', 'Ultima dată'],
               ...grup.loiali.map((m) => [m.nume, String(m.prezente), String(m.serie), m.prima, m.ultima]),
-            ])}>Export CSV (toți)</button>
+            ])}><Icon nume="descarca" marime={18} />Export CSV (toți)</button>
           </Antet>
           <div className={styles.tabelWrap}>
             <table className={styles.tabel}>

@@ -98,6 +98,7 @@ const CAI = {
       <path d="M12 10v4.5M12 17.5h.01" />
     </>
   ),
+  descarca: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" />,
   sterge: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" />,
 } as const;
 

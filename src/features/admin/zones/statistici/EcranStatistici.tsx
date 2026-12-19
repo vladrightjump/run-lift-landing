@@ -85,7 +85,7 @@ export const EcranStatistici = () => {
           ))}
         </div>
         {dePersonalizat.length > 0 && (
-          <button type="button" className={adminRoot['admin-btn-ghost']} aria-expanded={personalizare}
+          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" aria-expanded={personalizare}
             onClick={() => setPersonalizare((v) => !v)}>Personalizează</button>
         )}
       </div>
@@ -108,7 +108,7 @@ export const EcranStatistici = () => {
                 {[5, 10, 20].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
-            <button type="button" className={adminRoot['admin-btn-ghost']} onClick={() => setConfig({ ...IMPLICIT, fila: config.fila })}>
+            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setConfig({ ...IMPLICIT, fila: config.fila })}>
               Înapoi la setările implicite
             </button>
           </div>
