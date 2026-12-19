@@ -19,7 +19,7 @@ pull request spre main  sau  push main (= merge-ul unui PR)
    │
    │  în paralel, fiecare pe runner-ul lui:
    ├─ „Verificări — linter, cod mort, typecheck"
-   ├─ „Verificări — teste unitare (1/3, 2/3, 3/3)" → „… (cu acoperire)": unește
+   ├─ „Verificări — teste unitare (1/4 … 4/4)" → „… (cu acoperire)": unește
    │    rapoartele și verifică pragurile de acoperire pe toată suita
    ├─ „Verificări — e2e (1/3, 2/3, 3/3)"  build (cu garda CSP↔config) + browserul,
    │    apoi o treime din Playwright, PE build
@@ -61,7 +61,7 @@ Suita crescuse: un PR ajunsese la ~2m50s, iar merge → live la ~4m. Drumul crit
 erau testele unitare cu acoperire (~2m10s într-un singur job) și bucățile e2e
 (~2m20s, din care ~20s erau build-ul și testul unei variante de configurare). Acum:
 
-- **unitarele în trei bucăți.** Fiecare scrie un raport „blob" cu acoperirea ei,
+- **unitarele în patru bucăți** (Vitest le împarte după hash, nu după durată, iar testele SQL pe PGlite sunt grele; cu trei, o bucată ajungea la ~1m20s). Fiecare scrie un raport „blob" cu acoperirea ei,
   fără praguri. Job-ul „Verificări — teste unitare (cu acoperire)" le unește
   (`vitest --merge-reports --coverage`, ~1s) și abia acolo verifică pragurile, pe
   toată suita, exact ca înainte;

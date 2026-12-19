@@ -69,7 +69,7 @@ jobs:
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
   # „Verificări" e împărțit în job-uri care rulează DEODATĂ (static, unitare în
-  # trei bucăți, e2e în trei bucăți, variantele de build), plus o poartă care le
+  # patru bucăți, e2e în trei bucăți, variantele de build), plus o poartă care le
   # adună. Durează cât cel mai lung dintre ele, nu suma lor. Vezi CI-CD.md.
   #
   # `!cancelled() && needs.reuse.outputs.ok != 'true'`: pe un PR, `reuse` e
@@ -108,18 +108,20 @@ jobs:
           npx --yes deno@2.9.9 check --no-config index.ts
           npx --yes deno@2.9.9 test --no-config handler_test.ts
 
-  # Testele unitare în trei bucăți (`--shard`), fiecare cu acoperirea ei într-un
-  # raport „blob". Pragurile de acoperire NU se verifică pe bucăți (o treime din
-  # teste acoperă o treime din cod), ci în `unit`, după ce rapoartele se unesc.
+  # Testele unitare în patru bucăți (`--shard`), fiecare cu acoperirea ei într-un
+  # raport „blob". Vitest împarte fișierele după hash, nu după durată, iar testele
+  # SQL (PGlite) sunt grele, deci o bucată iese mereu mai lungă; patru bucăți țin
+  # cea mai lungă sub un minut. Pragurile de acoperire NU se verifică pe bucăți
+  # (o parte din teste acoperă doar o parte din cod), ci în `unit`, după ce rapoartele se unesc.
   unit-shard:
-    name: Verificări — teste unitare (${{ matrix.shard }}/3)
+    name: Verificări — teste unitare (${{ matrix.shard }}/4)
     needs: reuse
     if: ${{ !cancelled() && needs.reuse.outputs.ok != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -127,9 +129,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Teste unitare (o treime, cu acoperire)
+      - name: Teste unitare (o pătrime, cu acoperire)
         run: >-
-          npx vitest run --shard=${{ matrix.shard }}/3 --coverage
+          npx vitest run --shard=${{ matrix.shard }}/4 --coverage
           --coverage.thresholds.lines=0 --coverage.thresholds.statements=0
           --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
           --reporter=default --reporter=blob
