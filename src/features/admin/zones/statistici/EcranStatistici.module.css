@@ -46,7 +46,7 @@
 .camp { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--pa-muted); min-width: 0; }
 .camp select, .camp input { min-width: 180px; }
 .campInline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--pa-muted); }
-.campInline select { height: var(--pa-control-h-sm); min-width: 0; }
+.campInline select { min-width: 0; }
 .bifa { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--pa-text); }
 
 /* Butoane lipite într-un singur control: zile, ediții, grupare. */
