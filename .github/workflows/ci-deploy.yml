@@ -144,6 +144,9 @@ jobs:
   unit:
     name: Verificări — teste unitare (cu acoperire)
     needs: unit-shard
+    # Explicit: implicitul `success()` privește și strămoșii, iar `reuse` e
+    # „skipped" pe orice PR, deci job-ul ar fi sărit mereu.
+    if: ${{ !cancelled() && needs.unit-shard.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -342,7 +345,9 @@ jobs:
     needs: test
     # Doar din main: nici un PR, nici o rulare manuală pornită de pe alt branch
     # nu publică. Pe un PR job-ul apare „skipped", iar asta nu blochează merge-ul.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # `needs.test.result` explicit, nu implicitul `success()`: când `reuse` sare
+    # peste verificări, acestea sunt „skipped", iar `success()` ar sări și deploy-ul.
+    if: ${{ !cancelled() && needs.test.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       # Job-ul are nevoie de exact două fișiere: scriptul de verificare și
