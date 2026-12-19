@@ -134,7 +134,7 @@ const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> =
   return data as T;
 };
 
-export const inactivityPorts = (): InactivityPorts => {
+const inactivityPorts = (): InactivityPorts => {
   const group = process.env.TELEGRAM_GROUP_CHAT_ID ?? "";
   return {
     organizers: organizerIds(),

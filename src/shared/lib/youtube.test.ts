@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { idYouTube, linkYouTube, sursaIncorporare } from './youtube';
+import { idYouTube, sursaIncorporare } from './youtube';
 
 /**
  * Normalizarea linkului lipit.
@@ -117,11 +117,5 @@ describe('sursa de incorporare', () => {
 
   it('rămâne inline pe telefon, în loc să treacă pe tot ecranul', () => {
     expect(src).toContain('playsinline=1');
-  });
-});
-
-describe('linkul public', () => {
-  it('duce spre pagina de Shorts a clipului', () => {
-    expect(linkYouTube(ID)).toBe(`https://www.youtube.com/shorts/${ID}`);
   });
 });

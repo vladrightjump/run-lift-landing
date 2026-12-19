@@ -258,6 +258,7 @@ De ce arată lucrurile așa, ca să nu se redeschidă degeaba:
 
 ## Documente
 
+- **`AGENTS.md`** — unde stă fiecare lucru și cum rămâne repo-ul curat.
 - **`docs/FLUXURI.md`** — toate fluxurile de utilizator (public + `/admin`, inclusiv grupul din parc), cu diagrame.
 - **`GHID-EDITIE-NOUA.md`** — runbook pas cu pas pentru o ediție nouă.
 - **`GHID-GRUPUL-DIN-PARC.md`** — grupul din parc din `/admin`: prezențe, membri, analiză, botul.

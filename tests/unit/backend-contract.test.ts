@@ -263,7 +263,6 @@ describe('grupul de antrenament (salaApi)', () => {
   /** Fiecare funcție a clientului, cu RPC-ul pe care TREBUIE să-l cheme. */
   const apeluri: [string, () => Promise<unknown>][] = [
     ['admin_sala_date', () => sala.incarcaSala('tok')],
-    ['admin_sala_rezumat', () => sala.incarcaRezumatSala('tok')],
     ['admin_sala_set_prezenta', () => sala.seteazaPrezenta('tok', 's', 'm', 'yes')],
     ['admin_sala_seteaza_antrenament', () => sala.seteazaAntrenament('tok', '2026-10-08', true)],
     [

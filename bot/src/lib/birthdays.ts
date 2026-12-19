@@ -3,7 +3,7 @@ import { createAdminClient } from './supabase.js';
 import { getChat } from './telegram.js';
 
 export interface BirthdayDate { day: number; month: number }
-export type BirthdaySource = 'telegram' | 'manual' | 'legacy';
+type BirthdaySource = 'telegram' | 'manual' | 'legacy';
 export type BirthdayAction = 'enable' | 'disable' | 'clear' | 'refresh';
 export interface BirthdayPreference {
   day: number | null;

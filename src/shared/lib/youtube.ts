@@ -67,9 +67,6 @@ export const idYouTube = (brut: string): string => {
 /** Are textul forma unui identificator? Pentru gărzile care nu normalizează. */
 export const esteIdYouTube = (text: string): boolean => ID.test(text);
 
-/** Linkul public al unui clip, pentru legătura „deschide pe YouTube". */
-export const linkYouTube = (id: string): string => `https://www.youtube.com/shorts/${id}`;
-
 /**
  * Sursa `iframe`-ului pentru un card care redă.
  *

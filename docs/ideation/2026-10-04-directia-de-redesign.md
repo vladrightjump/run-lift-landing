@@ -40,12 +40,12 @@ Aceste cifre sunt context intern. Participarea la o sesiune nu reprezintă numă
 
 ### Ce există în proiect
 
-- Pagina publică este legată de ediția evenimentului și de fazele acestuia: [LandingPage.tsx](src/features/landing/pages/LandingPage.tsx).
-- Hero-ul actual prezintă „Hyrox Trial”: [Hero.tsx](src/features/landing/components/Hero.tsx).
+- Pagina publică este legată de ediția evenimentului și de fazele acestuia: [LandingPage.tsx](../../src/features/landing/pages/LandingPage.tsx).
+- Hero-ul actual prezintă „Hyrox Trial”: [Hero.tsx](../../src/features/landing/components/Hero.tsx).
 - Există înscriere, capacitate, listă de așteptare și fluxuri de confirmare.
-- Pagina cu antrenamente afișează săptămâni ordonate: [AntrenamentPage.tsx](src/features/antrenament/pages/AntrenamentPage.tsx).
-- Există o prezentare a comunității și conținut video: [DespreNoiPage.tsx](src/features/despre-noi/pages/DespreNoiPage.tsx).
-- Identitatea vizuală folosește Anton, Archivo, lime și fundaluri închise: [src/shared/styles/tokens.css](src/shared/styles/tokens.css).
+- Pagina cu antrenamente afișează săptămâni ordonate: [AntrenamentPage.tsx](../../src/features/antrenament/pages/AntrenamentPage.tsx).
+- Există o prezentare a comunității și conținut video: [DespreNoiPage.tsx](../../src/features/despre-noi/pages/DespreNoiPage.tsx).
+- Identitatea vizuală folosește Anton, Archivo, lime și fundaluri închise: [src/shared/styles/tokens.css](../../src/shared/styles/tokens.css).
 
 ### Ce trebuie stabilit înainte de vânzare
 
@@ -206,12 +206,12 @@ Indisponibilitatea evenimentului nu blochează descoperirea antrenamentelor și 
 
 ## 10. Legătura cu proiectul existent
 
-Acest document propune o extindere a structurii comerciale. Planul anterior de [redesign al paginii publice](docs/plans/2026-09-26-1417-feat-redesign-pagina-publica-plan.md) rămâne referință pentru identitate și comportamentele existente; noua direcție schimbă deliberat rolul homepage-ului și organizarea ofertelor.
+Acest document propune o extindere a structurii comerciale. Planul anterior de [redesign al paginii publice](../../docs/plans/2026-09-26-1417-feat-redesign-pagina-publica-plan.md) rămâne referință pentru identitate și comportamentele existente; noua direcție schimbă deliberat rolul homepage-ului și organizarea ofertelor.
 
 La implementare trebuie evaluate:
 
 - Separarea homepage-ului permanent de fazele unei ediții din `LandingPage.tsx`.
-- Rutarea din [src/app/router.tsx](src/app/router.tsx), care în prezent folosește căi explicite.
+- Rutarea din [src/app/router.tsx](../../src/app/router.tsx), care în prezent folosește căi explicite.
 - Refolosirea componentelor de înscriere și păstrarea legăturilor din emailuri.
 - Comportamentul adreselor `/inscriere`, `/confirmare`, `/renunt`, `/unsubscribe` și `/antrenament#s1`.
 - Separarea informațiilor despre club de configurația unei ediții.
@@ -278,7 +278,7 @@ Până când aceste informații sunt stabilite, documentul funcționează ca dir
 
 ## 14. Redesignul adminului
 
-Analiza funcționalității, problemele verificate în browser, reorganizarea celor 14 ecrane și fluxurile propuse sunt în [auditul adminului](docs/reviews/2026-10-04-admin-ui-audit.md).
+Analiza funcționalității, problemele verificate în browser, reorganizarea celor 14 ecrane și fluxurile propuse sunt în [auditul adminului](../../docs/reviews/2026-10-04-admin-ui-audit.md).
 
 Au fost pregătite trei schițe de organizare: A — simplificarea ecranelor existente; B — Acum / Antrenamente / Evenimente / Site; C — agenda activităților. Recomandarea inițială este B, dar utilizatorul nu a ales o variantă: a cerut explorarea stilului vizual, a unor elemente mai dinamice și a funcționalităților diferite pe ecrane diferite. Schițele inițiale au fost evaluate local și nu sunt incluse în acest PR; explorarea unui prototip mai finisat rămâne deschisă.
 

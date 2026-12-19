@@ -66,7 +66,7 @@ const when = (t: { date: string; time: string }) => `${dayLabel(t.date)}, ${t.ti
 
 // ── The card (R3, R4) ───────────────────────────────────────────────────────
 
-export function renderCard(target: Target | null, people: People): { text: string; kb: Keyboard } {
+function renderCard(target: Target | null, people: People): { text: string; kb: Keyboard } {
   if (!target) {
     return {
       text: "Nu e niciun antrenament în următoarele două săptămâni.",
@@ -100,7 +100,7 @@ async function showCard(ctx: Ctx, date: string | null, prefix = ""): Promise<voi
 
 // ── Who's coming (R9) ───────────────────────────────────────────────────────
 
-export function renderWho(target: Target | null, people: People): string {
+function renderWho(target: Target | null, people: People): string {
   if (!target) return "Nu e niciun antrenament în următoarele două săptămâni.";
   const list = (names: string[]) => (names.length ? names.join(", ") : "—");
   return [

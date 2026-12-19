@@ -54,7 +54,7 @@ export const EXAMPLES: Record<Command, string> = {
 };
 
 // Lowercase, without diacritics: "Sâmbătă" → "sambata", "Marți" → "marti".
-export function fold(s: string): string {
+function fold(s: string): string {
   return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 

@@ -44,7 +44,7 @@ export type AuditAction =
   | "send_poll"
   | "send_reminder";
 
-export interface Audit {
+interface Audit {
   action: AuditAction;
   date: string;
   detail: Record<string, string>;
@@ -105,7 +105,7 @@ function writeFor(
 
 // What the group sees after a cancel or a reactivation: the poll redrawn and a
 // notice that pings the "Vin" voters. Nothing when the poll hasn't gone out.
-export function noticeEffects(
+function noticeEffects(
   kind: "cancel" | "reactivate",
   t: Target,
   people: People,

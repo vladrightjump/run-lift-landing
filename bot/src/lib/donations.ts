@@ -23,7 +23,7 @@ export type Change =
   | { action: 'member'; id: string; date: string | null; excluded: boolean }
   | { action: 'remind'; ids: string[]; date: string | null };
 
-export function shiftMonth(month: string, offset: number) {
+function shiftMonth(month: string, offset: number) {
   const date = new Date(month + 'T00:00:00Z');
   date.setUTCMonth(date.getUTCMonth() + offset);
   return date.toISOString().slice(0, 10);

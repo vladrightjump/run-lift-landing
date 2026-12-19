@@ -16,6 +16,8 @@ playwright-report/
 
 # Unelte locale / artefacte de sesiune
 .claude/
+.agents/
+skills-lock.json
 .playwright-mcp/
 maps_embed_check.png
 form-*.png
@@ -30,3 +32,6 @@ supabase/.temp/
 
 # Prototipuri locale (ce-prototype) — nu se comit
 .context/compound-engineering/
+
+# Programe importate local, cu conținut preluat din alte aplicații
+imports/
