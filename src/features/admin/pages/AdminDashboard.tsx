@@ -51,21 +51,23 @@ import { Toast, useToast } from '../../../shared/ui/ToastAdmin';
 type Props = {
   token: string;
   onLogout: () => void;
+  /** Serverul a refuzat tokenul: sesiunea a expirat sau a fost închisă. */
+  onExpired: () => void;
 };
 
-export const AdminDashboard = ({ token, onLogout }: Props) => {
+export const AdminDashboard = ({ token, onLogout, onExpired }: Props) => {
   const { toast, arata: showToast, inchide: inchideToast } = useToast();
   const handleAuthError = useCallback((err: unknown): boolean => {
-    if (err instanceof InvalidTokenError) { onLogout(); return true; }
+    if (err instanceof InvalidTokenError) { onExpired(); return true; }
     return false;
-  }, [onLogout]);
+  }, [onExpired]);
   return <FurnizorSesiuneAdmin token={token} onAuthError={handleAuthError} showToast={showToast}>
     <ContinutDashboard onLogout={onLogout} />
     <Toast toast={toast} onInchide={inchideToast} />
   </FurnizorSesiuneAdmin>;
 };
 
-const ContinutDashboard = ({ onLogout }: Omit<Props, 'token'>) => {
+const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
   const { token, onAuthError: handleAuthError, showToast } = useSesiuneAdmin();
   const client = useQueryClient();
   const createEditionMutation = useAdminMutation(createEdition);

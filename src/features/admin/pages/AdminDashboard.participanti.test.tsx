@@ -45,7 +45,7 @@ afterEach(() => {
 
 const randeaza = async () => {
   window.location.hash = '#participanti';
-  render(<AdminDashboard token="token-test" onLogout={() => {}} />);
+  render(<AdminDashboard token="token-test" onLogout={() => {}} onExpired={() => {}} />);
   await screen.findByText('Ana Popescu');
 };
 

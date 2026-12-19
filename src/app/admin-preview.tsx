@@ -30,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProviders>
       <RadacinaAdmin>
-        <AdminDashboard token="token-preview" onLogout={() => location.reload()} />
+        <AdminDashboard token="token-preview" onLogout={() => location.reload()} onExpired={() => location.reload()} />
       </RadacinaAdmin>
     </AppProviders>
   </StrictMode>

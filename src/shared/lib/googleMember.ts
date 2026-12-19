@@ -1,6 +1,12 @@
 import { InvalidTokenError, rpc } from './rpc';
 
 const key = 'runlift-google-member';
+/** Pus când serverul refuză tokenul, ca formularul de login să spună că sesiunea a expirat. */
+const expiredKey = 'runlift-session-expired';
+
+export function sessionExpired() {
+  try { return sessionStorage.getItem(expiredKey) === '1'; } catch { return false; }
+}
 type Session = {token: string; user_id: string};
 
 function read() {
@@ -14,6 +20,7 @@ function read() {
 export function saveGoogleMember(value: {token: string; user_id?: string} | {ticket: string}) {
   if (!('token' in value) || !value.user_id) throw new Error('invalid_session');
   localStorage.setItem(key, JSON.stringify({token:value.token, user_id:value.user_id}));
+  try { sessionStorage.removeItem(expiredKey); } catch { /* unavailable */ }
   window.dispatchEvent(new Event(key));
 }
 
@@ -29,8 +36,9 @@ export function watchGoogleMember(update: (id: string | null) => void) {
   };
 }
 
-function clear(token: string) {
+function clear(token: string, expired = false) {
   if (read()?.token === token) {
+    if (expired) try { sessionStorage.setItem(expiredKey, '1'); } catch { /* unavailable */ }
     localStorage.removeItem(key);
     window.dispatchEvent(new Event(key));
   }
@@ -44,7 +52,7 @@ export async function googleRequest(id: string, action: string, payload: object,
       p_token: session.token, p_action: action, p_data: payload,
     }, signal);
   } catch (error) {
-    if (error instanceof InvalidTokenError) clear(session.token);
+    if (error instanceof InvalidTokenError) clear(session.token, true);
     throw error;
   }
 }

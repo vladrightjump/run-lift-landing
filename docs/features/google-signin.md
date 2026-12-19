@@ -4,7 +4,7 @@
 
 Google este opțional și se aprobă individual. La `/admin`, alege Google dacă ai deja aprobarea. Prima dată, verifică adresa afișată, introdu numele și parola de organizator și apasă **Asociază și intră**. Confirmarea expiră în 15 minute. De atunci, același cont Google deschide direct panoul. O adresă de sportiv nu conferă drepturi de organizator.
 
-Parola rămâne disponibilă. Pentru schimbarea sau pierderea contului Google, ieși din panou și alege **Elimină asocierea cu Google**. Confirmă parola. Se închid toate celelalte sesiuni ale organizatorului. Pentru alt cont Google este necesară o aprobare nouă. Sesiunile noi durează 12 ore indiferent de metoda de autentificare. După cinci parole greșite accesul cu parolă se blochează 15 minute.
+Parola rămâne disponibilă. Pentru schimbarea sau pierderea contului Google, ieși din panou și alege **Elimină asocierea cu Google**. Confirmă parola. Se închid toate celelalte sesiuni ale organizatorului. Pentru alt cont Google este necesară o aprobare nouă. Sesiunea se închide după 2 ore fără activitate și cel târziu la 12 ore după autentificare, indiferent de metodă. După cinci parole greșite accesul cu parolă se blochează 15 minute.
 
 ### Activarea Google pentru un administrator principal
 
