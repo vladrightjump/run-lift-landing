@@ -3,7 +3,7 @@
 Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
 (gym-app + botul de Telegram) care împarte același proiect Supabase.
 
-Ultima actualizare: 19 decembrie 2026.
+Ultima actualizare: 22 decembrie 2026.
 
 ---
 
@@ -30,6 +30,16 @@ Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET)
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## Funcțiile de citire din panou devin VOLATILE — 22 decembrie 2026 (aplicată pe 22 decembrie 2026)
+
+[Migrarea supabase-migration-admin-functii-volatile](supabase/sql/supabase-migration-admin-functii-volatile.sql) repară panoul după migrarea sesiunilor. `admin_check_token` prelungește acum sesiunea, deci scrie, iar PostgREST rulează funcțiile `STABLE` într-o tranzacție read-only: 12 funcții de citire (`admin_sala_date`, `admin_trial_data`, feedback, aniversări, giveaway, programul online, paginile site-ului) răspundeau 405, cu eroarea 25006. Se schimbă doar volatilitatea, nu și corpurile sau drepturile. Nu cere deploy.
+
+**Regulă:** o funcție care cheamă `admin_check_token` sau `google_member` nu se declară `STABLE`. O verifică `tests/unit/sql/sesiuni.test.ts`.
+
+**Întoarcere:** aceleași instrucțiuni cu `stable`, doar după ce `admin_check_token` nu mai scrie.
+
+Aplicată în producție prin MCP `apply_migration` (`admin_functii_volatile`). Instantaneul `runlift.sql` actualizat cu exact diferența migrării.
 
 ## Sesiuni care expiră după inactivitate — 19 decembrie 2026 (aplicată pe 22 decembrie 2026)
 
