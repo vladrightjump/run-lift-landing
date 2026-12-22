@@ -24,6 +24,7 @@ export function MemberLogin({page=false, join=false, signup}: {page?:boolean;joi
   const [visible,setVisible] = useState(false);
   const [seconds,setSeconds] = useState(signup?.sent ? 60 : 0);
   const [resent,setResent] = useState(false);
+  const [sent,setSent] = useState(signup?.sent);
   const [expired] = useState(sessionExpired);
   const hpProps = {name:'website',tabIndex:-1,autoComplete:'off',hidden:true};
   const entering = step==='login';
@@ -46,7 +47,7 @@ export function MemberLogin({page=false, join=false, signup}: {page?:boolean;joi
       const data = await memberLogin(action,email,{password:form?.get('password'),otp:form?.get('otp')});
       if ('sent' in data) {
         change(action==='register'?'confirm':'reset');
-        setSeconds(60); setResent(verifying);
+        setSeconds(60); setResent(verifying); setSent(true);
       } else {
         saveGoogleMember(data);
         signup?.onSuccess(data.user_id);
@@ -62,7 +63,7 @@ export function MemberLogin({page=false, join=false, signup}: {page?:boolean;joi
   return <div className={styles.login}>
     <header>
       <Heading className={signup && styles.signup}>{signup ? 'Creează-ți contul' : titles[step]}</Heading>
-      {signup ? <p>Înscrierea ta e salvată. Codul pentru cont vine separat la <strong>{email}</strong>, în emailul „Run + Lift · Confirmă adresa de email”. Este valabil 10 minute. Verifică și dosarul Spam.</p>
+      {signup ? <p>Înscrierea ta e salvată.{sent && <> Codul pentru cont vine separat la <strong>{email}</strong>, în emailul „Run + Lift · Confirmă adresa de email”. Este valabil 10 minute. Verifică și dosarul Spam.</>}</p>
         : verifying ? <p>Verifică mesajul trimis la <strong>{email}</strong>. Codul este valabil 10 minute. Verifică și dosarul Spam.</p>
         : entering ? <p>{expired ? 'Sesiunea a expirat. Intră din nou în cont.' : join ? 'Conectează-te pentru a solicita acces în grup.' : 'Folosește emailul și parola pentru a deschide profilul.'}</p>
         : step==='register' ? <p>Confirmă adresa de email o singură dată, apoi alege o parolă pentru contul tău.</p>

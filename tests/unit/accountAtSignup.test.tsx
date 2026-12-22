@@ -129,9 +129,11 @@ it('codul netrimis nu atinge înscrierea și se poate cere din nou imediat', asy
   expect((await screen.findByRole('alert')).textContent).toContain('Nu am putut trimite codul');
   expect(screen.getByText(/Te-ai înscris, Ana/)).toBeTruthy();
   expect(screen.queryByText(/Te ducem la pagina/)).toBeNull();
+  expect(screen.queryByText(/Codul pentru cont vine separat/)).toBeNull();
   pornit = true;
   fireEvent.click(retrimite());
   expect(await screen.findByText('Am trimis un cod nou.')).toBeTruthy();
+  expect(screen.getByText(/Codul pentru cont vine separat/)).toBeTruthy();
   expect(retrimite().disabled).toBe(true);
   expect(cereri).toHaveLength(2);
 });
