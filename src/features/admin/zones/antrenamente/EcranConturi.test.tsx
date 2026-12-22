@@ -114,3 +114,36 @@ it('oprește evenimentele pentru un cont, cu confirmare roșie',async()=>{
   const dialog = screen.getByRole('dialog',{name:'Oprește evenimentele'});
   expect(dialog.querySelector('button[type=submit]')?.className).toMatch(/danger/);
 });
+
+it('recunoaște și administrează un cont deschis din Telegram, fără email',async()=>{
+  let access = true;
+  const writes:string[] = [];
+  const row = {...member,email:null,first_name:'',last_name:'',telegram_name:'Ana Pop',telegram_username:'anapop',can_delegate:true,has_password:false};
+  server.use(rpcHandler('admin_accounts',async({request})=>{
+    const {p_action} = await request.json() as {p_action:string};
+    if (p_action) { writes.push(p_action); access = p_action==='approve'; }
+    return HttpResponse.json([{...row,telegram_access:access,schedule_access:access,group_status:access?'approved':'none'}]);
+  }),rpcHandler('admin_organizer',()=>HttpResponse.json([])));
+  show();
+  await screen.findByRole('heading',{name:'Ana Pop'});
+  expect(screen.getByText('Fără email · @anapop')).toBeTruthy();
+  expect(screen.getByText('Evenimente · În grup prin Telegram · Fără online')).toBeTruthy();
+  expect(screen.getByRole('group',{name:'Drepturi pentru Ana Pop'})).toBeTruthy();
+  expect(screen.getByRole('option',{name:'Cereri (0)'})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'Administrator'})).toBeNull();
+  for (const value of ['@anapop','ana pop']) {
+    fireEvent.change(screen.getByRole('searchbox'),{target:{value}});
+    expect(screen.getByRole('heading',{name:'Ana Pop'})).toBeTruthy();
+  }
+  click('Grup');
+  const dialog = screen.getByRole('dialog',{name:'Retrage accesul în grup'});
+  expect(dialog.textContent).toContain('rămâne oprit chiar dacă persoana e în grupul Telegram');
+  expect(dialog.textContent).toContain('primește un mesaj în Telegram');
+  expect(document.body.textContent).not.toMatch(/null|undefined/);
+  click('Confirmă');
+  await screen.findByText('Evenimente · Fără grup · Fără online');
+  click('Grup');
+  click('Confirmă');
+  await screen.findByText('Evenimente · În grup prin Telegram · Fără online');
+  expect(writes).toEqual(['revoke','approve']);
+});
