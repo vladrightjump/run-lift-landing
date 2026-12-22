@@ -31,13 +31,15 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Intrarea din Telegram — 22 decembrie 2026 (NEAPLICATĂ)
+## Intrarea din Telegram — 22 decembrie 2026 (aplicată pe 22 decembrie 2026)
 
 [Migrarea supabase-migration-intrare-telegram](supabase/sql/supabase-migration-intrare-telegram.sql) permite conturi fără email, deschise cu un link personal din bot, și unirea lor cu un cont cu email. Adaugă tabelele `member_entry_codes` și `member_access_notices`, coloanele `group_blocked` și `online_blocked` și o singură regulă de acces la grup (`runlift.group_access`). Recreează `account_portal`, `account_dashboard`, `admin_accounts`, `google_member`, `copy_site_answers`, `notify_member_access` și `public.merge_members`. Cum funcționează: [docs/features/panou-membru.md](docs/features/panou-membru.md).
 
 **Ce se schimbă pentru conturile existente:** cine are contul legat și e în grupul Telegram primește acces la grup fără cerere. Refuzurile din `admin_events` devin blocări, deci rămân refuzuri. Pe 22 decembrie jurnalul nu avea niciun refuz.
 
 **Ordinea:** migrarea, apoi `supabase functions deploy member-login --no-verify-jwt`, apoi merge-ul (site și bot), apoi o probă reală, abia la final postarea `/cont_grup`. Site-ul și botul vechi merg peste baza nouă. Înainte de aplicare, compară corpurile live ale celor șapte funcții cu instantaneele. Pe 22 decembrie erau identice.
+
+**Starea pe 22 decembrie:** migrarea e aplicată și `member-login` v3 e publicată. Cele trei conturi existente au rămas cu aceleași accese, fără blocări, iar cele trei verificări de mai jos au trecut. Mai rămân merge-ul, proba reală în Telegram și postarea `/cont_grup`.
 
 **Verificare după aplicare:**
 
