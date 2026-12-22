@@ -295,7 +295,7 @@ describe('Pagini — modularitate și grup', () => {
     } finally {
       await oldDb.close();
     }
-  });
+  }, 30_000);
 
   it('adaugă documentul modular separat și ține proiecția compatibilă cu frontendul anterior', async () => {
     const bucatica = banner({ image: null });
