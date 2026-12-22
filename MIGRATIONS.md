@@ -31,13 +31,15 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Sesiuni care expiră după inactivitate — 19 decembrie 2026 (NEAPLICATĂ)
+## Sesiuni care expiră după inactivitate — 19 decembrie 2026 (aplicată pe 22 decembrie 2026)
 
 [Migrarea supabase-migration-sesiuni-inactivitate](supabase/sql/supabase-migration-sesiuni-inactivitate.sql) face ca sesiunile să se închidă după o perioadă fără activitate, cu o limită absolută de la autentificare. Organizatori: 2 ore fără activitate, cel mult 12 ore. Sportivi (Google și parolă): 7 zile fără activitate, cel mult 30 de zile. Fiecare cerere validă prelungește sesiunea până la limită: `admin_check_token` pentru panou, `google_member` pentru profil. Adaugă `created_at` în `google_member_sessions`; sesiunile deja deschise ale sportivilor primesc ora migrării ca început. Ordinea nu contează: site-ul nou arată „Sesiunea a expirat" și fără migrare.
 
 **Verificare după aplicare:** `select count(*) filter (where expires_at > now()+interval '2 hours') from runlift.admin_sessions;` devine 0 după prima cerere a fiecărui organizator; `select max(expires_at-created_at) from runlift.google_member_sessions;` rămâne sub 30 de zile.
 
 **Întoarcere:** blocul comentat de la finalul fișierului (expirare fixă: 12 ore și 7 zile).
+
+Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`sesiuni_inactivitate`). Înainte, corpurile live ale `admin_check_token` și `google_member` erau identice cu instantaneul. Verificat după aplicare: drepturile de execuție au rămas aceleași, un token inexistent e refuzat, valorile implicite sunt cele noi, iar cea mai lungă sesiune de sportiv era sub 30 de zile. Instantaneul `runlift.sql` actualizat cu exact diferența migrării; scoasă din `MIGRARI_NEAPLICATE`.
 
 ## Anunțurile botului în grup — 19 decembrie 2026 (NEAPLICATĂ)
 
