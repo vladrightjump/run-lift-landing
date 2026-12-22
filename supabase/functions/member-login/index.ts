@@ -4,6 +4,20 @@ const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const url = Deno.env.get("SUPABASE_URL")!;
 const resend = Deno.env.get("RESEND_API_KEY")!;
 const turnstile = Deno.env.get("TURNSTILE_SECRET_KEY")!;
+async function rpc(name: string, args: Record<string, string | null>) {
+  const response = await fetch(url + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      Authorization: "Bearer " + key,
+      "Content-Profile": "runlift",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(args),
+  });
+  if (!response.ok) throw Error();
+  return response.json();
+}
 Deno.serve(handler({
   secret: Deno.env.get("MEMBER_CODE_KEY") ?? "",
   async captcha(token) {
@@ -19,24 +33,12 @@ Deno.serve(handler({
     const result = await response.json();
     return result.success === true && result.hostname === "parktraining.fit";
   },
-  async exchange(args) {
-    const response = await fetch(url + "/rest/v1/rpc/password_exchange", {
-      method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: "Bearer " + key,
-        "Content-Profile": "runlift",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(args),
-    });
-    if (!response.ok) throw Error();
-    return response.json();
-  },
+  exchange: (args) => rpc("password_exchange", args),
+  attach: (args) => rpc("member_email_exchange", args),
   async send(email, purpose, code) {
     const title = purpose === "existing"
       ? "Ai deja un cont Run + Lift"
-      : purpose === "register"
+      : purpose === "register" || purpose === "attach"
       ? "Confirmă adresa de email"
       : "Resetează parola";
     const message = purpose === "existing"
