@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { botLink } from '../../../shared/lib/memberEntry';
 import { memberRequest, type DashAction, type Dashboard } from '../../../shared/lib/member';
 
 /** Codul ține 15 minute pe server. Neapăsat, se schimbă din timp, ca omul să aibă când confirma. */
@@ -66,9 +67,9 @@ export function usePanou(id: string) {
     setLink(undefined);
     try {
       const { link: cod } = await trimite('dash_link');
-      const bot = cod?.bot_username?.replace(/^@/, '') ?? '';
-      if (!cod || !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(bot)) throw new Error('invalid_link');
-      setLink({ id, adresa: `https://t.me/${bot}?start=cont_${cod.code}`, creat: Date.now(), apasat: false });
+      const adresa = cod && botLink(cod.bot_username, 'cont_' + cod.code);
+      if (!adresa) throw new Error('invalid_link');
+      setLink({ id, adresa, creat: Date.now(), apasat: false });
     } catch (e) { setLinkEsuat(true); throw e; } finally { seCere.current = false; }
   };
   return {

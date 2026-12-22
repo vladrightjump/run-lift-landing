@@ -7,9 +7,10 @@
 // durable claim a restart could post the same message twice. /eu needs no
 // migration.
 
+import { ACCOUNT_BUTTON } from './account-entry.js';
 import { botFailure } from './lib/log.js';
 import { createAdminClient } from './lib/supabase.js';
-import { sendMessage } from './lib/telegram.js';
+import { sendMessage, type InlineKeyboard } from './lib/telegram.js';
 import {
   memberStats, milestonesOn, milestoneText, monthRecap, myStatsText, previousMonth, recapText,
   visits, monthOf, type HeldSession, type Visit, type YesRow,
@@ -50,7 +51,7 @@ export interface MyStatsPorts {
   member(telegramId: number): Promise<{ id: string; full_name: string } | null>;
   stats(): Promise<StatsData>;
   today: string;
-  send(chatId: number, html: string): Promise<unknown>;
+  send(chatId: number, html: string, keyboard?: InlineKeyboard): Promise<unknown>;
 }
 
 export async function handleMyStats(chatId: number, fromId: number, fallbackName: string, ports: MyStatsPorts): Promise<void> {
@@ -61,7 +62,7 @@ export async function handleMyStats(chatId: number, fromId: number, fallbackName
   }
   const { held, all } = await ports.stats();
   const name = member.full_name.split(/\s+/)[0] || fallbackName;
-  await ports.send(chatId, myStatsText(name, memberStats(all, held, member.id, ports.today)));
+  await ports.send(chatId, myStatsText(name, memberStats(all, held, member.id, ports.today)), [[ACCOUNT_BUTTON]]);
 }
 
 export const myStatsPorts = (today: string): MyStatsPorts => ({
@@ -73,7 +74,7 @@ export const myStatsPorts = (today: string): MyStatsPorts => ({
     return data;
   },
   stats: () => readStats(today),
-  send: (chatId, html) => sendMessage(chatId, html, { parse_mode: 'HTML' }),
+  send: (chatId, html, keyboard) => sendMessage(chatId, html, { parse_mode: 'HTML', ...(keyboard && { reply_markup: { inline_keyboard: keyboard } }) }),
 });
 
 // ── Group posts: milestones and the monthly recap ──────────────────────────

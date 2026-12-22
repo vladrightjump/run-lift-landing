@@ -1,3 +1,4 @@
+import { accessNotices } from './jobs/access-notices.js';
 import { prepareTrainingLink, trainingMessages } from './jobs/training-dms.js';
 import { donationReminders } from './jobs/donation-reminders.js';
 import { processTrialMessages } from './jobs/trial-messages.js';
@@ -115,6 +116,8 @@ if (schedulerEnabled()) cron.schedule(
       // Website answers show in the group's poll within a minute.
       const staleStarted = performance.now();
       void redrawStalePolls().catch((err) => unreportedFailure("poll.redraw_stale", staleStarted, err));
+
+      void accessNotices();
 
       const trialStarted = performance.now();
       await processTrialMessages().catch((err) => unreportedFailure("trial.run_worker", trialStarted, err));

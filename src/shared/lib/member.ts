@@ -9,7 +9,9 @@ type MemberEvent = { edition: number; status: 'registered' | 'waiting' | 'withdr
 export type WorkoutResult = { done: boolean; effort: string; note: string };
 type Entry = WorkoutResult & { day_index: number; logged_at: string; title: string };
 export type Member = {
-  user_id: string; first_name: string; last_name: string; email: string; goal: string;
+  user_id: string; first_name: string; last_name: string; goal: string;
+  /** Lipsește la contul deschis din Telegram, până își adaugă omul unul. */
+  email: string | null;
   group_status: 'none' | 'pending' | 'approved' | 'declined'; online: boolean;
   events: MemberEvent[];
   schedule_access?: boolean;
@@ -19,6 +21,8 @@ export type Member = {
   event_visible?: boolean;
   registration_open?: boolean;
 };
+/** Pe unde află omul decizia organizatorilor. */
+export const newsBy = (member: Pick<Member, 'email'>) => member.email ? 'un email' : 'un mesaj în Telegram';
 export type Portal = Member & {
   schedule: { session_date: string; starts_at: string; location: string }[];
   starts_on: string; program: unknown; program_key: string | null; history: Entry[];

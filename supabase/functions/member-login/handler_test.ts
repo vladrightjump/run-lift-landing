@@ -8,6 +8,7 @@ Deno.test("member credentials stay server-side and a code is specific to the mai
       if (mail !== "user@example.com") throw Error();
       sent = code;
     },
+    attach: () => Promise.reject(Error("wrong route")),
     exchange: async (a): Promise<Record<string, string> | null> => {
       calls++;
       if (a.p_action === "register") {
@@ -58,5 +59,82 @@ Deno.test("member credentials stay server-side and a code is specific to the mai
   ) throw Error("login");
   if ((await submit("login", { password: "wrong-password" })).ok) {
     throw Error("bad password");
+  }
+});
+
+Deno.test("an email added from an open account needs a code bound to that session", async () => {
+  const session = "11111111-1111-4111-8111-111111111111";
+  const calls: Record<string, string>[] = [];
+  let sent = "", purpose = "", reply: Record<string, string> = { mail: "attach" };
+  const run = handler({
+    secret: "fixture",
+    captcha: (t) => Promise.resolve(t === "ok"),
+    send: (_mail, kind, code) => {
+      sent = code;
+      purpose = kind;
+      return Promise.resolve();
+    },
+    exchange: () => Promise.reject(Error("wrong route")),
+    attach: (args) => {
+      calls.push(args);
+      return Promise.resolve(reply);
+    },
+  });
+  const submit = (action: string, params = {}, origin = "https://parktraining.fit") =>
+    run(
+      new Request("https://example.test", {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({
+          action,
+          email: "User@example.com",
+          session,
+          otp: sent,
+          challenge: "ok",
+          ...params,
+        }),
+      }),
+    );
+  const refused = [
+    await submit("attach", {}, "https://example.com"),
+    await submit("attach", { challenge: "bad" }),
+    await submit("attach", { email: "nope" }),
+    await submit("attach", { session: undefined }),
+    await submit("attach", { session: "nope" }),
+    await submit("attach_confirm", { otp: "12" }),
+  ];
+  if (refused.some((r) => r.ok) || calls.length || sent) throw Error("refusal");
+
+  const first = await submit("attach");
+  if (
+    !first.ok || !/^\d{6}$/.test(sent) || purpose !== "attach" ||
+    (await first.text()).includes(sent)
+  ) throw Error("mail");
+  reply = { status: "exists" };
+  if ((await (await submit("attach_confirm")).json()).status !== "exists") {
+    throw Error("status");
+  }
+  await submit("attach_combine");
+  await submit("attach_confirm", {
+    session: "22222222-2222-4222-8222-222222222222",
+  });
+  const [asked, confirmed, combined, elsewhere] = calls;
+  if (
+    asked.p_proof.length !== 64 || asked.p_email !== "user@example.com" ||
+    asked.p_token !== session || confirmed.p_proof !== asked.p_proof ||
+    combined.p_proof !== asked.p_proof || elsewhere.p_proof === asked.p_proof
+  ) throw Error("proof");
+
+  for (
+    const [error, status] of [["limit", 429], ["code", 401], ["session", 401], [
+      "other_telegram",
+      409,
+    ], ["organizer", 409]] as const
+  ) {
+    reply = { error };
+    const response = await submit("attach_confirm");
+    if (response.status !== status || (await response.json()).error !== error) {
+      throw Error(error);
+    }
   }
 });

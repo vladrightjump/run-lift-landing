@@ -166,14 +166,15 @@ test('the scheduler waits for 10:00, runs once a day and retries after 15 minute
 });
 
 test('/eu answers a stranger and a member', async () => {
-  const sent: string[] = [];
+  const sent: string[] = [], keyboards: unknown[] = [];
   const base = {
     today: '2026-12-10',
     stats: async () => ({ held: held(['2026-12-02']), all: v('m1', ['2026-12-02']) }),
-    send: async (_: number, html: string) => { sent.push(html); },
+    send: async (_: number, html: string, keyboard?: unknown) => { sent.push(html); keyboards.push(keyboard); },
   };
   await handleMyStats(5, 5, 'X', { ...base, member: async () => null });
   assert.match(sent[0], /Nu te găsesc/);
   await handleMyStats(5, 5, 'X', { ...base, member: async () => ({ id: 'm1', full_name: 'Ana Pop' }) });
   assert.match(sent[1], /Statisticile tale, Ana/);
+  assert.deepEqual(keyboards, [undefined, [[{ text: 'Contul meu', callback_data: 'ct:open' }]]]);
 });

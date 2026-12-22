@@ -10,6 +10,7 @@ import styles from './EcranConturi.module.css';
 type Row = Member & {
   completed:number; is_admin:boolean; can_delegate:boolean; has_password:boolean;
   owner_google:boolean; may_pair:boolean;
+  telegram_access?:boolean; telegram_name?:string|null; telegram_username?:string|null;
 };
 type Owner = {username:string; self:boolean; google:boolean};
 const loadOwners = (token:string, signal:AbortSignal) => rpc<Owner[]>('admin_organizer',{
@@ -28,7 +29,7 @@ const actions = {
 type Action = keyof typeof actions;
 const explanations:Record<Action,string> = {
   approve:'Persoana devine membru al grupului și vede programul din parc pentru următoarele 14 zile. Primește un email. Grupul Telegram se gestionează separat.',
-  revoke:'Se retrag apartenența la grup și programul din parc. Online și evenimentele rămân neschimbate. Persoana primește un email.',
+  revoke:'Se retrag apartenența la grup și programul din parc. Accesul rămâne oprit chiar dacă persoana e în grupul Telegram, până la o nouă aprobare. Online și evenimentele rămân neschimbate. Persoana primește un email.',
   decline:'Cererea de aderare la grup va fi respinsă. Persoana primește un email și poate cere din nou.',
   enable:'Se activează programul online și jurnalul personal. Persoana primește un email.',
   disable:'Se ascund programul online și jurnalul. Istoricul rămâne salvat. Persoana primește un email.',
@@ -43,6 +44,12 @@ const group = { approved:'În grup', pending:'Cerere grup', declined:'Grup respi
 const onlineState = (row:Row) => row.online ? 'Online' : row.online_request === 'pending' ? 'Cerere online'
   : row.online_request === 'declined' ? 'Online respins' : 'Fără online';
 const pending = (row:Row) => row.group_status === 'pending' || row.online_request === 'pending';
+const nume = (row:Row) => [row.first_name,row.last_name].filter(Boolean).join(' ') || row.telegram_name || '';
+const username = (row:Row) => row.telegram_username ? '@'+row.telegram_username : '';
+/** Fără email, contul se recunoaște după Telegram. */
+const contact = (row:Row) => row.email ?? ['Fără email',username(row) || 'intră din Telegram'].join(' · ');
+const explanation = ({action,row}:{action:Action;row:Row}) => row.email ? explanations[action]
+  : explanations[action].replace('un email','un mesaj în Telegram');
 const status = { registered:'înscris', waiting:'în așteptare', withdrawn:'retras' };
 const load = (token:string, signal:AbortSignal) => rpc<Row[]>('admin_accounts',{p_token:token},signal);
 
@@ -94,7 +101,7 @@ export function EcranConturi() {
   const query = search.toLowerCase().trim();
   // Cererile în așteptare sînt singurele care cer o decizie: le aducem primele, restul păstrează ordinea serverului.
   const visible = date.filter(row => matches(row,filter) &&
-    [row.first_name,row.last_name,row.email].join(' ').toLowerCase().includes(query))
+    [nume(row),row.telegram_name,username(row),row.email].join(' ').toLowerCase().includes(query))
     .sort((a,b) => Number(pending(b)) - Number(pending(a)));
   const ask = (row:Row, action:Action) => { setProblem(''); setDecision({row,action}); };
   const toggle = (row:Row,label:string,on:boolean,enable:Action,disable:Action) => {
@@ -110,9 +117,9 @@ export function EcranConturi() {
       <strong>Administratori principali</strong>
       {owners.map(o=><span key={o.username}>{o.username}{o.self ? ' (tu)' : ''} · {o.google ? 'Google și parolă' : 'Parolă'}</span>)}
     </div> : null}
-    <p>Fiecare cont are trei căi: evenimente (active implicit), grupul din parc și programul online. La fiecare decizie, persoana primește un email.</p>
+    <p>Fiecare cont are trei căi: evenimente (active implicit), grupul din parc și programul online. Cine e în grupul Telegram și și-a conectat contul are deja acces la grup. La fiecare decizie, persoana primește un email sau, fără email, un mesaj în Telegram.</p>
     <div className={styles.controls}>
-      <input type="search" placeholder="Caută după nume sau email" aria-label="Caută conturi" value={search} onChange={e=>setSearch(e.target.value)} />
+      <input type="search" placeholder="Caută după nume, email sau Telegram" aria-label="Caută conturi" value={search} onChange={e=>setSearch(e.target.value)} />
       <select aria-label="Filtrează conturile" value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="all">Toate conturile ({date.length})</option>
         <option value="pending">Cereri ({count('pending')})</option>
@@ -141,10 +148,10 @@ export function EcranConturi() {
         </div>
       </div>}
       <div className={styles.info}>
-        <h3>{row.first_name ? row.first_name+' '+row.last_name : <span className={styles.unnamed}>Profil necompletat</span>}</h3>
-        <p>{row.email}</p>
+        <h3>{nume(row) || <span className={styles.unnamed}>Profil necompletat</span>}</h3>
+        <p>{contact(row)}</p>
         <p className={styles.summary} data-status={pending(row) ? 'pending' : row.group_status}>
-          {row.events_access === false ? 'Evenimente oprite' : 'Evenimente'} · {group[row.group_status]} · {onlineState(row)}</p>
+          {row.events_access === false ? 'Evenimente oprite' : 'Evenimente'} · {group[row.group_status]}{row.telegram_access && ' prin Telegram'} · {onlineState(row)}</p>
         <details><summary>Profil și activitate</summary>
           <p>{row.goal || 'Niciun obiectiv completat.'}</p>
           <p>Antrenamente online finalizate · {row.completed}</p>
@@ -154,7 +161,7 @@ export function EcranConturi() {
         </details>
       </div>
       <div className={styles.access}>
-      <div className={styles.rights} role="group" aria-label={'Drepturi pentru '+row.email}>
+      <div className={styles.rights} role="group" aria-label={'Drepturi pentru '+(row.email ?? nume(row))}>
         {toggle(row,'Evenimente',row.events_access !== false,'enable_events','disable_events')}
         {toggle(row,'Grup',row.group_status==='approved','approve','revoke')}
         {toggle(row,'Online',row.online,'enable','disable')}
@@ -163,13 +170,14 @@ export function EcranConturi() {
         {row.owner_google ? <strong>Administrator principal</strong>
           : row.can_delegate && (row.has_password || row.is_admin) ? toggle(row,'Administrator',row.is_admin,'grant_admin','revoke_admin')
           : row.is_admin ? <strong>Administrator</strong> : row.can_delegate ?
-            <small>Administrarea necesită o parolă de sportiv. Se poate seta din „Ai uitat parola?”.</small> : null}
+            <small>{row.email ? 'Administrarea necesită o parolă de sportiv. Se poate seta din „Ai uitat parola?”.'
+              : 'Administrarea necesită un cont cu email și parolă.'}</small> : null}
       </div>
       </div>
     </article>)}
     {decision && <Dialog titlu={actions[decision.action]} onInchide={() => { if (!busy) setDecision(undefined); }}>
-      <p className={styles.email}>{decision.row.first_name} {decision.row.last_name} · {decision.row.email}</p>
-      <p>{explanations[decision.action]}</p>
+      <p className={styles.email}>{nume(decision.row)} · {contact(decision.row)}</p>
+      <p>{explanation(decision)}</p>
       <form onSubmit={e=>{
         e.preventDefault();
         void confirm(String(new FormData(e.currentTarget).get('password') ?? ''));

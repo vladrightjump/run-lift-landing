@@ -13,18 +13,39 @@
 
 ## Legătura cu Telegram
 
-Contul de pe site nu știe singur cine e omul din grup. Sportivul apasă **Conectează Telegram**, deschide botul cu un cod de unică folosință și confirmă adresa mascată a contului. Codul se cere când apare butonul, ca o singură apăsare să deschidă Telegram, și expiră după 15 minute. Un om din Telegram se leagă de un singur cont. Legătura se rupe din **Cont → Telegram**.
+Sunt două drumuri. Din bot, `/cont` deschide direct contul (vezi mai jos). Din site, un cont cu email se leagă așa: sportivul apasă **Conectează Telegram**, deschide botul cu un cod de unică folosință și confirmă adresa mascată a contului. Codul se cere când apare butonul, ca o singură apăsare să deschidă Telegram, și expiră după 15 minute. Un om din Telegram se leagă de un singur cont. Legătura se rupe din **Cont → Telegram**, dacă contul are email și accesul la grup nu a fost retras de un organizator.
 
 Fără legătură se văd programul și cine vine, dar nu se poate răspunde și nu apar cifre.
+
+## Intrarea din Telegram
+
+- Omul scrie `/cont` botului, apasă butonul din postarea grupului sau pe cel din răspunsul la `/eu`. Botul trimite în privat un buton cu un link personal, valabil 10 minute și o singură dată. Un link nou îl anulează pe cel vechi.
+- Pagina arată al cui e contul și intră abia după **Da, intră în cont**. Codul dispare din adresă imediat ce e citit. Sesiunea altui cont deschis pe același dispozitiv se închide.
+- La prima intrare se creează contul, cu numele din grup și fără email. Contul nou cere ca omul să fie în grup; unul deja legat se deschide și după plecare.
+- Organizatorul publică postarea în grup cu `/cont_grup`, după previzualizare.
+
+## Accesul la grup
+
+Cine e în grupul Telegram și are contul legat are acces la grup pe site, fără cerere. Accesul se oprește când iese din grup. Dacă un organizator retrage accesul sau respinge cererea din Conturi, accesul rămâne oprit chiar dacă omul e în grup, până la o nouă aprobare. Un cont nelegat păstrează regulile dinainte: cerere și aprobare.
+
+Programul online se cere și se aprobă separat.
+
+## Emailul adăugat mai târziu
+
+Din **Cont → Adaugă un email**, omul confirmă adresa cu un cod. Dacă adresa are deja cont, site-ul întreabă înainte să le unească. Rămâne contul cu email, cu parola, legătura Google, numele și obiectivele lui; din celălalt se adaugă istoricul și ce lipsește. O restricție de pe oricare cont rămâne valabilă. Unirea nu se poate anula.
+
+Unirea e refuzată când contul cu email e legat de alt om din Telegram sau când unul dintre conturi are drepturi de organizator.
+
+Fără email, deciziile organizatorilor ajung printr-un mesaj de la bot, chiar dacă mesajele despre antrenamente sunt oprite. Un mesaj care nu poate fi livrat nu se retrimite.
 
 ## Răspunsul de pe site
 
 - Dacă ziua are deja rând, răspunsul intră în aceleași prezențe ca sondajul, iar botul redesenează mesajul din grup la următoarea trecere.
 - Dacă ziua nu are încă rând, răspunsul așteaptă în `runlift.member_answers` și se copiază când botul creează rândul.
 - Răspunsul de pe site pornește aceleași mesaje private ca votul din grup și apare în cronologia din admin.
-- Cine a ieșit sau a fost scos din grupul Telegram nu mai vede cine vine și nu mai poate răspunde cât timp contul e legat. Accesul de pe site se retrage separat, din Conturi.
+- Cine a ieșit sau a fost scos din grupul Telegram nu mai vede cine vine și nu mai poate răspunde cât timp contul e legat. Istoricul lui rămâne vizibil în cont.
 - Un antrenament anulat sau început nu mai primește răspunsuri.
 
 ## Lansare
 
-Ordinea, verificarea și întoarcerea sunt în `MIGRATIONS.md`, „Panoul personal din cont”.
+Ordinea, verificarea și întoarcerea sunt în `MIGRATIONS.md`, „Panoul personal din cont” și „Intrarea din Telegram”.
