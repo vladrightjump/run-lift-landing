@@ -17,7 +17,7 @@ import { server } from '../support/vitest.setup';
  * emailului și funcția reală nu sunt acoperite: rețeaua e simulată.
  */
 vi.mock('../../src/shared/lib/memberAccess', () => ({
-  googleClientId:'test', googleMembers:true, memberAccountsEnabled:false, profilesEnabled:true,
+  googleClientId:'test', googleMembers:true, profilesEnabled:true,
 }));
 
 const inainte = new Date(SNAPSHOT_CONFIG.start + SNAPSHOT_CONFIG.tz).getTime() - 3 * 3_600_000;
