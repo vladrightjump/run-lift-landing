@@ -44,15 +44,30 @@ function clear(token: string, expired = false) {
   }
 }
 
-export async function googleRequest(id: string, action: string, payload: object, signal?: AbortSignal) {
+/** Tokenul sesiunii, doar pentru contul afișat: altă filă putea schimba între timp omul conectat. */
+export function memberToken(id: string) {
   const session = read();
   if (!session || session.user_id !== id) throw new Error('session_changed');
+  return session.token;
+}
+
+/** Salvează sesiunea nouă, apoi o închide pe cea dinainte. Dacă închiderea pică, expiră singură. */
+export function replaceGoogleMember(value: Session) {
+  const old = read();
+  saveGoogleMember(value);
+  if (old && old.token !== value.token) {
+    void rpc('google_member', { p_token: old.token, p_action: 'logout', p_data: {} }).catch(() => {});
+  }
+}
+
+export async function googleRequest(id: string, action: string, payload: object, signal?: AbortSignal) {
+  const token = memberToken(id);
   try {
     return await rpc<Record<string, unknown>>('google_member', {
-      p_token: session.token, p_action: action, p_data: payload,
+      p_token: token, p_action: action, p_data: payload,
     }, signal);
   } catch (error) {
-    if (error instanceof InvalidTokenError) clear(session.token, true);
+    if (error instanceof InvalidTokenError) clear(token, true);
     throw error;
   }
 }

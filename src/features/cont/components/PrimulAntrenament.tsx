@@ -1,4 +1,4 @@
-import type { Portal } from '../../../shared/lib/member';
+import { newsBy, type Portal } from '../../../shared/lib/member';
 import { momentComplet } from '../../../shared/lib/formatare';
 import { trialLink, usePublicTrialStare } from '../../trial';
 import kit from './Kit.module.css';
@@ -11,7 +11,7 @@ export function PrimulAntrenament({ member, cereGrup }: { member: Portal; cereGr
   const inVerificare = member.group_status === 'pending';
   return <section className={styles.card}>
     <h2>{inVerificare ? 'Cererea ta e la organizatori' : 'Rezervă primul antrenament'}</h2>
-    {inVerificare ? <p>Organizatorii verifică cererea ta. Primești un email când decid.</p>
+    {inVerificare ? <p>Organizatorii verifică cererea ta. Primești {newsBy(member)} când decid.</p>
       : <p>{member.group_status === 'declined' ? 'Cererea ta nu a fost aprobată. Poți trimite una nouă.'
         : 'Vino la o probă și cunoaște grupul. Ne antrenăm împreună pentru HYROX, indiferent de nivel.'}</p>}
     {config?.next_session && !inVerificare && <p><strong>Următorul: {momentComplet(config.next_session.starts_at)}</strong><br />{config.next_session.location}</p>}

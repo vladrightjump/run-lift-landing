@@ -135,6 +135,36 @@ test('un membru confirmă de pe telefon fără să deruleze și rămâne pe tabu
   await expect(page.getByRole('tab',{name:'Progres'})).toHaveAttribute('aria-selected','true');
 });
 
+test('linkul din Telegram intră în cont pe telefon și nu rămâne în adresă',async ({page,network})=>{
+  const code = 'a'.repeat(32);
+  const cereri:object[] = [];
+  network.use(rpcHandler('member_entry',async ({request})=>{
+    const args = await request.json() as {p_confirm:boolean};
+    cereri.push(args);
+    return HttpResponse.json(args.p_confirm ? {status:'open',token:'sample',user_id:'member'} : {status:'confirm',name:'Ana Test'});
+  }),rpcHandler('google_member',async ({request})=>{
+    const {p_action} = await request.json() as {p_action:string};
+    return HttpResponse.json(p_action==='read'
+      ? {user_id:'member',first_name:'Ana',last_name:'Test',email:null,group_status:'approved',schedule_access:true,events:[],history:[],online:false}
+      : panou({user_id:'member',linked:true,telegram_name:'Ana Test',upcoming:[antrenament(2)]}));
+  }));
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/cont#intra='+code);
+  await expect(page.getByRole('heading',{name:'Ești Ana Test?'})).toBeVisible();
+  expect(page.url()).not.toContain(code);
+  const da = page.getByRole('button',{name:'Da, intră în cont'});
+  await expect(da).toBeInViewport({ratio:1});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await da.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button',{name:'Vin',exact:true})).toBeVisible();
+  expect(cereri).toEqual([{p_code:code,p_confirm:false},{p_code:code,p_confirm:true}]);
+  await page.getByRole('tab',{name:'Cont'}).click();
+  await page.getByRole('button',{name:'adaugă întâi un email'}).click();
+  await expect(page.getByRole('region',{name:'Adaugă un email'})).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test('owners toggle events, group, online and administrator access on mobile',async ({page,network})=>{
   let admin = false;
   const row = {user_id:'member',email:'demo@example.com',first_name:'Ana',last_name:'Test',group_status:'none',

@@ -31,8 +31,8 @@ function EmailCodeChoice({ formRef }: ChoiceProps) {
       if (!session || !active) return;
       const member = await memberRequest(session.user.id,'read');
       if (!active) return;
-      setAddress(member.email);
-      for (const [name,value] of Object.entries({prenume:member.first_name,nume:member.last_name,email:member.email})) {
+      setAddress(member.email ?? '');
+      for (const [name,value] of Object.entries({prenume:member.first_name,nume:member.last_name,email:member.email ?? ''})) {
         const field = formRef.current?.elements.namedItem(name);
         if (field instanceof HTMLInputElement && !field.value) field.value = value;
       }
@@ -56,7 +56,7 @@ export function AccountActivation({activation}: {activation:NonNullable<ReturnTy
     setStatus('saving');
     const {memberRequest} = await import('../../../shared/lib/member');
     const member = await memberRequest(id,'read');
-    if (!member.first_name && !member.last_name && member.email.toLowerCase() === activation.email.toLowerCase()) {
+    if (!member.first_name && !member.last_name && member.email?.toLowerCase() === activation.email.toLowerCase()) {
       await memberRequest(id,'profile',{first_name:activation.first,last_name:activation.last,goal:member.goal});
     }
     setStatus('saved');

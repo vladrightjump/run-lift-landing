@@ -4,7 +4,7 @@ import { ConectareTelegram } from './ConectareTelegram';
 import { StareaPanoului } from './StareaPanoului';
 import kit from './Kit.module.css';
 
-export function SetariTelegram({ sursa }: { sursa: Panou }) {
+export function SetariTelegram({ sursa, faraEmail, spreEmail }: { sursa: Panou; faraEmail: boolean; spreEmail: () => void }) {
   const [eroare, setEroare] = useState(false);
   const [sigur, setSigur] = useState(false);
   const { panou } = sursa;
@@ -18,8 +18,9 @@ export function SetariTelegram({ sursa }: { sursa: Panou }) {
       <ConectareTelegram sursa={sursa} text="Conectează Telegram" />
     </> : <>
       <div className={kit.rand}><span>Conectat ca {panou.telegram_name}</span>
-        <button type="button" className={kit.buton} disabled={sursa.ocupat === 'dash_unlink'}
-          onClick={() => { if (sigur) void trimite('dash_unlink'); else setSigur(true); }}>{sigur ? 'Sigur deconectezi?' : 'Deconectează Telegram'}</button></div>
+        {faraEmail ? <small>Telegram e singura ta cale de intrare. Ca să-l deconectezi, <button type="button" className={kit.legatura} onClick={spreEmail}>adaugă întâi un email</button>.</small>
+        : <button type="button" className={kit.buton} disabled={sursa.ocupat === 'dash_unlink'}
+          onClick={() => { if (sigur) void trimite('dash_unlink'); else setSigur(true); }}>{sigur ? 'Sigur deconectezi?' : 'Deconectează Telegram'}</button>}</div>
       <div className={kit.rand}><span>Mesaje private de la bot<small>Confirmarea și reminderul dinaintea antrenamentului</small></span>
         <button type="button" role="switch" aria-checked={!!panou.messages} aria-label="Mesaje private de la bot" className={kit.buton}
           disabled={sursa.ocupat === 'dash_messages'} onClick={() => void trimite('dash_messages', { on: !panou.messages })}>

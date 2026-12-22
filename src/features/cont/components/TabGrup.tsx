@@ -1,4 +1,4 @@
-import type { Portal } from '../../../shared/lib/member';
+import { newsBy, type Portal } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
 import { CineVine } from './CineVine';
 import { Evenimente } from './Evenimente';
@@ -9,12 +9,12 @@ import styles from './TabGrup.module.css';
 
 export function TabGrup({ member, sursa, acum, cereGrup }: { member: Portal; sursa: Panou; acum: number; cereGrup: () => void }) {
   const { panou } = sursa;
-  const inGrup = member.group_status === 'approved' || member.schedule_access;
+  const inGrup = member.group_status === 'approved' || member.schedule_access || panou?.left_group;
   const zile = panou?.upcoming.filter((z) => Date.parse(z.at) > acum) ?? [];
   return <div className={styles.grila}>
     <div className={styles.coloana}>
       <section className={kit.sectiune}><h2>Grupul din parc</h2>
-        {member.group_status === 'pending' && <p>Organizatorii verifică cererea ta. Primești un email când decid.</p>}
+        {!inGrup && member.group_status === 'pending' && <p>Organizatorii verifică cererea ta. Primești {newsBy(member)} când decid.</p>}
         {!inGrup && member.group_status !== 'pending' && <>
           <p>Antrenamente în parc cu grupul. După aprobare vezi programul și cine vine.</p>
           <button type="button" className={kit.legatura} onClick={cereGrup}>Solicită acces în grup →</button></>}
