@@ -15,6 +15,6 @@ export const antrenament = (peste: number, rest: Partial<Dashboard['upcoming'][n
   return { date: at.slice(0, 10), at, starts_at: '06:10', location: 'Strada Vadul lui Vodă 21/3, Chișinău', status: 'scheduled', mine: null, coming: [], ...rest };
 };
 export const panou = (rest: Partial<Dashboard> = {}): Dashboard => ({
-  user_id: session.user.id, linked: false, telegram_name: null, member_status: null, messages: null, member_since: '2026-07-21',
+  user_id: session.user.id, linked: false, left_group: false, telegram_name: null, member_status: null, messages: null, member_since: '2026-07-21',
   goal: 8, upcoming: [], trainings: [], event: null, results: [], link: null, ...rest,
 });

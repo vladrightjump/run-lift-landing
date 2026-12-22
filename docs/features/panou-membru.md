@@ -21,6 +21,8 @@ Fără legătură se văd programul și cine vine, dar nu se poate răspunde și
 
 - Dacă ziua are deja rând, răspunsul intră în aceleași prezențe ca sondajul, iar botul redesenează mesajul din grup la următoarea trecere.
 - Dacă ziua nu are încă rând, răspunsul așteaptă în `runlift.member_answers` și se copiază când botul creează rândul.
+- Răspunsul de pe site pornește aceleași mesaje private ca votul din grup și apare în cronologia din admin.
+- Cine a ieșit sau a fost scos din grupul Telegram nu mai vede cine vine și nu mai poate răspunde cât timp contul e legat. Accesul de pe site se retrage separat, din Conturi.
 - Un antrenament anulat sau început nu mai primește răspunsuri.
 
 ## Lansare

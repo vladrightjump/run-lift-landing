@@ -18,7 +18,7 @@ export function TabGrup({ member, sursa, acum, cereGrup }: { member: Portal; sur
         {!inGrup && member.group_status !== 'pending' && <>
           <p>Antrenamente în parc cu grupul. După aprobare vezi programul și cine vine.</p>
           <button type="button" className={kit.legatura} onClick={cereGrup}>Solicită acces în grup →</button></>}
-        {inGrup && (panou ? <><ListaAntrenamente zile={zile} legat={panou.linked} />
+        {inGrup && (panou ? <>{panou.left_group ? <p>Nu mai ești în grupul din Telegram. Scrie-i unui organizator dacă vrei să revii.</p> : <ListaAntrenamente zile={zile} legat={panou.linked} />}
           <a className={kit.legatura} href="/antrenament">Vezi programele publicate →</a></> : <StareaPanoului sursa={sursa} />)}
       </section>
     </div>

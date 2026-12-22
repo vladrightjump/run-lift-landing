@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNow } from '../../../shared/lib/useNow';
 import type { Panou } from '../data/usePanou';
 import kit from './Kit.module.css';
 
@@ -7,24 +8,22 @@ import kit from './Kit.module.css';
  * filă deschisă după o cerere; pagina află singură de legătură la întoarcerea din Telegram.
  */
 export function ConectareTelegram({ sursa, text }: { sursa: Panou; text: string }) {
-  const [adresa, setAdresa] = useState<string>();
   const [eroare, setEroare] = useState(false);
+  const acum = useNow(30_000);
+  const ocupat = sursa.ocupat === 'dash_link';
   const cere = async () => {
     setEroare(false);
-    try {
-      const { link } = await sursa.trimite('dash_link');
-      const bot = link?.bot_username?.replace(/^@/, '') ?? '';
-      if (!link || !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(bot)) throw new Error('invalid_link');
-      setAdresa(`https://t.me/${bot}?start=cont_${link.code}`);
-    } catch { setEroare(true); }
+    try { await sursa.cereLink(); } catch { setEroare(true); }
   };
-  if (adresa) return <>
-    <a className={kit.principal} href={adresa} target="_blank" rel="noreferrer">Deschide Telegram și confirmă ↗</a>
+  if (sursa.link && sursa.link.expira > acum) return <>
+    <a className={kit.principal} href={sursa.link.adresa} target="_blank" rel="noreferrer">Deschide Telegram și confirmă ↗</a>
     <p>Apasă Start în bot, confirmă contul, apoi revino aici. Linkul e valabil 15 minute.</p>
+    <button type="button" className={kit.legatura} disabled={ocupat} onClick={() => void cere()}>Cere alt link</button>
   </>;
   return <>
-    <button type="button" className={kit.principal} disabled={sursa.ocupat === 'dash_link'} onClick={() => void cere()}>
-      {sursa.ocupat === 'dash_link' ? 'Se pregătește…' : text}</button>
+    {sursa.link && <p role="status">Linkul a expirat. Cere altul.</p>}
+    <button type="button" className={kit.principal} disabled={ocupat} onClick={() => void cere()}>
+      {ocupat ? 'Se pregătește…' : text}</button>
     {eroare && <p role="alert" className={kit.eroare}>Linkul nu a putut fi creat. Încearcă din nou.</p>}
   </>;
 }

@@ -55,11 +55,11 @@ Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`sesiu
 
 [Migrarea supabase-migration-profil-dashboard](supabase/sql/supabase-migration-profil-dashboard.sql) leagă contul de pe site de persoana din grupul Telegram și adaugă obiectivul lunar, recordurile și răspunsul „Vin / Nu pot" dat din `/cont`. Doar adăugiri: patru tabele `runlift.member_*`, coloana `training_sessions.poll_stale` și sursa `site` în `attendance_log`. Atinge schema `public`, folosită de bot. Cum funcționează: [docs/features/panou-membru.md](docs/features/panou-membru.md).
 
-**Ordinea:** migrarea, apoi botul, apoi site-ul. Site-ul nou peste baza veche arată „Antrenamentele nu au putut fi încărcate", dar profilul și cererile merg. Botul nou tolerează coloana lipsă, însă conectarea nu merge până la migrare. Înainte de aplicare, compară corpurile live ale `google_member`, `member_portal` și `merge_members` cu instantaneele: migrarea le recreează.
+**Ordinea:** migrarea, apoi botul, apoi site-ul. Site-ul nou peste baza veche arată „Antrenamentele nu au putut fi încărcate", dar profilul și cererile merg. Botul nou tolerează coloana lipsă, însă conectarea nu merge până la migrare. Cere coloana `events_access` din migrarea celor trei căi (există în producție, verificat pe 22 decembrie). Înainte de aplicare, compară corpurile live ale `google_member`, `member_portal`, `merge_members`, `claim_training_dm` și `admin_sala_voturi` cu instantaneele: migrarea le recreează. Pe 22 decembrie erau identice.
 
 **Verificare după aplicare:** `select count(*) from runlift.member_dashboards;` (0), `select runlift.upcoming_trainings();` (datele următoare din setările botului), apoi `select has_function_privilege('anon','public.link_member_account(text,bigint,boolean)','execute');` (`false`).
 
-**Întoarcere:** întâi site-ul și botul la versiunea veche. Apoi `drop trigger copy_site_answers on public.training_sessions;` și corpurile vechi ale `google_member`, `member_portal` și `merge_members` din `supabase/schema`. Tabelele noi și sursa `site` pot rămâne; ștergerea tabelelor pierde legăturile și recordurile sportivilor.
+**Întoarcere:** întâi site-ul și botul la versiunea veche. Apoi `drop trigger copy_site_answers on public.training_sessions;` și corpurile vechi ale celor cinci funcții recreate, din `supabase/schema`. Tabelele noi și sursa `site` pot rămâne; ștergerea tabelelor pierde legăturile și recordurile sportivilor.
 
 ## Anunțurile botului în grup — 19 decembrie 2026 (NEAPLICATĂ)
 

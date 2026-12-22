@@ -31,7 +31,7 @@ export type Training = {
 };
 export type ResultRow = { id: string; kind: string; seconds: number; done_on: string };
 export type Dashboard = {
-  user_id: string; linked: boolean; telegram_name: string | null; member_status: string | null; messages: boolean | null;
+  user_id: string; linked: boolean; left_group: boolean; telegram_name: string | null; member_status: string | null; messages: boolean | null;
   member_since: string; goal: number; upcoming: Training[]; trainings: { date: string; came: boolean }[];
   event: { number: number; starts_at: string } | null; results: ResultRow[];
   link: { code: string; bot_username: string | null } | null;

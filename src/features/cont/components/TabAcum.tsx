@@ -25,7 +25,7 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
     <div className={styles.principal}>
       {!inGrup && <PrimulAntrenament member={member} cereGrup={cereGrup} />}
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
-      {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} />}
+      {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} conectare={!inGrup || !urmator} />}
     </div>
     <div className={styles.lateral}>
       <div className={styles.doarLat}><CineVine zile={zile} /></div>

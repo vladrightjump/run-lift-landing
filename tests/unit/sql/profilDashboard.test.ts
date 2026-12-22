@@ -44,7 +44,9 @@ it('leagă contul doar după confirmare, cu un cod de unică folosință', async
   expect(await leaga(code, 501, false)).toEqual({ status: 'confirm', email: 'an***@example.com' });
   expect((await panou()).linked).toBe(false);
   expect(await leaga(code, 501)).toEqual({ status: 'linked' });
-  expect(await leaga(code, 501)).toEqual({ status: 'expired' });
+  // Apăsarea dublă a aceluiași om rămâne reușită; pentru altcineva codul e consumat.
+  expect(await leaga(code, 501)).toEqual({ status: 'linked' });
+  expect(await leaga(code, 502)).toEqual({ status: 'expired' });
   expect(await panou()).toMatchObject({ linked: true, telegram_name: 'Ana Pop', messages: false });
 
   const alt = await cont('doi', 'ion@example.com');
@@ -52,6 +54,9 @@ it('leagă contul doar după confirmare, cu un cod de unică folosință', async
   expect(await leaga(cod2, 501)).toEqual({ status: 'taken' });
   await db.exec("update runlift.member_link_codes set expires_at=now()");
   expect(await leaga(cod2, 502)).toEqual({ status: 'expired' });
+  // După deconectare, butonul vechi din bot nu mai leagă contul la loc.
+  await panou('dash_unlink');
+  expect(await leaga(code, 501)).toEqual({ status: 'expired' });
   await expect(caRol(db, 'anon', () => db.query("select public.link_member_account('x',1,true)"))).rejects.toThrow('permission denied');
 });
 
@@ -117,4 +122,31 @@ it('obiectivul și rezultatele sunt private și validate', async () => {
   expect((await panou()).results).toHaveLength(1);
   expect((await panou('dash_result_delete', { id: r.results[0].id })).results).toEqual([]);
   await expect(panou('dash_altceva')).rejects.toThrow('action_invalid');
+});
+
+it('răspunsul de pe site pornește mesajul privat și intră în cronologia din admin', async () => {
+  await leagaAna();
+  await panou('dash_messages', { on: true });
+  const [prima] = (await panou()).upcoming;
+  await db.query('insert into public.training_sessions(session_date,starts_at) values($1,$2)', [prima.date, '23:59']);
+  await panou('dash_answer', { date: prima.date, response: 'yes' });
+  const { rows } = await caRol(db, 'service_role', () => db.query<{ r: object }>("select runlift.claim_training_dm('-100',null,null) r"));
+  expect(rows[0].r).toMatchObject({ recipient: '501', kind: 'confirmation' });
+  const sesiune = (await db.query<{ id: string }>('select id from public.training_sessions')).rows[0].id;
+  const def = (await db.query<{ d: string }>("select pg_get_functiondef('runlift.admin_sala_voturi'::regproc) d")).rows[0].d;
+  expect(def).toContain("'site'");
+  expect((await db.query('select source, telegram_user_id::text from public.attendance_log where session_id=$1', [sesiune])).rows)
+    .toEqual([{ source: 'site', telegram_user_id: '501' }]);
+});
+
+it('cine a ieșit din grupul Telegram nu vede cine vine și nu poate răspunde', async () => {
+  await leagaAna();
+  const [prima, aDoua] = (await panou()).upcoming;
+  await panou('dash_answer', { date: aDoua.date, response: 'yes' });
+  await db.exec("insert into public.telegram_group_memberships(telegram_user_id,chat_id,state) values(501,'-100','kicked')");
+  expect(await panou()).toMatchObject({ left_group: true, upcoming: [] });
+  await expect(panou('dash_answer', { date: prima.date, response: 'yes' })).rejects.toThrow('group_required');
+  // Nici răspunsul dat înainte nu mai ajunge în sondaj.
+  await db.query('insert into public.training_sessions(session_date,starts_at) values($1,$2)', [aDoua.date, '23:59']);
+  expect((await db.query('select 1 from public.attendance')).rows).toEqual([]);
 });

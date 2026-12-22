@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { antrenament, member, panou, session } from '../../../tests/support/builders/member';
@@ -10,7 +10,7 @@ import { ContPage } from './ContPage';
 
 // jsdom n-are `matchMedia`; cu mișcarea redusă, cifrele apar direct.
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })); });
-afterEach(() => { vi.unstubAllGlobals(); localStorage.removeItem('runlift-member'); window.history.replaceState(null, '', '/'); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.removeItem('runlift-member'); window.history.replaceState(null, '', '/'); });
 
 it('verifică emailul, păstrează datele private și permite cererea de grup doar după conectare', async ()=>{
   const actions:string[] = [];
@@ -211,4 +211,26 @@ it('salvează obiectivul și rezultatele', async () => {
   apasa('Șterge');
   apasa('Sigur ștergi?');
   await screen.findByText(/Trece un timp/);
+});
+
+it('linkul de Telegram e același în toate taburile și poate fi cerut din nou', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  const { cereri } = serverPanou(inGrup, panou({ upcoming: [antrenament(2)] }));
+  apasa(await screen.findByText('Conectează Telegram ca să confirmi').then((b) => b.textContent!));
+  await screen.findByRole('link', { name: /Deschide Telegram/ });
+  fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
+  expect(screen.getByRole('link', { name: /Deschide Telegram/ })).toBeTruthy();
+  apasa('Cere alt link');
+  await waitFor(() => expect(cereri.map(([a]) => a)).toEqual(['dash_link', 'dash_link']));
+  await screen.findByRole('link', { name: /Deschide Telegram/ });
+  act(() => { vi.advanceTimersByTime(15 * 60_000); });
+  await waitFor(() => expect(screen.queryByRole('link', { name: /Deschide Telegram/ })).toBeNull());
+  expect(screen.getByRole('button', { name: 'Conectează Telegram' })).toBeTruthy();
+});
+
+it('cine nu mai e în grupul din Telegram nu poate confirma', async () => {
+  serverPanou(inGrup, panou({ linked: true, left_group: true, trainings: [{ date: '2026-07-21', came: true }] }));
+  await screen.findByText(/nu poți confirma de aici/);
+  expect(screen.queryByRole('button', { name: 'Vin' })).toBeNull();
+  expect(screen.getByText('În pauză')).toBeTruthy();
 });

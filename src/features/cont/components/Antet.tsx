@@ -5,7 +5,7 @@ import styles from './Antet.module.css';
 
 function stare(member: Portal, panou?: Dashboard): { text: string; ton: 'ok' | 'wait' | 'off' } {
   if (member.group_status === 'approved') {
-    return panou?.member_status === 'cancelled' ? { text: 'În pauză', ton: 'wait' } : { text: 'Membru', ton: 'ok' };
+    return panou?.member_status === 'cancelled' || panou?.left_group ? { text: 'În pauză', ton: 'wait' } : { text: 'Membru', ton: 'ok' };
   }
   if (member.group_status === 'pending') return { text: 'În verificare', ton: 'wait' };
   return { text: 'Fără grup', ton: 'off' };

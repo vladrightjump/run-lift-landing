@@ -48,7 +48,8 @@ export function UrmatorulAntrenament({ sursa, acum }: { sursa: Panou; acum: numb
     {anulat && <p className={styles.anulat}><span className={kit.pill} data-tone="bad">Anulat</span>
       {ziuaSaptamanii(anulat.date)}, {ziScurta(anulat.date)}, {anulat.starts_at}</p>}
     <h2>{anulat ? 'Următorul care are loc' : 'Următorul antrenament'}</h2>
-    {!urmator ? <p>Nu e programat niciun antrenament. Programul nou apare aici.</p> : <>
+    {sursa.panou!.left_group ? <p>Nu mai ești în grupul din Telegram, așa că nu poți confirma de aici. Scrie-i unui organizator dacă vrei să revii.</p>
+      : !urmator ? <p>Nu e programat niciun antrenament. Programul nou apare aici.</p> : <>
       <p className={styles.cand}><span>{ziuaSaptamanii(urmator.date)}</span> <span>{urmator.starts_at}</span></p>
       <p className={styles.detalii}><strong>{ziScurta(urmator.date)}</strong> · începe în {panaLa(Date.parse(urmator.at) - acum)}</p>
       <p className={styles.loc}>{urmator.location} <a href={harta(urmator.location)} target="_blank" rel="noreferrer">Vezi harta ↗</a></p>

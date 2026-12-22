@@ -63,10 +63,28 @@ begin
     select 1 from public.attendance x where x.member_id=p_member and x.response='yes' and x.session_id<>p_session), now())
   on conflict (session_id, member_id) do update set response=excluded.response,
     is_first_training=excluded.is_first_training, responded_at=excluded.responded_at;
-  insert into public.attendance_log(session_id, member_id, response, source) values (p_session, p_member, p_response, 'site');
+  -- Identitatea din Telegram însoțește votul, ca la sondaj: de ea depind mesajele private.
+  insert into public.attendance_log(session_id, member_id, response, source, telegram_user_id)
+    select p_session, p_member, p_response, 'site', m.telegram_user_id from public.members m where m.id=p_member;
   update public.training_sessions set poll_stale=true where id=p_session;
 end $$;
 revoke all on function runlift.save_site_answer(uuid,uuid,text) from public, anon, authenticated, service_role;
+
+-- Cine a ieșit sau a fost scos din grupul Telegram, chiar dacă accesul de pe site a rămas.
+create or replace function runlift.left_group(p_member uuid)
+returns boolean language sql stable security definer set search_path to '' as $$
+  select exists(select 1 from public.members m
+    join public.telegram_group_memberships g on g.telegram_user_id=m.telegram_user_id
+    where m.id=p_member and g.state in ('left','kicked'))
+$$;
+revoke all on function runlift.left_group(uuid) from public, anon, authenticated, service_role;
+
+-- Un singur scriitor pe zi: fără el, un răspuns dat exact când botul creează rândul s-ar pierde.
+create or replace function runlift.lock_training_day(p_day date)
+returns void language sql volatile security definer set search_path to '' as $$
+  select pg_advisory_xact_lock(hashtext('runlift.site_answer'), p_day - date '2000-01-01')
+$$;
+revoke all on function runlift.lock_training_day(date) from public, anon, authenticated, service_role;
 
 -- Răspunsurile date înainte să existe rândul intră în prezențe odată cu el.
 -- O eroare aici nu oprește niciodată sondajul botului.
@@ -74,11 +92,12 @@ create or replace function runlift.copy_site_answers()
 returns trigger language plpgsql security definer set search_path to '' as $$
 declare r record;
 begin
+  perform runlift.lock_training_day(new.session_date);
   for r in select d.member_id, a.response from runlift.member_answers a
     join runlift.member_dashboards d on d.user_id=a.user_id
     join runlift.member_accounts m on m.user_id=a.user_id
     where a.session_date=new.session_date and d.member_id is not null
-      and (m.group_status='approved' or m.schedule_access)
+      and (m.group_status='approved' or m.schedule_access) and not runlift.left_group(d.member_id)
   loop
     perform runlift.save_site_answer(new.id, r.member_id, r.response);
   end loop;
@@ -105,6 +124,7 @@ declare
   local_now timestamp := now() at time zone 'Europe/Chisinau';
   today date := (now() at time zone 'Europe/Chisinau')::date;
   in_group boolean;
+  gone boolean;
   code text;
   target record;
   upcoming jsonb;
@@ -114,7 +134,8 @@ begin
   insert into runlift.member_dashboards(user_id) values(uid) on conflict do nothing;
   select * into board from runlift.member_dashboards where user_id=uid for update;
   select * into cfg from public.bot_config where id=1;
-  in_group := account.group_status='approved' or account.schedule_access;
+  gone := runlift.left_group(board.member_id);
+  in_group := (account.group_status='approved' or account.schedule_access) and not gone;
 
   if p_action='dash_goal' then
     update runlift.member_dashboards set monthly_goal=(p_data->>'goal')::smallint where user_id=uid returning * into board;
@@ -132,6 +153,7 @@ begin
       on conflict (user_id) do update set code_hash=excluded.code_hash, expires_at=excluded.expires_at;
   elsif p_action='dash_unlink' then
     update runlift.member_dashboards set member_id=null, linked_at=null where user_id=uid returning * into board;
+    delete from runlift.member_link_codes where user_id=uid;
     delete from runlift.member_answers where user_id=uid;
   elsif p_action='dash_messages' then
     if board.member_id is null then raise exception 'link_required'; end if;
@@ -146,18 +168,15 @@ begin
     if not in_group then raise exception 'group_required'; end if;
     if board.member_id is null then raise exception 'link_required'; end if;
     if p_data->>'response' is null or p_data->>'response' not in ('yes','no') then raise exception 'answer_invalid'; end if;
+    perform runlift.lock_training_day((p_data->>'date')::date);
     select * into target from runlift.upcoming_trainings() u where u.session_date=(p_data->>'date')::date;
     if not found or target.status<>'scheduled' then raise exception 'training_unavailable'; end if;
-    -- Rândul poate apărea chiar acum, din sondaj: răspunsul se scrie întâi în așteptare,
-    -- apoi, dacă rândul există deja, direct în prezențe.
+    -- Fără rând încă, răspunsul așteaptă; îl mută triggerul când botul creează ziua.
     if target.id is null then
       insert into runlift.member_answers(user_id,session_date,response) values(uid,target.session_date,p_data->>'response')
         on conflict (user_id,session_date) do update set response=excluded.response, answered_at=now();
-      select s.id into target.id from public.training_sessions s where s.session_date=target.session_date;
-    end if;
-    if target.id is not null then
+    else
       perform runlift.save_site_answer(target.id, board.member_id, p_data->>'response');
-      delete from runlift.member_answers where user_id=uid and session_date=target.session_date;
     end if;
   end if;
 
@@ -182,7 +201,7 @@ begin
             join runlift.member_dashboards d on d.user_id=w.user_id
             join runlift.member_accounts ma on ma.user_id=w.user_id
             where u.id is null and w.session_date=u.session_date and w.response='yes'
-              and (ma.group_status='approved' or ma.schedule_access)
+              and (ma.group_status='approved' or ma.schedule_access) and not runlift.left_group(d.member_id)
         ) v join public.members m on m.id=v.member_id
       ) c on true;
   end if;
@@ -195,6 +214,7 @@ begin
   return jsonb_build_object(
     'user_id',uid,
     'linked',board.member_id is not null,
+    'left_group',gone,
     'telegram_name',person.full_name,
     'member_status',person.status,
     'messages',person.bot_dm_enabled,
@@ -270,13 +290,15 @@ begin
 end $$;
 
 -- Legarea, din bot. Fără `p_confirm` doar arată al cui e contul: cine primește linkul
--- altcuiva vede adresa străină și renunță. Codul se consumă la confirmare.
+-- altcuiva vede adresa străină și renunță. După confirmare, codul răspunde `linked` doar aceluiași
+-- om (apăsare dublă, mesaj retrimis de Telegram) și e `expired` pentru oricine altcineva.
 create or replace function public.link_member_account(p_code text, p_telegram_id bigint, p_confirm boolean default false)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare
   account uuid;
   mail text;
   person uuid;
+  owner uuid;
 begin
   select c.user_id, coalesce(m.member_email,u.email) into account, mail
     from runlift.member_link_codes c join runlift.member_accounts m on m.user_id=c.user_id
@@ -286,6 +308,9 @@ begin
   if account is null then return jsonb_build_object('status','expired'); end if;
   select id into person from public.members where telegram_user_id=p_telegram_id;
   if person is null then return jsonb_build_object('status','not_member'); end if;
+  select member_id into owner from runlift.member_dashboards where user_id=account;
+  if owner=person then return jsonb_build_object('status','linked'); end if;
+  if owner is not null then return jsonb_build_object('status','expired'); end if;
   if exists(select 1 from runlift.member_dashboards where member_id=person and user_id<>account) then
     return jsonb_build_object('status','taken');
   end if;
@@ -294,11 +319,90 @@ begin
   end if;
   insert into runlift.member_dashboards(user_id,member_id,linked_at) values(account,person,now())
     on conflict (user_id) do update set member_id=excluded.member_id, linked_at=excluded.linked_at;
-  delete from runlift.member_link_codes where user_id=account;
   return jsonb_build_object('status','linked');
 end $$;
 revoke all on function public.link_member_account(text,bigint,boolean) from public, anon, authenticated;
 grant execute on function public.link_member_account(text,bigint,boolean) to service_role;
+
+-- Mesajele private și cronologia din admin numără și răspunsurile de pe site.
+CREATE OR REPLACE FUNCTION runlift.claim_training_dm(p_group text, p_user bigint, p_session uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  item record;
+begin
+  for item in
+    select s.id, m.telegram_user_id, s.session_date, s.starts_at, s.location,
+      case when c.private_confirmation and sent.session_id is null and
+        (p_user is not null or a.responded_at >= now()-interval '5 minutes')
+        then 'confirmation' else 'reminder' end as kind
+    from public.training_sessions s
+    join public.attendance a on a.session_id=s.id and a.response='yes'
+    join public.members m on m.id=a.member_id and m.bot_dm_enabled and m.status='active'
+    join public.bot_config c on c.id=1 and c.enabled
+    left join public.telegram_group_memberships g on g.telegram_user_id=m.telegram_user_id
+    left join runlift.training_dm_log sent on sent.session_id=s.id
+      and sent.recipient=m.telegram_user_id and sent.kind='confirmation'
+    cross join lateral (select (s.session_date+s.starts_at) at time zone 'Europe/Chisinau' as instant) t
+    where s.status='scheduled' and s.session_date>=runlift.sala_azi() and t.instant>now()
+      and m.telegram_user_id>0 and (p_user is null or m.telegram_user_id=p_user)
+      and (p_session is null or s.id=p_session)
+      and (g.telegram_user_id is null or (g.chat_id=p_group and g.state not in ('left','kicked')))
+      and (p_session is not null or (
+        select l.source in ('telegram','site') and l.response='yes' and l.telegram_user_id=m.telegram_user_id
+        from public.attendance_log l where l.session_id=s.id and l.member_id=m.id
+        order by l.created_at desc limit 1
+      ))
+      and (
+        (c.private_confirmation and sent.session_id is null
+          and (p_user is not null or a.responded_at>=now()-interval '5 minutes'))
+        or (p_user is null and c.private_reminder_minutes>0
+          and now() >= t.instant-make_interval(mins=>c.private_reminder_minutes)
+          and now() < t.instant-make_interval(mins=>c.private_reminder_minutes)+interval '10 minutes'
+          and a.responded_at < t.instant-make_interval(mins=>c.private_reminder_minutes)
+          and (sent.claimed_at is null or sent.claimed_at < now()-interval '10 minutes')
+          and not exists(select from runlift.training_dm_log r where r.session_id=s.id
+            and r.recipient=m.telegram_user_id and r.kind='reminder'))
+      )
+    order by t.instant, a.responded_at
+  loop
+    insert into runlift.training_dm_log(session_id,recipient,kind)
+      values(item.id,item.telegram_user_id,item.kind) on conflict do nothing;
+    if found then
+      return jsonb_build_object('session',item.id,'recipient',item.telegram_user_id::text,
+        'kind',item.kind,'date',item.session_date,'time',to_char(item.starts_at,'HH24:MI'),
+        'location',item.location);
+    end if;
+  end loop;
+  return null;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION runlift.admin_sala_voturi(p_token uuid, p_sesiune uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not runlift.admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  return jsonb_build_object(
+    'posted_at', (select poll_recorded_at from public.training_sessions where id = p_sesiune),
+    'votes', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'member_id', m.id, 'name', m.full_name, 'response', l.response, 'at', l.created_at
+      ) order by l.created_at, l.id)
+      from public.attendance_log l
+      join public.members m on m.id = l.member_id
+      where l.session_id = p_sesiune and l.source in ('telegram','site')
+        and not m.is_admin and l.response in ('yes', 'no')
+    ), '[]'::jsonb)
+  );
+end $function$
+;
 
 -- Unirea a două persoane păstrează legătura cu contul.
 create or replace function public.merge_members(keep uuid, remove uuid)
