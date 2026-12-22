@@ -10,7 +10,7 @@ const original = { fetch: globalThis.fetch, log: console.log, warn: console.warn
 afterEach(() => { globalThis.fetch = original.fetch; Object.assign(console, { log: original.log, warn: original.warn, error: original.error }); });
 
 const code = 'c'.repeat(32);
-function fixture({ status = 'member', telegramDown = false, entry = { status: 'ready', code } as object, databaseDown = false } = {}) {
+function fixture({ status = 'member', telegramDown = false, entry = { status: 'ready', code } as object, databaseDown = false, savedByUsername = false } = {}) {
   const calls: { method: string; body: any }[] = [];
   const logs: string[] = [];
   for (const level of ['log', 'warn', 'error'] as const) console[level] = (...args: unknown[]) => { logs.push(args.join(' ')); };
@@ -18,6 +18,10 @@ function fixture({ status = 'member', telegramDown = false, entry = { status: 'r
     const method = String(url).split('?')[0].split('/').at(-1)!;
     const body = JSON.parse(String(init?.body ?? 'null'));
     calls.push({ method, body });
+    if (method === 'members' && init?.method === 'GET') {
+      const query = new URL(String(url)).searchParams;
+      return Response.json(savedByUsername && query.get('telegram_username') === 'ilike.ana\\_pop' ? { id: 'm1' } : null);
+    }
     switch (method) {
       case 'getChatMember':
         if (telegramDown) throw new Error('down');
@@ -30,10 +34,10 @@ function fixture({ status = 'member', telegramDown = false, entry = { status: 'r
       default: return Response.json(null);
     }
   };
-  const from = { id: 5, first_name: 'Ana', last_name: 'Pop', username: 'anapop' };
+  const from = { id: 5, first_name: 'Ana', last_name: 'Pop', username: 'ana_pop' };
   return {
     logs,
-    of: (name: string) => calls.filter((c) => c.method === name).map((c) => c.body),
+    of: (name: string) => calls.filter((c) => c.method === name && (name !== 'members' || c.body)).map((c) => c.body),
     text: (text: string, chat = { id: 5, type: 'private' }) => handleUpdate({ message: { message_id: 1, chat, from, text } } as never),
     tap: (chat = { id: 5, type: 'private' }) => handleUpdate({ callback_query: { id: 'q', from, data: 'ct:open', message: { message_id: 1, chat } } }),
   };
@@ -58,6 +62,13 @@ for (const [name, act] of [
     assert.ok(!f.logs.join('\n').includes(code));
   });
 }
+
+test('a record saved with only the username gets the Telegram ID instead of a duplicate', async () => {
+  const f = fixture({ savedByUsername: true });
+  await f.text('/cont');
+  assert.deepEqual(f.of('members'), [{ telegram_user_id: 5 }]);
+  assert.equal(f.of('sendMessage').length, 1);
+});
 
 test('a former member without an account gets an explanation, no link and no member record', async () => {
   const f = fixture({ status: 'left', entry: { status: 'not_member' } });

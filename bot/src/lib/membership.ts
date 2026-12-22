@@ -30,9 +30,29 @@ export async function recordMembership(chatId: string | number, member: Telegram
   }
 }
 
-/** A member record for someone verified in the group. An existing record stays as it is. */
+/** An exact, case-insensitive username filter: in ILIKE, the underscore matches any character. */
+export const exactUsername = (username: string) => username.replace(/[\\%_]/g, '\\$&');
+
+/**
+ * A member record for someone verified in the group. An existing record stays as it is; one that
+ * organizers saved with only the username gets the Telegram ID, as at the first vote.
+ */
 export async function ensureMember(user: TelegramMember['user'], privateMessages: boolean): Promise<void> {
-  const { error } = await createAdminClient().from('members').upsert({
+  const db = createAdminClient();
+  const known = await db.from('members').select('id').eq('telegram_user_id', user.id).maybeSingle();
+  if (known.error) throw known.error;
+  if (known.data) return;
+  if (user.username) {
+    const saved = await db.from('members').select('id').is('telegram_user_id', null)
+      .ilike('telegram_username', exactUsername(user.username)).maybeSingle();
+    if (saved.error) throw saved.error;
+    if (saved.data) {
+      const linked = await db.from('members').update({ telegram_user_id: user.id }).eq('id', saved.data.id);
+      if (linked.error) throw linked.error;
+      return;
+    }
+  }
+  const { error } = await db.from('members').upsert({
     telegram_user_id: user.id, telegram_username: user.username ?? null,
     full_name: [user.first_name, user.last_name].filter(Boolean).join(' ').slice(0, 80) || 'Membru ' + user.id,
     status: 'active', bot_dm_enabled: privateMessages,

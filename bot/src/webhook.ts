@@ -7,7 +7,7 @@ import { broadcastControl } from './broadcast-control.js';
 import { FORM_ORGANIZER_COMMANDS, handleFormReport } from './member-form-reports.js';
 import { MEMBER_COMMANDS, memberForms } from './member-forms.js';
 import { trialCallback, trialJoinRequest, trialPrivateMessage, trialOrganizerText, missingTrialSchema } from './lib/trial.js';
-import { currentTelegramMember, ensureMember, membershipState, recordMembershipUpdate } from "./lib/membership.js";
+import { currentTelegramMember, ensureMember, exactUsername, membershipState, recordMembershipUpdate } from "./lib/membership.js";
 import { memberControl, memberControlDeps } from "./member-control.js";
 import { inactivityCallback, inactivityControlDeps } from "./inactivity-control.js";
 import { attendanceControl, attendancePorts } from "./attendance-control.js";
@@ -502,7 +502,7 @@ async function resolveMember(
     const byUsername = await observeDatabase("vote.read_member_username", () => supabase
       .from("members")
       .select("id")
-      .ilike("telegram_username", username)
+      .ilike("telegram_username", exactUsername(username))
       .is("telegram_user_id", null)
       .maybeSingle(), "retry", context);
     if (byUsername) {

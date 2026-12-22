@@ -6,7 +6,7 @@ import { createAdminClient } from '../lib/supabase.js';
 import { sendMessage } from '../lib/telegram.js';
 
 const TEXT: Record<string, string> = {
-  approve: 'Ai din nou acces la grupul din parc pe site. Vezi programul și confirmi antrenamentele din contul tău.',
+  approve: 'Ai acces la grupul din parc pe site. Vezi programul și confirmi antrenamentele din contul tău.',
   decline: 'Cererea ta de acces în grup pe site nu a fost aprobată. Poți trimite una nouă din cont.',
   revoke: 'Accesul tău la grupul din parc pe site a fost retras. Pentru întrebări, scrie-i unui organizator.',
   enable: 'Programul online este activ în contul tău de pe site.',
