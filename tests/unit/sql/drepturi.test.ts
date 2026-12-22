@@ -136,6 +136,8 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
    */
   const PERMISE_PUBLIC = [
     'google_manage', 'google_member',
+    // Linkul din bot: codul de 128 de biți e singura cheie, iar răspunsul e doar o sesiune de sportiv.
+    'member_entry',
     'public_trial_config', 'admin_trial_data', 'admin_trial_config', 'admin_trial_attendance', 'admin_trial_reply', 'admin_trial_retry',
     'public_stats',
     'public_config',
@@ -209,6 +211,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
   /** Funcțiile care poartă date pe care clientul nu trebuie să le vadă. */
   const DOAR_SERVER = [
     'account_dashboard', 'upcoming_trainings', 'save_site_answer', 'copy_site_answers', 'left_group', 'lock_training_day',
+    'telegram_state', 'group_access', 'member_email_exchange', 'claim_access_notice', 'finish_access_notice',
     'google_exchange', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
     'anunt_recipients',
     'admin_replay_anunt_lookup',
