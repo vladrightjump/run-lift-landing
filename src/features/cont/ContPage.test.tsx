@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { antrenament, member, panou, session } from '../../../tests/support/builders/member';
@@ -10,7 +10,7 @@ import { ContPage } from './ContPage';
 
 // jsdom n-are `matchMedia`; cu mișcarea redusă, cifrele apar direct.
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })); });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.removeItem('runlift-member'); window.history.replaceState(null, '', '/'); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.removeItem('runlift-member'); sessionStorage.clear(); window.history.replaceState(null, '', '/'); });
 
 it('verifică emailul, păstrează datele private și permite cererea de grup doar după conectare', async ()=>{
   const actions:string[] = [];
@@ -125,7 +125,7 @@ function serverPanou(contul: object, start = panou()) {
     const { p_action, p_data } = await request.json() as { p_action: string; p_data: Record<string, unknown> };
     if (p_action === 'read') return HttpResponse.json({ ...member, first_name: 'Ana', ...contul });
     if (p_action !== 'dashboard') cereri.push([p_action, p_data]);
-    if (control.pica) return HttpResponse.json({ message: 'training_unavailable' }, { status: 400 });
+    if (control.pica && p_action !== 'dashboard') return HttpResponse.json({ message: 'training_unavailable' }, { status: 400 });
     if (p_action === 'dash_answer') stare = { ...stare, upcoming: stare.upcoming.map((z) =>
       z.date === p_data.date ? { ...z, mine: p_data.response as 'yes' } : z) };
     if (p_action === 'dash_goal') stare = { ...stare, goal: Number(p_data.goal) };
@@ -167,11 +167,10 @@ it('un antrenament anulat lasă butonul pe următorul care are loc', async () =>
 
 it('fără Telegram conectat dă linkul spre bot și nu arată cifre goale', async () => {
   serverPanou(inGrup, panou({ upcoming: [antrenament(2)] }));
-  await screen.findByText('Conectează Telegram ca să confirmi');
+  const link = await screen.findByRole('link', { name: 'Conectează Telegram ca să confirmi' });
   expect(screen.queryByRole('button', { name: 'Vin' })).toBeNull();
   expect(screen.queryByRole('img', { name: /luna asta/ })).toBeNull();
-  apasa('Conectează Telegram ca să confirmi');
-  expect((await screen.findByRole('link', { name: /Deschide Telegram/ })).getAttribute('href'))
+  expect(link.getAttribute('href'))
     .toBe('https://t.me/RunLiftBot?start=cont_' + 'a'.repeat(32));
 });
 
@@ -213,19 +212,67 @@ it('salvează obiectivul și rezultatele', async () => {
   await screen.findByText(/Trece un timp/);
 });
 
-it('linkul de Telegram e același în toate taburile și poate fi cerut din nou', async () => {
+it('linkul de Telegram e același în toate taburile, după reîncărcare, și poate fi cerut din nou', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
   const { cereri } = serverPanou(inGrup, panou({ upcoming: [antrenament(2)] }));
-  apasa(await screen.findByText('Conectează Telegram ca să confirmi').then((b) => b.textContent!));
-  await screen.findByRole('link', { name: /Deschide Telegram/ });
+  const linkuri = () => cereri.filter(([a]) => a === 'dash_link').length;
+  const link = await screen.findByRole('link', { name: /Conectează Telegram/ });
+  expect(screen.queryByRole('button', { name: /Cere alt link/ })).toBeNull();
+  link.addEventListener('click', (e) => e.preventDefault());
+  fireEvent.click(link);
+  await screen.findAllByText(/Aștept confirmarea din Telegram/);
   fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
-  expect(screen.getByRole('link', { name: /Deschide Telegram/ })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Conectează Telegram' })).toBeTruthy();
+  cleanup();
+  render(<ContPage />);
+  await screen.findAllByText(/Aștept confirmarea din Telegram/);
+  expect(linkuri()).toBe(1);
   apasa('Cere alt link');
-  await waitFor(() => expect(cereri.map(([a]) => a)).toEqual(['dash_link', 'dash_link']));
-  await screen.findByRole('link', { name: /Deschide Telegram/ });
-  act(() => { vi.advanceTimersByTime(15 * 60_000); });
-  await waitFor(() => expect(screen.queryByRole('link', { name: /Deschide Telegram/ })).toBeNull());
-  expect(screen.getByRole('button', { name: 'Conectează Telegram' })).toBeTruthy();
+  await waitFor(() => expect(linkuri()).toBe(2));
+  await screen.findAllByText(/Se deschide Telegram/);
+  act(() => { vi.advanceTimersByTime(11 * 60_000); });
+  await waitFor(() => expect(linkuri()).toBe(3));
+  await screen.findByRole('link', { name: /Conectează Telegram/ });
+});
+
+it('după deschiderea botului, legătura apare fără reîncărcare', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  let legat = false;
+  let cod = 'b'.repeat(32);
+  serverPanou(inGrup, panou({ upcoming: [antrenament(2)] }));
+  server.use(rpcHandler('member_portal', async ({ request }) => {
+    const { p_action } = await request.json() as { p_action: string };
+    if (p_action === 'read') return HttpResponse.json({ ...member, ...inGrup });
+    return HttpResponse.json(panou({ linked: legat, upcoming: [antrenament(2)],
+      ...(p_action === 'dash_link' && { link: { code: cod, bot_username: 'RunLiftBot' } }) }));
+  }));
+  const link = await screen.findByRole('link', { name: /Conectează Telegram/ });
+  link.addEventListener('click', (e) => e.preventDefault());
+  fireEvent.click(link);
+  legat = true;
+  await screen.findAllByText(/Aștept confirmarea/);
+  act(() => { vi.advanceTimersByTime(6_000); });
+  await screen.findByRole('button', { name: 'Vin' });
+  legat = false;
+  expect(sessionStorage.getItem('runlift-link-telegram')).toContain('b'.repeat(32));
+  fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
+  cod = 'c'.repeat(32);
+  apasa('Deconectează Telegram');
+  apasa('Sigur deconectezi?');
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Conectează Telegram' }).getAttribute('href')).toContain(cod));
+});
+
+it('dacă linkul nu se poate pregăti, butonul rămâne și spune ce s-a întâmplat', async () => {
+  const { control } = serverPanou(inGrup, panou({ upcoming: [antrenament(2)] }));
+  control.pica = true;
+  const buton = await screen.findByRole('button', { name: /Conectează Telegram/ });
+  await waitFor(() => expect((buton as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.click(buton);
+  await screen.findByText(/Linkul nu a putut fi creat/);
+  control.pica = false;
+  fireEvent.click(buton);
+  await screen.findByRole('link', { name: /Conectează Telegram/ });
 });
 
 it('cine nu mai e în grupul din Telegram nu poate confirma', async () => {

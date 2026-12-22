@@ -5,6 +5,7 @@ import type { Panou } from '../data/usePanou';
 import { ziScurta, ziuaSaptamanii } from '../lib/date';
 import { panaLa } from '../lib/progres';
 import { ConectareTelegram } from './ConectareTelegram';
+import { Sageata } from './Sageata';
 import kit from './Kit.module.css';
 import styles from './UrmatorulAntrenament.module.css';
 
@@ -52,7 +53,7 @@ export function UrmatorulAntrenament({ sursa, acum }: { sursa: Panou; acum: numb
       : !urmator ? <p>Nu e programat niciun antrenament. Programul nou apare aici.</p> : <>
       <p className={styles.cand}><span>{ziuaSaptamanii(urmator.date)}</span> <span>{urmator.starts_at}</span></p>
       <p className={styles.detalii}><strong>{ziScurta(urmator.date)}</strong> · începe în {panaLa(Date.parse(urmator.at) - acum)}</p>
-      <p className={styles.loc}>{urmator.location} <a href={harta(urmator.location)} target="_blank" rel="noreferrer">Vezi harta ↗</a></p>
+      <p className={styles.loc}>{urmator.location} <a href={harta(urmator.location)} target="_blank" rel="noreferrer">Vezi harta <Sageata /></a></p>
       <Venite nume={urmator.coming} />
       <div className={styles.actiuni}>
         {!sursa.panou!.linked ? <ConectareTelegram sursa={sursa} text="Conectează Telegram ca să confirmi" />

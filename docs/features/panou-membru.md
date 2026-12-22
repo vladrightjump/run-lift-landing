@@ -13,7 +13,7 @@
 
 ## Legătura cu Telegram
 
-Contul de pe site nu știe singur cine e omul din grup. Sportivul apasă **Conectează Telegram**, deschide botul cu un cod de unică folosință și confirmă adresa mascată a contului. Codul expiră după 15 minute. Un om din Telegram se leagă de un singur cont. Legătura se rupe din **Cont → Telegram**.
+Contul de pe site nu știe singur cine e omul din grup. Sportivul apasă **Conectează Telegram**, deschide botul cu un cod de unică folosință și confirmă adresa mascată a contului. Codul se cere când apare butonul, ca o singură apăsare să deschidă Telegram, și expiră după 15 minute. Un om din Telegram se leagă de un singur cont. Legătura se rupe din **Cont → Telegram**.
 
 Fără legătură se văd programul și cine vine, dar nu se poate răspunde și nu apar cifre.
 

@@ -1,6 +1,7 @@
 import type { Portal } from '../../../shared/lib/member';
 import { momentComplet } from '../../../shared/lib/formatare';
 import { trialLink, usePublicTrialStare } from '../../trial';
+import { Sageata } from './Sageata';
 import kit from './Kit.module.css';
 import styles from './PrimulAntrenament.module.css';
 
@@ -16,7 +17,7 @@ export function PrimulAntrenament({ member, cereGrup }: { member: Portal; cereGr
         : 'Vino la o probă și cunoaște grupul. Ne antrenăm împreună pentru HYROX, indiferent de nivel.'}</p>}
     {config?.next_session && !inVerificare && <p><strong>Următorul: {momentComplet(config.next_session.starts_at)}</strong><br />{config.next_session.location}</p>}
     <div className={styles.actiuni}>
-      {legatura && !inVerificare && <a className={kit.principal} href={legatura}>Rezervă în Telegram ↗</a>}
+      {legatura && !inVerificare && <a className={kit.principal} href={legatura}>Rezervă în Telegram <Sageata /></a>}
       {!inVerificare && <button type="button" className={legatura ? kit.buton : kit.principal} onClick={cereGrup}>Solicită acces în grup</button>}
     </div>
   </section>;
