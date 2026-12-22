@@ -29,7 +29,7 @@
 .booking address { margin: .25rem 0 0; color: var(--muted); font-style: normal; }
 .booking .next { margin-block-start: .55rem; color: var(--muted); }
 .next strong { color: var(--ink); }
-.bookingButton { display: flex; align-items: center; justify-content: space-between; gap: .85rem; width: min(100%, 26rem); min-height: 64px; margin-block-start: .85rem; padding: .8rem clamp(.85rem, 2vw, 1.3rem); border-radius: 2px; background: var(--accent); color: var(--page); font: 400 clamp(1.05rem, 1.5vw, 1.25rem)/1.2 Anton, sans-serif; letter-spacing: .065em; text-transform: uppercase; text-decoration: none; }
+.bookingButton { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: .85rem; width: min(100%, 26rem); min-height: 64px; margin-block-start: .85rem; padding: .8rem clamp(.85rem, 2vw, 1.3rem); border-radius: 2px; background: var(--accent); color: var(--page); font: 400 clamp(1.05rem, 1.5vw, 1.25rem)/1.2 Anton, sans-serif; letter-spacing: .065em; text-transform: uppercase; text-decoration: none; }
 .bookingButton span { font-size: 1.2em; }
 .bookingButton:hover { box-shadow: 0 0 0 2px var(--accent); }
 .gallery { padding-block: clamp(1.75rem, 3.3vw, 3rem) clamp(3.5rem, 6.75vw, 6.4rem); border-block-start: 1px solid var(--line); }

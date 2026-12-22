@@ -28,14 +28,14 @@ import { RegistrationForm } from '../components/RegistrationForm';
  */
 
 const SUMMARY_ITEMS = [
-  'Cursă în stil HYROX: alergare + stații funcționale',
+  'În stil HYROX: alergare + stații funcționale',
   'Stațiile și greutățile se adaptează nivelului tău',
   'Deschis oricui, indiferent de nivel',
   'Adu cu tine: apă pentru hidratare și bună dispoziție',
 ];
 
 export const InscrierePage = () => {
-  const { showComingSoon: SHOW_COMING_SOON } = useEventConfig();
+  const { showComingSoon: SHOW_COMING_SOON, eventName } = useEventConfig();
   const { EVENT_META, EVENT_START_TIME } = useEditionStrings();
   const { EVENT_DATE, LAUNCH_DATE } = useEditionDates();
   const cd = useCountdown(EVENT_DATE);
@@ -138,7 +138,7 @@ export const InscrierePage = () => {
                 aria-expanded={openSummary}
                 className={styles.button14}
               >
-                Pe scurt: ce e Hyrox Trial
+                Pe scurt: {eventName}
                 <span className={styles.text15}>{openSummary ? '–' : '+'}</span>
               </button>
               {openSummary && (

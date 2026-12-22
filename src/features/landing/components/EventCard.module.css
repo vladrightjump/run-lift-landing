@@ -1,0 +1,8 @@
+.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.35rem clamp(1.35rem, 4vw, 3.75rem); margin-block-start: clamp(1.35rem, 3.1vw, 2.75rem); padding: clamp(1.2rem, 3vw, 2.25rem); border: 1px solid var(--accent); border-radius: 6px; background: var(--e3-surface); }
+.card p { margin: .3rem 0 0; }
+.card h2 { margin: .35rem 0 .6rem; font: 400 clamp(1.7rem, 4vw, 3rem)/1.15 Anton, sans-serif; text-transform: uppercase; text-wrap: balance; }
+.card .label { margin: 0; color: var(--accent); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .075em; text-transform: uppercase; }
+.place { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
+.place:hover { color: var(--accent); }
+.button { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: .85rem; width: min(100%, 24rem); min-height: 64px; padding: .8rem clamp(.85rem, 2vw, 1.3rem); border-radius: 2px; background: var(--accent); color: var(--page); font: 400 clamp(1.05rem, 1.5vw, 1.25rem)/1.2 Anton, sans-serif; letter-spacing: .065em; text-transform: uppercase; text-decoration: none; }
+.button:hover { box-shadow: 0 0 0 2px var(--accent); }
