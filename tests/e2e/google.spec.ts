@@ -165,6 +165,34 @@ test('linkul din Telegram intră în cont pe telefon și nu rămâne în adresă
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
+test('emailul adăugat unește conturile doar după acord, pe telefon',async ({page,network})=>{
+  const actiuni:string[] = [];
+  network.use(functionHandler('member-login',async ({request})=>{
+    const {action} = await request.json() as {action:string};
+    actiuni.push(action);
+    return HttpResponse.json(action==='attach' ? {sent:true} : action==='attach_confirm' ? {status:'exists'}
+      : {status:'combined',token:'unit',user_id:'unit'});
+  }),rpcHandler('google_member',async ({request})=>{
+    const {p_action,p_token} = await request.json() as {p_action:string;p_token:string};
+    return HttpResponse.json(p_action==='read'
+      ? {user_id:p_token,first_name:p_token==='unit'?'Anca':'Ana',last_name:'Test',email:p_token==='unit'?'demo@example.com':null,group_status:'approved',schedule_access:true,events:[],history:[],online:false}
+      : panou({user_id:p_token,linked:true,telegram_name:'Ana Test'}));
+  }));
+  await page.addInitScript(()=>{ if (!localStorage.getItem('runlift-google-member')) localStorage.setItem('runlift-google-member','{"token":"tg","user_id":"tg"}'); });
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/cont#cont');
+  await page.getByLabel('Adresa de email').fill('demo@example.com');
+  await page.getByRole('button',{name:'Trimite codul'}).click();
+  await page.getByLabel('Cod din email').fill('123456');
+  await page.getByRole('button',{name:'Confirmă emailul'}).click();
+  await expect(page.getByText(/Unirea nu poate fi anulată/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  expect(actiuni).toEqual(['attach','attach_confirm']);
+  await page.getByRole('button',{name:'Unește conturile'}).click();
+  await expect(page.getByRole('heading',{name:/^Anca/})).toBeVisible();
+  await expect(page.getByText('demo@example.com')).toBeVisible();
+});
+
 test('owners toggle events, group, online and administrator access on mobile',async ({page,network})=>{
   let admin = false;
   const row = {user_id:'member',email:'demo@example.com',first_name:'Ana',last_name:'Test',group_status:'none',

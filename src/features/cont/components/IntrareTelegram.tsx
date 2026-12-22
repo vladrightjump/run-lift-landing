@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { replaceGoogleMember } from '../../../shared/lib/googleMember';
 import { botLink, openEntry, type EntryReply } from '../../../shared/lib/memberEntry';
 import kit from './Kit.module.css';
@@ -9,16 +9,16 @@ type Stare = Exclude<EntryReply, { status: 'open' }> | { status: 'verifica' | 'e
 /** Linkul personal din bot: arată al cui e contul și intră abia după confirmare. */
 export function IntrareTelegram({ cod, conectat, gata }: { cod: string; conectat?: string; gata: () => void }) {
   const [stare, setStare] = useState<Stare>({ status: 'verifica' });
-  const [incercare, setIncercare] = useState(0);
   const [ocupat, setOcupat] = useState(false);
   const [eroare, setEroare] = useState(false);
+  const verifica = useCallback((signal?: AbortSignal) => openEntry(cod, false, signal)
+    .then((raspuns) => { if (!signal?.aborted && raspuns.status !== 'open') setStare(raspuns); })
+    .catch(() => { if (!signal?.aborted) setStare({ status: 'eroare' }); }), [cod]);
   useEffect(() => {
     const cerere = new AbortController();
-    openEntry(cod, false, cerere.signal)
-      .then((raspuns) => { if (!cerere.signal.aborted && raspuns.status !== 'open') setStare(raspuns); })
-      .catch(() => { if (!cerere.signal.aborted) setStare({ status: 'eroare' }); });
+    void verifica(cerere.signal);
     return () => cerere.abort();
-  }, [cod, incercare]);
+  }, [verifica]);
 
   async function intra() {
     setOcupat(true);
@@ -34,7 +34,7 @@ export function IntrareTelegram({ cod, conectat, gata }: { cod: string; conectat
   if (stare.status === 'eroare') return <><h1>Contul meu</h1>
     <p role="alert">Linkul nu a putut fi verificat. Verifică internetul și încearcă din nou.</p>
     <div className={formular.form}><button type="button" className={kit.principal}
-      onClick={() => { setStare({ status: 'verifica' }); setIncercare(incercare + 1); }}>Încearcă din nou</button></div></>;
+      onClick={() => { setStare({ status: 'verifica' }); void verifica(); }}>Încearcă din nou</button></div></>;
   if (stare.status === 'confirm') return <><h1>Ești {stare.name}?</h1>
     <p>Linkul din Telegram deschide acest cont pe dispozitivul tău.{conectat !== undefined &&
       ` Ești deja conectat aici${conectat && ` ca ${conectat}`}. Sesiunea aceea se va închide.`}</p>
