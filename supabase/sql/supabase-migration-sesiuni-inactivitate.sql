@@ -14,7 +14,8 @@ alter table runlift.google_member_sessions
 alter table runlift.google_member_sessions alter column expires_at set default now()+interval '7 days';
 
 -- Poarta panoului: verifică tokenul și prelungește sesiunea. Rămâne volatilă, fiindcă scrie;
--- funcțiile STABLE care o cheamă o pot apela, pentru că fiecare funcție are propriul context.
+-- și funcțiile care o cheamă trebuie să fie VOLATILE: PostgREST le rulează pe cele STABLE
+-- read-only. Corectat în supabase-migration-admin-functii-volatile.sql.
 create or replace function runlift.admin_check_token(p_token uuid)
 returns boolean language plpgsql security definer set search_path to 'runlift' as $$
 begin

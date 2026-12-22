@@ -36,10 +36,26 @@ describe('sesiunea organizatorului', () => {
     expect(await valid(ADMIN_TOKEN)).toBe(false);
   });
 
-  it('se prelungește și prin funcțiile de citire (STABLE)', async () => {
-    await admin("expires_at=now()+interval '5 minutes'");
-    await caRol(db, 'anon', () => db.query('select runlift.admin_trial_data($1)', [ADMIN_TOKEN]));
-    expect(await ramas('admin_sessions', ADMIN_TOKEN)).toBeCloseTo(2, 1);
+  // Ca PostgREST: o funcție care nu e VOLATILE rulează într-o tranzacție read-only.
+  it.each(['admin_sala_date', 'admin_trial_data', 'admin_sala_rezumat'])(
+    'se prelungește și prin citirea %s, chemată ca prin API', async (functie) => {
+      await admin("expires_at=now()+interval '5 minutes'");
+      const { rows: [{ v }] } = await db.query<{ v: string }>(
+        "select provolatile v from pg_proc where oid=('runlift.'||$1||'(uuid)')::regprocedure", [functie]);
+      await db.transaction(async (tx) => {
+        if (v !== 'v') await tx.exec('set transaction read only');
+        await tx.exec('set local role anon');
+        await tx.query(`select runlift.${functie}($1)`, [ADMIN_TOKEN]);
+      });
+      expect(await ramas('admin_sessions', ADMIN_TOKEN)).toBeCloseTo(2, 1);
+    });
+
+  it('nicio funcție care prelungește sesiunea nu e STABLE: API-ul ar rula-o read-only', async () => {
+    const { rows } = await db.query<{ functie: string }>(
+      `select oid::regprocedure::text functie from pg_proc
+        where pronamespace='runlift'::regnamespace and provolatile<>'v'
+          and prosrc ~ '\\m(admin_check_token|google_member)\\s*\\(' order by 1`);
+    expect(rows.map((r) => r.functie)).toEqual([]);
   });
 
   it('o sesiune nouă începe cu 2 ore', async () => {

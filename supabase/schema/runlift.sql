@@ -392,7 +392,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_giveaway_date(p_token uuid, p_giveaway_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO 'runlift'
 AS $function$
 declare
@@ -1032,7 +1032,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_read_online_program(p_token uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
@@ -1053,7 +1053,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_read_site_page(p_token uuid, p_page text)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
@@ -1279,7 +1279,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_birthdays_status(p_token uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
@@ -1345,7 +1345,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_date(p_token uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO 'runlift'
 AS $function$
 declare
@@ -1439,7 +1439,7 @@ end $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_dashboard(p_token uuid, p_days integer)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
@@ -1580,7 +1580,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_feedback_profile(p_token uuid, p_member_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
@@ -1679,7 +1679,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_onboarding_profile(p_token uuid, p_telegram_id bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
@@ -1720,7 +1720,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_read_birthday(p_token uuid, p_membru uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare v_telegram_id bigint;
@@ -1737,7 +1737,7 @@ $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_rezumat(p_token uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO 'runlift'
 AS $function$
 declare
@@ -2124,7 +2124,7 @@ end $function$
 CREATE OR REPLACE FUNCTION runlift.admin_sala_voturi(p_token uuid, p_sesiune uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
@@ -2528,7 +2528,7 @@ end $function$
 CREATE OR REPLACE FUNCTION runlift.admin_trial_data(p_token uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
