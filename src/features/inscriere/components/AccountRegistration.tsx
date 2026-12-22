@@ -1,10 +1,26 @@
 import { lazy, Suspense, useEffect, useState, type RefObject } from 'react';
+import { googleMembers } from '../../../shared/lib/memberAccess';
+import { watchGoogleMember } from '../../../shared/lib/googleMember';
 import type { useRegistration } from '../hooks/useRegistration';
 import styles from './AccountRegistration.module.css';
 
 const EmailLogin = lazy(async () => ({default: (await import('../../../shared/ui/EmailLogin')).EmailLogin}));
+const MemberLogin = lazy(async () => ({default: (await import('../../../shared/ui/MemberLogin')).MemberLogin}));
 
-export function AccountChoice({ formRef }: { formRef: RefObject<HTMLFormElement | null> }) {
+type ChoiceProps = { formRef: RefObject<HTMLFormElement | null> };
+export const AccountChoice = (props: ChoiceProps) => googleMembers ? <AccountOptIn /> : <EmailCodeChoice {...props} />;
+
+/** Nebifat: nimeni nu primește un cont pe care nu l-a cerut. */
+function AccountOptIn() {
+  const [member,setMember] = useState<string | null>(null);
+  useEffect(() => watchGoogleMember(setMember),[]);
+  return member ? <p className={styles.choice}>Ești conectat. Înscrierile făcute cu emailul contului apar în <a href="/cont">contul tău</a>.</p>
+    : <div className={styles.choice}>
+      <label><input type="checkbox" name="account" value="create" /> Creează-mi și un cont: îmi văd evenimentele și pot cere acces în grup. (opțional)</label>
+    </div>;
+}
+
+function EmailCodeChoice({ formRef }: ChoiceProps) {
   const [address,setAddress] = useState('');
   useEffect(() => {
     let active = true;
@@ -47,12 +63,16 @@ export function AccountActivation({activation}: {activation:NonNullable<ReturnTy
   }
   if (status === 'saving') return <p role="status">Se pregătește profilul…</p>;
   if (status !== 'code') return <>
+    {googleMembers && status === 'saved' && <p role="status">Contul tău e gata. Data viitoare intri cu emailul și parola.</p>}
     {status === 'error' && <p role="alert">Email confirmat. Verifică datele profilului în cont.</p>}
     <a className={styles.account} href="/cont">Vezi contul și înscrierile →</a>
   </>;
+  const verified = (id:string) => void finish(id).catch(()=>setStatus('error'));
   if (sent === undefined) return <p role="status">Se pregătește conectarea…</p>;
   return <Suspense fallback={<p>Se încarcă…</p>}>
-    {!sent && <p>Înscrierea rămâne valabilă. Poți solicita un cod mai jos sau poți deschide <a href="/cont">contul tău</a>.</p>}
-    <EmailLogin address={activation.email} sent={sent} onVerified={id=>void finish(id).catch(()=>setStatus('error'))} />
+    {googleMembers ? <MemberLogin signup={{email:activation.email, sent, onSuccess:verified}} /> : <>
+      {!sent && <p>Înscrierea rămâne valabilă. Poți solicita un cod mai jos sau poți deschide <a href="/cont">contul tău</a>.</p>}
+      <EmailLogin address={activation.email} sent={sent} onVerified={verified} />
+    </>}
   </Suspense>;
 }

@@ -29,6 +29,11 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Email „re-înscriere prioritară"** la 2–3 săpt. după eveniment (participanții recurenți = cel mai mare ROI).
 - [ ] **Format pe echipe/perechi** (divizie Solo/Perechi) — vin împreună.
 - [ ] **Istoric personal** (timpul de la ediția trecută) la ediția 3+.
+- [ ] **Conturi la înscriere, ce a rămas** (bifa e livrată, vezi `docs/features/member-password.md`):
+      - banner după înscriere pentru cine n-a bifat contul;
+      - completarea automată a formularului pentru cine e conectat;
+      - emailuri despre evenimentele viitoare, numai cu acord separat;
+      - refuzul parolelor slabe sau apărute în scurgeri de date (azi se verifică doar lungimea, 12–128).
 - [ ] **Grup WhatsApp/Telegram** al participanților (link în email) + **hashtag** (#runliftmd).
 
 ## Igienă / ops

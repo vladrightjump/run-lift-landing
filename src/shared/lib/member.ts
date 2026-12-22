@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { SUPABASE } from './backend';
 import { getTurnstileToken } from './turnstile';
 
-export type MemberEvent = { edition: number; status: 'registered' | 'waiting' | 'withdrawn'; current?: boolean };
+type MemberEvent = { edition: number; status: 'registered' | 'waiting' | 'withdrawn'; current?: boolean };
 export type WorkoutResult = { done: boolean; effort: string; note: string };
-export type Entry = WorkoutResult & { day_index: number; logged_at: string; title: string };
+type Entry = WorkoutResult & { day_index: number; logged_at: string; title: string };
 export type Member = {
   user_id: string; first_name: string; last_name: string; email: string; goal: string;
   group_status: 'none' | 'pending' | 'approved' | 'declined'; online: boolean;

@@ -1,4 +1,5 @@
-import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
+import { googleMembers, profilesEnabled } from '../../../shared/lib/memberAccess';
+import { memberLogin } from '../../../shared/lib/memberLogin';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -155,7 +156,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       acord: !!fd.get('acord'),
     };
 
-    const activate = memberAccountsEnabled && fd.get('account') === 'create';
+    const activate = profilesEnabled && fd.get('account') === 'create';
     const errs = validate(data, config.start);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
@@ -188,11 +189,14 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     const finishSuccess = (wasWaitlist = asWaitlist) => {
       if (activate) {
         // Do not roll back an accepted registration if the OTP service is unavailable.
-        const sent = import('../../../shared/lib/member').then(async ({memberAuth, sendCode}) => {
+        const requestCode = async () => {
+          if (googleMembers) { await memberLogin('register', data.email); return true; }
+          const { memberAuth, sendCode } = await import('../../../shared/lib/member');
           if ((await memberAuth().getSession()).data.session) return false;
           await sendCode(data.email);
           return true;
-        }).catch(() => false);
+        };
+        const sent = requestCode().catch(() => false);
         setActivation({email:data.email, first:data.prenume, last:data.nume, sent});
       }
       setConfirmName(firstName);

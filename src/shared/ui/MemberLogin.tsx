@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { SUPABASE } from '../lib/backend';
 import { saveGoogleMember, sessionExpired } from '../lib/googleMember';
-import { getTurnstileToken, isTurnstileError } from '../lib/turnstile';
+import { memberLogin, memberLoginMessage, type MemberAction } from '../lib/memberLogin';
 import { GoogleLogin } from './GoogleLogin';
 import styles from './MemberLogin.module.css';
 
@@ -13,25 +12,19 @@ const actions = {
   login:'Intră în cont', register:'Trimite codul', confirm:'Creează contul',
   recover:'Trimite codul', reset:'Salvează parola',
 };
-const errors: Record<string,string> = {
-  credentials:'Email sau parolă incorectă. Verifică datele sau resetează parola.',
-  password:'Alege o parolă de 12 până la 128 de caractere.',
-  code:'Codul nu este valid sau a expirat. Verifică ultimul email sau cere un cod nou.',
-  limit:'Prea multe încercări. Așteaptă câteva minute și încearcă din nou.',
-  captcha:'Verificarea de securitate a eșuat. Reîncarcă pagina și încearcă din nou.',
-  invalid:'Verifică adresa de email și încearcă din nou.',
-  unavailable:'Nu am putut finaliza cererea. Încearcă din nou în câteva momente.',
-};
-type Step = keyof typeof titles;
 
-export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boolean}) {
-  const [step,setStep] = useState<Step>('login');
-  const [email,setEmail] = useState('');
+/** Contul creat la înscriere: adresa e cea din formular, iar primul cod a fost deja cerut. */
+type Signup = {email:string; sent:boolean; onSuccess:(userId:string)=>void};
+
+export function MemberLogin({page=false, join=false, signup}: {page?:boolean;join?:boolean;signup?:Signup}) {
+  const [step,setStep] = useState<MemberAction>(signup ? 'confirm' : 'login');
+  const [email,setEmail] = useState(signup?.email ?? '');
   const [busy,setBusy] = useState(false);
-  const [error,setError] = useState('');
+  const [error,setError] = useState(signup && !signup.sent ? 'Nu am putut trimite codul. Cere unul nou mai jos.' : '');
   const [visible,setVisible] = useState(false);
-  const [seconds,setSeconds] = useState(0);
+  const [seconds,setSeconds] = useState(signup?.sent ? 60 : 0);
   const [resent,setResent] = useState(false);
+  const [sent,setSent] = useState(signup?.sent);
   const [expired] = useState(sessionExpired);
   const hpProps = {name:'website',tabIndex:-1,autoComplete:'off',hidden:true};
   const entering = step==='login';
@@ -44,28 +37,22 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
     const id = window.setTimeout(()=>setSeconds(seconds-1),1000);
     return ()=>window.clearTimeout(id);
   },[seconds]);
-  function change(next:Step) {
+  function change(next:MemberAction) {
     setStep(next); setError(''); setVisible(false); setResent(false);
   }
-  async function request(action:Step, form?:FormData) {
+  async function request(action:MemberAction, form?:FormData) {
     if (busy) return;
     setBusy(true); setError(''); setResent(false);
     try {
-      const challenge = await getTurnstileToken();
-      const response = await fetch(SUPABASE.url+'/functions/v1/member-login',{
-        method:'POST',cache:'no-store',headers:{apikey:SUPABASE.publishableKey,'Content-Type':'application/json'},
-        body:JSON.stringify({action,email:email.trim(),challenge,password:form?.get('password'),otp:form?.get('otp')}),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setError(entering && data.error==='password' ? errors.credentials : errors[data.error] || errors.unavailable);
-        return;
-      }
-      if (data.sent && (action==='register' || action==='recover')) {
+      const data = await memberLogin(action,email,{password:form?.get('password'),otp:form?.get('otp')});
+      if ('sent' in data) {
         change(action==='register'?'confirm':'reset');
-        setSeconds(60); setResent(verifying);
-      } else saveGoogleMember(data);
-    } catch (err) { setError(isTurnstileError(err) ? errors.captcha : errors.unavailable); }
+        setSeconds(60); setResent(verifying); setSent(true);
+      } else {
+        saveGoogleMember(data);
+        signup?.onSuccess(data.user_id);
+      }
+    } catch (err) { setError(memberLoginMessage(err)); }
     finally { setBusy(false); }
   }
   function submit(e:FormEvent<HTMLFormElement>) {
@@ -75,8 +62,9 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
   }
   return <div className={styles.login}>
     <header>
-      <Heading>{titles[step]}</Heading>
-      {verifying ? <p>Verifică mesajul trimis la <strong>{email}</strong>. Codul este valabil 10 minute. Verifică și dosarul Spam.</p>
+      <Heading className={signup && styles.signup}>{signup ? 'Creează-ți contul' : titles[step]}</Heading>
+      {signup ? <p>Înscrierea ta e salvată.{sent && <> Codul pentru cont vine separat la <strong>{email}</strong>, în emailul „Run + Lift · Confirmă adresa de email”. Este valabil 10 minute. Verifică și dosarul Spam.</>}</p>
+        : verifying ? <p>Verifică mesajul trimis la <strong>{email}</strong>. Codul este valabil 10 minute. Verifică și dosarul Spam.</p>
         : entering ? <p>{expired ? 'Sesiunea a expirat. Intră din nou în cont.' : join ? 'Conectează-te pentru a solicita acces în grup.' : 'Folosește emailul și parola pentru a deschide profilul.'}</p>
         : step==='register' ? <p>Confirmă adresa de email o singură dată, apoi alege o parolă pentru contul tău.</p>
         : <p>Introdu adresa contului tău ca să primești codul pentru resetarea parolei.</p>}
@@ -119,7 +107,7 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
       </button>
     </form>
     {verifying && <div className={styles.line}>
-      <button disabled={busy} onClick={()=>change(step==='reset'?'recover':'register')}>Schimbă emailul</button>
+      {!signup && <button disabled={busy} onClick={()=>change(step==='reset'?'recover':'register')}>Schimbă emailul</button>}
       <button disabled={busy||seconds>0} onClick={()=>void request(step==='reset'?'recover':'register')}>
         Retrimite codul{seconds>0 && ' ('+seconds+' s)'}
       </button>
@@ -128,7 +116,8 @@ export function MemberLogin({page=false, join=false}: {page?:boolean;join?:boole
       <GoogleLogin kind="member" onSuccess={saveGoogleMember}/>
     </div>}
     <div className={styles.switch}>
-      {entering ? <>Nu ai cont? <button onClick={()=>change('register')} disabled={busy}>Creează un cont</button></>
+      {signup ? <>Ai deja cont? <a href="/cont">Intră în cont</a></>
+        : entering ? <>Nu ai cont? <button onClick={()=>change('register')} disabled={busy}>Creează un cont</button></>
         : <button onClick={()=>change('login')} disabled={busy}>Înapoi la conectare</button>}
     </div>
   </div>;

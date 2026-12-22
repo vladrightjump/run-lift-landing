@@ -6,6 +6,17 @@ La următoarea vizită, folosește emailul și parola. **Ai uitat parola?** trim
 
 Google rămâne disponibil. Pentru adăugarea unei parole la un profil Google, confirmă prin email aceeași adresă. Primul acces Google cu o adresă verificată Gmail sau Workspace asociază profilul de email existent. Identitățile Google deja asociate se recunosc după identificatorul stabil. Schimbarea adresei la Google elimină parola veche la următoarea autentificare Google. Dacă două identități Google diferite prezintă aceeași adresă, accesul prin parolă se oprește pentru acea adresă până la clarificare.
 
+## Cont creat la înscriere
+
+În formularul de înscriere, bifa **Creează-mi și un cont** este opțională și pornește nebifată. Înscrierea se salvează prima. Abia apoi ecranul de confirmare cere codul din emailul „Run + Lift · Confirmă adresa de email” și o parolă nouă. Emailul cu detaliile evenimentului vine separat.
+
+- Dacă omul renunță sau codul nu ajunge, locul la eveniment rămâne al lui și nu se creează niciun cont. Poate relua oricând de la /cont, cu același email.
+- Aceeași opțiune apare și pentru lista de așteptare.
+- Cine e deja conectat vede o notă cu link spre /cont, nu bifa. Cine are deja cont folosește **Intră în cont**.
+- Numele din formular completează profilul numai dacă acesta nu are încă nume.
+- Înscrierea apare în cont după adresa de email, deci contul trebuie să aibă aceeași adresă.
+- Bifa apare numai când conturile Google sunt active (VITE_GOOGLE_WEB_CLIENT_ID).
+
 ## Operare
 
 - Migrarea pentru parole se aplică după cea pentru Google. Ambele metode folosesc sesiuni private Run + Lift. O sesiune se închide după 7 zile fără activitate și cel târziu la 30 de zile după autentificare. Conturile de organizator rămân în fluxul separat de la /admin.
