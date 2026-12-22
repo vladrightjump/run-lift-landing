@@ -1,4 +1,4 @@
-import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
+import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import shared3 from '../../../shared/ui/PublicControls.module.css';
 import shared1 from './RegistrationStyles.module.css';
 import styles from './RegistrationForm.module.css';
@@ -110,7 +110,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
 
           <CampDataNasterii reg={reg} hint="Minim 14 ani în ziua evenimentului." />
 
-          {memberAccountsEnabled && <AccountChoice formRef={formRef} />}
+          {profilesEnabled && <AccountChoice formRef={formRef} />}
           <BifaAcord
             eroare={errors.acord}
             onClear={() => clearErrorFor('acord')}
@@ -154,7 +154,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
               ? TEXT_SUCCES_ASTEPTARE
               : `Locul ${slots.occupied} din ${TOTAL_SLOTS}. Ți-am trimis emailul de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
           </p>
-          {memberAccountsEnabled && reg.activation && <AccountActivation activation={reg.activation} />}
+          {reg.activation && <AccountActivation activation={reg.activation} />}
           {!submittedAsWaitlist && <ActiuniSucces config={config} />}
 
           {/* Numărătoare inversă spre pagina evenimentului — orice atingere o oprește. */}

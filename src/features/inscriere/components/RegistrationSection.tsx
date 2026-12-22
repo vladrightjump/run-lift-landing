@@ -1,4 +1,4 @@
-import { memberAccountsEnabled } from '../../../shared/lib/memberAccess';
+import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import shared4 from './RegistrationStyles.module.css';
 import shared3 from '../../../shared/ui/PublicSurface.module.css';
 import shared1 from '../../../shared/ui/PublicLayout.module.css';
@@ -149,7 +149,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                   Participanții trebuie să aibă minim 14 ani în ziua evenimentului. Stațiile și greutățile sunt
                   adaptate de antrenori la fața locului.
                 </p>
-                {memberAccountsEnabled && <AccountChoice formRef={formRef} />}
+                {profilesEnabled && <AccountChoice formRef={formRef} />}
                 <BifaAcord
                   eroare={errors.acord}
                   onClear={() => clearErrorFor('acord')}
@@ -190,7 +190,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                     ? TEXT_SUCCES_ASTEPTARE
                     : `Ți-am trimis un email de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
                 </p>
-                {memberAccountsEnabled && reg.activation && <AccountActivation activation={reg.activation} />}
+                {reg.activation && <AccountActivation activation={reg.activation} />}
                 {!submittedAsWaitlist && <ActiuniSucces config={config} />}
                 <ButonReset
                   peListaDeAsteptare={submittedAsWaitlist}
