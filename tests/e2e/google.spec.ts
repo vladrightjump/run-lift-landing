@@ -1,7 +1,8 @@
 import { functionHandler, rpcHandler } from '../support/handlers';
 import { http, HttpResponse } from 'msw';
 import { test, expect } from '../support/playwright';
-import { functionReply, rpcResponse } from '../support/responses';
+import { publicStats } from '../support/builders/public';
+import { functionReply, rpcResponse, submitFormResponse } from '../support/responses';
 
 test.skip(!process.env.VITE_GOOGLE_WEB_CLIENT_ID,'Build Google separat');
 test.beforeEach(({network}) => {
@@ -160,5 +161,48 @@ for (const [path,submit,width] of [['/cont','Intră în cont',1440],['/cont','In
     const google = (await page.locator('[data-kind] > div').boundingBox())!;
     for (const side of ['x','width','height'] as const) expect(Math.abs(google[side]-main[side])).toBeLessThanOrEqual(1);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const [path,width] of [['/inscriere',375],['/inscriere',1280],['/?preview=landing',375],['/?preview=landing',1280]] as const) {
+  test(`account created at event sign-up on ${path} at ${width}px`,async ({page,network})=>{
+    const actions:string[]=[];
+    network.use(submitFormResponse(),rpcResponse('public_stats',publicStats({count:0,waitlist:0})),
+      functionHandler('member-login',async({request})=>{
+        const {action,otp}=await request.json() as {action:string;otp?:string};
+        actions.push(action);
+        return action==='register' ? HttpResponse.json({sent:true})
+          : otp==='123456' ? HttpResponse.json({token:'sample',user_id:'member'}) : HttpResponse.json({error:'code'},{status:401});
+      }),rpcResponse('google_member',{user_id:'member',first_name:'Ana',last_name:'Test',email:'demo@example.com',events:[],history:[]}));
+    await page.addInitScript(()=>{
+      const fixed=new Date('2026-08-06T10:00:00+03:00').getTime();
+      Date.now=()=>fixed;
+    });
+    await page.setViewportSize({width,height:812});
+    await page.goto(path);
+    const form=page.locator('form').filter({has:page.locator('input[name="acord"]')});
+    await form.locator('input[name="nume"]').fill('Test');
+    await form.locator('input[name="prenume"]').fill('Ana');
+    await form.locator('input[name="telefon"]').fill('069509949');
+    await form.locator('input[name="email"]').fill('demo@example.com');
+    await form.getByPlaceholder('zz.ll.aaaa').fill('15.05.1994');
+    const choice=form.getByLabel(/Creează-mi și un cont/);
+    await expect(choice).not.toBeChecked();
+    await choice.check();
+    await form.locator('input[name="acord"]').check();
+    await form.getByRole('button',{name:/trimite înscrierea/i}).click();
+    await expect(page.getByText('demo@example.com')).toBeVisible();
+    await page.getByLabel('Cod din email').fill('000000');
+    await page.locator('#member-pass').fill('test-password-demo');
+    await page.getByRole('button',{name:'Creează contul'}).click();
+    await expect(page.getByRole('alert')).toContainText('Codul nu este valid');
+    await expect(page.getByRole('link',{name:'Intră în cont'})).toHaveAttribute('href','/cont');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.getByLabel('Cod din email').fill('123456');
+    await page.getByRole('button',{name:'Creează contul'}).click();
+    await expect(page.getByText(/Contul tău e gata/)).toBeVisible();
+    expect(actions).toEqual(['register','confirm','confirm']);
+    await page.getByRole('link',{name:/Vezi contul/}).click();
+    await expect(page.getByText('Ana!')).toBeVisible();
   });
 }
