@@ -70,7 +70,7 @@ test.describe('/inscriere — pagina cu link direct', () => {
     await page.getByLabel('Cod din email').fill('123456');
     await page.getByRole('button',{name:'Confirmă codul'}).click();
     await page.getByRole('link',{name:/Vezi contul/}).click();
-    await expect(page.getByText('Run + Lift · Ediția 7')).toBeVisible();
+    await expect(page.getByRole('tabpanel',{name:'Acum'}).getByText('Run + Lift · Ediția 7')).toBeVisible();
     await expect(page.locator('a[href="/inscriere"]')).toHaveCount(0);
   });
 

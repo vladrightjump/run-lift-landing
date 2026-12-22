@@ -1,0 +1,3 @@
+.rand { display: flex; align-items: center; gap: .75rem; color: var(--e3-text); font-weight: 600; }
+.rand span { margin-right: auto; }
+.rand output { min-width: 2ch; font: 400 1.625rem/1 Anton,sans-serif; text-align: center; }

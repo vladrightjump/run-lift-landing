@@ -11,6 +11,7 @@ import { organizerIds } from "./lib/organizers.js";
 import { sendPoll, wasPollAccepted } from "./jobs/send-poll.js";
 import { morningSummary } from "./jobs/morning-summary.js";
 import { processCommands } from "./jobs/process-commands.js";
+import { redrawStalePolls } from "./jobs/stale-polls.js";
 import { inactivityAlert } from "./jobs/inactivity-alert.js";
 import { createBirthdayScheduler } from "./jobs/birthday-greetings.js";
 import { createGroupPostScheduler } from "./stats-features.js";
@@ -110,6 +111,10 @@ if (schedulerEnabled()) cron.schedule(
 
       // Always drain the command queue (kick, etc.), even if scheduling is off.
       await processCommands().catch((err) => console.error("[commands]", err));
+
+      // Website answers show in the group's poll within a minute.
+      const staleStarted = performance.now();
+      void redrawStalePolls().catch((err) => unreportedFailure("poll.redraw_stale", staleStarted, err));
 
       const trialStarted = performance.now();
       await processTrialMessages().catch((err) => unreportedFailure("trial.run_worker", trialStarted, err));

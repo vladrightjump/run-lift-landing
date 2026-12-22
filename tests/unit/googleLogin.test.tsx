@@ -60,8 +60,9 @@ it('rejects unverified mailboxes, supports logout and clears expired sessions',a
   server.use(functionReply('google-signin',{token:'session',user_id:'ana'}),
     rpcResponse('google_member',{user_id:'ana',first_name:'Ana',events:[],history:[],email:'demo@gmail.com'}));
   await credential();
-  expect(await screen.findByText('Ana!')).toBeTruthy();
+  expect(await screen.findByRole('heading',{name:'Ana'})).toBeTruthy();
   await expect(googleRequest('another','read',{})).rejects.toThrow('session_changed');
+  fireEvent.click(screen.getByRole('tab',{name:'Cont'}));
   fireEvent.click(screen.getByText('Deconectare'));
   await screen.findByText('Nu ai cont?');
   expect(screen.queryByText('Sesiunea a expirat. Intră din nou în cont.')).toBeNull();
@@ -94,13 +95,15 @@ it('uses a code for registration and recovery, then signs in with password alone
   expect((await screen.findByRole('alert')).textContent).toContain('Codul nu este valid');
   server.use(success);
   click('Creează contul');
-  await screen.findByText('Ana!');
+  await screen.findByRole('heading',{name:'Ana'});
+  fireEvent.click(screen.getByRole('tab',{name:'Cont'}));
   click('Deconectare');
   await screen.findByLabelText('Adresa de email');
   email();
   password('Parolă');
   click('Intră în cont');
-  await screen.findByText('Ana!');
+  await screen.findByRole('heading',{name:'Ana'});
+  fireEvent.click(screen.getByRole('tab',{name:'Cont'}));
   click('Deconectare');
   await screen.findByLabelText('Adresa de email');
   click('Ai uitat parola?');

@@ -1,0 +1,7 @@
+.schelet { display: grid; gap: 1.5rem; }
+.schelet span { height: 21rem; border-radius: 1rem; background: linear-gradient(90deg,var(--e3-surface),var(--e3-surface-hover),var(--e3-surface)); background-size: 200% 100%; animation: cont-lucire 1.4s linear infinite; }
+.schelet span + span { height: 8rem; }
+.eroare { padding: 1.25rem; border: 1px solid var(--e3-border); border-radius: 1rem; }
+.eroare p { margin: 0 0 .75rem; color: var(--e3-danger-text); }
+@keyframes cont-lucire { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .schelet span { animation: none; } }

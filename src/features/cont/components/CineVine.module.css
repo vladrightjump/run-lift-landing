@@ -1,0 +1,2 @@
+.nume { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.nume li { padding: .3rem .7rem; border-radius: 999px; background: var(--e3-surface-tint); color: var(--e3-text); font-size: var(--fs-md); font-weight: 600; }

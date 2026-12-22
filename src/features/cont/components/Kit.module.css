@@ -1,0 +1,23 @@
+/* Piesele comune ale panoului: butoane, etichete de stare, titluri și rânduri. */
+.buton, .principal { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .65rem 1rem; border: 1px solid var(--e3-muted-dim); border-radius: .5rem; background: none; color: var(--e3-text); font: 700 var(--fs-lg)/1.2 Archivo,sans-serif; text-align: center; text-decoration: none; cursor: pointer; transition: transform var(--e3-dur-fast) var(--e3-ease), border-color var(--e3-dur-fast), background-color var(--e3-dur-fast); }
+.buton:hover { border-color: var(--e3-accent); }
+.principal { min-height: 52px; border-color: var(--e3-accent); background: var(--e3-accent); color: var(--e3-bg); font-size: var(--fs-2xl); }
+.principal:hover { background: var(--e3-accent-hover); }
+.buton:active, .principal:active { transform: scale(.97); }
+.buton:disabled, .principal:disabled { opacity: .6; cursor: default; }
+.legatura { padding: .5rem 0; border: 0; background: none; color: var(--e3-accent); font: 700 var(--fs-lg)/1.4 Archivo,sans-serif; text-align: left; text-decoration: underline; text-decoration-color: var(--e3-accent-dim); text-underline-offset: .25em; cursor: pointer; }
+.legatura:hover { text-decoration-color: currentColor; }
+.pill { display: inline-flex; align-items: center; flex: none; min-height: 1.6rem; padding: .1rem .6rem; border: 1px solid var(--e3-border); border-radius: 999px; color: var(--e3-muted); font-size: var(--fs-sm); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.pill[data-tone=ok] { color: var(--e3-accent); background: #c9f24b14; border-color: #c9f24b40; }
+.pill[data-tone=wait] { color: var(--e3-warn); background: #f2b84b14; border-color: #f2b84b40; }
+.pill[data-tone=bad] { color: var(--e3-danger-text); background: var(--e3-danger-bg); border-color: transparent; }
+.sectiune { min-width: 0; }
+.sectiune h2 { margin: 0 0 .75rem; color: var(--e3-text); font: 400 1.625rem/1.15 Anton,Impact,sans-serif; text-transform: uppercase; }
+.sectiune h3 { margin: 1.25rem 0 .25rem; color: var(--e3-text); font-size: var(--fs-xl); }
+.sectiune p { margin: .4rem 0; color: var(--e3-muted-strong); line-height: 1.5; }
+.rand { display: flex; align-items: center; justify-content: space-between; gap: .35rem .9rem; flex-wrap: wrap; min-height: 3rem; padding: .6rem 0; border-top: 1px solid var(--e3-border); color: var(--e3-text); line-height: 1.4; }
+.rand small { display: block; color: var(--e3-muted); font-size: var(--fs-md); }
+.eroare { color: var(--e3-danger-text); }
+.sectiune .eroare { color: var(--e3-danger-text); }
+.reusit { color: var(--e3-accent); }
+.sectiune .reusit { color: var(--e3-accent); }
