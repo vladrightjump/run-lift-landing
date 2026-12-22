@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { replaceGoogleMember } from '../../../shared/lib/googleMember';
 import { botLink, openEntry, type EntryReply } from '../../../shared/lib/memberEntry';
+import { Sageata } from './Sageata';
 import kit from './Kit.module.css';
 import formular from './Formular.module.css';
 
@@ -50,7 +51,7 @@ export function IntrareTelegram({ cod, conectat, gata }: { cod: string; conectat
       : stare.status === 'refuzat' ? 'Linkul era pentru alt cont. Cere linkul tău din conversația ta cu botul sau intră cu emailul.'
       : 'Nu mai ești în grupul din Telegram. Scrie-i unui organizator dacă vrei să revii.'}</p>
     <div className={formular.form}>
-      {bot && <a className={kit.principal} href={bot}>Cere alt link în Telegram ↗</a>}
+      {bot && <a className={kit.principal} href={bot}>Cere alt link în Telegram <Sageata /></a>}
       <button type="button" className={kit.buton} onClick={gata}>Mergi la Contul meu</button>
     </div></>;
 }

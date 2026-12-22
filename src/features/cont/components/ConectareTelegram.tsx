@@ -1,29 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useNow } from '../../../shared/lib/useNow';
-import type { Panou } from '../data/usePanou';
+import { linkValabil, type Panou } from '../data/usePanou';
 import kit from './Kit.module.css';
 
 /**
- * Pasul 1 cere codul, pasul 2 deschide botul. Sunt doi pași fiindcă un telefon blochează o
- * filă deschisă după o cerere; pagina află singură de legătură la întoarcerea din Telegram.
+ * O singură apăsare deschide botul. Codul se cere dinainte, la afișare, fiindcă un telefon
+ * deschide aplicația Telegram numai dintr-un link apăsat direct, nu după o cerere.
  */
 export function ConectareTelegram({ sursa, text }: { sursa: Panou; text: string }) {
   const [eroare, setEroare] = useState(false);
   const acum = useNow(30_000);
   const ocupat = sursa.ocupat === 'dash_link';
+  const valabil = linkValabil(sursa.link, acum);
+  const pregateste = useEffectEvent(() => { sursa.cereLink().catch(() => { /* rămâne butonul de mână */ }); });
+  useEffect(() => {
+    if (!valabil && !sursa.linkEsuat) pregateste();
+  }, [valabil, sursa.linkEsuat]);
   const cere = async () => {
     setEroare(false);
     try { await sursa.cereLink(); } catch { setEroare(true); }
   };
-  if (sursa.link && sursa.link.expira > acum) return <>
-    <a className={kit.principal} href={sursa.link.adresa} target="_blank" rel="noreferrer">Deschide Telegram și confirmă ↗</a>
-    <p>Apasă Start în bot, confirmă contul, apoi revino aici. Linkul e valabil 15 minute.</p>
-    <button type="button" className={kit.legatura} disabled={ocupat} onClick={() => void cere()}>Cere alt link</button>
+  if (valabil) return <>
+    <a className={kit.principal} href={sursa.link!.adresa} target="_blank" rel="noreferrer" onClick={sursa.linkApasat}>{text}</a>
+    <p>{sursa.link!.apasat ? 'Aștept confirmarea din Telegram. Apasă Start în josul conversației cu botul, confirmă contul, apoi revino aici.'
+      : 'Se deschide Telegram: apasă Start în josul conversației, confirmă contul, apoi revino aici.'}</p>
+    {sursa.link!.apasat && <button type="button" className={kit.legatura} disabled={ocupat} onClick={() => void cere()}>Cere alt link</button>}
   </>;
   return <>
-    {sursa.link && <p role="status">Linkul a expirat. Cere altul.</p>}
-    <button type="button" className={kit.principal} disabled={ocupat} onClick={() => void cere()}>
-      {ocupat ? 'Se pregătește…' : text}</button>
+    <button type="button" className={kit.principal} disabled={ocupat} onClick={() => void cere()}>{text}</button>
     {eroare && <p role="alert" className={kit.eroare}>Linkul nu a putut fi creat. Încearcă din nou.</p>}
   </>;
 }
