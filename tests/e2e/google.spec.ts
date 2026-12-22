@@ -135,6 +135,64 @@ test('un membru confirmă de pe telefon fără să deruleze și rămâne pe tabu
   await expect(page.getByRole('tab',{name:'Progres'})).toHaveAttribute('aria-selected','true');
 });
 
+test('linkul din Telegram intră în cont pe telefon și nu rămâne în adresă',async ({page,network})=>{
+  const code = 'a'.repeat(32);
+  const cereri:object[] = [];
+  network.use(rpcHandler('member_entry',async ({request})=>{
+    const args = await request.json() as {p_confirm:boolean};
+    cereri.push(args);
+    return HttpResponse.json(args.p_confirm ? {status:'open',token:'sample',user_id:'member'} : {status:'confirm',name:'Ana Test'});
+  }),rpcHandler('google_member',async ({request})=>{
+    const {p_action} = await request.json() as {p_action:string};
+    return HttpResponse.json(p_action==='read'
+      ? {user_id:'member',first_name:'Ana',last_name:'Test',email:null,group_status:'approved',schedule_access:true,events:[],history:[],online:false}
+      : panou({user_id:'member',linked:true,telegram_name:'Ana Test',upcoming:[antrenament(2)]}));
+  }));
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/cont#intra='+code);
+  await expect(page.getByRole('heading',{name:'Ești Ana Test?'})).toBeVisible();
+  expect(page.url()).not.toContain(code);
+  const da = page.getByRole('button',{name:'Da, intră în cont'});
+  await expect(da).toBeInViewport({ratio:1});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await da.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button',{name:'Vin',exact:true})).toBeVisible();
+  expect(cereri).toEqual([{p_code:code,p_confirm:false},{p_code:code,p_confirm:true}]);
+  await page.getByRole('tab',{name:'Cont'}).click();
+  await page.getByRole('button',{name:'adaugă întâi un email'}).click();
+  await expect(page.getByRole('region',{name:'Adaugă un email'})).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('emailul adăugat unește conturile doar după acord, pe telefon',async ({page,network})=>{
+  const actiuni:string[] = [];
+  network.use(functionHandler('member-login',async ({request})=>{
+    const {action} = await request.json() as {action:string};
+    actiuni.push(action);
+    return HttpResponse.json(action==='attach' ? {sent:true} : action==='attach_confirm' ? {status:'exists'}
+      : {status:'combined',token:'unit',user_id:'unit'});
+  }),rpcHandler('google_member',async ({request})=>{
+    const {p_action,p_token} = await request.json() as {p_action:string;p_token:string};
+    return HttpResponse.json(p_action==='read'
+      ? {user_id:p_token,first_name:p_token==='unit'?'Anca':'Ana',last_name:'Test',email:p_token==='unit'?'demo@example.com':null,group_status:'approved',schedule_access:true,events:[],history:[],online:false}
+      : panou({user_id:p_token,linked:true,telegram_name:'Ana Test'}));
+  }));
+  await page.addInitScript(()=>{ if (!localStorage.getItem('runlift-google-member')) localStorage.setItem('runlift-google-member','{"token":"tg","user_id":"tg"}'); });
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/cont#cont');
+  await page.getByLabel('Adresa de email').fill('demo@example.com');
+  await page.getByRole('button',{name:'Trimite codul'}).click();
+  await page.getByLabel('Cod din email').fill('123456');
+  await page.getByRole('button',{name:'Confirmă emailul'}).click();
+  await expect(page.getByText(/Unirea nu poate fi anulată/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  expect(actiuni).toEqual(['attach','attach_confirm']);
+  await page.getByRole('button',{name:'Unește conturile'}).click();
+  await expect(page.getByRole('heading',{name:/^Anca/})).toBeVisible();
+  await expect(page.getByText('demo@example.com')).toBeVisible();
+});
+
 test('owners toggle events, group, online and administrator access on mobile',async ({page,network})=>{
   let admin = false;
   const row = {user_id:'member',email:'demo@example.com',first_name:'Ana',last_name:'Test',group_status:'none',

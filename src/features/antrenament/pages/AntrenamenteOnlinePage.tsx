@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '../../../shared/content/onlineProgram';
-import { memberRequest, useMember, type Portal, type WorkoutResult } from '../../../shared/lib/member';
+import { memberRequest, newsBy, useMember, type Portal, type WorkoutResult } from '../../../shared/lib/member';
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
 import { googleMembers } from '../../../shared/lib/memberAccess';
 import { AccessLayout } from '../../../shared/ui/AccessLayout';
@@ -37,7 +37,7 @@ function AthleteProgram({ member, program }: { member: Portal; program: OnlinePr
 function RequestAccess({ member, update }: { member: Portal; update: (value: Portal) => void }) {
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const request = member.online_request ?? 'none';
-  if (request === 'pending') return <p role="status">Cererea ta pentru programul online este în verificare. Primești un email când organizatorii decid.</p>;
+  if (request === 'pending') return <p role="status">Cererea ta pentru programul online este în verificare. Primești {newsBy(member)} când organizatorii decid.</p>;
   if (!member.first_name) return <p>Programul online se acordă de organizatori. <a href="/cont">Completează-ți numele în cont</a>, apoi cere accesul.</p>;
   const send = async () => {
     setState('busy');
@@ -46,7 +46,7 @@ function RequestAccess({ member, update }: { member: Portal; update: (value: Por
   };
   return <div className={styles.request}>
     <p>{request === 'declined' ? 'Cererea ta anterioară nu a fost aprobată. Poți cere din nou.'
-      : 'Programul online se acordă de organizatori. Trimite o cerere și primești un email când decid.'}</p>
+      : `Programul online se acordă de organizatori. Trimite o cerere și primești ${newsBy(member)} când decid.`}</p>
     {state === 'failed' && <p role="alert">Cererea nu a fost confirmată. Încearcă din nou.</p>}
     <button type="button" onClick={() => void send()} disabled={state === 'busy'}>
       {state === 'busy' ? 'Se trimite…' : 'Solicită acces online'}</button>

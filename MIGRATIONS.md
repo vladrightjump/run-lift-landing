@@ -31,6 +31,24 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Intrarea din Telegram — 22 decembrie 2026 (aplicată pe 22 decembrie 2026)
+
+[Migrarea supabase-migration-intrare-telegram](supabase/sql/supabase-migration-intrare-telegram.sql) permite conturi fără email, deschise cu un link personal din bot, și unirea lor cu un cont cu email. Adaugă tabelele `member_entry_codes` și `member_access_notices`, coloanele `group_blocked` și `online_blocked` și o singură regulă de acces la grup (`runlift.group_access`). Recreează `account_portal`, `account_dashboard`, `admin_accounts`, `google_member`, `copy_site_answers`, `notify_member_access` și `public.merge_members`. Cum funcționează: [docs/features/panou-membru.md](docs/features/panou-membru.md).
+
+**Ce se schimbă pentru conturile existente:** cine are contul legat și e în grupul Telegram primește acces la grup fără cerere. Refuzurile din `admin_events` devin blocări, deci rămân refuzuri. Pe 22 decembrie jurnalul nu avea niciun refuz.
+
+**Ordinea:** migrarea, apoi `supabase functions deploy member-login --no-verify-jwt`, apoi merge-ul (site și bot), apoi o probă reală, abia la final postarea `/cont_grup`. Site-ul și botul vechi merg peste baza nouă. Înainte de aplicare, compară corpurile live ale celor șapte funcții cu instantaneele. Pe 22 decembrie erau identice.
+
+**Starea pe 22 decembrie:** migrarea e aplicată și `member-login` v3 e publicată. Cele trei conturi existente au rămas cu aceleași accese, fără blocări, iar cele trei verificări de mai jos au trecut. Mai rămân merge-ul, proba reală în Telegram și postarea `/cont_grup`.
+
+**Verificare după aplicare:**
+
+- `select group_blocked, online_blocked, count(*) from runlift.member_accounts group by 1,2;` corespunde refuzurilor din jurnal.
+- `select has_function_privilege('anon','public.issue_member_entry(bigint)','execute'), has_function_privilege('anon','runlift.member_email_exchange(text,uuid,text,text)','execute'), has_function_privilege('anon','runlift.member_entry(text,boolean)','execute');` întoarce `false, false, true`.
+- `select user_id, group_status, schedule_access, runlift.group_access(user_id) from runlift.member_accounts;` arată că nimeni nu a pierdut accesul.
+
+**Întoarcere:** întâi site-ul, botul și funcția la versiunea veche, apoi corpurile vechi ale celor șapte funcții, din instantanee. Tabelele și coloanele noi pot rămâne. Constrângerea veche `member_identity` nu se mai poate pune cât timp există conturi fără email, iar acestea nu se mai pot deschide pe versiunea veche. O unire de conturi nu se poate anula.
+
 ## Funcțiile de citire din panou devin VOLATILE — 22 decembrie 2026 (aplicată pe 22 decembrie 2026)
 
 [Migrarea supabase-migration-admin-functii-volatile](supabase/sql/supabase-migration-admin-functii-volatile.sql) repară panoul după migrarea sesiunilor. `admin_check_token` prelungește acum sesiunea, deci scrie, iar PostgREST rulează funcțiile `STABLE` într-o tranzacție read-only: 12 funcții de citire (`admin_sala_date`, `admin_trial_data`, feedback, aniversări, giveaway, programul online, paginile site-ului) răspundeau 405, cu eroarea 25006. Se schimbă doar volatilitatea, nu și corpurile sau drepturile. Nu cere deploy.

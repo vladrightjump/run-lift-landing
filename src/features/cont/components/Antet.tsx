@@ -8,11 +8,12 @@ function stare(member: Portal, panou?: Dashboard): { text: string; ton: 'ok' | '
     return panou?.member_status === 'cancelled' || panou?.left_group ? { text: 'În pauză', ton: 'wait' } : { text: 'Membru', ton: 'ok' };
   }
   if (member.group_status === 'pending') return { text: 'În verificare', ton: 'wait' };
+  if (panou?.left_group) return { text: 'În pauză', ton: 'wait' };
   return { text: 'Fără grup', ton: 'off' };
 }
 
 export function Antet({ member, panou, editeaza }: { member: Portal; panou?: Dashboard; editeaza: () => void }) {
-  const initiale = ((member.first_name[0] ?? '') + (member.last_name?.[0] ?? '')).toUpperCase() || member.email[0].toUpperCase();
+  const initiale = ((member.first_name[0] ?? '') + (member.last_name?.[0] ?? '')).toUpperCase() || (member.email?.[0] ?? '·').toUpperCase();
   const { text, ton } = stare(member, panou);
   return <div className={styles.antet}>
     <span className={styles.initiale} aria-hidden="true">{initiale}</span>

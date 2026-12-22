@@ -1,6 +1,8 @@
-import { useState, type FormEvent, type RefObject } from 'react';
-import { memberRequest, type Portal } from '../../../shared/lib/member';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
+import { googleMembers } from '../../../shared/lib/memberAccess';
+import { memberRequest, newsBy, type Portal } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
+import { AdaugaEmail } from './AdaugaEmail';
 import { SetariTelegram } from './SetariTelegram';
 import kit from './Kit.module.css';
 import formular from './Formular.module.css';
@@ -15,6 +17,7 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
   prenume: RefObject<HTMLInputElement | null>; logout: () => void;
 }) {
   const [ocupat, setOcupat] = useState(false);
+  const sectiuneEmail = useRef<HTMLElement>(null);
   const [mesaj, setMesaj] = useState<Mesaj>();
   const [mesajOnline, setMesajOnline] = useState<Mesaj>();
   const poateCere = member.group_status === 'none' || member.group_status === 'declined';
@@ -47,7 +50,7 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
 
   return <div className={styles.grila}>
     <section className={kit.sectiune}><h2>{cerere ? 'Cerere de înscriere în grup' : 'Datele mele'}</h2>
-      <p>{member.email}</p>
+      <p>{member.email ?? 'Fără email. Intri în cont din Telegram.'}</p>
       <form className={formular.form} onSubmit={(e) => void salveaza(e)}>
         <div className={formular.campuri}>
           <label>Prenume<input ref={prenume} name="first_name" defaultValue={member.first_name} autoComplete="given-name" required maxLength={80} /></label>
@@ -65,7 +68,8 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
       <Raspuns mesaj={mesaj} />
     </section>
     <div className={styles.coloana}>
-      <SetariTelegram sursa={sursa} />
+      {googleMembers && !member.email && <AdaugaEmail member={member} update={update} sectiune={sectiuneEmail} />}
+      <SetariTelegram sursa={sursa} faraEmail={!member.email} spreEmail={() => sectiuneEmail.current?.focus()} />
       <section className={kit.sectiune}><h2>Accesele mele</h2>
         <div className={kit.rand}><span>Grupul din parc</span>
           {member.group_status === 'approved' ? <span className={kit.pill} data-tone="ok">Activ</span>
@@ -77,7 +81,7 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
           {member.online ? <span className={kit.pill} data-tone="ok">Activ</span>
             : cerereOnline === 'pending' ? <span className={kit.pill} data-tone="wait">În verificare</span>
             : <button type="button" className={kit.buton} onClick={() => void cereOnline()} disabled={ocupat}>{ocupat ? 'Se trimite…' : 'Solicită acces online'}</button>}
-          {!member.online && <small>{cerereOnline === 'pending' ? 'Organizatorii verifică cererea ta pentru programul online. Primești un email când decid.'
+          {!member.online && <small>{cerereOnline === 'pending' ? `Organizatorii verifică cererea ta pentru programul online. Primești ${newsBy(member)} când decid.`
             : cerereOnline === 'declined' ? 'Cererea ta nu a fost aprobată. Poți cere din nou.'
             : 'Program HYROX personal, cu jurnal de antrenament.'}</small>}
         </div>

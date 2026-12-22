@@ -287,6 +287,19 @@ O recuperare înseamnă că verificările trec din nou. Poate însemna și că f
 sondajului s-a închis sau că antrenamentul a fost anulat. Monitorul nu testează
 livrarea webhook-ului Telegram și nu confirmă primirea mesajelor de probă.
 
+## Contul de pe site din Telegram
+
+`/cont` în privat trimite un buton cu linkul personal spre parktraining.fit/cont, valabil 10 minute
+și o singură dată. Același lucru fac butonul din răspunsul la `/eu` și butonul din postarea de grup.
+Comanda nu pornește mesajele despre antrenamente. Botul verifică întâi dacă omul e în grup; dacă
+Telegram nu răspunde, folosește ultima stare salvată. Linkul nu se scrie în text sau în loguri.
+
+Un organizator pregătește postarea cu `/cont_grup` și o publică numai după confirmare.
+
+La fiecare minut, botul trimite și deciziile de acces din Conturi către cei fără email. Un mesaj
+preluat nu se retrimite, nici după o eroare. Ambele au nevoie de
+[migrarea pentru intrarea din Telegram](../supabase/sql/supabase-migration-intrare-telegram.sql).
+
 ## Feedback și profiluri din Telegram
 
 După [migrarea Supabase](../supabase/sql/supabase-migration-sala-feedback.sql), un organizator

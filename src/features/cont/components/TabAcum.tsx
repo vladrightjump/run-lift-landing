@@ -16,7 +16,7 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
   member: Portal; sursa: Panou; acum: number; cifre?: Progres; alege: (tab: Tab) => void; cereGrup: () => void;
 }) {
   const { panou } = sursa;
-  const inGrup = member.group_status === 'approved' || member.schedule_access;
+  const inGrup = member.group_status === 'approved' || member.schedule_access || panou?.left_group;
   const zile = panou?.upcoming.filter((z) => Date.parse(z.at) > acum) ?? [];
   // Primul care are loc e deja în cardul mare.
   const urmator = zile.find((z) => z.status === 'scheduled');

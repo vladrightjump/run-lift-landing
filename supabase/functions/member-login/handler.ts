@@ -46,8 +46,14 @@ type Dependencies = {
   exchange: (
     args: Record<string, string | null>,
   ) => Promise<Record<string, string> | null>;
+  /** Emailul adăugat dintr-un cont deja deschis (`member_email_exchange`). */
+  attach: (
+    args: Record<string, string>,
+  ) => Promise<Record<string, string> | null>;
   send: (email: string, purpose: string, code: string) => Promise<void>;
 };
+const attaching = ["attach", "attach_confirm", "attach_combine"];
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function handler(deps: Dependencies) {
   const fail = (error: string, status = 400) =>
     Response.json({ error }, { status, headers });
@@ -63,20 +69,26 @@ export function handler(deps: Dependencies) {
       Number(request.headers.get("content-length")) > 8192
     ) return fail("invalid");
     try {
-      const { action, email: address, password, otp, challenge } = await request
-        .json();
+      const { action, email: address, password, otp, challenge, session } =
+        await request.json();
       const email = typeof address === "string"
         ? address.trim().toLowerCase()
         : "";
       if (
         email.length > 254 ||
         !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) ||
-        !["login", "admin", "register", "confirm", "recover", "reset"].includes(action)
+        !["login", "admin", "register", "confirm", "recover", "reset", ...attaching]
+          .includes(action)
       ) return fail("invalid");
+      const attach = attaching.includes(action);
+      if (attach && (typeof session !== "string" || !uuid.test(session))) {
+        return fail("session", 401);
+      }
       const signingIn = action === "login" || action === "admin";
-      const sending = action === "register" || action === "recover";
+      const sending = action === "register" || action === "recover" ||
+        action === "attach";
       if (
-        !sending &&
+        !sending && !attach &&
         (typeof password !== "string" || password.length < 12 ||
           password.length > 128)
       ) return fail("password");
@@ -107,6 +119,8 @@ export function handler(deps: Dependencies) {
         ? "register"
         : action === "reset"
         ? "recover"
+        : attach
+        ? "attach"
         : action;
       const value = sending ? code() : otp;
       const key = await crypto.subtle.importKey(
@@ -120,9 +134,41 @@ export function handler(deps: Dependencies) {
         await crypto.subtle.sign(
           "HMAC",
           key,
-          bytes.encode(JSON.stringify([email, purpose, value])),
+          // Codul pentru un cont deschis merge numai în sesiunea care l-a cerut.
+          bytes.encode(
+            JSON.stringify([
+              email,
+              purpose,
+              value,
+              ...(attach ? [session] : []),
+            ]),
+          ),
         ),
       );
+      if (attach) {
+        const result = await deps.attach({
+          p_action: action,
+          p_token: session,
+          p_email: email,
+          p_proof: proof!,
+        });
+        if (result?.error) {
+          return fail(
+            result.error,
+            result.error === "limit"
+              ? 429
+              : ["code", "session"].includes(result.error)
+              ? 401
+              : 409,
+          );
+        }
+        if (sending && result?.mail) {
+          await deps.send(email, result.mail, value);
+          return ok({ sent: true });
+        }
+        if (sending || !result?.status) return fail("unavailable", 503);
+        return ok(result);
+      }
       if (sending) {
         const result = await exchange(action, proof);
         if (result?.error === "limit") return fail("limit", 429);
