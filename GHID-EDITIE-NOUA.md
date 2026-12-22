@@ -94,6 +94,9 @@ decât cea publicată, scrie „prima publicare": n-are cu ce să compare.
 Din acel moment site-ul public servește configul nou. Un tab deja deschis îl prinde la următorul
 poll, fără reload.
 
+Când homepage-ul e în modul de grup, evenimentul apare acolo într-un card, cu data, locul și butonul
+de înscriere. Cardul dispare singur la finalul evenimentului.
+
 Versiunea publicată anterior rămâne salvată: dacă ceva e greșit, „**Revino la asta**" din
 *Versiuni anterioare* o readuce, tot într-o singură tranzacție.
 

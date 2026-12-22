@@ -14,6 +14,7 @@ import { OnlineTrainingSection } from '../../../shared/ui/OnlineTrainingSection'
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { CardAntrenament } from '../../antrenament';
 import { trialLink, TrialTraining, usePublicTrialStare } from '../../trial';
+import { EventCard } from './EventCard';
 import { GiveawayLink } from './GiveawayLink';
 import { GroupGallery, GroupPhotoDialog, runningPhoto } from './GroupGallery';
 import comun from '../../../shared/ui/Ascuns.module.css';
@@ -116,6 +117,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
     <main>
       {showRedesign ? <>
         <GroupHero heading={settings.heading} />
+        <div className={styles.frame}><EventCard /></div>
         <div className={`${styles.frame} ${styles.intro}`}><p>{settings.intro}</p><GroupBooking homepage={homepage} settings={settings} /></div>
         {query.data && <GroupGallery crops={settings.crops} hiddenPhotos={settings.hiddenPhotos} />}
         <div className={`${styles.frame} ${styles.community}`} id="despre-noi">
@@ -125,6 +127,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
         </div>
       </> : <div className={styles.frame}>
         <h1 className={comun.ascuns}>Antrenamente în grup în Chișinău</h1>
+        <EventCard />
         <PublishedPageBlocks blocks={blocks} renderSystem={block => {
           if (block.kind === 'training-card') return <CardAntrenament label="Programul grupului" />;
           if (block.kind === 'trial') return <ModularFirstVisit />;
