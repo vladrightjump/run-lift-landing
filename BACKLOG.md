@@ -44,6 +44,14 @@ Lipsesc datele, deci nu apar în pagină (vezi `docs/features/panou-membru.md`):
 - [ ] **Abonament și plăți**: datele din sală nu mai sunt la zi din iulie 2026.
 - [ ] **Poză de profil**: azi apar inițialele.
 
+## Intrarea în cont din Telegram, ce a rămas
+Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/features/panou-membru.md`).
+- [ ] **Buton „Contul meu” sub sondajele săptămânale.**
+- [ ] **Reminder automat** pentru cine nu și-a deschis încă contul.
+- [ ] **Antrenamentul săptămânii** pe cardul următorului antrenament.
+- [ ] **Gestionarea înscrierii la eveniment** din cont.
+- [ ] **Unirea conturilor de către un organizator** și **anularea unei uniri**.
+
 ## Igienă / ops
 - [ ] **Reminder automat** (cron programat) în loc de broadcast manual.
 - [x] **Vercel Analytics** — pornit din `src/shared/lib/analytics.ts` (pachetul `@vercel/analytics`), nu
