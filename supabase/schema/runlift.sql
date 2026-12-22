@@ -184,11 +184,16 @@ $function$
 
 CREATE OR REPLACE FUNCTION runlift.admin_check_token(p_token uuid)
  RETURNS boolean
- LANGUAGE sql
+ LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'runlift'
 AS $function$
-  select exists (select 1 from admin_sessions where token = p_token and expires_at > now());
+begin
+  update runlift.admin_sessions
+     set expires_at = least(now()+interval '2 hours', created_at+interval '12 hours')
+   where token = p_token and expires_at > now() and created_at > now()-interval '12 hours';
+  return found;
+end
 $function$
 ;
 
@@ -3735,9 +3740,12 @@ begin
     delete from runlift.google_member_sessions where token=p_token;
     return jsonb_build_object('saved',true);
   end if;
-  select s.user_id,m.member_email into uid,mail from runlift.google_member_sessions s
-    join runlift.member_accounts m on m.user_id=s.user_id
-    where s.token=p_token and s.expires_at>now() and m.member_email is not null for share of s;
+  update runlift.google_member_sessions s
+     set expires_at = least(now()+interval '7 days', s.created_at+interval '30 days')
+    from runlift.member_accounts m
+   where s.token=p_token and s.expires_at>now() and s.created_at>now()-interval '30 days'
+     and m.user_id=s.user_id and m.member_email is not null
+  returning s.user_id, m.member_email into uid, mail;
   if uid is null then raise exception 'invalid_token'; end if;
   return runlift.account_portal(uid,mail,p_action,p_data);
 end
@@ -4549,7 +4557,7 @@ create table runlift.admin_sessions (
   token uuid default gen_random_uuid() not null,
   user_id bigint not null,
   created_at timestamp with time zone default now() not null,
-  expires_at timestamp with time zone default (now() + '12:00:00'::interval) not null
+  expires_at timestamp with time zone default (now() + '02:00:00'::interval) not null
 );
 
 create table runlift.admin_users (
@@ -4664,7 +4672,8 @@ create table runlift.google_admin_links (
 create table runlift.google_member_sessions (
   token uuid default gen_random_uuid() not null,
   user_id uuid not null,
-  expires_at timestamp with time zone default (now() + '7 days'::interval) not null
+  expires_at timestamp with time zone default (now() + '7 days'::interval) not null,
+  created_at timestamp with time zone default now() not null
 );
 
 create table runlift.google_proofs (
