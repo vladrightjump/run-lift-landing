@@ -2,19 +2,20 @@
 // Tokens are consumed before I/O: an ambiguous Telegram response is never retried.
 import { randomUUID } from 'node:crypto';
 import type { TextIn, CallbackIn } from './control.js';
-import { memberFormLinks, type MemberFormLinks } from './lib/feedback-invitation.js';
+import { memberFormDeepLink, memberFormLinks, type MemberFormLinks } from './lib/feedback-invitation.js';
 import { ensureFormsAvailable } from './lib/member-form-data.js';
 import { organizerIds } from './lib/organizers.js';
 import { sendMessage, sendGeneralPoll, getTelegramGroupChat, getMe, answerCallbackQuery, type InlineKeyboard } from './lib/telegram.js';
 
 type Content = { kind: 'message'; text: string; links?: MemberFormLinks }
   | { kind: 'poll'; question: string; options: string[] };
-type BroadcastRequest = Content | { kind: 'form-invite' };
+type BroadcastRequest = Content | { kind: 'form-invite' } | { kind: 'account-invite' };
 interface Destination { id: string; title: string }
 interface Deps {
   authorized(id: number): boolean;
   destination(): Promise<Destination>;
   prepareFormInvite?(): Promise<{ text: string; links: MemberFormLinks } | undefined>;
+  prepareAccountInvite?(): Promise<{ text: string; links: MemberFormLinks } | undefined>;
   reply(id: number, text: string, keyboard?: InlineKeyboard): Promise<unknown>;
   answer(id: string, text?: string): Promise<unknown>;
   publish(group: string, content: Content): Promise<{ ok: boolean }>;
@@ -23,6 +24,7 @@ interface Deps {
 const USAGE = '/mesaj Salut! Ne vedem la antrenament.\n/poll Ce preferați? | Alergare | Forță';
 export function parseBroadcast(text: string): BroadcastRequest | string | null {
   if (/^\/feedback_grup(?:@\w+)?$/i.test(text.trim())) return { kind: 'form-invite' };
+  if (/^\/cont_grup(?:@\w+)?$/i.test(text.trim())) return { kind: 'account-invite' };
   const match = /^\/(mesaj|poll)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(text.trim());
   if (!match) return null;
   const body = (match[2] ?? '').trim();
@@ -56,11 +58,12 @@ export function createBroadcastControl(deps: Deps) {
       try {
         if (typeof request === 'string') { await deps.reply(m.chatId, request); return true; }
         let content: Content;
-        if (request.kind === 'form-invite') {
-          const prepared = await deps.prepareFormInvite?.();
+        if (request.kind === 'form-invite' || request.kind === 'account-invite') {
+          const prepared = await (request.kind === 'form-invite' ? deps.prepareFormInvite?.() : deps.prepareAccountInvite?.());
           if (drafts.get(m.fromId) !== preparing) return true;
           if (!prepared) {
-            await deps.reply(m.chatId, 'Formularele nu sunt disponibile momentan.');
+            await deps.reply(m.chatId, request.kind === 'form-invite'
+              ? 'Formularele nu sunt disponibile momentan.' : 'Linkul spre bot nu este disponibil momentan.');
             return true;
           }
           content = { kind: 'message', ...prepared };
@@ -140,6 +143,13 @@ export const broadcastControl = createBroadcastControl({
       console.error('[member-forms] group invitation unavailable');
       return undefined;
     }
+  },
+  async prepareAccountInvite() {
+    const url = memberFormDeepLink(await getMe(), 'cont');
+    return url ? {
+      text: 'Ai un cont pe site: vezi următorul antrenament, cine vine, progresul și recordurile tale. Apasă butonul, iar botul îți trimite în privat linkul tău. Nu ai nevoie de email sau parolă.',
+      links: [[{ text: 'Contul meu', url }]],
+    } : undefined;
   },
   reply: (id,text,kb) => sendMessage(id,text,kb ? {reply_markup:{inline_keyboard:kb}} : undefined),
   answer: answerCallbackQuery,

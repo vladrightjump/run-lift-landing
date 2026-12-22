@@ -18,7 +18,7 @@ const TEXT: Record<Exclude<LinkResult['status'], 'confirm'>, string> = {
   linked: '✅ Gata, contul de pe site e conectat. Revino în pagina contului ca să confirmi antrenamentele și să-ți vezi progresul.',
   expired: 'Linkul a expirat sau a fost deja folosit. Apasă din nou „Conectează Telegram” în contul de pe site.',
   not_member: 'Nu te găsesc printre membrii grupului de antrenament. Apasă „Vin” la un sondaj din grup, apoi încearcă din nou.',
-  taken: 'Contul tău de Telegram este deja conectat la alt cont de pe site. Deconectează-l acolo sau scrie-i unui organizator.',
+  taken: 'Contul tău de Telegram este deja conectat la alt cont de pe site. Scrie /cont ca să-l deschizi, apoi adaugă-ți emailul în tabul Cont: site-ul îți propune să unească cele două conturi.',
 };
 
 const livePorts = (): AccountLinkPorts => ({

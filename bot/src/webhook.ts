@@ -1,4 +1,5 @@
 import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
+import { accountEntryCallback, accountEntryText } from './account-entry.js';
 import { accountLinkCallback, accountLinkText } from './account-link.js';
 import { donationCallback, donationText } from './donation-control.js';
 import { birthdaySettings } from './birthday-settings.js';
@@ -6,7 +7,7 @@ import { broadcastControl } from './broadcast-control.js';
 import { FORM_ORGANIZER_COMMANDS, handleFormReport } from './member-form-reports.js';
 import { MEMBER_COMMANDS, memberForms } from './member-forms.js';
 import { trialCallback, trialJoinRequest, trialPrivateMessage, trialOrganizerText, missingTrialSchema } from './lib/trial.js';
-import { currentTelegramMember, membershipState, recordMembershipUpdate } from "./lib/membership.js";
+import { currentTelegramMember, ensureMember, membershipState, recordMembershipUpdate } from "./lib/membership.js";
 import { memberControl, memberControlDeps } from "./member-control.js";
 import { inactivityCallback, inactivityControlDeps } from "./inactivity-control.js";
 import { attendanceControl, attendancePorts } from "./attendance-control.js";
@@ -173,6 +174,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
       return true;
     }
     if (cb?.data?.startsWith('ac:')) { await accountLinkCallback(cb); return true; }
+    if (cb?.data === 'ct:open') { await accountEntryCallback(cb); return true; }
     if (cb?.data?.startsWith('bd:')) {
       await birthdaySettings.callback({
         id: cb.id, fromId: cb.from.id, data: cb.data,
@@ -541,6 +543,8 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
   const text = (msg.text ?? "").trim();
   // The one-time link from the website account page.
   if (msg.chat.id === msg.from.id && await accountLinkText(msg.from.id, text)) return;
+  // Before the general /start, which also turns on training messages.
+  if (msg.chat.id === msg.from.id && await accountEntryText(msg.from, text)) return;
   if (await memberForms.text({
     chatId: msg.chat.id, chatType: msg.chat.type, fromId: msg.from.id,
     fromName: [msg.from.first_name, msg.from.last_name].filter(Boolean).join(" "),
@@ -584,7 +588,7 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
     return;
   }
 
-  if (/^\/(mesaj|poll|feedback_grup)(?:@\w+)?(?:\s|$)/i.test(text)) {
+  if (/^\/(mesaj|poll|feedback_grup|cont_grup)(?:@\w+)?(?:\s|$)/i.test(text)) {
     await organizerSafely(msg.chat.id, () => broadcastControl.text({
       chatId: msg.chat.id, chatType: msg.chat.type, fromId: msg.from!.id,
       fromName: msg.from!.first_name ?? String(msg.from!.id), text,
@@ -656,14 +660,7 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
       }
     }
     if (trainingStart || (member && membership?.state !== 'left') || membership?.state === 'in_group') {
-      if (!member) {
-        const created = await supabase.from('members').upsert({
-          telegram_user_id: msg.from.id, telegram_username: msg.from.username ?? null,
-          full_name: [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ').slice(0, 80) || 'Membru ' + msg.from.id,
-          status: 'active', bot_dm_enabled: true,
-        }, { onConflict: 'telegram_user_id', ignoreDuplicates: true });
-        if (created.error) throw created.error;
-      }
+      if (!member) await ensureMember(msg.from, true);
       const enabled = await supabase.from('members').update({ bot_dm_enabled: true })
         .eq('telegram_user_id', msg.from.id);
       if (enabled.error) throw enabled.error;

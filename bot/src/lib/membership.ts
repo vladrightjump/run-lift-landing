@@ -30,6 +30,16 @@ export async function recordMembership(chatId: string | number, member: Telegram
   }
 }
 
+/** A member record for someone verified in the group. An existing record stays as it is. */
+export async function ensureMember(user: TelegramMember['user'], privateMessages: boolean): Promise<void> {
+  const { error } = await createAdminClient().from('members').upsert({
+    telegram_user_id: user.id, telegram_username: user.username ?? null,
+    full_name: [user.first_name, user.last_name].filter(Boolean).join(' ').slice(0, 80) || 'Membru ' + user.id,
+    status: 'active', bot_dm_enabled: privateMessages,
+  }, { onConflict: 'telegram_user_id', ignoreDuplicates: true });
+  if (error) throw error;
+}
+
 export async function recordMembershipUpdate(
   chatId: number, member: TelegramMember, timestamp: number, joined: boolean,
 ): Promise<void> {

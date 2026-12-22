@@ -288,6 +288,7 @@ const HELP = [
   "• /mesaj Textul tău · publică în grup după confirmare",
   "• /poll Întrebare | Varianta 1 | Varianta 2 · sondaj anonim, un răspuns",
   "• /feedback_grup · pregătește invitația de feedback și profil",
+  "• /cont_grup · pregătește postarea „Contul meu” pentru grup",
   "• /feedback_rezultate · vezi răspunsurile fără nume",
   "• /profiluri · vezi profilurile trimise",
   "• /donation · donațiile lunare și reminderele private",
