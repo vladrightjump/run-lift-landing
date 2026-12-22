@@ -206,7 +206,7 @@ it('fără email, fiecare decizie ajunge o singură dată la bot; cu email, răm
   await db.query("update runlift.member_accounts set group_status='pending', online_request='pending' where user_id=$1", [user_id]);
   await conturi(user_id!, 'decline');
   await conturi(user_id!, 'decline_online');
-  const primite = [];
+  const primite: { recipient: string; action: string }[] = [];
   for (let n = await urmatoarea(); n; n = await urmatoarea()) primite.push(n);
   expect(primite.map((n) => n.action)).toEqual(['revoke', 'approve', 'enable', 'disable', 'disable_events', 'enable_events', 'decline', 'decline_online']);
   expect(new Set(primite.map((n) => n.recipient))).toEqual(new Set([String(ANA)]));
