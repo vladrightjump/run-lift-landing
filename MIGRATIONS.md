@@ -51,7 +51,7 @@ Aplicată în producție prin MCP `apply_migration` (`admin_functii_volatile`). 
 
 Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`sesiuni_inactivitate`). Înainte, corpurile live ale `admin_check_token` și `google_member` erau identice cu instantaneul. Verificat după aplicare: drepturile de execuție au rămas aceleași, un token inexistent e refuzat, valorile implicite sunt cele noi, iar cea mai lungă sesiune de sportiv era sub 30 de zile. Instantaneul `runlift.sql` actualizat cu exact diferența migrării; scoasă din `MIGRARI_NEAPLICATE`.
 
-## Panoul personal din cont — 22 decembrie 2026 (NEAPLICATĂ)
+## Panoul personal din cont — 22 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-profil-dashboard](supabase/sql/supabase-migration-profil-dashboard.sql) leagă contul de pe site de persoana din grupul Telegram și adaugă obiectivul lunar, recordurile și răspunsul „Vin / Nu pot" dat din `/cont`. Doar adăugiri: patru tabele `runlift.member_*`, coloana `training_sessions.poll_stale` și sursa `site` în `attendance_log`. Atinge schema `public`, folosită de bot. Cum funcționează: [docs/features/panou-membru.md](docs/features/panou-membru.md).
 
@@ -60,6 +60,8 @@ Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`sesiu
 **Verificare după aplicare:** `select count(*) from runlift.member_dashboards;` (0), `select runlift.upcoming_trainings();` (datele următoare din setările botului), apoi `select has_function_privilege('anon','public.link_member_account(text,bigint,boolean)','execute');` (`false`).
 
 **Întoarcere:** întâi site-ul și botul la versiunea veche. Apoi `drop trigger copy_site_answers on public.training_sessions;` și corpurile vechi ale celor cinci funcții recreate, din `supabase/schema`. Tabelele noi și sursa `site` pot rămâne; ștergerea tabelelor pierde legăturile și recordurile sportivilor.
+
+Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`profil_dashboard`), înainte de merge-ul PR-ului #155. Înainte, corpurile live ale celor cinci funcții recreate erau identice cu instantaneul. Verificat după aplicare: cele 12 funcții live sunt identice cu fișierul, `anon` nu poate chema `link_member_account` și nu citește tabelele noi. O probă într-o tranzacție anulată (cod, confirmare, „Vin”) a mers și n-a lăsat date. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor, împreună cu celelalte migrări din listă care sunt deja live.
 
 ## Anunțurile botului în grup — 19 decembrie 2026 (NEAPLICATĂ)
 
