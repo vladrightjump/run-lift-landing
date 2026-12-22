@@ -1,0 +1,40 @@
+import type { Portal } from '../../../shared/lib/member';
+import type { Panou } from '../data/usePanou';
+import type { Progres } from '../lib/progres';
+import { CardProgres } from './CardProgres';
+import { CineVine } from './CineVine';
+import { Evenimente } from './Evenimente';
+import { ListaAntrenamente } from './ListaAntrenamente';
+import { PrimulAntrenament } from './PrimulAntrenament';
+import { StareaPanoului } from './StareaPanoului';
+import type { Tab } from './Taburi';
+import { UrmatorulAntrenament } from './UrmatorulAntrenament';
+import kit from './Kit.module.css';
+import styles from './TabAcum.module.css';
+
+export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
+  member: Portal; sursa: Panou; acum: number; cifre?: Progres; alege: (tab: Tab) => void; cereGrup: () => void;
+}) {
+  const { panou } = sursa;
+  const inGrup = member.group_status === 'approved' || member.schedule_access;
+  const zile = panou?.upcoming.filter((z) => Date.parse(z.at) > acum) ?? [];
+  // Primul care are loc e deja în cardul mare.
+  const urmator = zile.find((z) => z.status === 'scheduled');
+  const dupa = zile.filter((z) => z !== urmator).slice(0, 3);
+  return <div className={styles.grila}>
+    <div className={styles.principal}>
+      {!inGrup && <PrimulAntrenament member={member} cereGrup={cereGrup} />}
+      {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
+      {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} />}
+    </div>
+    <div className={styles.lateral}>
+      <div className={styles.doarLat}><CineVine zile={zile} /></div>
+      {inGrup && dupa.length > 0 && <section className={kit.sectiune}><h2>Urmează</h2>
+        <ListaAntrenamente zile={dupa} legat={!!panou?.linked} />
+        <button type="button" className={kit.legatura} onClick={() => alege('grup')}>Tot programul →</button></section>}
+      <Evenimente member={member} panou={panou} />
+      {member.online && <section className={kit.sectiune}><h2>Program online</h2>
+        <a className={kit.legatura} href="/antrenamente-online">Deschide programul →</a></section>}
+    </div>
+  </div>;
+}

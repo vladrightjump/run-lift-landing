@@ -1,70 +1,17 @@
-.root { width: min(90%, 75rem); margin: auto; padding-bottom: 4rem; color-scheme: dark; overflow-wrap:anywhere; }
-.root * { box-sizing: border-box; }
-.root a { color: var(--e3-accent); font-weight: 700; }
-.bar, .intro, .row, .actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.bar { min-height: 5rem; border-bottom: 1px solid var(--e3-border); }
-.bar a:first-child { font: 400 1.8rem Anton,sans-serif; color: var(--e3-text); }
-.bar span, .intro span, .row span, .root .kicker { color: var(--e3-accent); }
-.root h1, .root h2 { font: 400 clamp(3rem, 6vw, 5.75rem)/1.1 Anton,Impact,sans-serif; text-transform: uppercase; margin: .55rem 0; }
-.root h2 { font-size: 1.9rem; }
-.root p { color: var(--e3-muted-strong); line-height: 1.55; }
-.root .kicker { margin: 0; font-size: var(--fs-xs); letter-spacing: .16em; font-weight: 750; text-transform: uppercase; }
-.dashboard { max-width: 64rem; margin: 3rem auto; }
-.intro { margin-bottom: 1.75rem; }
-.intro > div { min-width:0; }
-.bar button, .dashboard button, .root .primary, .root > main > button { display: inline-flex; align-items: center; justify-content: center; padding: .8rem 1rem; min-height: 44px; font: 700 var(--fs-lg) Archivo,sans-serif; border-radius: .5rem; cursor: pointer; background: transparent; border: 1px solid #53594c; color: var(--e3-text); }
-.root .primary { background: var(--e3-accent); color: var(--e3-bg); border: 0; margin: .5rem 0; }
-.dashboard button:hover, .bar button:hover { border-color: var(--e3-accent); }
-.root button:disabled { opacity: .65; }
-.grid, .fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
-.grid section, .edit { background: var(--e3-surface); border: 1px solid var(--e3-border); padding: clamp(1rem,3vw,2rem); border-radius: 1rem; }
-.wide { grid-column: 1/-1; }
-.edit { display: grid; gap: 1rem; margin-bottom: 1.5rem; scroll-margin-top: 2rem; }
-.edit label { display:grid; gap:.55rem; font-weight:600; }
-.edit input, .edit textarea { padding: .85rem; border: 1px solid #53594c; border-radius: .5rem; background: var(--e3-bg); color:var(--e3-text); font: inherit; width:100%; min-width:0; }
-.edit p { margin:0; font-size:var(--fs-md); }
-.actions { justify-content:flex-start; }
-.row, .wide details { border-top: 1px solid #383d33; padding: 1rem 0; line-height: 1.45; }
-.row { gap:.5rem; }
-.wide summary { cursor:pointer; }
-@media(max-width: 740px) {
-  .grid, .fields { grid-template-columns: 1fr; gap:1.25rem; }
-  .bar { min-height: 4rem; }
-  .dashboard { margin-top:1.5rem; }
-}
-.dashboard[data-editing=true] { max-width: 43rem; }
-.dashboard[data-editing=true] h1 { font-size:clamp(2.8rem,6vw,4.2rem); }
-.intro p { margin:.35rem 0; }
-.edit { gap:1.4rem; }
-.edit p { color:var(--e3-muted-strong); }
-.edit h2 { margin:0; }
-.edit input:focus,.edit textarea:focus { border-color:var(--e3-accent); outline:none; box-shadow:0 0 0 3px #c9f24b26; }
-@media (max-width:740px) {
-  .actions { gap:.7rem; }
-  .actions button { width:100%; margin:0; }
-  .edit { gap:1.1rem; }
-}
-
-.pill { display:inline-flex; align-items:center; min-height:1.6rem; padding:.1rem .6rem; border-radius:999px; font-size:var(--fs-sm); font-weight:700; line-height:1.2; white-space:nowrap; border:1px solid transparent; }
-.root .pill[data-tone=ok] { color:var(--e3-accent); background:#c9f24b14; border-color:#c9f24b40; }
-.root .pill[data-tone=wait] { color:var(--e3-warn); background:#f2b84b14; border-color:#f2b84b40; }
-.root .pill[data-tone=off] { color:var(--e3-muted); border-color:var(--e3-border); }
-.grid section > h2 + .pill { margin-top:.25rem; }
-.wide summary { display:flex; align-items:center; justify-content:space-between; gap:.75rem; list-style:none; }
-.wide summary::-webkit-details-marker { display:none; }
-.wide summary > span:first-child::before { content:'▸'; display:inline-block; width:1.1rem; color:var(--e3-muted); transition:transform var(--e3-dur-fast) var(--e3-ease); }
-.wide details[open] summary > span:first-child::before { transform:rotate(90deg); }
-.wide summary:focus-visible, .root .more:focus-visible { outline:2px solid var(--e3-accent); outline-offset:3px; border-radius:.25rem; }
-.root .more { margin-top:.5rem; border-color:var(--e3-border); }
-.root .saved { color:var(--e3-accent); }
-.root .failed, .root .notice { color:var(--e3-danger-text); }
-.state { max-width:64rem; margin:3rem auto; }
-.skeleton { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1.5rem; }
-.skeleton span { height:9rem; border-radius:1rem; background:linear-gradient(90deg,var(--e3-surface),var(--e3-surface-hover),var(--e3-surface)); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
-.skeleton span:first-child { grid-column:1/-1; height:4rem; background:none; animation:none; }
-@keyframes shimmer { to { background-position:-200% 0; } }
-@media (prefers-reduced-motion: reduce) { .skeleton span { animation:none; } .wide summary > span:first-child::before { transition:none; } }
-@media (max-width:740px) { .skeleton { grid-template-columns:1fr; } }
-.root h3 { font-size:var(--fs-xl); margin:1.25rem 0 .25rem; }
-.root .past { color:var(--e3-muted-strong); }
-.grid section > .pill + p, .grid section > h2 + p { margin-top:.5rem; }
+.root, .root :where(*, ::before, ::after) { box-sizing: border-box; }
+.root { width: min(100% - 2 * var(--e3-gutter), 72rem); margin: auto; padding-bottom: 4rem; color-scheme: dark; overflow-wrap: anywhere; }
+.bar { display: flex; align-items: center; min-height: 3.5rem; }
+.bar a { font: 400 var(--fs-7xl)/1 Anton,sans-serif; color: var(--e3-text); text-decoration: none; padding: .5rem 0; }
+.bar span { color: var(--e3-accent); }
+.notice { color: var(--e3-danger-text); }
+.state { margin-top: 1.5rem; }
+.state p { color: var(--e3-muted-strong); }
+.state button { min-height: 44px; margin: .5rem .75rem 0 0; padding: .7rem 1rem; border: 1px solid var(--e3-muted-dim); border-radius: .5rem; background: none; color: var(--e3-text); font: 700 var(--fs-lg) Archivo,sans-serif; cursor: pointer; }
+/* Forma paginii care urmează: antetul, cardul mare, apoi progresul. */
+.skeleton { display: grid; gap: 1rem; margin-top: 1rem; }
+.skeleton span { height: 8rem; border-radius: 1rem; background: linear-gradient(90deg,var(--e3-surface),var(--e3-surface-hover),var(--e3-surface)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton span:first-child { height: 4rem; width: min(100%, 22rem); }
+.skeleton span:nth-child(2) { height: 20rem; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (min-width: 900px) { .skeleton { grid-template-columns: 5fr 3fr; } .skeleton span:first-child { grid-column: 1/-1; } }
+@media (prefers-reduced-motion: reduce) { .skeleton span { animation: none; } }

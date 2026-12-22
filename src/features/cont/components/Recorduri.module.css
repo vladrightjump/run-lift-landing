@@ -1,0 +1,9 @@
+.proba { border-top: 1px solid var(--e3-border); color: var(--e3-text); }
+.proba summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 0; font-weight: 600; cursor: pointer; list-style: none; }
+.proba summary::-webkit-details-marker { display: none; }
+.proba summary strong { font: 400 var(--fs-7xl)/1.1 Anton,sans-serif; font-variant-numeric: tabular-nums; }
+.proba small { display: block; color: var(--e3-muted); font-size: var(--fs-md); font-weight: 400; }
+.proba b { color: var(--e3-accent); font-weight: 600; }
+.proba ul { margin: 0 0 .75rem; padding: 0; list-style: none; }
+.proba li { display: flex; align-items: center; justify-content: space-between; color: var(--e3-muted-strong); }
+.adauga { margin-top: .75rem; }

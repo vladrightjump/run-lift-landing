@@ -36,6 +36,14 @@ Ultima actualizare: 4 august 2026.
       - refuzul parolelor slabe sau apărute în scurgeri de date (azi se verifică doar lungimea, 12–128).
 - [ ] **Grup WhatsApp/Telegram** al participanților (link în email) + **hashtag** (#runliftmd).
 
+## Panoul din cont, versiunea 2
+Lipsesc datele, deci nu apar în pagină (vezi `docs/features/panou-membru.md`):
+- [ ] **Locuri la antrenament** (capacitate, „plin”, listă de așteptare): botul nu are o limită.
+- [ ] **Antrenorul și tipul antrenamentului** în cardul mare: nu sunt salvate pe sesiune.
+- [ ] **Anunțurile grupului**: `/mesaj` trimite în Telegram fără să păstreze textul.
+- [ ] **Abonament și plăți**: datele din sală nu mai sunt la zi din iulie 2026.
+- [ ] **Poză de profil**: azi apar inițialele.
+
 ## Igienă / ops
 - [ ] **Reminder automat** (cron programat) în loc de broadcast manual.
 - [x] **Vercel Analytics** — pornit din `src/shared/lib/analytics.ts` (pachetul `@vercel/analytics`), nu

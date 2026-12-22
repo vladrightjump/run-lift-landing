@@ -1,0 +1,6 @@
+.luna { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .5rem; padding: .75rem 0; border-top: 1px solid var(--e3-border); }
+.luna h3 { margin: 0; text-transform: capitalize; }
+.luna span { color: var(--e3-muted); font-size: var(--fs-md); }
+.luna ul { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.luna li { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--e3-border); border-radius: .35rem; color: var(--e3-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.luna li[data-venit=true] { border-color: var(--e3-accent); background: var(--e3-accent); color: var(--e3-bg); font-weight: 700; }

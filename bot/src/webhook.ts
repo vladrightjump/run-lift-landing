@@ -1,4 +1,5 @@
 import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
+import { accountLinkCallback, accountLinkText } from './account-link.js';
 import { donationCallback, donationText } from './donation-control.js';
 import { birthdaySettings } from './birthday-settings.js';
 import { broadcastControl } from './broadcast-control.js';
@@ -171,6 +172,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
       await organizerSafely(cb.from.id, () => donationCallback(cb));
       return true;
     }
+    if (cb?.data?.startsWith('ac:')) { await accountLinkCallback(cb); return true; }
     if (cb?.data?.startsWith('bd:')) {
       await birthdaySettings.callback({
         id: cb.id, fromId: cb.from.id, data: cb.data,
@@ -537,6 +539,8 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
   if (msg.chat.type !== "private") return;
   if (!msg.from) return;
   const text = (msg.text ?? "").trim();
+  // The one-time link from the website account page.
+  if (msg.chat.id === msg.from.id && await accountLinkText(msg.from.id, text)) return;
   if (await memberForms.text({
     chatId: msg.chat.id, chatType: msg.chat.type, fromId: msg.from.id,
     fromName: [msg.from.first_name, msg.from.last_name].filter(Boolean).join(" "),

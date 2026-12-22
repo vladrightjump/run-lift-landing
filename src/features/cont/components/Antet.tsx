@@ -1,0 +1,26 @@
+import type { Dashboard, Portal } from '../../../shared/lib/member';
+import { lunaCuAn } from '../lib/date';
+import kit from './Kit.module.css';
+import styles from './Antet.module.css';
+
+function stare(member: Portal, panou?: Dashboard): { text: string; ton: 'ok' | 'wait' | 'off' } {
+  if (member.group_status === 'approved') {
+    return panou?.member_status === 'cancelled' ? { text: 'În pauză', ton: 'wait' } : { text: 'Membru', ton: 'ok' };
+  }
+  if (member.group_status === 'pending') return { text: 'În verificare', ton: 'wait' };
+  return { text: 'Fără grup', ton: 'off' };
+}
+
+export function Antet({ member, panou, editeaza }: { member: Portal; panou?: Dashboard; editeaza: () => void }) {
+  const initiale = ((member.first_name[0] ?? '') + (member.last_name?.[0] ?? '')).toUpperCase() || member.email[0].toUpperCase();
+  const { text, ton } = stare(member, panou);
+  return <div className={styles.antet}>
+    <span className={styles.initiale} aria-hidden="true">{initiale}</span>
+    <div className={styles.cine}>
+      <h1>{member.first_name ? `${member.first_name} ${member.last_name ?? ''}`.trim() : 'Bine ai venit!'}</h1>
+      <p><span className={kit.pill} data-tone={ton}>{text}</span>
+        {panou && <span>din {lunaCuAn(panou.member_since)}</span>}</p>
+    </div>
+    {member.first_name && <button type="button" className={kit.buton} onClick={editeaza} aria-label="Editează profilul">Editează</button>}
+  </div>;
+}

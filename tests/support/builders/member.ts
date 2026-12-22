@@ -1,3 +1,5 @@
+import type { Dashboard } from '../../../src/shared/lib/member';
+
 export const session = {
   user: {id:'member-a',email:'ana@example.com'}, access_token:'example-access', refresh_token:'example-refresh',
   token_type:'bearer', expires_in:3600, expires_at:Math.floor(Date.now()/1000)+3600,
@@ -6,3 +8,13 @@ export const member = {
   user_id:session.user.id, email:session.user.email, first_name:'Ana', last_name:'Popescu', goal:'',
   group_status:'none', online:false, schedule:[], history:[], events:[], starts_on:'2026-09-07',
 };
+
+/** Antrenament la `peste` zile de acum; ora rămâne 06:10, ca în programul real. */
+export const antrenament = (peste: number, rest: Partial<Dashboard['upcoming'][number]> = {}): Dashboard['upcoming'][number] => {
+  const at = new Date(Date.now() + peste * 86_400_000).toISOString();
+  return { date: at.slice(0, 10), at, starts_at: '06:10', location: 'Strada Vadul lui Vodă 21/3, Chișinău', status: 'scheduled', mine: null, coming: [], ...rest };
+};
+export const panou = (rest: Partial<Dashboard> = {}): Dashboard => ({
+  user_id: session.user.id, linked: false, telegram_name: null, member_status: null, messages: null, member_since: '2026-07-21',
+  goal: 8, upcoming: [], trainings: [], event: null, results: [], link: null, ...rest,
+});

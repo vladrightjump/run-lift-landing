@@ -51,6 +51,16 @@ Aplicată în producție prin MCP `apply_migration` (`admin_functii_volatile`). 
 
 Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`sesiuni_inactivitate`). Înainte, corpurile live ale `admin_check_token` și `google_member` erau identice cu instantaneul. Verificat după aplicare: drepturile de execuție au rămas aceleași, un token inexistent e refuzat, valorile implicite sunt cele noi, iar cea mai lungă sesiune de sportiv era sub 30 de zile. Instantaneul `runlift.sql` actualizat cu exact diferența migrării; scoasă din `MIGRARI_NEAPLICATE`.
 
+## Panoul personal din cont — 22 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-profil-dashboard](supabase/sql/supabase-migration-profil-dashboard.sql) leagă contul de pe site de persoana din grupul Telegram și adaugă obiectivul lunar, recordurile și răspunsul „Vin / Nu pot" dat din `/cont`. Doar adăugiri: patru tabele `runlift.member_*`, coloana `training_sessions.poll_stale` și sursa `site` în `attendance_log`. Atinge schema `public`, folosită de bot. Cum funcționează: [docs/features/panou-membru.md](docs/features/panou-membru.md).
+
+**Ordinea:** migrarea, apoi botul, apoi site-ul. Site-ul nou peste baza veche arată „Antrenamentele nu au putut fi încărcate", dar profilul și cererile merg. Botul nou tolerează coloana lipsă, însă conectarea nu merge până la migrare. Înainte de aplicare, compară corpurile live ale `google_member`, `member_portal` și `merge_members` cu instantaneele: migrarea le recreează.
+
+**Verificare după aplicare:** `select count(*) from runlift.member_dashboards;` (0), `select runlift.upcoming_trainings();` (datele următoare din setările botului), apoi `select has_function_privilege('anon','public.link_member_account(text,bigint,boolean)','execute');` (`false`).
+
+**Întoarcere:** întâi site-ul și botul la versiunea veche. Apoi `drop trigger copy_site_answers on public.training_sessions;` și corpurile vechi ale `google_member`, `member_portal` și `merge_members` din `supabase/schema`. Tabelele noi și sursa `site` pot rămâne; ștergerea tabelelor pierde legăturile și recordurile sportivilor.
+
 ## Anunțurile botului în grup — 19 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-bot-anunturi](supabase/sql/supabase-migration-bot-anunturi.sql) creează `public.bot_announcements`, unde botul rezervă o singură dată fiecare anunț din grup: pragurile atinse (10, 25, 50… antrenamente) și rezumatul lunar din ziua de 1. Doar cheia de service îl folosește. Până la aplicare, botul sare peste cele două anunțuri; `/eu` și `/prezenta` merg și fără ea. Ordinea nu contează (botul tolerează tabelul lipsă). Întoarcere: `drop table public.bot_announcements;`.

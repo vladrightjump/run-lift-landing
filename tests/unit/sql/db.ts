@@ -40,6 +40,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-access-paths.sql',
   '../../../supabase/sql/supabase-migration-adresa-unica.sql',
   '../../../supabase/sql/supabase-migration-bot-anunturi.sql',
+  '../../../supabase/sql/supabase-migration-profil-dashboard.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -91,6 +92,7 @@ const TABELE = [
   'site_pages',
   'online_program',
   'member_challenges', 'member_passwords',
+  'member_dashboards', 'member_link_codes', 'member_answers', 'member_results',
   'member_accounts', 'member_workouts', 'google_admin_links', 'google_proofs', 'google_member_sessions',
   'donation_months', 'donation_members', 'training_dm_log',
   'telegram_feedback_invites',

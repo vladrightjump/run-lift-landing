@@ -24,6 +24,21 @@ export type Portal = Member & {
   starts_on: string; program: unknown; program_key: string | null; history: Entry[];
 };
 
+/** Panoul personal: antrenamentele, prezențele și rezultatele contului (`account_dashboard`). */
+export type Training = {
+  date: string; starts_at: string; at: string; location: string; status: 'scheduled' | 'cancelled';
+  mine: 'yes' | 'no' | null; coming: string[];
+};
+export type ResultRow = { id: string; kind: string; seconds: number; done_on: string };
+export type Dashboard = {
+  user_id: string; linked: boolean; telegram_name: string | null; member_status: string | null; messages: boolean | null;
+  member_since: string; goal: number; upcoming: Training[]; trainings: { date: string; came: boolean }[];
+  event: { number: number; starts_at: string } | null; results: ResultRow[];
+  link: { code: string; bot_username: string | null } | null;
+};
+export type DashAction = 'dashboard' | 'dash_answer' | 'dash_goal' | 'dash_result_add' | 'dash_result_delete'
+  | 'dash_link' | 'dash_unlink' | 'dash_messages';
+
 let client: InstanceType<typeof AuthClient> | undefined;
 export const memberAuth = () => client ??= new AuthClient({
   url: SUPABASE.url + '/auth/v1',
@@ -46,7 +61,8 @@ export async function verifyCode(email: string, token: string) {
   return data.session.user.id;
 }
 
-type Action = 'read' | 'profile' | 'apply' | 'request_online' | 'program' | 'log' | 'start';
+type Action = 'read' | 'profile' | 'apply' | 'request_online' | 'program' | 'log' | 'start' | DashAction;
+type Result<A> = A extends 'log' | 'start' ? {saved: true} : A extends DashAction ? Dashboard : Portal;
 export async function memberRequest<A extends Action>(id: string, action: A, payload: object = {}, signal?: AbortSignal) {
   if (googleMembers) {
     const result = await googleRequest(id, action, payload, signal);
@@ -71,7 +87,11 @@ function validateResult<A extends Action>(id: string, action: A, result: Record<
   if (action === 'start' || action === 'log' ? result?.saved !== true : result?.user_id !== id) {
     throw new Error('invalid_result');
   }
-  return result as A extends 'log' | 'start' ? {saved: true} : Portal;
+  // Un server fără panou răspunde altfel la aceeași ușă; pagina arată eroarea, nu date goale.
+  if ((action === 'dashboard' || action.startsWith('dash_')) && !(Array.isArray(result.upcoming) && Array.isArray(result.trainings) && Array.isArray(result.results))) {
+    throw new Error('invalid_result');
+  }
+  return result as Result<A>;
 }
 
 export function useMember(page: 'read' | 'program') {

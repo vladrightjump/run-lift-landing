@@ -25,12 +25,14 @@ test('cont nou, cerere, revenire și deconectare',async ({page,network})=>{
   await page.getByLabel('Prenume',{exact:true}).fill('Ana');
   await page.getByLabel('Nume',{exact:true}).fill('Popescu');
   await page.getByRole('button',{name:/Salvează și solicită/}).click();
-  await expect(page.getByText(/Organizatorii verifică cererea ta\./)).toBeVisible();
+  await expect(page.getByText('Cererea a fost trimisă organizatorilor.')).toBeVisible();
   await page.goto('/antrenamente-online');
   await expect(page.getByRole('button',{name:'Solicită acces online'})).toBeVisible();
   await page.goto('/cont');
-  await expect(page.getByRole('heading',{name:/Salut, Ana/})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Ana Popescu'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Cererea ta e la organizatori'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('tab',{name:'Cont'}).click();
   await page.getByRole('button',{name:'Deconectare'}).click();
   await expect(page.getByLabel('Adresa de email')).toBeVisible();
   await expect(page.getByText(/Organizatorii verifică cererea ta\./)).toHaveCount(0);

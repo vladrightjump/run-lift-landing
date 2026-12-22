@@ -1,6 +1,7 @@
 import { functionHandler, rpcHandler } from '../support/handlers';
 import { http, HttpResponse } from 'msw';
 import { test, expect } from '../support/playwright';
+import { antrenament, panou } from '../support/builders/member';
 import { publicStats } from '../support/builders/public';
 import { functionReply, rpcResponse, submitFormResponse } from '../support/responses';
 
@@ -24,8 +25,9 @@ test('Google member, sign out and private online program', async ({page,network}
     rpcResponse('google_member',{user_id:'member',first_name:'Ana',last_name:'Test',email:'demo@gmail.com',events:[],history:[],online:false}));
   await page.goto('/cont');
   await page.getByRole('button',{name:'Google',exact:true}).click();
-  await expect(page.getByText('Ana!')).toBeVisible();
+  await expect(page.getByRole('heading',{name:/^Ana/})).toBeVisible();
   await page.reload();
+  await page.getByRole('tab',{name:'Cont'}).click();
   await page.getByRole('button',{name:'Deconectare'}).click();
   await expect(page.getByRole('button',{name:'Google',exact:true})).toBeVisible();
   await page.goto('/antrenamente-online');
@@ -64,10 +66,12 @@ test('email verification at registration, returning password login and recovery'
   await page.getByLabel('Cod din email').fill('123456');
   await password();
   await click('Creează contul');
+  await page.getByRole('tab',{name:'Cont'}).click();
   await click('Deconectare');
   await email();
   await password();
   await click('Intră în cont');
+  await page.getByRole('tab',{name:'Cont'}).click();
   await click('Deconectare');
   await click('Ai uitat parola?');
   await email();
@@ -75,7 +79,7 @@ test('email verification at registration, returning password login and recovery'
   await page.getByLabel('Cod din email').fill('654321');
   await password();
   await click('Salvează parola');
-  await expect(page.getByText('Ana!')).toBeVisible();
+  await expect(page.getByRole('heading',{name:/^Ana/})).toBeVisible();
   expect(actions).toEqual(['register','confirm','login','recover','reset']);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
@@ -87,8 +91,10 @@ test('a new profile sees what it can unlock, then only the released event',async
     rpcResponse('google_member',profile));
   await page.goto('/cont');
   await page.getByRole('button',{name:'Google',exact:true}).click();
-  await expect(page.getByRole('link',{name:/Solicită acces în grup/})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Solicită acces în grup'})).toBeVisible();
+  await page.getByRole('tab',{name:'Cont'}).click();
   await expect(page.getByRole('button',{name:'Solicită acces online'})).toBeVisible();
+  await page.getByRole('tab',{name:'Acum'}).click();
   await expect(page.getByRole('heading',{name:'Evenimente'})).toHaveCount(0);
   await expect(page.locator('a[href="/inscriere"]')).toHaveCount(0);
   await expect(page.locator('a[href="/antrenamente-online"]')).toHaveCount(0);
@@ -97,8 +103,36 @@ test('a new profile sees what it can unlock, then only the released event',async
   await expect(page.getByRole('link',{name:/Înscrie-te/})).toBeVisible();
   network.use(rpcResponse('google_member',{...profile,event_visible:false,events_access:false,registration_open:false}));
   await page.reload();
+  await expect(page.getByRole('heading',{name:'Rezervă primul antrenament'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Evenimente'})).toHaveCount(0);
+  await page.getByRole('tab',{name:'Grup'}).click();
   await expect(page.getByRole('heading',{name:'Grupul din parc'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Evenimente'})).toHaveCount(0);
+});
+
+test('un membru confirmă de pe telefon fără să deruleze și rămâne pe tabul ales',async ({page,network})=>{
+  let mine: 'yes' | null = null;
+  network.use(functionReply('google-signin',{token:'sample',user_id:'member'}),
+    rpcHandler('google_member',async ({request})=>{
+      const {p_action} = await request.json() as {p_action:string};
+      if (p_action==='dash_answer') mine='yes';
+      return HttpResponse.json(p_action==='read'
+        ? {user_id:'member',first_name:'Ana',last_name:'Test',email:'demo@example.com',group_status:'approved',schedule_access:true,events:[],history:[],online:false}
+        : panou({user_id:'member',linked:true,trainings:[{date:'2026-07-21',came:true}],upcoming:[antrenament(2,{mine,coming:['Maria','Ion']}),antrenament(4)]}));
+    }));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/cont');
+  await page.getByRole('button',{name:'Google',exact:true}).click();
+  const vin = page.getByRole('button',{name:'Vin',exact:true});
+  await expect(vin).toBeInViewport({ratio:1});
+  await vin.click();
+  await expect(page.getByText('Te-ai înscris. Ne vedem acolo!')).toBeVisible();
+  for (const name of ['Grup','Cont','Progres']) {
+    await page.getByRole('tab',{name}).click();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+  await page.reload();
+  await expect(page.getByRole('tab',{name:'Progres'})).toHaveAttribute('aria-selected','true');
 });
 
 test('owners toggle events, group, online and administrator access on mobile',async ({page,network})=>{
@@ -203,6 +237,6 @@ for (const [path,width] of [['/inscriere',375],['/inscriere',1280],['/?preview=l
     await expect(page.getByText(/Contul tău e gata/)).toBeVisible();
     expect(actions).toEqual(['register','confirm','confirm']);
     await page.getByRole('link',{name:/Vezi contul/}).click();
-    await expect(page.getByText('Ana!')).toBeVisible();
+    await expect(page.getByRole('heading',{name:/^Ana/})).toBeVisible();
   });
 }

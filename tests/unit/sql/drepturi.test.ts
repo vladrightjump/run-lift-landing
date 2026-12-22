@@ -208,6 +208,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
 
   /** Funcțiile care poartă date pe care clientul nu trebuie să le vadă. */
   const DOAR_SERVER = [
+    'account_dashboard', 'upcoming_trainings', 'save_site_answer', 'copy_site_answers',
     'google_exchange', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
     'anunt_recipients',
     'admin_replay_anunt_lookup',
