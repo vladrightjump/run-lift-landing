@@ -13,7 +13,7 @@
 
 ## Legătura cu Telegram
 
-Sunt două drumuri. Din bot, `/cont` deschide direct contul (vezi mai jos). Din site, un cont cu email se leagă așa: sportivul apasă **Conectează Telegram**, deschide botul cu un cod de unică folosință și confirmă adresa mascată a contului. Codul expiră după 15 minute. Un om din Telegram se leagă de un singur cont. Legătura se rupe din **Cont → Telegram**, dacă contul are email.
+Sunt două drumuri. Din bot, `/cont` deschide direct contul (vezi mai jos). Din site, un cont cu email se leagă așa: sportivul apasă **Conectează Telegram**, deschide botul cu un cod de unică folosință și confirmă adresa mascată a contului. Codul expiră după 15 minute. Un om din Telegram se leagă de un singur cont. Legătura se rupe din **Cont → Telegram**, dacă contul are email și accesul la grup nu a fost retras de un organizator.
 
 Fără legătură se văd programul și cine vine, dar nu se poate răspunde și nu apar cifre.
 

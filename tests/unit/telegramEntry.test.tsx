@@ -7,6 +7,8 @@ import type { Dashboard } from '../../src/shared/lib/member';
 import { antrenament, member, panou } from '../support/builders/member';
 import { functionHandler, rpcHandler } from '../support/handlers';
 import { server } from '../support/vitest.setup';
+import { SetariTelegram } from '../../src/features/cont/components/SetariTelegram';
+import type { Panou } from '../../src/features/cont/data/usePanou';
 
 /** Contul deschis din Telegram, cu steagurile din producție. Rețeaua e simulată. */
 vi.mock('../../src/shared/lib/memberAccess', () => ({ googleClientId: 'test', googleMembers: true, profilesEnabled: true }));
@@ -197,4 +199,13 @@ it.each([['other_telegram', /alt cont de Telegram.*organizator/], ['organizer', 
     apasa('Confirmă emailul');
     await screen.findByText(text);
     expect(sesiune()).toBe('tg');
+  });
+
+it.each([['group_blocked', /Un organizator ți-a oprit accesul/], ['altceva', /Schimbarea nu a fost salvată/]])(
+  'deconectarea refuzată cu %s spune de ce', async (motiv, text) => {
+    const sursa = { panou: { linked: true, telegram_name: 'Ana' }, trimite: () => Promise.reject(new Error(motiv)) } as unknown as Panou;
+    render(<SetariTelegram sursa={sursa} faraEmail={false} spreEmail={() => {}} />);
+    apasa('Deconectează Telegram');
+    apasa('Sigur deconectezi?');
+    await screen.findByText(text);
   });

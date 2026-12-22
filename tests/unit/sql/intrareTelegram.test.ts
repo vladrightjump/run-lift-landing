@@ -167,6 +167,18 @@ it('Telegramul nu se deconectează cât timp e singura cale de intrare', async (
   expect(await cont(token, 'dash_unlink')).toMatchObject({ linked: false, upcoming: [] });
 });
 
+it('deconectarea nu ocolește accesul retras de organizator', async () => {
+  const { token, user_id } = await intra();
+  await db.query("update runlift.member_accounts set member_email='ana@example.com' where user_id=$1", [user_id]);
+  await conturi(user_id!, 'revoke');
+  await expect(cont(token, 'dash_unlink')).rejects.toThrow('group_blocked');
+  const din_nou = await intra();
+  expect(din_nou.user_id).toBe(user_id);
+  expect(await cont(din_nou.token)).toMatchObject({ schedule_access: false });
+  await conturi(user_id!, 'approve');
+  expect(await cont(token, 'dash_unlink')).toMatchObject({ linked: false });
+});
+
 it('unirea a doi membri nu lasă un cont fără nicio intrare', async () => {
   const ana = await intra(ANA);
   const id = async (t: number) => (await db.query<{ id: string }>('select id from public.members where telegram_user_id=$1', [t])).rows[0].id;

@@ -126,6 +126,8 @@ begin
   elsif p_action='dash_unlink' then
     -- Fără email, Telegramul e singura cale înapoi în cont.
     if account.member_email is null and account.auth_id is null then raise exception 'email_required'; end if;
+    -- Refuzul stă pe cont: fără legătură, `/cont` ar deschide altul, cu acces.
+    if account.group_blocked then raise exception 'group_blocked'; end if;
     update runlift.member_dashboards set member_id=null, linked_at=null where user_id=uid returning * into board;
     delete from runlift.member_link_codes where user_id=uid;
     delete from runlift.member_answers where user_id=uid;

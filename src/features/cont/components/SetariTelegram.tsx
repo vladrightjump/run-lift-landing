@@ -5,12 +5,17 @@ import { StareaPanoului } from './StareaPanoului';
 import kit from './Kit.module.css';
 
 export function SetariTelegram({ sursa, faraEmail, spreEmail }: { sursa: Panou; faraEmail: boolean; spreEmail: () => void }) {
-  const [eroare, setEroare] = useState(false);
+  const [eroare, setEroare] = useState<string>();
   const [sigur, setSigur] = useState(false);
   const { panou } = sursa;
   const trimite = async (actiune: 'dash_messages' | 'dash_unlink', date?: object) => {
-    setEroare(false);
-    try { await sursa.trimite(actiune, date); setSigur(false); } catch { setEroare(true); }
+    setEroare(undefined);
+    try { await sursa.trimite(actiune, date); setSigur(false); }
+    catch (e) {
+      setEroare(e instanceof Error && e.message.includes('group_blocked')
+        ? 'Un organizator ți-a oprit accesul în grup, deci Telegramul rămâne conectat. Scrie-i unui organizator.'
+        : 'Schimbarea nu a fost salvată. Încearcă din nou.');
+    }
   };
   return <section className={kit.sectiune}><h2>Telegram</h2>
     {!panou ? sursa.eroare && <StareaPanoului sursa={sursa} /> : !panou.linked ? <>
@@ -26,6 +31,6 @@ export function SetariTelegram({ sursa, faraEmail, spreEmail }: { sursa: Panou; 
           disabled={sursa.ocupat === 'dash_messages'} onClick={() => void trimite('dash_messages', { on: !panou.messages })}>
           {panou.messages ? 'Pornite' : 'Oprite'}</button></div>
     </>}
-    {eroare && <p role="alert" className={kit.eroare}>Schimbarea nu a fost salvată. Încearcă din nou.</p>}
+    {eroare && <p role="alert" className={kit.eroare}>{eroare}</p>}
   </section>;
 }
