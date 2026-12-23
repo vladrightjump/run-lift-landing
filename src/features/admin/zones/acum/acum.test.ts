@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { saptamana, evenimenteleSaptamanii, cardAntrenament, deRezolvat, reperulUrmator, ultimulRaspuns } from './acum';
-import type { SalaDate, SalaMembru } from '../antrenamente';
+import type { SalaDate } from '../antrenamente';
 import { SNAPSHOT_CONFIG, type EventConfig } from '../../../../shared/content/eventConfig';
 
 /**
@@ -14,7 +14,7 @@ import { SNAPSHOT_CONFIG, type EventConfig } from '../../../../shared/content/ev
 
 const ACUM = new Date('2026-10-07T17:15:00Z'); // 20:15 la Chișinău (+03:00)
 
-const membru = (i: number): SalaMembru => ({
+const membru = (i: number): SalaDate['membri'][number] => ({
   id: `m${i}`,
   full_name: `Membru ${String(i).padStart(2, '0')}`,
   status: 'active',

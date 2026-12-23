@@ -9,7 +9,6 @@ export {
   type ComandaAcum,
   type SalaComanda,
   type SalaDate,
-  type SalaMembru,
 } from './api';
 export { cereFiltruUrmatorul, type FiltruUrmatorul } from './filtruUrmatorul';
 export { antrenamentulUrmator, cineVine, zileAnulate } from './model';
