@@ -55,7 +55,7 @@ export const EcranFeedback = () => {
   return (
     <section className={styles['admin-feedback']} aria-labelledby="admin-feedback-titlu">
       <div className={styles['admin-feedback-antet']}>
-        <h2 id="admin-feedback-titlu">Feedback</h2>
+        <h2 id="admin-feedback-titlu" className={sharedSala['admin-sala-titlu']}>Feedback</h2>
         <Button compact data-css="admin-btn-accent"
           disabled={!date || date === 'migrare_lipsa'} onClick={() => setInvita(true)}>
           Cere feedback

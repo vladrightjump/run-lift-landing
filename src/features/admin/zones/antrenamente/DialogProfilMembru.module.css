@@ -7,12 +7,12 @@
 .antet, .titluActivitate {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .antet h3, .titluActivitate h3 {
   margin: 0;
-  color: var(--pa-text);
+  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
@@ -24,45 +24,45 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--pa-accent-text);
-  background: var(--pa-accent-soft);
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
   font-size: var(--fs-md);
   font-weight: 700;
 }
 
 .obiectiv {
-  border-left: 3px solid var(--pa-graph);
-  background: var(--pa-surface-2);
-  padding: 10px 12px;
+  border-left: 3px solid var(--color-graph);
+  background: var(--color-surface-hover);
+  padding: var(--space-10) var(--space-12);
 }
 
 .obiectiv span, .titluActivitate span, .indicatori dt {
-  color: var(--pa-muted);
+  color: var(--color-muted);
   font-size: var(--fs-xs);
 }
 
 .obiectiv p.scop {
-  color: var(--pa-text);
+  color: var(--color-text);
   font-weight: 600;
   white-space: pre-wrap;
 }
 
-.obiectiv button { margin-top: 8px; }
-.titluActivitate { justify-content: space-between; flex-wrap: wrap; row-gap: 2px; }
+.obiectiv button { margin-top: var(--space-8); }
+.titluActivitate { justify-content: space-between; flex-wrap: wrap; row-gap: var(--space-2); }
 .titluActivitate h3 { font-size: var(--fs-2xl); }
 
 .indicatori {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 12px 0;
+  gap: var(--space-12);
+  margin: var(--space-12) 0;
 }
 
-.indicatori > div { border-top: 1px solid var(--pa-line); padding-top: 8px; }
+.indicatori > div { border-top: 1px solid var(--color-border); padding-top: var(--space-8); }
 .indicatori dt { font-weight: 600; line-height: 1.3; }
 .indicatori dd {
-  margin: 4px 0 0;
-  color: var(--pa-text);
+  margin: var(--space-4) 0 0;
+  color: var(--color-text);
   font-size: var(--fs-3xl);
   font-weight: 700;
   line-height: 1.25;
@@ -70,19 +70,19 @@
 
 .istoric { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .istoric :is(th, td) {
-  border-bottom: 1px solid var(--pa-line-soft);
-  padding: 7px 0;
+  border-bottom: 1px solid var(--color-border-soft);
+  padding: var(--space-8) 0;
   text-align: left;
 }
-.istoric thead th { color: var(--pa-muted); font-weight: 600; }
+.istoric thead th { color: var(--color-muted); font-weight: 600; }
 .istoric tbody th { font-weight: 500; }
-.istoric :is(th, td):last-child { text-align: right; padding-left: 8px; }
-.istoric [data-raspuns="yes"] { color: var(--pa-ok-text); font-weight: 700; }
-.istoric [data-raspuns="none"] { color: var(--pa-muted); }
+.istoric :is(th, td):last-child { text-align: right; padding-left: var(--space-8); }
+.istoric [data-raspuns="yes"] { color: var(--color-ok); font-weight: 700; }
+.istoric [data-raspuns="none"] { color: var(--color-muted); }
 .actiuni { display: flex; justify-content: flex-end; }
 
-@media (max-width: 420px) {
-  .dialog { padding: 16px; }
-  .indicatori { gap: 8px; }
+@media (max-width: 480px) {
+  .dialog { padding: var(--space-16); }
+  .indicatori { gap: var(--space-8); }
   .indicatori dd { font-size: var(--fs-xl); }
 }

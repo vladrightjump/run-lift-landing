@@ -1,13 +1,13 @@
 
-  .admin-sala-telegram { margin: 0; display: grid; gap: 6px; max-width: 360px; }
+  .admin-sala-telegram { margin: 0; display: grid; gap: var(--space-6); max-width: 360px; }
   .admin-sala-telegram-mesaj {
-    background: var(--pa-accent-soft); border: 1px solid var(--pa-line); padding: 10px 12px;
-    font-size: var(--fs-md); line-height: 1.4; color: var(--pa-text);
+    background: var(--color-accent-soft); border: 1px solid var(--color-border); padding: var(--space-10) var(--space-12);
+    font-size: var(--fs-md); line-height: 1.4; color: var(--color-text);
   }
   .admin-sala-telegram-mesaj p { margin: 0; }
-  .admin-sala-telegram-butoane { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .admin-sala-telegram-butoane { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
   .admin-sala-telegram-butoane span {
-    text-align: center; padding: 8px; font-size: var(--fs-sm); font-weight: 600;
-    background: var(--pa-surface); border: 1px solid var(--pa-line); overflow-wrap: anywhere;
+    text-align: center; padding: var(--space-8); font-size: var(--fs-sm); font-weight: 600;
+    background: var(--color-surface); border: 1px solid var(--color-border); overflow-wrap: anywhere;
   }
   .admin-sala-telegram-butoane span:last-child { grid-column: 1 / -1; }

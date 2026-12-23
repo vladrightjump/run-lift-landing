@@ -1,22 +1,22 @@
 
   .admin-saptamanal-eticheta {
-    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted);
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--color-muted);
   }
   .admin-sala-urmator {
-    border: 1px solid var(--pa-line); background: var(--pa-surface);
-    padding: 20px 24px; display: grid; gap: 10px; min-width: 0;
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    padding: var(--space-20) var(--space-24); display: grid; gap: var(--space-10); min-width: 0;
   }
   .admin-sala-coloana { min-width: 0; }
   .admin-sala-coloana-titlu {
-    margin: 0 0 8px; font-size: var(--fs-xs); font-weight: 700; color: var(--pa-text-2);
+    margin: 0 0 var(--space-8); font-size: var(--fs-xs); font-weight: 700; color: var(--color-text-soft);
   }
-  .admin-sala-marcaj { display: inline-flex; gap: 4px; }
+  .admin-sala-marcaj { display: inline-flex; gap: var(--space-4); }
   .admin-sala-buton { composes: admin-buton-compact from '../../../../shared/ui/ControlStyles.module.css'; }
-  .admin-sala-anulare { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
-  .admin-sala-trecut { border-bottom: 1px solid var(--pa-line-soft); padding: 8px 0; }
-  .admin-sala-trecut summary { display: flex; gap: 12px; align-items: center; list-style: none; }
+  .admin-sala-anulare { display: flex; flex-wrap: wrap; gap: var(--space-10); align-items: center; margin-top: var(--space-12); }
+  .admin-sala-trecut { border-bottom: 1px solid var(--color-border-soft); padding: var(--space-8) 0; }
+  .admin-sala-trecut summary { display: flex; gap: var(--space-12); align-items: center; list-style: none; }
   .admin-sala-trecut summary::-webkit-details-marker { display: none; }
-  .admin-sala-trecut[open] :global([data-css~="admin-sala-coloane"]) { margin-top: 12px; }
-  @media (max-width: 720px) {
-    .admin-sala-urmator { padding: 16px; }
+  .admin-sala-trecut[open] :global([data-css~="admin-sala-coloane"]) { margin-top: var(--space-12); }
+  @media (max-width: 760px) {
+    .admin-sala-urmator { padding: var(--space-16); }
   }

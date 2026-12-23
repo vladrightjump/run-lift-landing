@@ -8,6 +8,7 @@ import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
 import { Button } from '../../../../shared/ui/Button';
 import admin from '../../components/AdminStyles.module.css';
+import sharedSala from './SalaStyles.module.css';
 import styles from './EcranDonatii.module.css';
 
 const request = (token: string, month: string | null, change = {}, signal?: AbortSignal) =>
@@ -18,7 +19,7 @@ export function EcranDonatii() {
   const load = useCallback((token: string, signal: AbortSignal) => request(token, month, {}, signal), [month]);
   const { date, eroare, reincarca } = useAdminResource(load, undefined, { resetKey: month });
   if (!date) return eroare
-    ? <p>Lista nu a putut fi încărcată. <button onClick={() => void reincarca()}>Reîncearcă</button></p>
+    ? <p>Lista nu a putut fi încărcată. <Button compact variant="ghost" onClick={() => void reincarca()}>Reîncearcă</Button></p>
     : <p>Se încarcă donațiile…</p>;
   return <Month key={date.month} data={date} select={setMonth} refresh={reincarca} />;
 }
@@ -34,11 +35,11 @@ function Month({ data, select, refresh }: { data: Register; select: (month: stri
   const remind = (members: Donor[]) => open({ action: 'remind', ids: members.map(m => m.id), date: info.future ? data.month : null });
   return <section className={styles.page}>
     <header className={styles.line}>
-      <h2>Donații</h2>
+      <h2 className={sharedSala['admin-sala-titlu']}>Donații</h2>
       <div className={styles.actions}>
-        <button disabled={!info.previous} onClick={() => info.previous && select(info.previous)}>‹ Anterior</button>
+        <Button compact variant="ghost" disabled={!info.previous} onClick={() => info.previous && select(info.previous)}>‹ Anterior</Button>
         <strong>{monthName(data.month)}</strong>
-        <button disabled={!info.next} onClick={() => info.next && select(info.next)}>Următor ›</button>
+        <Button compact variant="ghost" disabled={!info.next} onClick={() => info.next && select(info.next)}>Următor ›</Button>
       </div>
     </header>
     {info.future && <p>Poți pregăti lista și programa mesaje. Înregistrezi donații din {localDate(data.month)}.</p>}
@@ -62,22 +63,22 @@ function Month({ data, select, refresh }: { data: Register; select: (month: stri
         <div className={styles.actions}>
           <Button compact disabled={!info.recipients.length}
             onClick={() => remind(info.recipients)}>Verifică destinatarii ({info.recipients.length})</Button>
-          {info.queued ? <button onClick={() => open({ action: 'cancel' })}>Anulează programările ({info.queued})</button>
-            : <button onClick={() => open({ action: 'message', message: data.message })}>Editează textul</button>}
+          {info.queued ? <Button compact variant="ghost" onClick={() => open({ action: 'cancel' })}>Anulează programările ({info.queued})</Button>
+            : <Button compact variant="ghost" onClick={() => open({ action: 'message', message: data.message })}>Editează textul</Button>}
         </div>
         <small>Un singur reminder livrat de persoană pe lună. Membrii activează mesajele prin /start în privat.</small>
       </section>}
       <div className={styles.actions} role="group" aria-label="Filtrează membrii">
-        {Object.keys(filters).map(label => <button key={label} aria-pressed={filter === label}
-          onClick={() => setFilter(label)}>{label}</button>)}
+        {Object.keys(filters).map(label => <button key={label} type="button" className={sharedSala['admin-sala-filtru']}
+          aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
       </div>
       <ul className={styles.list}>
         {filters[filter as keyof typeof filters].map(m => <li className={styles.line} key={m.id}>
           <div><strong>{donorLabel(m)}</strong><small>{donorStatus(m)} · {deliveryLabel(m)}</small></div>
           <div className={styles.actions}>
-            {!info.past && info.recipients.includes(m) && <button onClick={() => remind([m])}>Reminder</button>}
-            <button disabled={m.delivery === 'sending'} onClick={() =>
-              open({ action: 'member', id: m.id, date: m.date, excluded: m.excluded })}>Editează</button>
+            {!info.past && info.recipients.includes(m) && <Button compact variant="ghost" onClick={() => remind([m])}>Reminder</Button>}
+            <Button compact variant="ghost" disabled={m.delivery === 'sending'} onClick={() =>
+              open({ action: 'member', id: m.id, date: m.date, excluded: m.excluded })}>Editează</Button>
           </div>
         </li>)}
       </ul>

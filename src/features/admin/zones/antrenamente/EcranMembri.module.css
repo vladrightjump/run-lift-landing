@@ -1,18 +1,18 @@
 
   .admin-sala-eticheta-mica {
-    margin-left: 8px; padding: 1px 6px; font-size: var(--fs-3xs); font-weight: 700; color: var(--pa-accent-text); background: var(--pa-accent-soft);
+    margin-left: var(--space-8); padding: 1px var(--space-6); font-size: var(--fs-3xs); font-weight: 700; color: var(--color-accent-text); background: var(--color-accent-soft);
   }
   .admin-sala-cauta { flex: 1 1 220px; min-width: 0; }
-  .admin-sala-necunoscuti { border-color: var(--pa-warn); }
+  .admin-sala-necunoscuti { border-color: var(--color-warn); }
   .admin-sala-cont select { max-width: 220px; }
   .admin-sala-profil-telegram { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
-  .admin-sala-profil-telegram p { margin: 0 0 8px; }
+  .admin-sala-profil-telegram p { margin: 0 0 var(--space-8); }
   .admin-sala-aniversare { box-sizing: border-box; }
   .admin-sala-aniversare :global([data-css~="admin-table-actions"]) { justify-content: flex-end; }
-  @media (max-width: 420px) {
+  @media (max-width: 480px) {
     .admin-sala-aniversare :global([data-css~="admin-btn-ghost"]) { flex: 1; }
     .admin-sala-aniversare :global([data-css~="admin-btn-accent"]) { flex: 0 0 100%; }
   }
-  .admin-sala-formular { display: grid; gap: 8px; min-width: 0; }
-  .admin-sala-formular > :global([data-css~="admin-config-eticheta"]):not(:first-child) { margin-top: 10px; }
-  .admin-sala-formular > :where(:global([data-css~="admin-sala-bifa"]), :global([data-css~="admin-table-actions"])) { margin-top: 12px; }
+  .admin-sala-formular { display: grid; gap: var(--space-8); min-width: 0; }
+  .admin-sala-formular > :global([data-css~="admin-config-eticheta"]):not(:first-child) { margin-top: var(--space-10); }
+  .admin-sala-formular > :where(:global([data-css~="admin-sala-bifa"]), :global([data-css~="admin-table-actions"])) { margin-top: var(--space-12); }
