@@ -1,4 +1,11 @@
 .lista { margin: 0 0 .9rem; padding: 0; list-style: none; }
-.lista li > span { flex: 1; min-width: 0; font-size: var(--fs-xl); overflow-wrap: anywhere; }
-.lista li { flex-wrap: nowrap; }
-.lista button { flex: none; min-height: 44px; }
+.lista li { padding: .75rem 0 .25rem; border-top: 1px solid var(--e3-border); }
+.lista li > p { margin: 0; color: var(--e3-text); font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.lista li > div:last-child { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.lista button { min-height: 44px; }
+.lista small { color: var(--e3-muted); font-size: var(--fs-md); }
+.raspuns { margin: .6rem 0 .25rem; padding: .7rem .9rem; border-radius: .5rem; background: var(--e3-surface); }
+.raspuns strong { display: flex; align-items: center; gap: .5rem; color: var(--e3-muted-strong); font-size: var(--fs-md); }
+.raspuns p { margin: .3rem 0; color: var(--e3-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.atinse { margin-top: 1rem; }
+.atinse summary { min-height: 44px; padding: .6rem 0; color: var(--e3-text); font-weight: 700; cursor: pointer; }

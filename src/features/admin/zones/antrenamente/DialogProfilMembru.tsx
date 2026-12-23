@@ -5,6 +5,7 @@ import adminRoot from '../../components/RadacinaAdmin.module.css';
 import { useAdminResource } from '../../data/useAdminResource';
 import type { SalaDate, SalaMembru } from './api';
 import { incarcaProfilFeedback } from './feedbackApi';
+import { useObiective } from './obiectiveApi';
 import { sesiuniPentruStatistici } from './model';
 import { dataLunga, dataScurta, plusZile } from './sondaj';
 import styles from './DialogProfilMembru.module.css';
@@ -61,13 +62,14 @@ export const DialogProfilMembru = ({
   const profilSalvat = profil === 'migrare_lipsa' ? null : profil;
   const nume = profilSalvat?.full_name?.trim() || profilSalvat?.display_name.trim() || membru.full_name;
   const dataNasterii = profilSalvat?.birth_date;
-  const obiectiv = profilSalvat?.training_goal?.trim();
+  const { date: oameni, eroare: faraObiective } = useObiective();
+  const obiective = oameni?.find((om) => om.member_id === membru.id)?.goals.filter((o) => !o.achieved_at) ?? [];
   const initiale = nume.trim().split(/\s+/).slice(0, 2).map((parte) => [...parte][0]).join('').toUpperCase();
   const stareProfil = !contLegat ? 'Leagă un cont Telegram pentru a vedea profilul completat de membru.'
     : profil === 'migrare_lipsa' ? 'Profilul completat va fi disponibil după aplicarea migrării pentru profiluri.'
     : eroare ? 'Profilul completat nu s-a putut încărca.'
     : !date ? 'Se încarcă profilul completat…'
-    : 'Niciun obiectiv salvat.';
+    : null;
 
   return (
     <Dialog titlu="Profil membru" onInchide={onInchide} clasa={styles.dialog}>
@@ -83,8 +85,13 @@ export const DialogProfilMembru = ({
       </header>
       {dataNasterii && <p>Data nașterii <time dateTime={dataNasterii}>{dataScurta(dataNasterii)} {dataNasterii.slice(0, 4)}</time></p>}
       <div className={styles.obiectiv}>
-        <span>Obiectiv de antrenament</span>
-        {obiectiv ? <p className={styles.scop}>{obiectiv}</p> : <p role="status">{stareProfil}</p>}
+        <span>Obiective</span>
+        {obiective.map((o) => <div key={o.id}>
+          <p className={styles.scop}>{o.text}</p>
+          <p>{o.reply ? `${o.reply_by}: ${o.reply}` : 'Fără răspuns încă.'}</p>
+        </div>)}
+        {!obiective.length && <p role="status">{faraObiective ? 'Obiectivele nu s-au putut încărca.' : oameni ? 'Niciun obiectiv salvat.' : 'Se încarcă obiectivele…'}</p>}
+        {stareProfil && <p role="status">{stareProfil}</p>}
         {eroare && (
           <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
             onClick={() => void reincarca()}>

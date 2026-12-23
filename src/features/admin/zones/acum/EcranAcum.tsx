@@ -4,6 +4,7 @@ import styles from './EcranAcum.module.css';
 import {
   useSala,
   useTrials,
+  useObiective,
   trialNeedsAttention,
   trimiteComanda,
   marcheazaComandaVerificata,
@@ -86,6 +87,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
   const telefon = useEsteTelefon();
   const { date: sala, eroare, ocupat, fa } = useSala();
   const { date: trials } = useTrials();
+  const { faraRaspuns } = useObiective();
   const idSapt = useId();
   const idRez = useId();
 
@@ -94,6 +96,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
   const lista = deRezolvat(semnale, faza, sala, acum);
   const trialAttention = trials ? trialNeedsAttention(trials) : 0;
   if (trialAttention) lista.push({ cheie: 'probe', titlu: `${trialAttention} de rezolvat la persoanele noi`, detaliu: 'Prezențe de confirmat, întrebări sau mesaje nelivrate.', urgent: true, actiune: { eticheta: 'Vezi persoanele', ecran: 'grup-probe' } });
+  if (faraRaspuns) lista.push({ cheie: 'obiective', titlu: `${faraRaspuns} ${faraRaspuns === 1 ? 'obiectiv așteaptă' : 'obiective așteaptă'} răspuns`, detaliu: 'Scrie-le membrilor câteva cuvinte despre ce își propun.', urgent: false, actiune: { eticheta: 'Răspunde', ecran: 'grup-obiective' } });
   const viu = sala ? ultimulRaspuns(sala, acum) : null;
 
   const laEveniment = (e: EvenimentZi) => {

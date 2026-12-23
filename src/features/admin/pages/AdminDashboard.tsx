@@ -28,6 +28,7 @@ import { EcranPrezente } from '../zones/antrenamente/EcranPrezente';
 import { EcranConturi } from '../zones/antrenamente/EcranConturi';
 import { EcranMembri } from '../zones/antrenamente/EcranMembri';
 import { EcranDonatii } from '../zones/antrenamente/EcranDonatii';
+import { EcranObiective } from '../zones/antrenamente/EcranObiective';
 import { EcranFeedback } from '../zones/antrenamente/EcranFeedback';
 import { EcranAnaliza } from '../zones/antrenamente/EcranAnaliza';
 import { EcranStatistici } from '../zones/statistici/EcranStatistici';
@@ -170,6 +171,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
     'conturi': null,
     'grup-membri': null,
     'grup-donatii': null,
+    'grup-obiective': null,
     'grup-feedback': null,
     'grup-probe': null,
     'grup-analiza': null,
@@ -292,6 +294,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
         {profilesEnabled && tab === 'conturi' && <EcranConturi />}
         {tab === 'grup-membri' && <EcranMembri />}
         {tab === 'grup-donatii' && <EcranDonatii />}
+        {tab === 'grup-obiective' && <EcranObiective />}
         {tab === 'grup-feedback' && <EcranFeedback />}
         {tab === 'grup-analiza' && <EcranAnaliza />}
         {tab === 'statistici' && <EcranStatistici />}

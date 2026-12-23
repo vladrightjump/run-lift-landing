@@ -125,6 +125,15 @@ export const ZONE: ZonaRegistru[] = [
         }],
       },
       {
+        cheie: 'obiective',
+        eticheta: 'Obiective',
+        ecrane: [{
+          cheie: 'grup-obiective',
+          eticheta: 'Obiective',
+          descriere: 'Ce își propune fiecare membru și răspunsul vostru',
+        }],
+      },
+      {
         cheie: 'feedback',
         eticheta: 'Feedback',
         ecrane: [{

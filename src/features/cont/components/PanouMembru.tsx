@@ -42,7 +42,7 @@ export function PanouMembru({ member, update, join, logout }: {
   return <main>
     <Antet member={member} panou={panou} azi={azi} editeaza={() => editeaza()} />
     <Taburi activ={tab} alege={alege} panouri={{
-      acum: <TabAcum {...comun} update={update} editeaza={() => editeaza()} alege={alege} cereGrup={() => editeaza(true)} />,
+      acum: <TabAcum {...comun} alege={alege} cereGrup={() => editeaza(true)} />,
       progres: <TabProgres {...comun} azi={azi} />,
       grup: <TabGrup {...comun} cereGrup={() => editeaza(true)} />,
       cont: <TabCont member={member} sursa={sursa} update={update} cere={cere} setCere={setCere} prenume={prenume} logout={logout} />,

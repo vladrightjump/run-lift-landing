@@ -1,3 +1,4 @@
+import { obiectiv, omCuObiective } from '../../../../../tests/support/builders/member';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, within, fireEvent, waitFor } from '@testing-library/react';
 import { HttpResponse } from 'msw';
@@ -79,11 +80,12 @@ describe('Activitatea din profilul unui membru', () => {
         session_id, response, responded_at, member_id: 'ion', is_first_training: false,
       })),
     }));
-    incarcaProfilFeedback.mockResolvedValue({ display_name: 'Ionuț', training_goal: 'Primii 5 km fără pauză' });
+    incarcaProfilFeedback.mockResolvedValue({ display_name: 'Ionuț', training_goal: null });
+    server.use(rpcHandler('admin_goals', () => HttpResponse.json([omCuObiective([obiectiv('g', 'Primii 5 km fără pauză')], { member_id: 'ion' })])));
     randeaza();
     const { buton, dialog } = await deschide();
     expect(await dialog.findByRole('heading', { name: 'Ionuț' })).toBeTruthy();
-    expect(dialog.getByText('Primii 5 km fără pauză')).toBeTruthy();
+    expect(await dialog.findByText('Primii 5 km fără pauză')).toBeTruthy();
     const tabel = within(dialog.getByRole('table'));
     expect(tabel.getAllByRole('row')).toHaveLength(5);
     expect(tabel.getByRole('row', { name: /7 oct.*Vine/ })).toBeTruthy();

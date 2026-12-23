@@ -2,7 +2,7 @@ import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 import { functionHandler, rpcHandler } from '../support/handlers';
 import { http, HttpResponse } from 'msw';
 import { test, expect } from '../support/playwright';
-import { antrenament, panou } from '../support/builders/member';
+import { antrenament, obiectiv, panou } from '../support/builders/member';
 import { publicStats } from '../support/builders/public';
 import { functionReply, rpcResponse, submitFormResponse } from '../support/responses';
 
@@ -175,9 +175,11 @@ test('linkul de eveniment din Telegram duce la formularul completat, apoi la pro
     rpcHandler('google_member',async ({request})=>{
       const {p_action} = await request.json() as {p_action:string};
       return HttpResponse.json(p_action==='read'
-        ? {user_id:'member',first_name:'Ana',last_name:'Test',email:null,goal:'Primii 5 km fără pauză\n10 tracțiuni la rând, fără elastic, până la vară',group_status:'approved',schedule_access:true,
+        ? {user_id:'member',first_name:'Ana',last_name:'Test',email:null,goal:'',group_status:'approved',schedule_access:true,
           event_visible:true,events:inscris ? [{edition:5,status:'registered',current:true}] : [],history:[],online:false}
-        : panou({user_id:'member',linked:true,telegram_name:'Ana Test',upcoming:[antrenament(2)],trainings:[{date:'2026-07-21',came:true}]}));
+        : panou({user_id:'member',linked:true,telegram_name:'Ana Test',upcoming:[antrenament(2)],trainings:[{date:'2026-07-21',came:true}],goals:[
+          obiectiv('a','Primii 5 km fără pauză',{reply:'Începe cu 3 km ușor, de două ori pe săptămână. Marți alergăm împreună.',reply_by:'Vlad',reply_to:'Primii 5 km fără pauză',replied_at:new Date().toISOString()}),
+          obiectiv('b','10 tracțiuni la rând, fără elastic, până la vară')]}));
     }),
     functionHandler('submit-form',async ({request})=>{
       trimise.push(await request.json() as typeof trimise[number]);
@@ -202,6 +204,7 @@ test('linkul de eveniment din Telegram duce la formularul completat, apoi la pro
   await expect(page.getByText('Înscris',{exact:true}).first()).toBeVisible();
   expect(trimise).toMatchObject([{mode:'registration',session:'sample',data:{email:'ana@example.com'}}]);
   await expect(page.getByText('Primii 5 km fără pauză').first()).toBeVisible();
+  await expect(page.getByText(/Începe cu 3 km ușor/)).toBeVisible();
   await expect(page.getByRole('button',{name:/^Schimbă: /})).toHaveCount(2);
   await page.getByRole('button',{name:'Dă feedback'}).click();
   await expect(page.getByLabel('Forță')).toBeVisible();

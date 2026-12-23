@@ -81,7 +81,7 @@ export function AccountActivation({activation}: {activation:NonNullable<ReturnTy
     const {memberRequest} = await import('../../../shared/lib/member');
     const member = await memberRequest(id,'read');
     if (!member.first_name && !member.last_name && member.email?.toLowerCase() === activation.email.toLowerCase()) {
-      await memberRequest(id,'profile',{first_name:activation.first,last_name:activation.last,goal:member.goal});
+      await memberRequest(id,'profile',{first_name:activation.first,last_name:activation.last});
     }
     setStatus('saved');
   }
