@@ -1,8 +1,9 @@
-.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.35rem clamp(1.35rem, 4vw, 3.75rem); margin-block-start: clamp(1.35rem, 3.1vw, 2.75rem); padding: clamp(1.2rem, 3vw, 2.25rem); border: 1px solid var(--accent); border-radius: 6px; background: var(--e3-surface); }
-.card p { margin: .3rem 0 0; }
-.card h2 { margin: .35rem 0 .6rem; font: 400 clamp(1.7rem, 4vw, 3rem)/1.15 Anton, sans-serif; text-transform: uppercase; text-wrap: balance; }
-.card .label { margin: 0; color: var(--accent); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .075em; text-transform: uppercase; }
-.place { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
+.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.1rem clamp(1.35rem, 4vw, 3.75rem); margin-block-start: 1rem; padding: clamp(1.2rem, 2.4vw, 1.9rem); border-radius: 4px; background: var(--e3-surface-tint); }
+.card p { margin: 0; line-height: 1.5; }
+.card h2 { margin: .2rem 0 .4rem; font: 400 clamp(1.6rem, 3vw, 2.25rem)/1.15 Anton, sans-serif; text-transform: uppercase; text-wrap: balance; }
+.card .label { color: var(--accent); font-size: var(--fs-md); font-weight: 600; }
+.place { color: var(--muted); text-decoration: underline; text-decoration-color: #6b7065; text-underline-offset: .25em; }
 .place:hover { color: var(--accent); }
-.button { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: .85rem; width: min(100%, 24rem); min-height: 64px; padding: .8rem clamp(.85rem, 2vw, 1.3rem); border-radius: 2px; background: var(--accent); color: var(--page); font: 400 clamp(1.05rem, 1.5vw, 1.25rem)/1.2 Anton, sans-serif; letter-spacing: .065em; text-transform: uppercase; text-decoration: none; }
-.button:hover { box-shadow: 0 0 0 2px var(--accent); }
+.button { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 52px; padding: .7rem 1.4rem; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.button:hover { background: var(--accent); color: var(--page); }
+@media (max-width: 690px) { .button { width: 100%; } }

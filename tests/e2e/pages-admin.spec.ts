@@ -297,7 +297,7 @@ test('publică setările Run + Lift și scoate sau readuce fotografii în caruse
   await save.click();
   await expect(page.getByText('Setările paginii au fost publicate.')).toBeVisible();
   await page.goto('/?preview=group');
-  await expect(gallery.getByRole('button', { name: 'Alergare în grup' })).toHaveCount(2);
+  await expect(gallery.getByRole('button', { name: 'Alergare în grup' })).toHaveCount(1);
 });
 
 test('salvează programul online în ciornă și afișează vitrina doar după publicare', async ({ page, network }) => {

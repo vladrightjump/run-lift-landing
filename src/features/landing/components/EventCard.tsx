@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from '@phosphor-icons/react/ArrowRight';
 import { useEditionDates, useEditionStrings, useEventConfig, useEventConfigSettled } from '../../../shared/lib/useEventConfig';
 import { useNow } from '../../../shared/lib/useNow';
 import styles from './EventCard.module.css';
@@ -24,7 +25,7 @@ export function EventCard() {
       <p><a className={styles.place} href={MAP_DIRECTIONS_URL} target="_blank" rel="noopener noreferrer">{EVENT_WHERE}</a></p>
     </div>
     {now < REGISTRATION_DEADLINE.getTime()
-      ? <a className={styles.button} href="/inscriere">Înscrie-te la eveniment <span aria-hidden="true">↗</span></a>
+      ? <a className={styles.button} href="/inscriere">Înscrie-te la eveniment <ArrowRightIcon weight="bold" aria-hidden="true" /></a>
       : <p>Înscrierile s-au închis.</p>}
   </section>;
 }

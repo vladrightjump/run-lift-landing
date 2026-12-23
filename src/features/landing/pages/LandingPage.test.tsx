@@ -32,6 +32,20 @@ describe('fazele homepage-ului', () => {
     expect(screen.queryByRole('button', { name: /Anunță-mă la lansarea cursei/ })).toBeNull();
   });
 
+  it('meniul de telefon se deschide, se închide cu Escape și după alegerea unei secțiuni', async () => {
+    raspunde('public_homepage', { body: { homepage_mode: 'community' } });
+    page();
+    const toggle = await screen.findByRole('button', { name: 'Meniu' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(toggle, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('link', { name: 'Despre noi' }));
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('așteaptă răspunsul botului și nu anunță înscrieri închise pe o conexiune lentă', async () => {
     const release = deferred<void>();
     raspunde('public_homepage', { body: { homepage_mode: 'community' } });
