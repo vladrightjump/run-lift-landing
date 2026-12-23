@@ -3,7 +3,7 @@ import { useEditionStrings } from '../../../shared/lib/useEventConfig';
 import controls from '../../../shared/ui/PublicControls.module.css';
 import layout from '../../../shared/ui/PublicLayout.module.css';
 import motion from '../../../shared/ui/PublicMotion.module.css';
-import landing from './LandingStyles.module.css';
+import { Button } from '../../../shared/ui/Button';
 import styles from './Hero.module.css';
 import { GiveawayLink } from './GiveawayLink';
 
@@ -40,7 +40,8 @@ export const Hero = ({ onInscrie, showCta = true, trialHref, showGiveaway = fals
           </p>
           <div className={styles.actions} data-css="trial-hero-actions">
             {showCta && (
-              <a
+              <Button
+                size="large"
                 href="/inscriere"
                 onClick={(event) => {
                   if (onInscrie) {
@@ -48,12 +49,12 @@ export const Hero = ({ onInscrie, showCta = true, trialHref, showGiveaway = fals
                     onInscrie();
                   }
                 }}
-                className={`${landing['e3-btn']} ${controls['e3-shine']} ${controls['e3-mag']} ${styles.cta}`}
+                className={`${controls['e3-shine']} ${controls['e3-mag']} ${styles.cta}`}
                 data-css="e3-btn e3-cta-lg e3-shine e3-mag e3-hero-cta"
               >
                 Înscrie-te la eveniment
                 <span aria-hidden="true">↗</span>
-              </a>
+              </Button>
             )}
             <a className={styles.trialLink} data-css="trial-hero-link" href={trialHref}>
               Vin prima dată

@@ -3,13 +3,3 @@
     font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.16em;
     text-transform: uppercase; color: var(--color-muted);
   }
-  .e3-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-10);
-    background: var(--color-accent); color: var(--color-bg);
-    font-family: var(--font-display); font-weight: 400; font-size: var(--fs-4xl);
-    letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
-    padding: var(--space-20) var(--space-32); border: 0; cursor: pointer; text-decoration: none;
-  }
-  [data-css~="e3-root"] a.e3-btn { color: var(--color-bg); text-decoration: none; }
-  .e3-btn:active { transform: translateY(1px) scale(0.98); }
-  [data-css~="e3-foot-org"] .e3-label { margin-bottom: var(--space-6); }

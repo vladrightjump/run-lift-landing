@@ -26,15 +26,14 @@
     animation-range: 0 200px;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .e3-topbar { padding: var(--space-10) var(--space-16); gap: var(--space-8) var(--space-12); }
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .e3-topbar-mark { width: 26px; height: 26px; font-size: var(--fs-sm); }
 }
 .e3-digit { display: inline-block; overflow: hidden; vertical-align: bottom; line-height: 1; }
 .e3-digit > span { display: block; animation: e3-digit-roll 0.42s var(--ease-spring) both; }
-  .e3-btn-sm { font-size: var(--fs-lg); padding: var(--space-12) var(--space-20); }
   .e3-topbar {
     position: sticky; top: 0; z-index: 50;
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
@@ -48,9 +47,9 @@
     background: var(--color-accent); color: var(--color-bg);
     font-family: var(--font-display); letter-spacing: 0.02em;
   }
-  .e3-topbar-cta { padding: var(--space-12) var(--space-24); font-size: var(--fs-lg); }
-  @media (max-width: 560px) {
-    .e3-topbar-cta { padding: var(--space-10) var(--space-14); font-size: var(--fs-sm); white-space: nowrap; }
+  .e3-topbar-cta { padding: var(--space-12) var(--space-24); font-size: var(--fs-lg); white-space: nowrap; }
+  @media (max-width: 640px) {
+    .e3-topbar-cta { padding: var(--space-10) var(--space-14); font-size: var(--fs-sm); }
 }
   .e3-topbar-name { font-family: var(--font-display); font-size: var(--fs-3xl); letter-spacing: 0.06em; text-transform: uppercase; }
   .e3-topbar-cd { display: flex; align-items: center; justify-content: center; gap: var(--space-12); }
@@ -70,13 +69,13 @@
   @media (max-width: 1100px) {
     .e3-topbar-meta { display: none; }
 }
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     .e3-topbar { grid-template-columns: 1fr auto; }
 }
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     .e3-topbar-cd { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
 }
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     .e3-topbar-nav { gap: var(--space-14); }
 }
 @media (max-width: 360px) {
@@ -99,4 +98,4 @@
 @keyframes e3-digit-roll { from { transform: translateY(-100%); } to { transform: translateY(0); } }
 .account { display:inline-flex; align-items:center; min-height:44px; color:var(--color-accent); font-size:var(--fs-md); font-weight:700; }
 @media (max-width: 515px) { .e3-topbar:has(.account) .e3-topbar-name { display:none; } }
-@media (min-width:721px) and (max-width:900px) { .e3-topbar-nav:has(.account) { gap: var(--space-10); } }
+@media (min-width: 761px) and (max-width:900px) { .e3-topbar-nav:has(.account) { gap: var(--space-10); } }

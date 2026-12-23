@@ -31,8 +31,7 @@
 .fact strong { color: var(--ink); font-size: var(--fs-3xl); }
 .booking address a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border-control); text-underline-offset: .25em; }
 .actions { display: grid; justify-items: center; gap: .15rem; }
-.bookingButton { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: var(--space-12); width: 100%; min-height: 56px; padding: var(--space-12) var(--space-24); border-radius: var(--radius-sm); background: var(--accent); color: var(--page); font: 400 var(--fs-3xl)/1.2 var(--font-display); letter-spacing: .05em; text-transform: uppercase; text-decoration: none; }
-.bookingButton:hover { background: var(--color-accent-hover); }
+.bookingButton { display: flex; align-items: center; justify-content: center; gap: var(--space-12); width: 100%; min-height: 56px; padding: var(--space-12) var(--space-24); border-radius: var(--radius-sm); line-height: 1.2; }
 .join { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-border-control); text-underline-offset: .3em; }
 .modularVisit { max-width: 29rem; }
 .modularVisit a { color: var(--accent); }
@@ -71,7 +70,7 @@
   .bookingRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actions { grid-column: 1 / -1; }
 }
-@media (max-width: 690px) {
+@media (max-width: 760px) {
   .home { --gutter: 1.125rem; }
   .hero { min-height: clamp(17rem, 100svh - 21rem, 34rem); }
   .heroTitle h1 { font-size: clamp(2.65rem, 14vw, 5rem); }
@@ -81,7 +80,7 @@
   .bookingButton { padding-inline: var(--space-16); letter-spacing: .03em; }
   .intro { max-width: 30ch; }
 }
-@media (max-width: 580px) {
+@media (max-width: 640px) {
   .track { --card: 84cqw; gap: var(--space-8); }
   .track::after { flex-basis: max(0px, calc(100cqw - var(--card) - .55rem)); }
   .slide { aspect-ratio: 4 / 5; }

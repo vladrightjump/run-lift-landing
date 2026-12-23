@@ -1,3 +1,48 @@
+/*
+ * Antetul de secțiune: numărul cu linia lui și titlul de afiș. Pagina schimbă mărimea
+ * titlului cu `--fs-section` și spațiul de dedesubt cu `--section-head-gap`.
+ */
+.head {
+  display: grid; gap: clamp(var(--space-10), 1.6vw, var(--space-20));
+  margin-bottom: var(--section-head-gap, clamp(var(--space-40), 6vw, 80px));
+}
+.num {
+  display: flex; align-items: center; gap: var(--space-16);
+  font-family: var(--font-display); font-size: var(--fs-3xl); letter-spacing: 0.14em;
+  color: var(--color-accent); font-variant-numeric: tabular-nums;
+}
+.num::after { content: ''; flex: 1; height: 2px; background: var(--color-border); }
+.title {
+  margin: 0; font-family: var(--font-display); font-weight: 400;
+  font-size: var(--fs-section); line-height: 0.88; letter-spacing: -0.005em;
+  text-transform: uppercase; text-wrap: balance;
+  /* Loc pentru diacritice: căciula lui Î/Â/Ă urcă peste înălțimea
+     interliniei strânse, iar virgula de sub Ș/Ț coboară sub linia de bază. */
+  padding-block: 0.14em 0.06em;
+}
 
-  .e3-sec-head { display: grid; gap: clamp(var(--space-10), 1.6vw, var(--space-20)); margin-bottom: clamp(var(--space-40), 6vw, 80px); }
-  [data-css~="e3-reels"] .e3-sec-head { margin-bottom: var(--space-24); }
+/* Titlul se dezvăluie odată cu derularea. */
+@supports (animation-timeline: view()) {
+  .num {
+    animation: slide-in linear both;
+    animation-timeline: view(block);
+    animation-range: entry 10% cover 26%;
+  }
+  .title {
+    animation: wipe linear both;
+    animation-timeline: view(block);
+    animation-range: entry 10% cover 28%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title { clip-path: none !important; }
+}
+
+@keyframes wipe {
+  from { clip-path: inset(100% 0 0 0); transform: translateY(24px); }
+  to   { clip-path: inset(-30% -6% -30% -6%); transform: translateY(0); }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}

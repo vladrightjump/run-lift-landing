@@ -175,9 +175,8 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-16);
-  min-height: 50px;
-  box-sizing: border-box;
-  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
+  padding-inline: var(--space-32);
+  white-space: nowrap;
 }
 
 .cta span {
@@ -190,10 +189,6 @@
   .cta:hover span {
     translate: 2px -2px;
   }
-}
-
-.cta:active {
-  scale: 0.98;
 }
 
 .trialLink {

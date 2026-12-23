@@ -14,6 +14,7 @@ import { loadGroupHomeSettings } from '../../../shared/lib/groupHomeSettings';
 import { heroVideoSrc } from '../../../shared/lib/media';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
+import { Button } from '../../../shared/ui/Button';
 import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
 import { OnlineTrainingSection } from '../../../shared/ui/OnlineTrainingSection';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
@@ -73,9 +74,9 @@ function GroupBooking({ homepage, settings }: { homepage: PublicHomepage; settin
         <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noopener noreferrer">{location}</a>
       </address>}
       <div className={styles.actions} id="prima-vizita">
-        {href ? <a className={styles.bookingButton} href={href}>Rezervă primul antrenament <ArrowUpRightIcon weight="bold" aria-hidden="true" /></a>
+        {href ? <Button className={styles.bookingButton} href={href}>Rezervă primul antrenament <ArrowUpRightIcon weight="bold" aria-hidden="true" /></Button>
           : gata && status !== 'pending' && (status === 'error'
-            ? <a className={styles.bookingButton} href="/despre-noi#prima-vizita">Verifică disponibilitatea <ArrowUpRightIcon weight="bold" aria-hidden="true" /></a>
+            ? <Button className={styles.bookingButton} href="/despre-noi#prima-vizita">Verifică disponibilitatea <ArrowUpRightIcon weight="bold" aria-hidden="true" /></Button>
             : <p>Momentan nu sunt înscrieri deschise.</p>)}
         {profilesEnabled && <a className={styles.join} href="/cont?grup=1">Solicită acces în grup</a>}
       </div>

@@ -121,19 +121,14 @@
   }
   .cs-modal-close {
     position: absolute;
-    top: 16px;
-    right: 16px;
+    top: var(--space-16);
+    right: var(--space-16);
     width: 34px;
     height: 34px;
-    background: transparent;
-    border: 1px solid var(--color-border);
-    color: var(--color-muted);
-    cursor: pointer;
-    font-size: var(--fs-lg);
+    padding: 0;
+    font-weight: 400;
     line-height: 1;
-    transition: border-color var(--dur) ease, color var(--dur) ease;
   }
-  .cs-modal-close:hover { border-color: var(--color-accent); color: var(--color-text); }
   .cs-modal-title {
     margin: 0 0 var(--space-6);
     font-family: var(--font-display);
@@ -144,47 +139,9 @@
   }
   .cs-modal-sub { margin: 0 0 var(--space-24); font-size: var(--fs-md); line-height: 1.5; color: var(--color-muted); }
 
-  .cs-form { display: grid; gap: var(--space-14); }
+  .cs-form { --field-bg: var(--color-bg); --field-danger: var(--color-danger-strong); display: grid; gap: var(--space-14); }
   .cs-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-14); }
-  .cs-field { display: grid; gap: var(--space-8); }
-  .cs-field > span {
-    font-size: var(--fs-2xs);
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--color-muted);
-  }
-  .cs-field input {
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    color: var(--color-text);
-    font-family: var(--font-body);
-    font-size: var(--fs-lg);
-    padding: var(--space-12) var(--space-14);
-    outline: none;
-    width: 100%;
-    box-sizing: border-box;
-    transition: border-color var(--dur) ease;
-  }
-  .cs-field input:focus { border-color: var(--color-accent); }
-  .cs-field.invalid input { border-color: var(--color-danger-strong); }
-  .cs-submit {
-    margin-top: var(--space-4);
-    background: var(--color-accent);
-    color: var(--color-bg);
-    border: none;
-    cursor: pointer;
-    font-family: var(--font-display);
-    font-size: var(--fs-2xl);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    padding: var(--space-16) var(--space-24);
-    width: 100%;
-    transition: background var(--dur) ease, transform var(--dur-fast) ease;
-  }
-  .cs-submit:hover { background: var(--color-accent-hover); transform: translateY(-2px); }
-  .cs-submit:active { transform: translateY(0) scale(0.98); }
-  .cs-submit:disabled { opacity: 0.6; cursor: default; transform: none; }
+  .cs-submit { margin-top: var(--space-4); }
 
   .cs-success { text-align: center; display: grid; gap: var(--space-12); justify-items: center; }
   .cs-success-check {
@@ -198,15 +155,11 @@
     font-size: var(--fs-7xl);
     animation: pop-in var(--dur-slow) ease-out both;
   }
-  @media (max-width: 520px) {
+  @media (max-width: 480px) {
     .cs-form-row { grid-template-columns: 1fr; }
-}
-  @media (max-width: 520px) {
     .cs-cd-unit { min-width: 62px; padding: var(--space-14) var(--space-8); }
-}
-  @media (max-width: 520px) {
     .cs-cd-value { font-size: var(--fs-7xl); }
-}
+  }
   .cs-dupa-proba {
     position: relative;
     z-index: 1;

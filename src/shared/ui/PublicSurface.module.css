@@ -2,7 +2,8 @@
 .e3-root { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
 .e3-root ::selection { background: var(--color-accent); color: var(--color-bg); }
 .e3-root a { color: var(--color-accent); }
-.e3-root::after {
+/* Granulația fină peste toată pagina. */
+.e3-root::after, .e3-grain::after {
   content: '';
   position: fixed; inset: 0; z-index: 1;
   pointer-events: none; opacity: 0.035;

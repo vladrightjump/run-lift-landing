@@ -109,6 +109,15 @@ describe('tema Panoul a adminului', () => {
     expect(contrast(val(c), val(fundal))).toBeGreaterThanOrEqual(3);
   });
 
+  it('blocurile site-ului își păstrează tema publică în previzualizările din admin', () => {
+    const bloc = [...comune.matchAll(/:root, \[data-tema='public'\] \{([^}]*)\}/g)].map((m) => m[1]).join('\n');
+    const dinAdmin = [...jetoane.keys()].filter((nume) => publice.has(nume) && !nume.startsWith('--font-'));
+    expect(dinAdmin.filter((nume) => !bloc.includes(`${nume}:`))).toEqual([]);
+    for (const f of ['shared/ui/EditorialPageBlock', 'shared/ui/OnlineTrainingSection', 'features/antrenament/components/CardSaptamana']) {
+      expect(readFileSync(resolve(__dirname, `../../src/${f}.tsx`), 'utf8'), f).toContain('data-tema="public"');
+    }
+  });
+
   it('are durate de mișcare și anulează mișcarea când sistemul o cere', () => {
     expect(val('--pa-dur')).toMatch(/ms$/);
     expect(admin).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.admin-app \*/);
