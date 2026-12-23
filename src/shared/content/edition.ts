@@ -103,7 +103,7 @@ export const EDITION = {
    */
   training: {
     days: 'Marți și joi',
-    time: '06:30',
+    time: '06:10',
     /** Locul e imbricat: antrenamentul e un eveniment recurent CU un loc, nu un loc. */
     place: {
       /** Terenul exact, nu tot parcul — pinul „Teren Sportiv" din Google Maps. */
