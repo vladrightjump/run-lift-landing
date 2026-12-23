@@ -15,6 +15,7 @@ import { VersiuniAnterioare } from './eventTab/VersiuniAnterioare';
 import { PREVIEW_URL, useCiornaEveniment } from './eventTab/useCiornaEveniment';
 import { GrupCeArata } from './eventTab/grupuri/GrupCeArata';
 import { GrupLocuri } from './eventTab/grupuri/GrupLocuri';
+import { GrupTexte } from './eventTab/grupuri/GrupTexte';
 import { GrupUnde } from './eventTab/grupuri/GrupUnde';
 import { GrupEditia } from './eventTab/grupuri/GrupEditia';
 import { GrupRemindere } from './eventTab/grupuri/GrupRemindere';
@@ -296,6 +297,8 @@ export const AdminEventTab = ({
             ciorna={ciorna}
             seteaza={seteaza}
           />
+
+          <GrupTexte ciorna={ciorna} seteaza={seteaza} erori={erori} />
 
           <GrupInstagram ciorna={ciorna} seteaza={seteaza} />
 

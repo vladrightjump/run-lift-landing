@@ -26,14 +26,6 @@ import {
   textInchis,
 } from './registrationStates';
 
-/** Prima linie depinde de ediție, restul e proză statică. */
-const summaryItems = (eventSummaryLine: string): string[] => [
-  eventSummaryLine,
-  'Stațiile și greutățile se adaptează nivelului tău',
-  'Deschis oricui, indiferent de nivel',
-  'Adu cu tine: apă pentru hidratare și bună dispoziție',
-];
-
 type Props = {
   reg: ReturnType<typeof useRegistration>;
   stats: PublicStats | null;
@@ -90,8 +82,8 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
             <div data-reveal className={shared3['e3-card'] + ' ' + shared3['e3-spot'] + ' ' + styles['e3-reg-summary']} data-css={"e3-card e3-spot e3-reg-summary"}>
               <div className={styles['e3-reg-summary-title']} data-css={"e3-reg-summary-title"}>Pe scurt</div>
               <ul className={styles['e3-reg-summary-list']} data-css={"e3-reg-summary-list"}>
-                {summaryItems(EVENT_SUMMARY_LINE).map((item) => (
-                  <li key={item}>{item}</li>
+                {[EVENT_SUMMARY_LINE, ...config.texts.summary].map((item, i) => (
+                  <li key={i}>{item}</li>
                 ))}
               </ul>
             </div>

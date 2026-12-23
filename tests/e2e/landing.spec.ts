@@ -5,7 +5,8 @@ import { publicStats } from '../support/builders/public';
 import { deriveEventStrings } from '../../src/shared/content/format';
 import { deriveEditionDates } from '../../src/shared/lib/config';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
-import { ETAPE } from '../../src/features/landing/content/etape';
+import { DEFAULT_TEXTS } from '../../src/shared/content/eventTexts';
+import { publicConfig } from '../support/builders/config';
 
 const { HERO_KICKER, EVENT_WHEN, EVENT_WHERE, EVENT_START_TIME } =
   deriveEventStrings(SNAPSHOT_CONFIG);
@@ -75,6 +76,19 @@ test.describe('Landing — conținut', () => {
     await expect(page.getByText(HERO_KICKER)).toBeVisible();
   });
 
+  test('textele ediției vin din documentul publicat și încap pe telefon', async ({ page, network }) => {
+    network.use(rpcResponse('public_config', publicConfig({
+      texts: { ...DEFAULT_TEXTS, heroTitle: 'Antrenament special de Anul Nou', summary: ['Un singur punct'] },
+    })));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?preview=landing');
+    await expect(page.locator('[data-css~="e3-hero-title"] > *')).toHaveText(['Antrenament special de Anul', 'Nou']);
+    await expect(page.getByText('Un singur punct')).toBeVisible();
+    const depasire = await page.locator('[data-css~="e3-hero-title"]').evaluate((titlu) =>
+      Math.max(...[...titlu.children].map((e) => e.getBoundingClientRect().right)) - document.documentElement.clientWidth);
+    expect(depasire).toBeLessThanOrEqual(0);
+  });
+
   test('format: etapele RUN / LIFT / REPEAT', async ({ page }) => {
     await page.goto('/?preview=landing');
     for (const t of ['RUN', 'LIFT', 'REPEAT']) {
@@ -99,7 +113,7 @@ test.describe('Landing — conținut', () => {
     await repeat.scrollIntoViewIfNeeded();
     await repeat.tap();
     await expect(repeat).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tabpanel')).toContainText(ETAPE[2].intro);
+    await expect(page.getByRole('tabpanel')).toContainText(DEFAULT_TEXTS.steps[2].intro);
     const depasire = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
