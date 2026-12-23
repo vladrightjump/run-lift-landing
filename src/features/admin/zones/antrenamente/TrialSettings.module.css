@@ -1,10 +1,10 @@
 
-  .admin-probe-fields { display: grid; gap: 16px; border: 0; margin: 0; padding: 0; min-width: 0; }
-  .admin-probe-share { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+  .admin-probe-fields { display: grid; gap: var(--space-16); border: 0; margin: 0; padding: 0; min-width: 0; }
+  .admin-probe-share { display: flex; align-items: end; gap: var(--space-12); flex-wrap: wrap; margin-top: var(--space-20); }
   .admin-probe-share label { flex: 1; min-width: 180px; }
-  .admin-probe-settings details { margin-top: 20px; }
-  .admin-probe-settings summary { cursor: pointer; padding: 12px 0; }
-  .admin-probe-copy { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 20px 0; border: 0; border-block: 1px solid var(--pa-line); }
+  .admin-probe-settings details { margin-top: var(--space-20); }
+  .admin-probe-settings summary { cursor: pointer; padding: var(--space-12) 0; }
+  .admin-probe-copy { display: grid; gap: var(--space-12); min-width: 0; margin: 0; padding: var(--space-20) 0; border: 0; border-block: 1px solid var(--color-border); }
   .admin-probe-copy legend, .admin-probe-copy p { margin: 0; }
   .admin-probe-copy :global([data-css~="admin-btn-ghost"]) { justify-self: start; }
   .admin-probe-copy legend { font-weight: 700; padding: 0; }

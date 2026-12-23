@@ -1,36 +1,36 @@
 
   .admin-sala-cifre--patru { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .admin-sala-sub { order: 3; font-size: var(--fs-xs); color: var(--pa-muted); }
+  .admin-sala-sub { order: 3; font-size: var(--fs-xs); color: var(--color-muted); }
   .admin-sala-coloane--doua { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-sala-bare {
-    display: flex; align-items: flex-end; gap: 3px; height: 150px;
-    padding: 8px 0; border-bottom: 1px solid var(--pa-line); overflow-x: auto;
+    display: flex; align-items: flex-end; gap: var(--space-4); height: 150px;
+    padding: var(--space-8) 0; border-bottom: 1px solid var(--color-border); overflow-x: auto;
   }
   .admin-sala-bara {
     flex: 1 1 24px; min-width: 24px; max-width: 56px; height: 100%; padding: 0; border: 0; background: transparent;
     display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; opacity: 0.7;
-    transition: opacity var(--pa-dur-fast) var(--pa-ease), filter var(--pa-dur-fast) var(--pa-ease);
+    transition: opacity var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
   }
   .admin-sala-bara[aria-pressed="true"], .admin-sala-bara:hover { opacity: 1; }
-  .admin-sala-bara[aria-pressed="true"] { outline: 1px solid var(--pa-muted-2); outline-offset: -1px; }
-  .admin-sala-bara:focus-visible { opacity: 1; outline: 2px solid var(--pa-focus); outline-offset: -2px; }
-  .admin-sala-bara-vin { display: block; background: var(--pa-accent); }
-  .admin-sala-bara-nu { display: block; background: var(--pa-graph-warn); }
-  .admin-sala-bara-tacere { display: block; background: var(--pa-muted-2); }
-  .admin-sala-curba { width: 100%; height: 56px; margin-top: 8px; }
-  .admin-sala-curba polyline { fill: none; stroke: var(--pa-accent-text); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-  .admin-sala-mix { display: flex; height: 14px; border: 1px solid var(--pa-line); }
-  .admin-sala-progres { flex: 0 0 96px; height: 6px; background: var(--pa-line-soft); }
-  .admin-sala-progres span { display: block; height: 100%; background: var(--pa-accent); }
-  .admin-sala-stare--activ { color: var(--pa-accent-text); }
-  .admin-sala-stare--inactiv { color: var(--pa-warn); }
-  .admin-sala-stare--niciodata { color: var(--pa-muted); }
-  .admin-sala-istoric { flex-basis: 100%; display: grid; gap: 8px; padding: 4px 0 6px; }
-  .admin-sala-puncte { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
-  .admin-sala-punct { width: 12px; height: 12px; background: var(--pa-muted-2); }
-  .admin-sala-punct--yes { background: var(--pa-accent); }
-  .admin-sala-punct--no { background: var(--pa-graph-warn); }
-  @media (max-width: 720px) {
+  .admin-sala-bara[aria-pressed="true"] { outline: 1px solid var(--color-muted-soft); outline-offset: -1px; }
+  .admin-sala-bara:focus-visible { opacity: 1; outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  .admin-sala-bara-vin { display: block; background: var(--color-accent); }
+  .admin-sala-bara-nu { display: block; background: var(--color-graph-warn); }
+  .admin-sala-bara-tacere { display: block; background: var(--color-muted-soft); }
+  .admin-sala-curba { width: 100%; height: 56px; margin-top: var(--space-8); }
+  .admin-sala-curba polyline { fill: none; stroke: var(--color-accent-text); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .admin-sala-mix { display: flex; height: 14px; border: 1px solid var(--color-border); }
+  .admin-sala-progres { flex: 0 0 96px; height: 6px; background: var(--color-border-soft); }
+  .admin-sala-progres span { display: block; height: 100%; background: var(--color-accent); }
+  .admin-sala-stare--activ { color: var(--color-accent-text); }
+  .admin-sala-stare--inactiv { color: var(--color-warn); }
+  .admin-sala-stare--niciodata { color: var(--color-muted); }
+  .admin-sala-istoric { flex-basis: 100%; display: grid; gap: var(--space-8); padding: var(--space-4) 0 var(--space-6); }
+  .admin-sala-puncte { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .admin-sala-punct { width: 12px; height: 12px; background: var(--color-muted-soft); }
+  .admin-sala-punct--yes { background: var(--color-accent); }
+  .admin-sala-punct--no { background: var(--color-graph-warn); }
+  @media (max-width: 760px) {
     .admin-sala-cifre--patru { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .admin-sala-progres { flex-basis: 64px; }
     .admin-sala-coloane--doua { grid-template-columns: minmax(0, 1fr); }
