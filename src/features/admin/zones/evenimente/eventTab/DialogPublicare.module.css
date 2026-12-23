@@ -1,7 +1,7 @@
   .admin-diferente dd {
-    display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+    display: flex; align-items: baseline; gap: var(--space-8); flex-wrap: wrap;
     justify-content: flex-end;
   }
-  .admin-diferenta-inainte { color: var(--pa-muted-2); text-decoration: line-through; }
-  .admin-diferenta-sageata { color: var(--pa-muted-2); }
-  .admin-diferenta-acum { color: var(--pa-accent-text); }
+  .admin-diferenta-inainte { color: var(--color-muted-soft); text-decoration: line-through; }
+  .admin-diferenta-sageata { color: var(--color-muted-soft); }
+  .admin-diferenta-acum { color: var(--color-accent-text); }
