@@ -38,9 +38,8 @@ const faraComentarii = (sursa: string): string =>
 const PAUZA = /—|\s–\s/;
 
 const SURSE = [
-  ...['landing', 'inscriere', 'despre-noi', 'reels', 'trial'].flatMap(nume => fisiere(`src/features/${nume}`)),
+  ...['landing', 'inscriere', 'antrenament', 'despre-noi', 'reels', 'trial'].flatMap(nume => fisiere(`src/features/${nume}`)),
   ...fisiere('src/shared/ui'),
-  'src/features/landing/content/etape.ts',
 ];
 
 describe('liniile de pauză din textele publice scrise în cod', () => {
