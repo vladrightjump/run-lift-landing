@@ -18,6 +18,7 @@ src/
 ├── features/
 │   ├── antrenament/             # programul săptămânal și programul online
 │   ├── confirmare/              # confirmarea din linkul de email
+│   ├── cont/                    # contul membrului: taburi, răspunsuri, obiective, feedback
 │   ├── despre-noi/              # prezentarea antrenamentelor din parc
 │   ├── giveaway/                # pagina giveaway-ului de pe Instagram și formularul ei
 │   ├── inscriere/               # formularul, validarea și transportul înscrierii
@@ -34,8 +35,9 @@ src/
 │       ├── navigatie/           # registrul ecranelor și fragmentul #cheie
 │       └── zones/
 │           ├── acum/            # rezumatul stării curente
-│           ├── site/            # Coming Soon, ordinea homepage-ului, clipuri
+│           ├── site/            # Coming Soon, ordinea homepage-ului, clipuri, giveaway
 │           ├── evenimente/      # ediții, participanți, email, livrare, șabloane
+│           ├── statistici/      # graficele și recordurile
 │           └── antrenamente/    # program, prezențe, membri, analiză, bot, probe
 └── shared/
     ├── ui/                      # componente comune și modulele CSS ale acestora
@@ -57,9 +59,9 @@ adminul își declară ruta în index. `pages`, `components`, `data`, `hooks`, `
 `styles` se creează numai când au un proprietar și un consumator real. Testele
 `.test.ts` și `.test.tsx` stau lângă codul verificat.
 
-`shared/ui/` ține și trusa de controale a adminului (`Dialog`, `GrupRadio`,
-`MeniuActiuni`, `ToastAdmin`), chiar dacă azi o folosește doar adminul: e trusa
-comună din redesignul panoului, păstrată ca primitive, nu ca ecrane.
+`shared/ui/` ține și trusa de controale din redesignul panoului (`Dialog`, `GrupRadio`,
+`MeniuActiuni`, `ToastAdmin`). O parte e folosită azi doar de admin; rămâne aici ca
+primitive, nu ca ecrane.
 
 [`/antrenament`](../src/features/antrenament/index.ts) este exemplul de referință:
 [ruta](../src/features/antrenament/route.tsx),
@@ -67,6 +69,14 @@ comună din redesignul panoului, păstrată ca primitive, nu ca ecrane.
 [cardurile](../src/features/antrenament/components/CardSaptamana.tsx),
 [query-ul](../src/features/antrenament/data/queries.ts) și modulele CSS aparțin
 aceleiași funcționalități. Editorul adminului importă cardurile prin indexul ei.
+
+## Emailurile
+
+Pagina nu trimite emailuri singură. Formularele cheamă funcția Edge `submit-form`, care salvează
+înscrierea și cheamă `send-email`; adminul cheamă direct `send-email`. Aceasta trimite prin Resend
+și scrie fiecare încercare în `email_log`, pe care adminul îl citește în Evenimente → Mesaje →
+Livrare (`zones/evenimente/livrare/`). Textele stau în `email_templates` și se schimbă din
+Mesaje → Șabloane comune, nu din cod. Codul și linkul de cont le trimite `member-login`.
 
 ## Rutare și date
 
@@ -101,23 +111,12 @@ tipografia, focusul vizibil și regula de bază pentru mișcare redusă. Intrăr
 `app/` importă `tokens.css`, apoi `base.css`. Animațiile sunt definite lângă modulele
 care le cer, cu numele și valorile existente.
 
-Un modul nu scrie din nou ce există în `tokens.css`. Mărimea unui text se alege din
-scara `--fs-*`, iar o culoare care are jeton se ia prin el. Titlurile mari folosesc
-`clamp()` sau o mărime proprie de cel puțin 24px.
-Un buton nou e `Button`, un câmp e `Field`, `TextareaField`, `SelectField` sau `Checkbox`, o
-cutie e `Card`, taburile sunt `Tabs`, titlul numerotat al unei secțiuni e `SectionHead`, iar răspunsul care înlocuiește un
-formular e `FormResult`, toate din `shared/ui/`. `compact` le dă litere de text și
-colțuri rotunjite, ca în ecranele de cont. Textul pentru cititoare de ecran folosește
-`Ascuns.module.css`. Garda
-[`jetoaneCss`](../tests/unit/jetoaneCss.test.ts) pică la o mărime sau o culoare scrisă
-de mână și la o variabilă care nu există.
-
-Site-ul și adminul folosesc aceleași nume: `--color-*`, `--space-*`, `--radius-*`,
-`--shadow-*`, `--dur-*`, `--ease-*`, `--control-*`. `tokens.css` are valorile publice, iar
-`RadacinaAdmin.module.css` le suprascrie pe ale adminului, pe `<body>` și pe rădăcina lui,
-nu pe `<html>`. Numele vechi, `--e3-*` pentru site și `--pa-*` pentru admin, doar trimit la
-cele comune și dispar pe măsură ce ecranele trec pe ele; codul nou nu le folosește. Până
-atunci, un stil din admin nu citește `--e3-*`.
+Site-ul și adminul folosesc aceleași jetoane și aceleași componente comune. Lista lor,
+variantele și exemplele sunt în [`DESIGN.md`](DESIGN.md). `tokens.css` are valorile publice, iar
+`RadacinaAdmin.module.css` le suprascrie pe ale adminului, pe `<body>` și pe rădăcina lui, nu pe
+`<html>`. Garda [`jetoaneCss`](../tests/unit/jetoaneCss.test.ts) pică la o mărime, o culoare, un
+spațiu, un colț, o umbră, o durată sau un prag scrise de mână și la o variabilă care nu există.
+Textul pentru cititoare de ecran folosește `Ascuns.module.css`.
 
 Un bloc al site-ului care apare și în previzualizările din admin (`EditorialPageBlock`,
 `OnlineTrainingSection`, `CardSaptamana`) poartă `data-tema="public"`: ia culorile publice
@@ -142,6 +141,7 @@ Orice fișier trebuie să fie sub `app`, `features` sau `shared`.
 - Altă funcționalitate se importă numai prin `features/<nume>/index.ts`, inclusiv
   când importul folosește o cale relativă sau aliasul `@/`.
 - `shared/` nu importă nicio funcționalitate, nici prin API-ul public.
+- În `shared/`, `ui` se sprijină pe `lib` și `content`, nu invers.
 - `app/` poate importa orice modul necesar compunerii aplicației.
 - Ciclurile de import sunt interzise.
 
@@ -201,6 +201,20 @@ exporturile și fișierele care nu mai au consumatori, inclusiv stilurile și te
 Șterge shell-ul și metadatele lui numai dacă nu mai sunt folosite. La eliminarea unei
 componente, actualizează consumatorii și șterge implementarea, stilul și testul propriu.
 Încheie tot cu `npm run verify`.
+
+## O ediție nouă a evenimentului
+
+Se publică din admin, fără cod și fără deploy: Evenimente → Detalii și publicare. Data, locul,
+locurile, reminderele și textele paginii sunt un singur document, rândul `published` din
+`event_config`. Pașii sunt în [`GHID-EDITIE-NOUA.md`](../GHID-EDITIE-NOUA.md).
+
+- `shared/content/edition.ts` e copia din build, pentru primul cadru și pentru backendul căzut.
+  Se aliniază din când în când pe ediția publicată; nu de acolo se schimbă ediția.
+- `shared/content/eventTexts.ts` are textele implicite, pentru documentele publicate fără ele.
+- Un câmp nou al ediției intră în `EventConfig` și `parseEventConfig`, cu o valoare implicită
+  pentru documentele vechi, apoi în grupul lui din `eventTab/grupuri/` și în `diferente.ts`.
+- Un test care compară cu o dată scrisă de mână folosește `EDITIA_DE_TEST`
+  (`tests/support/builders/editiaDeTest.ts`), nu instantaneul.
 
 ## Build și deploy
 

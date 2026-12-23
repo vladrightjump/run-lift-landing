@@ -4,7 +4,7 @@
   margin: clamp(var(--space-40), 7vw, 90px) auto;
   color: var(--color-text);
   container-type: inline-size;
-  scroll-margin-top: 24px;
+  scroll-margin-top: var(--space-24);
 }
 
 .intro {

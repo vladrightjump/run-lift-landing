@@ -35,6 +35,13 @@ module.exports = {
       to: { path: '^src/features/' },
     },
     {
+      name: 'shared-lib-fara-ui',
+      severity: 'error',
+      comment: 'În codul comun, `ui` se sprijină pe `lib` și `content`, nu invers.',
+      from: { path: '^src/shared/(lib|content)/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/shared/ui/' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       comment: 'Fără cicluri de import, nici între funcționalități prin index.ts.',

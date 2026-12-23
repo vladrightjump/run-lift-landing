@@ -128,12 +128,12 @@ test.describe('câmpurile și listele, pe fiecare ecran', () => {
       await deschideAdminul(page, network, ecran);
       const campuri = await citesteCampurile(page);
       expect(campuri.length, `${ecran} n-a randat niciun câmp`).toBeGreaterThan(0);
-      const control = await jeton(page, '--pa-line-control');
+      const control = await jeton(page, '--color-border-control');
 
       for (const camp of campuri) {
         expect(camp.schema, `${camp.descriere}: calendarul nativ s-ar deschide întunecat`).not.toContain('dark');
         if (camp.repaus) {
-          expect(camp.margine, `${camp.descriere}: marginea nu e --pa-line-control`).toBe(control);
+          expect(camp.margine, `${camp.descriere}: marginea nu e --color-border-control`).toBe(control);
         }
         if (!camp.multilinie) {
           const minim = camp.compact ? 36 : 44;
@@ -177,11 +177,11 @@ test.describe('stările unui câmp', () => {
     }, CU_CONTROL);
     await page.mouse.move(0, 0);
     const control = (camp: number) => campuri.nth(camp).locator('input, select, textarea').first();
-    await expect(control(0)).toHaveCSS('border-top-color', await jeton(page, '--pa-danger'));
-    await expect(control(1)).toHaveCSS('border-top-color', await jeton(page, '--pa-graph-warn'));
+    await expect(control(0)).toHaveCSS('border-top-color', await jeton(page, '--color-danger'));
+    await expect(control(1)).toHaveCSS('border-top-color', await jeton(page, '--color-graph-warn'));
     await expect(control(2), 'un câmp corect s-a înroșit odată cu grupul').toHaveCSS(
       'border-top-color',
-      await jeton(page, '--pa-line-control')
+      await jeton(page, '--color-border-control')
     );
   });
 });
@@ -209,8 +209,8 @@ test.describe('autentificarea', () => {
     await page.goto('/admin');
     const utilizator = page.locator('input[name="utilizator"]');
     await expect(utilizator).toBeVisible();
-    const control = await jeton(page, '--pa-line-control');
-    const intrare = await jeton(page, '--pa-input');
+    const control = await jeton(page, '--color-border-control');
+    const intrare = await jeton(page, '--color-input');
 
     // Clicul pe „Arată" mergea pe `main` doar la a doua încercare: apăsarea
     // muta butonul sub cursor (vezi `translate` din `src/features/admin/components/RadacinaAdmin.module.css`).
@@ -221,7 +221,7 @@ test.describe('autentificarea', () => {
     // Cursorul departe de câmpuri, ca hover-ul să nu schimbe marginea.
     await page.mouse.move(0, 0);
     const trimite = page.getByRole('button', { name: 'Intră în cont' });
-    await expect(trimite).toHaveCSS('background-color', await jeton(page, '--pa-ink'));
+    await expect(trimite).toHaveCSS('background-color', await jeton(page, '--color-ink'));
     await expect(trimite).toHaveCSS('min-height', '44px');
     for (const camp of [utilizator, page.locator('input[name="parola"]')]) {
       await expect(camp).toHaveCSS('border-top-color', control);
@@ -241,7 +241,7 @@ test.describe('autentificarea', () => {
     await page.getByRole('button', { name: 'Intră în cont' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
 
-    const pericol = await jeton(page, '--pa-danger');
+    const pericol = await jeton(page, '--color-danger');
     const utilizator = page.locator('input[name="utilizator"]');
     // `toHaveCSS` reîncearcă: marginea trece prin tranziție, nu se schimbă brusc.
     await expect(utilizator).toHaveCSS('border-top-color', pericol);
@@ -258,7 +258,7 @@ test.describe('butoanele', () => {
     await deschideAdminul(page, network, '#participanti');
     const randuri = page.locator('[data-css~="admin-btn-delete"], [data-css~="admin-btn-promote"]');
     expect(await randuri.count(), 'lista simulată n-a randat acțiuni de rând').toBeGreaterThan(0);
-    const fundal = await jeton(page, '--pa-bg');
+    const fundal = await jeton(page, '--color-bg');
     for (const buton of await randuri.all()) {
       const stil = await buton.evaluate((el) => ({
         inaltime: el.getBoundingClientRect().height,
@@ -273,7 +273,7 @@ test.describe('butoanele', () => {
     await deschideAdminul(page, network, '#clipuri');
     const randuri = page.locator('[data-css~="admin-table-actions"] > button:not([class])');
     expect(await randuri.count(), 'lista simulată n-a randat clipuri').toBeGreaterThan(0);
-    const linie = await jeton(page, '--pa-line');
+    const linie = await jeton(page, '--color-border');
     for (const buton of await randuri.all()) {
       await expect(buton).toHaveCSS('border-top-color', linie);
       expect((await buton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(35.5);
@@ -384,14 +384,14 @@ for (const mobil of [false, true]) {
       }
       const salveaza = dialog.getByRole('button', { name: 'Salvează' });
       await expect(salveaza).toBeDisabled();
-      await expect(salveaza).toHaveCSS('background-color', await jeton(page, '--pa-surface-3'));
+      await expect(salveaza).toHaveCSS('background-color', await jeton(page, '--color-surface-strong'));
       if (mobil) {
         const latime = await zi.evaluate((el) => getComputedStyle(el).width);
         await expect(salveaza).toHaveCSS('width', latime);
       }
       await zi.fill('13');
       await expect(salveaza).toBeEnabled();
-      await expect(salveaza).toHaveCSS('background-color', await jeton(page, '--pa-ink'));
+      await expect(salveaza).toHaveCSS('background-color', await jeton(page, '--color-ink'));
       await dialog.getByRole('button', { name: 'Renunță' }).click();
       await expect(dialog).toBeHidden();
       await expect(deschide).toBeFocused();
@@ -407,8 +407,8 @@ test.describe('alegeri și feedback', () => {
     const dialog = page.getByRole('alertdialog', { name: 'Ștergi înscrierea?' });
     const confirma = dialog.getByRole('button', { name: 'Da, șterge' });
     const anuleaza = dialog.getByRole('button', { name: 'Anulează' });
-    await expect(dialog).toHaveCSS('background-color', await jeton(page, '--pa-pop'));
-    await expect(confirma).toHaveCSS('background-color', await jeton(page, '--pa-danger-solid'));
+    await expect(dialog).toHaveCSS('background-color', await jeton(page, '--color-pop'));
+    await expect(confirma).toHaveCSS('background-color', await jeton(page, '--color-danger-strong'));
     await expect(confirma).toHaveCSS('min-height', '44px');
     await expect(anuleaza).toHaveCSS('min-height', '44px');
     await expect(confirma).toBeFocused();
@@ -428,7 +428,7 @@ test.describe('alegeri și feedback', () => {
     await expect(asteptare).toBeFocused();
     const rand = asteptare.locator('..');
     await expect(rand).toHaveCSS('outline-width', '2px');
-    await expect(rand).toHaveCSS('background-color', await jeton(page, '--pa-accent-soft'));
+    await expect(rand).toHaveCSS('background-color', await jeton(page, '--color-accent-soft'));
     await expect(asteptare).toHaveCSS('outline-style', 'none');
 
     await deschideAdminul(page, network, '#grup-bot');
@@ -458,12 +458,12 @@ test.describe('alegeri și feedback', () => {
     expect(await marti.boundingBox()).toEqual(initial);
     await page.mouse.up();
     await expect(marti).toHaveAttribute('aria-pressed', 'true');
-    await expect(marti).toHaveCSS('background-color', await jeton(page, '--pa-accent'));
+    await expect(marti).toHaveCSS('background-color', await jeton(page, '--color-accent'));
     expect(await marti.boundingBox()).toEqual(initial);
 
     const link = page.getByRole('textbox', { name: 'Link de distribuit' });
     await expect(link).toHaveAttribute('readonly', '');
-    await expect(link).toHaveCSS('background-color', await jeton(page, '--pa-surface-2'));
+    await expect(link).toHaveCSS('background-color', await jeton(page, '--color-surface-hover'));
     await link.focus();
     await expect(link).toBeFocused();
     await link.selectText();
@@ -474,10 +474,10 @@ test.describe('alegeri și feedback', () => {
     await deschideAdminul(page, network, '?giveaway=gw-1#giveaway-extragere');
     const extrage = page.getByRole('button', { name: 'Extrage câștigătorul' });
     await expect(extrage).toHaveCSS('min-height', '44px');
-    await expect(extrage).toHaveCSS('background-color', await jeton(page, '--pa-accent'));
+    await expect(extrage).toHaveCSS('background-color', await jeton(page, '--color-accent'));
     await page.keyboard.press('Tab');
     await expect(extrage).toBeFocused();
-    await expect(extrage).toHaveCSS('outline-color', await jeton(page, '--pa-accent'));
+    await expect(extrage).toHaveCSS('outline-color', await jeton(page, '--color-accent'));
   });
 });
 

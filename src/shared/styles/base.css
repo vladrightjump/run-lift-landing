@@ -2,16 +2,16 @@
  * Baza globală: resetul, tipografia de bază și focusul vizibil. Restul
  * stilului stă lângă componenta lui (`*.module.css`), vezi docs/ARCHITECTURE.md.
  */
-  html, body { margin: 0; padding: 0; background: var(--e3-bg); }
+  html, body { margin: 0; padding: 0; background: var(--color-bg); }
   html { scroll-behavior: smooth; }
   /* Ancorele (#inscriere) nu intră sub topbar-ul sticky */
   section[id] { scroll-margin-top: 90px; }
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     /* Pe mobil topbar-ul are două rânduri — ancora coboară mai mult */
     section[id] { scroll-margin-top: 116px; }
   }
-  body { color: var(--e3-text); font-family: Archivo, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; }
-  ::selection { background: var(--e3-accent); color: var(--e3-bg); }
+  body { color: var(--color-text); font-family: Archivo, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; }
+  ::selection { background: var(--color-accent); color: var(--color-on-accent); }
   a { text-decoration: none; }
   [hidden] { display: none !important; }
 
@@ -24,7 +24,7 @@
   textarea:focus-visible,
   select:focus-visible,
   [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline: 2px solid var(--e3-accent);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 

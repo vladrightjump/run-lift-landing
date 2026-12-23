@@ -10,7 +10,7 @@
   min-height: 0; padding-block: 0;
   font-size: var(--fs-md); color: var(--color-muted);
 }
-.acord input { width: 18px; height: 18px; margin-top: 2px; }
+.acord input { width: 18px; height: 18px; margin-top: var(--space-2); }
 .acord input[aria-invalid='true'] { outline: 2px solid var(--color-danger); outline-offset: 2px; }
 
 .trimite { margin-top: var(--space-4); }

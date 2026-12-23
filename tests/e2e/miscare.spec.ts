@@ -21,8 +21,8 @@ import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 const EMPTY = publicStats();
 
 /** Tokenii de brand, în forma în care îi raportează `getComputedStyle`. */
-const SURFACE = 'rgb(26, 29, 23)'; //  --e3-surface #1A1D17
-const BORDER = 'rgb(42, 46, 37)'; //   --e3-border  #2A2E25
+const SURFACE = 'rgb(26, 29, 23)'; //  --color-surface #1A1D17
+const BORDER = 'rgb(42, 46, 37)'; //   --color-border #2A2E25
 
 const mockStats = (network: NetworkFixture, body: unknown) =>
   network.use(rpcResponse('public_stats', body));
@@ -500,7 +500,7 @@ test.describe('Mișcare — hover pe carduri', () => {
         async () => {
           await card.hover();
           // Nu comparăm exact cu lime-ul (#C9F24B): tranziția cardului merge pe arc
-          // (`--e3-spring`), deci culoarea DEPĂȘEȘTE lime-ul înainte să se așeze
+          // (`--ease-spring`), deci culoarea DEPĂȘEȘTE lime-ul înainte să se așeze
           // pe el, iar o egalitate strictă ar prinde din când în când cadrul de
           // depășire. Cerem doar să fie lime — verde dominant și luminos — nu
           // gri-ul de bordură (42, 46, 37).
