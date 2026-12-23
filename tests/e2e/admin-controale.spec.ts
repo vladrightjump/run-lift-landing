@@ -114,8 +114,9 @@ const jeton = (page: Page, nume: string) =>
   page.evaluate((jetonCerut) => {
     const proba = document.createElement('i');
     proba.style.color = `var(${jetonCerut})`;
-    // Jetoanele stau pe rădăcina adminului; fără ea, proba ar citi culoarea implicită.
-    (document.querySelector('[data-css~="admin-app"], .admin-pagina') ?? document.body).appendChild(proba);
+    // Tema stă pe rădăcina adminului și pe `<body>`, nu pe `<html class="admin-pagina">`:
+    // o probă pusă direct în `<html>` ar citi culoarea implicită.
+    (document.querySelector('[data-css~="admin-app"]') ?? document.body).appendChild(proba);
     const valoare = getComputedStyle(proba).color;
     proba.remove();
     return valoare;
