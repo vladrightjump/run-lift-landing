@@ -36,7 +36,11 @@
 .head button { margin-block: calc(-1 * var(--space-10)); }
 .password { position: relative; }
 .password .input { padding-right: 52px; }
-.password button { position: absolute; right: var(--space-4); top: 0; width: 48px; height: 100%; }
+.password button {
+  position: absolute; right: var(--space-4); top: 0; width: 48px; height: 100%;
+  display: grid; place-items: center;
+}
+.password button:not(:hover) { --button-color: var(--color-text-soft); }
 
 /* Ținta de atins e tot rândul, nu doar pătratul. */
 :where(.checkbox) {
