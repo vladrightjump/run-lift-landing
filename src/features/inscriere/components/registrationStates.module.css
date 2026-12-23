@@ -53,7 +53,7 @@
 
 .actiuni { display: flex; gap: var(--space-12); flex-wrap: wrap; justify-content: center; }
 /* Mai strânse decât butonul mic, ca cele două să încapă pe un rând la 390px. */
-.actiuni button { padding: var(--space-12) var(--space-20); font-size: var(--fs-lg); }
+.actiuni button { padding: var(--space-12) var(--space-20); font-size: var(--fs-lg); letter-spacing: 1px; }
 .reset {
   padding: var(--space-12) var(--space-24);
   font-size: var(--fs-sm); letter-spacing: 2px; text-transform: uppercase;
