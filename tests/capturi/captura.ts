@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { SUPABASE } from '../../src/shared/lib/backend';
 import { installAdminResponses } from '../support/admin';
 import { member } from '../support/builders/member';
+import { functionReply, type ResponseOptions } from '../support/responses';
 import { expect, test } from '../support/playwright';
 import { foaieFonturi } from './fonturi';
 
@@ -16,6 +17,8 @@ export type Cadru = {
   /** Un mesaj care dispare singur după câteva secunde; rămâne pe ecran pentru captură. */
   mesaj?: string;
   raspunsuri?: Record<string, unknown>;
+  /** Răspunsul unei funcții Edge: numele, corpul și statusul. */
+  functie?: [nume: string, corp: unknown, optiuni?: ResponseOptions];
   /** Ora paginii. Implicit, ora datelor din `tests/support/adminEcrane.ts`. */
   moment?: number;
   /** Doar partea vizibilă, pentru dialoguri. Implicit, pagina întreagă. */
@@ -38,6 +41,7 @@ export function captureaza(cadru: Cadru) {
       test.use({ viewport });
       test(cadru.nume, async ({ page, network, baseURL }) => {
         installAdminResponses(network, cadru.raspunsuri ?? {});
+        if (cadru.functie) network.use(functionReply(...cadru.functie));
         // Hărți, clipuri și postere: conținut din afara site-ului, diferit de la o rulare la alta.
         await page.route(
           ({ origin }) => ![baseURL, SUPABASE.url, FONTURI].includes(origin),

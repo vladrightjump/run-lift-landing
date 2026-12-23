@@ -54,6 +54,7 @@ const contActiv = {
     : membru,
 };
 const fila = (name: string) => (page: Page) => page.getByRole('tab', { name }).click();
+const contNou = (page: Page) => page.getByRole('button', { name: 'Creează un cont' }).click();
 
 const CADRE: Cadru[] = [
   { nume: 'acasa-grup', url: '/?preview=group', gata: (p) => p.getByRole('navigation', { name: 'Navigare principală' }), raspunsuri: { public_trial_config: proba, public_weekly_workouts: saptamana } },
@@ -79,6 +80,12 @@ const CADRE: Cadru[] = [
     nume: 'inscriere-reusita', url: '/?preview=landing', mesaj: 'Înscrierea a fost trimisă!', moment: INSCRIERI_DESCHISE, raspunsuri: deschis,
     pregateste: async (p) => { await completeaza(p); await trimite(p); },
     gata: (p) => p.getByText(/verifică.*email|email.*confirm/i).first(),
+  },
+  {
+    nume: 'inscriere-esuata', url: '/inscriere', mesaj: 'Înscrierea nu a putut fi trimisă.', moment: INSCRIERI_DESCHISE, raspunsuri: deschis,
+    functie: ['submit-form', { message: 'boom' }, { status: 500 }],
+    pregateste: async (p) => { await completeaza(p); await trimite(p); },
+    gata: (p) => p.getByRole('button', { name: 'Încearcă din nou' }),
   },
   { nume: 'inscriere-lista-de-asteptare', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: asteptare, gata: (p) => p.getByRole('button', { name: /lista de așteptare/i }) },
   { nume: 'inscriere-plin', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: plin, gata: (p) => p.locator('[data-css~="e3-reg-panel-title"]') },
@@ -121,6 +128,25 @@ const CADRE: Cadru[] = [
   { nume: 'dezabonare', url: `/unsubscribe?token=${TOKEN}`, raspunsuri: { unsubscribe: 'dezabonat' }, gata: (p) => p.getByRole('heading', { name: /te-am dezabonat/i }) },
   { nume: 'renunt', url: `/renunt?token=${TOKEN}`, gata: (p) => p.getByRole('heading', { name: /nu mai poți veni/i }) },
   { nume: 'cont-autentificare', url: '/cont', gata: (p) => p.getByRole('button', { name: 'Google', exact: true }) },
+  {
+    nume: 'cont-gresit', url: '/cont', functie: ['member-login', { error: 'credentials' }, { status: 401 }],
+    pregateste: async (p) => {
+      await p.getByLabel('Adresa de email').fill('ana@example.com');
+      await p.locator('#member-pass').fill('parola-gresita');
+      await p.getByRole('button', { name: 'Intră în cont' }).click();
+    },
+    gata: (p) => p.getByRole('alert'),
+  },
+  { nume: 'cont-nou', url: '/cont', pregateste: contNou, gata: (p) => p.getByRole('button', { name: 'Trimite codul' }) },
+  {
+    nume: 'cont-nou-cod', url: '/cont', functie: ['member-login', { sent: true }],
+    pregateste: async (p) => {
+      await contNou(p);
+      await p.getByLabel('Adresa de email').fill('ana@example.com');
+      await p.getByRole('button', { name: 'Trimite codul' }).click();
+    },
+    gata: (p) => p.getByLabel('Cod din email'),
+  },
   ...['Acum', 'Grup', 'Progres', 'Cont'].map((nume): Cadru => ({
     nume: `cont-${nume.toLowerCase()}`, url: '/cont', cont: true, raspunsuri: contActiv, pregateste: fila(nume),
     gata: (p) => p.getByRole('tab', { name: nume, selected: true }),
