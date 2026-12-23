@@ -1,8 +1,8 @@
-import shared1 from '../EvenimenteStyles.module.css';
 import adminStyles from '../../../components/AdminStyles.module.css';
 import { Dialog } from '../../../../../shared/ui/Dialog';
 import { DialogPrezenta } from '../DialogPrezenta';
 import type { Participanti } from './useParticipanti';
+import { Button } from '../../../../../shared/ui/Button';
 
 /** Prezența unui rând și confirmarea ștergerii lui. */
 export const DialoguriParticipanti = ({ participanti: p }: { participanti: Participanti }) => {
@@ -25,19 +25,17 @@ export const DialoguriParticipanti = ({ participanti: p }: { participanti: Parti
             Poți anula imediat după, din notificarea de jos.
           </p>
           <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-            <button
-              type="button"
-              className={shared1['admin-confirm-delete']} data-css="admin-confirm-delete"
+            <Button compact variant="danger" data-css="admin-confirm-delete"
               onClick={() => {
                 p.sterge(confirmRow);
                 p.setConfirmRow(null);
               }}
             >
               Da, șterge
-            </button>
-            <button type="button" className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel" onClick={() => p.setConfirmRow(null)}>
+            </Button>
+            <Button compact variant="secondary" data-css="admin-confirm-cancel" onClick={() => p.setConfirmRow(null)}>
               Anulează
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

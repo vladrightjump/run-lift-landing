@@ -1,6 +1,5 @@
 import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranPrezente.module.css';
 import { useEffect, useState } from 'react';
 import {
@@ -16,6 +15,7 @@ import { dataLunga, frazaSondaj, urmatorulSondaj } from './sondaj';
 import { JurnalVoturi } from './JurnalVoturi';
 import { useSala } from './useSala';
 import { citesteFiltruUrmatorul, uitaFiltruUrmatorul, type FiltruUrmatorul } from './filtruUrmatorul';
+import { Button } from '../../../../shared/ui/Button';
 
 /**
  * Prezențe — „câți vin la antrenamentul următor?" (R5–R7, F1).
@@ -112,14 +112,12 @@ export const EcranPrezente = () => {
             {anulate.map((a) => (
               <li key={a.id} className={sharedSala['admin-sala-rand']} data-css="admin-sala-rand">
                 <span className={sharedSala['admin-sala-nume']} data-css="admin-sala-nume">{dataLunga(a.session_date)}</span>
-                <button
-                  type="button"
-                  className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                <Button compact variant="ghost" data-css="admin-btn-ghost"
                   disabled={ocupat}
                   onClick={() => (a.poll_sent ? setDeReactivat(a) : reactiveaza(a.session_date))}
                 >
                   Reactivează
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -152,9 +150,9 @@ export const EcranPrezente = () => {
             value={ziDeAnulat}
             onChange={(e) => setZiDeAnulat(e.target.value)}
           />
-          <button type="submit" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat || !ziDeAnulat}>
+          <Button compact variant="ghost" type="submit" data-css="admin-btn-ghost" disabled={ocupat || !ziDeAnulat}>
             Anulează ziua
-          </button>
+          </Button>
         </form>
       </section>
 
@@ -168,13 +166,11 @@ export const EcranPrezente = () => {
               <AntrenamentTrecut key={a.id} date={date} antrenament={a} ocupat={ocupat} onMarcheaza={marcheaza} />
             ))}
             {trecute.length > trecuteVizibile && (
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 onClick={() => setTrecuteVizibile((n) => n + 10)}
               >
                 Arată mai multe ({trecute.length - trecuteVizibile})
-              </button>
+              </Button>
             )}
           </>
         )}
@@ -207,12 +203,10 @@ export const EcranPrezente = () => {
             </>
           )}
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setDeAnulat(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setDeAnulat(null)}>
               Nu anula
-            </button>
-            <button
-              type="button"
-              className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+            </Button>
+            <Button compact data-css="admin-btn-accent"
               disabled={ocupat}
               onClick={() => {
                 const zi = deAnulat.session_date;
@@ -226,7 +220,7 @@ export const EcranPrezente = () => {
               }}
             >
               Anulează antrenamentul
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -241,12 +235,10 @@ export const EcranPrezente = () => {
             {`Sondajul își recapătă butoanele și voturile, iar botul anunță grupul în cel mult un minut, pomenindu-i pe cei ${vinLa(deReactivat)} care au spus „Vin”.`}
           </p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setDeReactivat(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setDeReactivat(null)}>
               Nu reactiva
-            </button>
-            <button
-              type="button"
-              className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+            </Button>
+            <Button compact data-css="admin-btn-accent"
               disabled={ocupat}
               onClick={() => {
                 const zi = deReactivat.session_date;
@@ -255,7 +247,7 @@ export const EcranPrezente = () => {
               }}
             >
               Reactivează
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -351,9 +343,9 @@ const AntrenamentUrmator = ({ date, antrenament: a, filtru, onFiltru, ocupat, on
       />
 
       <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onAnuleaza}>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={onAnuleaza}>
           Anulează antrenamentul
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -476,9 +468,9 @@ const MarcheazaDeMana = ({ membri, sesiune, buton, ocupat, onMarcheaza }: PropsD
           </option>
         ))}
       </select>
-      <button type="submit" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat || !m}>
+      <Button compact variant="ghost" type="submit" data-css="admin-btn-ghost" disabled={ocupat || !m}>
         {buton}
-      </button>
+      </Button>
     </form>
   );
 };

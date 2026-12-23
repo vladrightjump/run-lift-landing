@@ -5,7 +5,7 @@ import { rpc } from '../../../../shared/lib/rpc';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
-import adminStyles from '../../components/AdminStyles.module.css';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './EcranConturi.module.css';
 
 type Row = Member & {
@@ -137,14 +137,14 @@ export function EcranConturi() {
       {row.group_status === 'pending' && <div className={styles.request}>
         <p><strong>Cere acces în grup.</strong>{row.goal ? ' Obiective: '+obiective(row.goal).join(' · ') : ''}</p>
         <div>
-          <button type="button" className={adminStyles['admin-btn-accent']} onClick={()=>ask(row,'approve')}>{actions.approve}</button>
+          <Button compact onClick={()=>ask(row,'approve')}>{actions.approve}</Button>
           <button type="button" className={styles.textButton} onClick={()=>ask(row,'decline')}>{actions.decline}</button>
         </div>
       </div>}
       {row.online_request === 'pending' && !row.online && <div className={styles.request}>
         <p><strong>Cere programul online.</strong>{row.goal && row.group_status !== 'pending' ? ' Obiective: '+obiective(row.goal).join(' · ') : ''}</p>
         <div>
-          <button type="button" className={adminStyles['admin-btn-accent']} onClick={()=>ask(row,'enable')}>{actions.enable}</button>
+          <Button compact onClick={()=>ask(row,'enable')}>{actions.enable}</Button>
           <button type="button" className={styles.textButton} onClick={()=>ask(row,'decline_online')}>{actions.decline_online}</button>
         </div>
       </div>}

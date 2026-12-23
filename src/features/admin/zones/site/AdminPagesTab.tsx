@@ -6,8 +6,6 @@ import {
 } from '../../../../shared/content/sitePages';
 import { useEventConfig } from '../../../../shared/lib/useEventConfig';
 import { Dialog } from '../../../../shared/ui/Dialog';
-import admin from '../../components/RadacinaAdmin.module.css';
-import adminStyles from '../../components/AdminStyles.module.css';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
@@ -16,6 +14,7 @@ import { AdminOnlineProgram } from './AdminOnlineProgram';
 import { GroupHomeEditor } from './GroupHomeEditor';
 import { PageBlockInspector } from './PageBlockInspector';
 import { loadSitePage, setHomepageMode, writeSitePage } from './sitePagesApi';
+import { Button } from '../../../../shared/ui/Button';
 import comun from '../../../../shared/ui/Ascuns.module.css';
 import styles from './AdminPagesTab.module.css';
 
@@ -252,8 +251,6 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
     }
   };
 
-  const ghost = admin['admin-btn-ghost'];
-  const accent = adminStyles['admin-btn-accent'];
   return <>
     {page === 'group' && mode && <div className={styles.homeMode}>
       <label className={styles.pagePicker}>Pagina principală a site-ului
@@ -265,8 +262,8 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
       </label>
       <div className={styles.homeModeStatus}>
         <small>Activă acum · {HOMEPAGE_MODES[mode]}</small>
-        <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={busy || !requestedMode || requestedMode === mode}
-          onClick={() => void publishMode()}>Aplică pagina principală</button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={busy || !requestedMode || requestedMode === mode}
+          onClick={() => void publishMode()}>Aplică pagina principală</Button>
       </div>
     </div>}
     <div className={styles.toolbar}>
@@ -277,21 +274,21 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
           : doc?.published ? 'Publicată' : doc ? 'Aspect implicit' : 'Se încarcă pagina…'}
       </div>
       <div className={styles.actions}>
-        <a className={ghost} data-css="admin-btn-ghost" href={SITE_PAGES[page].href} target="_blank" rel="noopener">Deschide site-ul ↗</a>
-        <button className={ghost} data-css="admin-btn-ghost" type="button" disabled={!doc} onClick={() => setPreview(true)}>Previzualizează</button>
-        <button className={ghost} data-css="admin-btn-ghost" type="button" disabled={!canEdit || !dirty || !valid || conflict}
-          onClick={() => void persist(false)}>Salvează ciorna</button>
-        <button className={accent} data-css="admin-btn-accent" type="button"
-          disabled={!canEdit || !changesToPublish || !!problem || conflict} onClick={() => setPublish(true)}>Publică</button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" href={SITE_PAGES[page].href} target="_blank" rel="noopener">Deschide site-ul ↗</Button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!doc} onClick={() => setPreview(true)}>Previzualizează</Button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!canEdit || !dirty || !valid || conflict}
+          onClick={() => void persist(false)}>Salvează ciorna</Button>
+        <Button compact data-css="admin-btn-accent"
+          disabled={!canEdit || !changesToPublish || !!problem || conflict} onClick={() => setPublish(true)}>Publică</Button>
       </div>
     </div>
     {(error || eroare) && <div className={styles.notice}>
       <p role="alert">{error || 'Pagina nu s-a putut încărca. Verifică disponibilitatea migrării pentru Pagini.'}</p>
-      <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={busy} onClick={() => void reload()}>Reîncarcă pagina</button>
+      <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={busy} onClick={() => void reload()}>Reîncarcă pagina</Button>
     </div>}
     {doc && problem && <div className={styles.validation}>
       <p role="status">{issue && `Blocul ${invalidBlock + 1} · ${numeBloc(blocks[invalidBlock])}. `}{problem}</p>
-      {issue && <button type="button" className={ghost} data-css="admin-btn-ghost" onClick={() => select(blocks[invalidBlock].id)}>{online ? 'Deschide programul' : 'Deschide blocul'}</button>}
+      {issue && <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => select(blocks[invalidBlock].id)}>{online ? 'Deschide programul' : 'Deschide blocul'}</Button>}
     </div>}
 
     {doc && <>
@@ -316,8 +313,8 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
             onClick={() => online ? insert(newEditorialBlock('cta')) : setAdd(true)}>
             <span aria-hidden="true">+</span> {online ? 'Adaugă program' : 'Adaugă bloc'}
           </button>
-          {!online && !aceleasiBlocuri(blocks, defaults) && <button type="button" className={`${ghost} ${styles.restore}`} data-css="admin-btn-ghost"
-            disabled={!canEdit} onClick={restoreDefault}>Refă structura implicită</button>}
+          {!online && !aceleasiBlocuri(blocks, defaults) && <Button compact variant="ghost" className={styles.restore} data-css="admin-btn-ghost"
+            disabled={!canEdit} onClick={restoreDefault}>Refă structura implicită</Button>}
         </section>
         <section className={`${styles.panel} ${styles.canvas}`} aria-labelledby="page-canvas">
           <header className={styles.panelHeader}><div><h3 id="page-canvas">Previzualizare</h3><span>Modificări în timp real</span></div>
@@ -350,7 +347,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
     {preview && <Dialog titlu={`Previzualizare · ${SITE_PAGES[page].title}`} onInchide={() => setPreview(false)} clasa={styles.previewDialog}>
       <div className={styles.previewTools}><DeviceSwitch phone={phone} onChange={setPhone} />
         {selected && isEditorialBlock(selected) && selected.motion !== 'none' && <span>{BLOCK_MOTIONS[selected.motion]}</span>}
-        <button type="button" className={ghost} data-css="admin-btn-ghost" onClick={() => setPreview(false)}>Închide</button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setPreview(false)}>Închide</Button>
       </div>
       <AdminPagesCanvas page={page} blocks={blocks} phone={phone} />
     </Dialog>}
@@ -361,9 +358,9 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
           : 'Vitrina va fi ascunsă de pe pagina principală a grupului.'
         : `Vizitatorii vor vedea noua compoziție când este afișată pagina „${SITE_PAGES[page].title}”.`}</p>
       <div className={styles.confirm}>
-        <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={busy} onClick={() => setPublish(false)}>Înapoi</button>
-        <button type="button" className={accent} data-css="admin-btn-accent" disabled={busy}
-          onClick={() => void persist(true)}>{busy ? 'Se publică…' : 'Confirmă publicarea'}</button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={busy} onClick={() => setPublish(false)}>Înapoi</Button>
+        <Button compact data-css="admin-btn-accent" disabled={busy}
+          onClick={() => void persist(true)}>{busy ? 'Se publică…' : 'Confirmă publicarea'}</Button>
       </div>
     </Dialog>}
   </>;

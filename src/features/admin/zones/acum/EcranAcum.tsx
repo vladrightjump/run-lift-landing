@@ -1,5 +1,4 @@
 import shared1 from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranAcum.module.css';
 import {
   useSala,
@@ -20,6 +19,7 @@ import { CardulAntrenamentului } from './CardulAntrenamentului';
 import { CardulEditiei } from './CardulEditiei';
 import { useEsteTelefon } from '../../../../shared/ui/useEsteTelefon';
 import type { EcranAdmin, FazaSite, SemnaleAdmin } from '../../data/stareCurenta';
+import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
   semnale: SemnaleAdmin;
@@ -155,14 +155,14 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
                   </button>
                 )}
                 {el.comandaDeVerificat && (
-                  <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat}
+                  <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat}
                     title="Ascunde avertizarea din De rezolvat. Istoricul și starea Telegram rămân neschimbate."
                     onClick={() => {
                       const id = el.comandaDeVerificat;
                       if (id) void fa((t) => marcheazaComandaVerificata(t, id), 'Marcat ca verificat. Rezultatul rămâne în jurnal.');
                     }}>
                     Marchează ca verificat
-                  </button>
+                  </Button>
                 )}
               </div>
             </li>

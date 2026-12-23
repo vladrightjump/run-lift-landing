@@ -3,9 +3,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
 import { extrageGiveaway, mesajRefuzGiveaway, type GiveawayAdmin, type StareExtragere } from './giveawayApi';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './ScenaGiveaway.module.css';
 
 type Props = {
@@ -160,12 +160,12 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reinca
           {reextragere.confirmat && <p>Reextragerea anulează confirmarea câștigătorului.</p>}
           <p>Se alege o altă persoană dintre participările care nu au mai fost extrase.</p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setReextragere(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setReextragere(null)}>
               Renunță
-            </button>
-            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={() => void porneste(reextragere)}>
+            </Button>
+            <Button compact data-css="admin-btn-accent" onClick={() => void porneste(reextragere)}>
               Reextrage acum
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

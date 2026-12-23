@@ -7,6 +7,7 @@ import { cioarnaEditieNoua, rezumatCiornaNoua, validateEventConfig, type CampInv
 import { timeOf } from '../../../../../shared/content/format';
 import { Camp } from './primitive';
 import { Dialog } from '../../../../../shared/ui/Dialog';
+import { Button } from '../../../../../shared/ui/Button';
 
 /**
  * Ediția următoare, din trei câmpuri.
@@ -77,7 +78,6 @@ export const DialogEditieNoua = ({
   return (
     <Dialog
       titlu={`Ediția ${publicat.number + 1}`}
-      clasa={adminStyles['admin-confirm--neutru']}
       onInchide={onAnuleaza}
     >
         <p>
@@ -141,17 +141,15 @@ export const DialogEditieNoua = ({
         )}
 
         <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-          <button
-            type="button"
-            className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+          <Button compact data-css="admin-btn-accent"
             disabled={!gata}
             onClick={() => onCreeaza(ciorna)}
           >
             Creează ciorna
-          </button>
-          <button type="button" className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel" onClick={onAnuleaza}>
+          </Button>
+          <Button compact variant="secondary" data-css="admin-confirm-cancel" onClick={onAnuleaza}>
             Anulează
-          </button>
+          </Button>
         </div>
     </Dialog>
   );

@@ -47,10 +47,6 @@
     font-size: var(--fs-5xl);
   }
 .admin-table-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.admin-btn-accent { background: var(--pa-ink); color: var(--pa-ink-text); }
-.admin-btn-accent:hover:not(:disabled) { background: var(--pa-text-2); }
-.admin-btn-delete { background: transparent; border-color: var(--pa-danger); color: var(--pa-danger); }
-.admin-btn-delete:hover:not(:disabled) { background: var(--pa-danger-soft); }
 .admin-table-wrap { border: 1px solid var(--pa-line); background: var(--pa-surface); overflow-x: auto; }
 .admin-table { min-width: 860px; }
 .admin-row {
@@ -187,8 +183,6 @@
     background: var(--pa-input); padding: 1px 4px; color: var(--pa-accent-text);
   }
 .admin-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.admin-confirm-cancel { background: var(--pa-surface); border-color: var(--pa-line-control); color: var(--pa-text); }
-.admin-confirm-cancel:hover:not(:disabled) { background: var(--pa-surface-2); border-color: var(--pa-text-2); }
 .admin-sursa-tab { composes: admin-buton-compact from '../../../shared/ui/ControlStyles.module.css'; }
   @keyframes stat-pop {
     from { opacity: 0; transform: translateY(6px); }
@@ -198,11 +192,3 @@
     from { opacity: 0; transform: translateY(-6px); }
     to   { opacity: 1; transform: translateY(0); }
   }
-
-
-  .admin-confirm--neutru :global([data-css~="admin-confirm-delete"]):not(:disabled) {
-    background: var(--pa-ink); border-color: var(--pa-ink); color: var(--pa-ink-text);
-  }
-
-
-  .admin-confirm--neutru :global([data-css~="admin-confirm-delete"]):hover:not(:disabled) { background: var(--pa-text-2); border-color: var(--pa-text-2); }

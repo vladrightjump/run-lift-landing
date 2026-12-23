@@ -1,11 +1,11 @@
 import adminStyles from '../../../../components/AdminStyles.module.css';
-import adminRoot from '../../../../components/RadacinaAdmin.module.css';
 import styles from './GrupCeArata.module.css';
 import { useContext } from 'react';
 import type { EventConfig } from '../../../../../../shared/content/eventConfig';
 import { Grup, Camp, Blocat } from '../primitive';
 import { mutaSectiune, comutaVizibilitatea } from '../../eventConfigForm';
 import { ETICHETE_SECTIUNI } from '../ajutoare';
+import { Button } from '../../../../../../shared/ui/Button';
 
 type Props = {
   ciorna: EventConfig;
@@ -63,32 +63,26 @@ export const GrupCeArata = ({ ciorna, seteaza }: Props) => {
                   : '—'}
               </span>
               <span className={adminStyles['admin-layout-nume']} data-css="admin-layout-nume">{ETICHETE_SECTIUNI[s.key]}</span>
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 onClick={() => seteaza('layout', mutaSectiune(ciorna.layout, s.key, -1))}
                 disabled={ocupat || i === 0}
                 aria-label={`Mută „${ETICHETE_SECTIUNI[s.key]}” mai sus`}
               >
                 ↑
-              </button>
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              </Button>
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 onClick={() => seteaza('layout', mutaSectiune(ciorna.layout, s.key, 1))}
                 disabled={ocupat || i === ciorna.layout.length - 1}
                 aria-label={`Mută „${ETICHETE_SECTIUNI[s.key]}” mai jos`}
               >
                 ↓
-              </button>
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              </Button>
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 onClick={() => seteaza('layout', comutaVizibilitatea(ciorna.layout, s.key))}
                 disabled={ocupat}
               >
                 {s.visible ? 'Ascunde' : 'Arată'}
-              </button>
+              </Button>
             </li>
           ))}
         </ol>

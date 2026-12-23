@@ -6,6 +6,7 @@ import type { EventConfig } from '../../../../../shared/content/eventConfig';
 import { Dialog } from '../../../../../shared/ui/Dialog';
 import { ETICHETE_SECTIUNI } from './ajutoare';
 import { diferenteFataDePublicat, esteComparabil } from './diferente';
+import { Button } from '../../../../../shared/ui/Button';
 
 type Props = {
   ciorna: EventConfig;
@@ -69,16 +70,14 @@ export const DialogPublicare = ({ ciorna, publicat, onPublica, onInchide }: Prop
           Versiunea publicată acum rămâne salvată, deci poți reveni la ea.
         </p>
         <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={onPublica}>
+          <Button compact data-css="admin-btn-accent" onClick={onPublica}>
             Da, publică
-          </button>
-          <button
-            type="button"
-            className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel"
+          </Button>
+          <Button compact variant="secondary" data-css="admin-confirm-cancel"
             onClick={onInchide}
           >
             Anulează
-          </button>
+          </Button>
         </div>
     </Dialog>
   );

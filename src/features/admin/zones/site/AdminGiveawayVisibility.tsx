@@ -3,9 +3,9 @@ import { loadPublicHomepage } from '../../../../shared/lib/homepagePublic';
 import { usePublicQuery } from '../../../../shared/lib/usePublicQuery';
 import { GrupRadio } from '../../../../shared/ui/GrupRadio';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { setHomepageGiveaway } from './api';
+import { Button } from '../../../../shared/ui/Button';
 
 const OPTIUNI = [
   { valoare: 'vizibil', eticheta: 'Afișat' },
@@ -32,9 +32,9 @@ export const AdminGiveawayVisibility = () => {
       {homepage.isError ? (
         <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint" role="status">
           Nu s-a putut citi vizibilitatea butonului.{' '}
-          <button type="button" className={adminRoot['admin-btn-ghost']} onClick={() => void homepage.refresh()}>
+          <Button compact variant="ghost" onClick={() => void homepage.refresh()}>
             Reîncearcă
-          </button>
+          </Button>
         </p>
       ) : homepage.data ? (
         <GrupRadio

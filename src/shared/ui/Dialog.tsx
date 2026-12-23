@@ -8,7 +8,7 @@ import { Suprapunere } from './Suprapunere';
  * E prezentarea „dialog" a suprapunerii comune (`./Suprapunere`): același
  * focus la deschidere, aceeași capcană de Tab, același Escape și aceeași
  * întoarcere a focusului ca popoverele și foile. Variantele de culoare
- * (`admin-confirm--neutru`) vin prin `clasa`; conținutul se stilează din
+ * (`admin-prezenta`) vin prin `clasa`; conținutul se stilează din
  * funcționalitate, prin `[data-prezentare="dialog"]`.
  */
 export const Dialog = ({

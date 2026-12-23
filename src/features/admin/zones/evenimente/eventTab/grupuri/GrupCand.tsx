@@ -1,6 +1,4 @@
 import shared1 from '../../EvenimenteStyles.module.css';
-import adminStyles from '../../../../components/AdminStyles.module.css';
-import adminRoot from '../../../../components/RadacinaAdmin.module.css';
 import styles from './GrupCand.module.css';
 import type { EventConfig } from '../../../../../../shared/content/eventConfig';
 import type { Reper } from '../../reperele';
@@ -9,6 +7,7 @@ import { useContext, useMemo } from 'react';
 import { Grup, Camp, LinieDeTimp, Blocat } from '../primitive';
 import { laDatetimeLocal, dinDatetimeLocal, descrieMoment } from '../../eventConfigFields';
 import { DURATE, AVANSURI_LEADERBOARD, oreCheckin, sambeteleUrmatoare, FUSURI } from '../ajutoare';
+import { Button } from '../../../../../../shared/ui/Button';
 
 type Props = {
   ciorna: EventConfig;
@@ -96,22 +95,18 @@ export const GrupCand = ({ ciorna, seteaza, erori, areEroare, acum, repere, muta
           . Mut la fel și {mutareOferita.nume.join(', ')}?
         </span>
         <span className={styles['admin-config-mutare-butoane']} data-css="admin-config-mutare-butoane">
-          <button
-            type="button"
-            className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+          <Button compact size="small" data-css="admin-btn-accent"
             disabled={ocupat}
             onClick={onMutaTot}
           >
             Mută-le și pe ele
-          </button>
-          <button
-            type="button"
-            className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          </Button>
+          <Button compact variant="ghost" size="small" data-css="admin-btn-ghost"
             disabled={ocupat}
             onClick={() => onAncoreaza(ciorna.start)}
           >
             Le las cum sunt
-          </button>
+          </Button>
         </span>
       </div>
     )}

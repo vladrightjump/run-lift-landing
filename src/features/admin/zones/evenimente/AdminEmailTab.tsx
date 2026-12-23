@@ -16,6 +16,7 @@ import { ziLunaOra, ziSiLuna } from '../../../../shared/lib/formatare';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { AnuntIstoric } from './AnuntIstoric';
 import { CompunereEmail } from './CompunereEmail';
+import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
   rows: AdminRegistration[];
@@ -429,31 +430,27 @@ export const AdminEmailTab = ({
             și subiect. Dacă retrimiterea e intenționată — ai corectat audiența sau reformulezi —
             deblocheaz-o explicit.
             <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-              <button
-                type="button"
-                className={shared1['admin-btn-outline']} data-css="admin-btn-outline"
+              <Button compact variant="secondary" data-css="admin-btn-outline"
                 onClick={() =>
                   setSuprascriere({ cheie: cheieCurenta, jeton: `${Date.now()}` })
                 }
                 disabled={jetonValid !== null}
               >
                 {jetonValid ? 'Deblocat — poți trimite' : 'Trimite oricum'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         <div className={shared1['admin-email-actions']} data-css="admin-email-actions">
-          <button
-            type="button"
-            className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+          <Button compact data-css="admin-btn-accent"
             onClick={send}
             disabled={
               sending || readOnly || (anterioara !== null && !ambiguu && jetonValid === null)
             }
           >
             {sending ? 'Se trimite…' : `Trimite email (${recipients.length})`}
-          </button>
+          </Button>
           <span className={shared1['admin-email-note']} data-css="admin-email-note">
             {readOnly ? (
               <>Ediția deschisă e arhivată — trimiterea e blocată. Comută pe ediția curentă.</>

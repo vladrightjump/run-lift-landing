@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { ziLunaOra } from '../../../../shared/lib/formatare';
 import { asteaptaRaspuns, MAX_RASPUNS } from '../../../../shared/lib/obiective';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { raspundeLaObiectiv, useObiective, type OmCuObiective } from './obiectiveApi';
+import { Button } from '../../../../shared/ui/Button';
 import sharedSala from './SalaStyles.module.css';
 import styles from './EcranObiective.module.css';
 
@@ -27,7 +27,7 @@ export function EcranObiective() {
   const [recente, setRecente] = useState<string[]>([]);
   if (!date) return eroare
     ? <div className={adminStyles['admin-banner']}><p role="alert">Obiectivele nu au putut fi încărcate.</p>
-      <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => void reincarca()}>Reîncearcă</button></div>
+      <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => void reincarca()}>Reîncearcă</Button></div>
     : <p role="status">Se încarcă obiectivele…</p>;
   const { arata, gol } = FILTRE[filtru];
   const oameni = date.map((om) => ({ ...om, goals: om.goals.filter((o) => arata(o) || recente.includes(o.id)) })).filter((om) => om.goals.length);
@@ -89,11 +89,11 @@ function RandObiectiv({ obiectiv: o, dupa }: { obiectiv: Obiectiv; dupa: () => P
       <small>Sfaturi de antrenament, fără detalii despre sănătate sau greutate. Membrul îți vede numele.</small>
       {problema && <p role="alert">{problema}</p>}
       <div className={styles.actiuni}>
-        <button className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat}>{ocupat ? 'Se salvează…' : 'Salvează răspunsul'}</button>
-        {o.reply && <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={() => void salveaza('')}>Șterge răspunsul</button>}
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={() => setDeschis(false)}>Renunță</button>
+        <Button compact type="submit" data-css="admin-btn-accent" disabled={ocupat}>{ocupat ? 'Se salvează…' : 'Salvează răspunsul'}</Button>
+        {o.reply && <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={() => void salveaza('')}>Șterge răspunsul</Button>}
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={() => setDeschis(false)}>Renunță</Button>
       </div>
-    </form> : <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" aria-label={`${o.reply && !schimbat ? 'Schimbă răspunsul' : 'Răspunde'}: ${o.text}`}
-      onClick={() => { setVazut(o.text); setProblema(''); setDeschis(true); }}>{o.reply && !schimbat ? 'Schimbă răspunsul' : 'Răspunde'}</button>}
+    </form> : <Button compact variant="ghost" data-css="admin-btn-ghost" aria-label={`${o.reply && !schimbat ? 'Schimbă răspunsul' : 'Răspunde'}: ${o.text}`}
+      onClick={() => { setVazut(o.text); setProblema(''); setDeschis(true); }}>{o.reply && !schimbat ? 'Schimbă răspunsul' : 'Răspunde'}</Button>}
   </>;
 }

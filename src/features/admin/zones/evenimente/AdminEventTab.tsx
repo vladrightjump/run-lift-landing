@@ -1,7 +1,6 @@
 import { useAdminResource } from '../../data/useAdminResource';
 import shared1 from './EvenimenteStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import { useCallback, useMemo, useState } from 'react';
 import { listEmailLog } from './api';
 import type { LivrareReminder } from './remindere';
@@ -25,6 +24,7 @@ import { InvelisEditare } from '../../components/InvelisEditare';
 import { descrieMoment, problemePeCamp } from './eventConfigFields';
 import { reperele } from './reperele';
 import { useNow } from '../../../../shared/lib/useNow';
+import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
   /**
@@ -152,30 +152,26 @@ export const AdminEventTab = ({
     <>
           {ciorna === null ? (
             <>
-              <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={porneteDinPublicat}>
+              <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={porneteDinPublicat}>
                 Editează ediția {publicat?.number ?? ''}
-              </button>
-              <button
-                type="button"
-                className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+              </Button>
+              <Button compact data-css="admin-btn-accent"
                 disabled={!publicat}
                 onClick={() => setDialogEditieNoua(true)}
               >
                 + Ciornă pentru ediția {(publicat?.number ?? 0) + 1}
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 // Abandonul demontează bara, deci un refuz apărut după el n-ar
                 // avea unde să se afișeze — exact garanția pe care o dăm.
                 disabled={ocupat}
                 onClick={renunta}
               >
                 Renunță
-              </button>
+              </Button>
               {/* Salveaza / Previzualizeaza / Publica traiesc DOAR in bara
                   lipita jos, prin inveliș. Aceleasi trei butoane si sus, si
                   jos, inseamna ca la fiecare apasare intrebi care set e cel

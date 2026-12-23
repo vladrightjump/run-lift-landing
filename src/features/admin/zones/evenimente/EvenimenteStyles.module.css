@@ -1,7 +1,5 @@
 
   .admin-search { width: 240px; }
-  .admin-btn-outline, .admin-btn-promote { background: transparent; border-color: var(--pa-line-control); color: var(--pa-text-2); }
-  .admin-btn-outline:hover:not(:disabled), .admin-btn-promote:hover:not(:disabled) { background: var(--pa-surface-2); border-color: var(--pa-text-2); color: var(--pa-text); }
   .admin-row-head {
     padding: 12px 24px; border-bottom: 1px solid var(--pa-line);
     font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted-2); animation: none;
@@ -151,10 +149,6 @@
   .admin-email-preview-empty { padding: 24px; font-size: var(--fs-md); color: var(--pa-muted); }
   .admin-email-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .admin-email-note { font-size: var(--fs-xs); color: var(--pa-muted-2); }
-  .admin-confirm-delete {
-    border-color: var(--pa-danger-solid); background: var(--pa-danger-solid); color: #fff;
-  }
-  .admin-confirm-delete:hover:not(:disabled) { background: var(--pa-danger); border-color: var(--pa-danger); }
   .admin-mostenire { margin: 0; display: grid; gap: 1px; background: var(--pa-line); border: 1px solid var(--pa-line); }
   .admin-mostenire > div {
     display: flex; justify-content: space-between; align-items: baseline; gap: 12px;

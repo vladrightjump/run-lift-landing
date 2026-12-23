@@ -1,10 +1,10 @@
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranStatistici.module.css';
 import { Icon } from '../../../../shared/ui/Icon';
 import { dataScurtaAn, type StatisticiEvenimente, type StatisticiGrup } from './calcul';
 import type { Fila } from './configurare';
 import { Tendinta, virgula } from './Grafice';
 import { Cifra } from './parti';
+import { Button } from '../../../../shared/ui/Button';
 
 /** Numele primului, sau „n oameni" când mai mulți au același scor. */
 const cuEgali = <T,>(lista: T[], nume: (x: T) => string, scor: (x: T) => number) => {
@@ -57,7 +57,7 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
           </dl>
           <div className={styles.subsol}>
             <span className={styles.nota}>Organizatorii nu intră în cifre.</span>
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => onDeschide('parc')}>Detalii despre parc<Icon nume="dreapta" marime={18} /></button>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => onDeschide('parc')}>Detalii despre parc<Icon nume="dreapta" marime={18} /></Button>
           </div>
         </section>
 
@@ -77,7 +77,7 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
           </dl>
           <div className={styles.subsol}>
             <span className={styles.nota}>Aceeași persoană = același email.</span>
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => onDeschide('evenimente')}>Detalii despre ediții<Icon nume="dreapta" marime={18} /></button>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => onDeschide('evenimente')}>Detalii despre ediții<Icon nume="dreapta" marime={18} /></Button>
           </div>
         </section>
       </div>

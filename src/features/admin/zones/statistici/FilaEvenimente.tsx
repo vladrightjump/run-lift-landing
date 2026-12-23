@@ -1,4 +1,3 @@
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranStatistici.module.css';
 import { Icon } from '../../../../shared/ui/Icon';
 import { useMemo } from 'react';
@@ -6,6 +5,7 @@ import { statisticiEvenimente, type InscrisStat } from './calcul';
 import type { Configurare, Sectiune } from './configurare';
 import { Clasament, GraficEditii, virgula } from './Grafice';
 import { Antet, Cifra, comuta, descarca } from './parti';
+import { Button } from '../../../../shared/ui/Button';
 
 /** Edițiile evenimentului: filtrul de ediții, cifrele, graficul pe ediții și cei mai fideli. */
 export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
@@ -38,8 +38,8 @@ export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
             ))}
           </div>
           <span className={styles.rezumatFiltre} aria-live="polite">{ales}</span>
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={!config.editii.length}
-            onClick={() => schimba({ editii: [] })}>Toate edițiile</button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!config.editii.length}
+            onClick={() => schimba({ editii: [] })}>Toate edițiile</Button>
         </div>
       </section>
 
@@ -64,10 +64,10 @@ export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
       {vede('editii') && ev.editii.length > 0 && (
         <section className={styles.card} aria-labelledby="stat-editii">
           <Antet id="stat-editii" titlu="Evenimentele, ediție cu ediție" sub="Aceeași persoană = același email, la oricare ediție.">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => descarca('run-lift-editii.csv', [
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => descarca('run-lift-editii.csv', [
               ['Ediția', 'Înscriși', 'Au venit', 'Noi', 'Reveniți'],
               ...ev.editii.map((e) => [String(e.editie), String(e.inscrisi), e.prezenti == null ? '' : String(e.prezenti), String(e.noi), String(e.revenire)]),
-            ])}><Icon nume="descarca" marime={18} />Export CSV</button>
+            ])}><Icon nume="descarca" marime={18} />Export CSV</Button>
           </Antet>
           <GraficEditii editii={ev.editii} record={ev.record?.editie ?? null} />
           <details className={styles.tabelPliat}>

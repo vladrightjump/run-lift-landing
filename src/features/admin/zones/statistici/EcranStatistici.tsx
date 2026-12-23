@@ -1,5 +1,4 @@
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import sharedSala from '../antrenamente/SalaStyles.module.css';
 import styles from './EcranStatistici.module.css';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
@@ -14,6 +13,7 @@ import { FilaEvenimente } from './FilaEvenimente';
 import { FilaParc } from './FilaParc';
 import { FilaRezumat } from './FilaRezumat';
 import { comuta } from './parti';
+import { Button } from '../../../../shared/ui/Button';
 
 /** Toate edițiile, cu înscrișii lor: o cerere pentru listă, apoi câte una pe ediție. */
 const incarcaToateEditiile = async (token: string, signal: AbortSignal): Promise<AdminRegistration[]> => {
@@ -85,8 +85,8 @@ export const EcranStatistici = () => {
           ))}
         </div>
         {dePersonalizat.length > 0 && (
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" aria-expanded={personalizare}
-            onClick={() => setPersonalizare((v) => !v)}>Personalizează</button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" aria-expanded={personalizare}
+            onClick={() => setPersonalizare((v) => !v)}>Personalizează</Button>
         )}
       </div>
 
@@ -108,9 +108,9 @@ export const EcranStatistici = () => {
                 {[5, 10, 20].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setConfig({ ...IMPLICIT, fila: config.fila })}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setConfig({ ...IMPLICIT, fila: config.fila })}>
               Înapoi la setările implicite
-            </button>
+            </Button>
           </div>
         </fieldset>
       )}

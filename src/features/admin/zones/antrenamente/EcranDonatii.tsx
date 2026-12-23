@@ -6,6 +6,7 @@ import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
+import { Button } from '../../../../shared/ui/Button';
 import admin from '../../components/AdminStyles.module.css';
 import styles from './EcranDonatii.module.css';
 
@@ -44,9 +45,9 @@ function Month({ data, select, refresh }: { data: Register; select: (month: stri
     {!info.past && (!data.revision || data.newCount > 0) && <div className={styles.panel}>
       <h3>{data.revision ? 'Membri noi' : 'Pregătește luna'}</h3>
       <p>Poți adăuga {data.newCount} membri activi din grup, fără administratori. Poți marca excepții pentru această lună.</p>
-      <button className={admin['admin-btn-accent']} onClick={() => open({ action: 'sync' })}>
+      <Button compact onClick={() => open({ action: 'sync' })}>
         {data.revision ? 'Adaugă membri noi' : 'Pregătește lista'}
-      </button>
+      </Button>
     </div>}
     {!data.revision && info.past && <p>Nu există o listă pentru această lună.</p>}
     {!!data.revision && <>
@@ -59,8 +60,8 @@ function Month({ data, select, refresh }: { data: Register; select: (month: stri
         <h3>Reminder privat pe Telegram</h3>
         <p className={styles.message}>{data.message}</p>
         <div className={styles.actions}>
-          <button className={admin['admin-btn-accent']} disabled={!info.recipients.length}
-            onClick={() => remind(info.recipients)}>Verifică destinatarii ({info.recipients.length})</button>
+          <Button compact disabled={!info.recipients.length}
+            onClick={() => remind(info.recipients)}>Verifică destinatarii ({info.recipients.length})</Button>
           {info.queued ? <button onClick={() => open({ action: 'cancel' })}>Anulează programările ({info.queued})</button>
             : <button onClick={() => open({ action: 'message', message: data.message })}>Editează textul</button>}
         </div>
@@ -157,10 +158,10 @@ function EditDialog({ data, change, close, refresh }: Edit & { close: () => void
       </>}
       {error && <p role="alert">{error}</p>}
       <div className={admin['admin-confirm-actions']}>
-        <button type="button" className={admin['admin-confirm-cancel']} disabled={busy} onClick={close}>Înapoi</button>
-        <button type="submit" className={admin['admin-btn-accent']} disabled={busy || (draft.action === 'message' && !draft.message.trim())}>
+        <Button compact variant="secondary" disabled={busy} onClick={close}>Înapoi</Button>
+        <Button compact type="submit" disabled={busy || (draft.action === 'message' && !draft.message.trim())}>
           {draft.action === 'remind' ? (draft.date === null ? 'Trimite în privat' : 'Programează') : 'Confirmă'}
-        </button>
+        </Button>
       </div>
     </form>
   </Dialog>;

@@ -10,8 +10,6 @@
   }
   .admin-config-mutare strong { color: var(--pa-accent-text); }
   .admin-config-mutare-butoane { display: flex; gap: 8px; flex-wrap: wrap; flex: none; }
-  .admin-config-mutare :global([data-css~="admin-btn-accent"]),
-  .admin-config-mutare :global([data-css~="admin-btn-ghost"]) { min-height: var(--pa-control-h-sm); padding: 0 12px; font-size: var(--fs-sm); }
 
   @media (max-width: 720px) {
     .admin-config-mutare-butoane { width: 100%; }

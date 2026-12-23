@@ -1,6 +1,5 @@
 import shared1 from '../../EvenimenteStyles.module.css';
 import adminStyles from '../../../../components/AdminStyles.module.css';
-import adminRoot from '../../../../components/RadacinaAdmin.module.css';
 import styles from './GrupRemindere.module.css';
 import type { EventConfig } from '../../../../../../shared/content/eventConfig';
 import { useContext, useMemo } from 'react';
@@ -10,6 +9,7 @@ import { MAX_REMINDERS, REMINDER_TEMPLATE_KEYS, type ReminderTemplateKey } from 
 import { remindereleProgramate, urmatorulReminder, nuMaiPleaca, esteNereusit, type LivrareReminder, type StareReminder } from '../../remindere';
 import { ETICHETE_SABLOANE, areEroareIndexata } from '../ajutoare';
 import { useSesiuneAdmin } from '../../../../data/adminSession';
+import { Button } from '../../../../../../shared/ui/Button';
 
 /**
  * Semnul din dreptul fiecărui rând.
@@ -195,9 +195,7 @@ export const GrupRemindere = ({ ciorna, seteazaRemindere, erori, acum, livrari }
                 </label>
               </div>
               <div className={styles['admin-reels-actiuni']} data-css="admin-reels-actiuni">
-                <button
-                  type="button"
-                  className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                <Button compact variant="ghost" data-css="admin-btn-ghost"
                   disabled={ocupat}
                   aria-label={`Șterge reminderul cu ${r.intrare.offsetHours} ore înainte`}
                   onClick={() => {
@@ -214,21 +212,19 @@ export const GrupRemindere = ({ ciorna, seteazaRemindere, erori, acum, livrari }
                   }}
                 >
                   Șterge
-                </button>
+                </Button>
               </div>
             </div>
           </li>
         );
       })}
     </ol>
-    <button
-      type="button"
-      className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+    <Button compact variant="ghost" data-css="admin-btn-ghost"
       disabled={ocupat || ciorna.reminders.length >= MAX_REMINDERS}
       onClick={() => seteazaRemindere(adaugaReminder(ciorna.reminders))}
     >
       + Adaugă reminder
-    </button>
+    </Button>
   </Grup>
   );
 };

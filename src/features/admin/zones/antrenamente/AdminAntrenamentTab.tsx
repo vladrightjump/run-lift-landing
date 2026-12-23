@@ -1,5 +1,4 @@
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './AdminAntrenamentTab.module.css';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,6 +21,7 @@ import { Dialog } from '../../../../shared/ui/Dialog';
 import { EditorCorpSaptamana } from './EditorCorpSaptamana';
 import { MeniuActiuni } from '../../../../shared/ui/MeniuActiuni';
 import { DialogPrevizualizareSaptamana, PrevizualizareSaptamana } from './PrevizualizareSaptamana';
+import { Button } from '../../../../shared/ui/Button';
 
 /**
  * Programul antrenamentelor — scrii săptămâna următoare, o pornești, copiezi linkul.
@@ -380,12 +380,12 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
           <button type="button" className={styles['salt-biblioteca']} onClick={() => biblioteca.current?.focus()}>
             <ListBulletsIcon size={17} aria-hidden="true" /> Săptămâni
           </button>
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={copiaza}>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={copiaza}>
             <CopyIcon size={17} aria-hidden="true" /> Copiază linkul
-          </button>
-          <a className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" href={LINK} target="_blank" rel="noopener noreferrer">
+          </Button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" href={LINK} target="_blank" rel="noopener noreferrer">
             <ArrowSquareOutIcon size={17} aria-hidden="true" /> Vezi pagina
-          </a>
+          </Button>
           <button type="button" className={styles['deschide-previz']} aria-haspopup="dialog" onClick={deschidePreviz}>
             <EyeIcon size={19} aria-hidden="true" /> Previzualizează
           </button>
@@ -404,16 +404,14 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
         ocupat,
         poatePublica: randuri !== null && (titlu.trim() !== '' || corp.trim() !== ''),
         previzLocala: (
-          <button
-            type="button"
-            className={`${adminRoot['admin-btn-ghost']} ${styles['previz-bara-mobil']}`}
+          <Button compact variant="ghost" className={styles['previz-bara-mobil']}
             data-css="admin-btn-ghost"
             aria-label="Previzualizează ciorna"
             aria-haspopup="dialog"
             onClick={deschidePreviz}
           >
             <EyeIcon size={17} aria-hidden="true" /> Previzualizează
-          </button>
+          </Button>
         ),
         /* „Publică" înseamnă aici salvează ȘI arată săptămâna asta.
            Săptămânile sînt un program, iar `vizibil` alege care se vede —
@@ -499,7 +497,7 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
           {randuri === null && (resource.eroare ? (
             <div className={styles['lista-stare']}>
               <p role="alert" className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Nu am putut încărca programul.</p>
-              <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => void resource.reincarca()}>Reîncearcă</button>
+              <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => void resource.reincarca()}>Reîncearcă</Button>
             </div>
           ) : (
             <p role="status" className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Se încarcă programul…</p>
@@ -539,23 +537,19 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
           )}
 
           <div className={styles['actiuni-biblioteca']}>
-            <button
-              type="button"
-              className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+            <Button compact variant="ghost" data-css="admin-btn-ghost"
               onClick={() => cereDeschiderea({ fel: 'noua' })}
               disabled={randuri === null || deschis.fel === 'noua'}
             >
               + Săptămâna {urmatorul}
-            </button>
+            </Button>
             {ultimaSaptamana && (
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']}
+              <Button compact variant="ghost"
                 data-css="admin-btn-ghost"
                 onClick={() => cereDeschiderea({ fel: 'copie', sursa: ultimaSaptamana })}
               >
                 Copiază Săptămâna {ultimaSaptamana.numar}
-              </button>
+              </Button>
             )}
           </div>
         </fieldset>
@@ -580,14 +574,12 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
                 <div key={v.id} className={adminStyles['admin-row']} data-css="admin-row">
                   <span className={adminStyles['admin-cell-name']} data-css="admin-cell-name">{v.titlu || '(fără titlu)'}</span>
                   <span className={adminStyles['admin-cell-date']} data-css="admin-cell-date">{candSalvat(v.creat_la)}</span>
-                  <button
-                    type="button"
-                    className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                  <Button compact variant="ghost" data-css="admin-btn-ghost"
                     onClick={() => void revinoLa(v.id)}
                     disabled={ocupat}
                   >
                     Revino la ea
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -606,16 +598,14 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
             de după se renumerotează. Nu se poate anula.
           </p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setDeSters(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setDeSters(null)}>
               Nu șterge
-            </button>
-            <button
-              type="button"
-              className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+            </Button>
+            <Button compact data-css="admin-btn-accent"
               onClick={() => void confirmaStergerea()}
             >
               Șterge săptămâna
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -630,12 +620,12 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
             Ce-ai scris în editor nu e salvat. Dacă deschizi altă săptămână acum, se pierde.
           </p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setDeParasit(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setDeParasit(null)}>
               Rămân aici
-            </button>
-            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={confirmaParasirea}>
+            </Button>
+            <Button compact data-css="admin-btn-accent" onClick={confirmaParasirea}>
               Renunț la text
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

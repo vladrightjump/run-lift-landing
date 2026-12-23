@@ -1,13 +1,13 @@
 import sharedProbe from './ProbeStyles.module.css';
 import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './TrialSettings.module.css';
 import { TRIAL_COPY, type TrialCopyKey } from '../../../../../bot/src/lib/trial-copy';
 import { useEffect, useState } from 'react';
 import { saveTrialConfig, type TrialConfig } from './api';
 import { trialLink } from '../../../trial';
 import { useTrials } from './useTrials';
+import { Button } from '../../../../shared/ui/Button';
 
 const TEXT_FIELDS = [
   ['bot_username', 'Username-ul botului'], ['welcome_text', 'Mesaj de bun venit'],
@@ -46,7 +46,7 @@ export function TrialSettings({ onDirty }: { onDirty?: (dirty: boolean) => void 
           <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Mesaj de editat<select value={messageKey} onChange={e => setMessageKey(e.target.value as TrialCopyKey)}>{Object.entries(TRIAL_COPY).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}</select></label>
           <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Textul mesajului de probă<textarea aria-label="Textul mesajului de probă" rows={5} maxLength={1500} value={form.message_texts?.[messageKey] ?? TRIAL_COPY[messageKey].text} onChange={e => set('message_texts', { ...form.message_texts, [messageKey]: e.target.value })} /></label>
           <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">{TRIAL_COPY[messageKey].context}</p>
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={!Object.hasOwn(form.message_texts ?? {}, messageKey)} onClick={() => { const messages = { ...form.message_texts }; delete messages[messageKey]; set('message_texts', messages); }}>Restabilește mesajul implicit</button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!Object.hasOwn(form.message_texts ?? {}, messageKey)} onClick={() => { const messages = { ...form.message_texts }; delete messages[messageKey]; set('message_texts', messages); }}>Restabilește mesajul implicit</Button>
           <div className={sharedProbe['admin-probe-preview']} data-css="admin-probe-preview" aria-label="Previzualizarea textului"><p>{form.message_texts?.[messageKey] ?? TRIAL_COPY[messageKey].text}</p><small>{TRIAL_COPY[messageKey].context}</small></div>
         </fieldset>
         <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Durata antrenamentului (minute)<input type="number" min={15} max={480} value={form.duration_minutes} onChange={e => set('duration_minutes', Number(e.target.value))} /></label>
@@ -56,9 +56,9 @@ export function TrialSettings({ onDirty }: { onDirty?: (dirty: boolean) => void 
       {!verified && <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Botul trebuie să verifice dreptul de invitare și organizatorul înainte de activare. Salvează configurația, pornește botul și așteaptă verificarea automată.</p>}
       {invalidMessages && <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint" role="alert">Completează textul mesajului sau restabilește mesajul implicit.</p>}
       {incomplete && <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Completează toate informațiile și un username valid înainte de activare. Costul nu este presupus gratuit.</p>}
-      <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions"><button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={busy || !dirty} onClick={() => setDraft(null)}>Renunță la modificări</button><button className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={busy || !dirty || invalidMessages || (form.enabled && incomplete)}>Salvează setările probei</button></div>
+      <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions"><Button compact variant="ghost" data-css="admin-btn-ghost" disabled={busy || !dirty} onClick={() => setDraft(null)}>Renunță la modificări</Button><Button compact type="submit" data-css="admin-btn-accent" disabled={busy || !dirty || invalidMessages || (form.enabled && incomplete)}>Salvează setările probei</Button></div>
     </form>
     <details><summary>Previzualizarea mesajului</summary><div className={sharedProbe['admin-probe-preview']} data-css="admin-probe-preview"><p>{form.welcome_text}</p><p>{form.trial_conditions}</p><p>Cost: {form.trial_price}</p><p>{form.bring_text}</p><p>Programul și locația apar după alegerea zilei.</p><p>După probă: {form.continuation_conditions}</p></div></details>
-    {link && date.config.enabled && !dirty && <div className={styles['admin-probe-share']} data-css="admin-probe-share"><label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Link de distribuit<input readOnly value={link} /></label><button className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => { void navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => setCopied(false)); }}>Copiază linkul</button>{copied && <span role="status">Copiat.</span>}</div>}
+    {link && date.config.enabled && !dirty && <div className={styles['admin-probe-share']} data-css="admin-probe-share"><label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Link de distribuit<input readOnly value={link} /></label><Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => { void navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => setCopied(false)); }}>Copiază linkul</Button>{copied && <span role="status">Copiat.</span>}</div>}
   </section>;
 }

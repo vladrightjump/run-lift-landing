@@ -1,4 +1,3 @@
-import shared1 from '../components/AdminStyles.module.css';
 import publicForm from '../../../shared/ui/PublicForm.module.css';
 import styles from './AdminLogin.module.css';
 import { useCallback, useState } from 'react';
@@ -7,6 +6,7 @@ import { GoogleLogin } from '../../../shared/ui/GoogleLogin';
 import { googleClientId } from '../../../shared/lib/memberAccess';
 import { adminLogin, manageGoogle } from '../data/api';
 import { AccessLayout } from '../../../shared/ui/AccessLayout';
+import { Button } from '../../../shared/ui/Button';
 
 type Props = {
   onLogin: (token: string) => void;
@@ -115,9 +115,9 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
             </p>
           )}
 
-          <button type="submit" className={`${shared1['admin-btn-accent']} ${styles['admin-auth-submit']}`} data-css="admin-btn-accent admin-auth-submit" disabled={checking}>
+          <Button compact type="submit" className={styles['admin-auth-submit']} data-css="admin-btn-accent admin-auth-submit" disabled={checking}>
             {checking ? 'Se verifică…' : link === 'unlink' ? 'Elimină asocierea și intră' : link ? 'Asociază și intră' : 'Intră în cont'}
-          </button>
+          </Button>
           {googleClientId && <>
             {!link && <div className={styles.alt} inert={checking}><GoogleLogin kind="admin" onSuccess={google} /></div>}
             <button type="button" disabled={checking} className={styles.manage} onClick={() => {

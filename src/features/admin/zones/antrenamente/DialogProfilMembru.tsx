@@ -1,13 +1,13 @@
 import { useCallback, useMemo } from 'react';
 import { ziLunaOra } from '../../../../shared/lib/formatare';
 import { Dialog } from '../../../../shared/ui/Dialog';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import { useAdminResource } from '../../data/useAdminResource';
 import type { SalaDate, SalaMembru } from './api';
 import { incarcaProfilFeedback } from './feedbackApi';
 import { useObiective } from './obiectiveApi';
 import { sesiuniPentruStatistici } from './model';
 import { dataLunga, dataScurta, plusZile } from './sondaj';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './DialogProfilMembru.module.css';
 
 const RASPUNS = { yes: 'Vine', no: 'Nu vine', none: 'Fără răspuns' };
@@ -93,10 +93,10 @@ export const DialogProfilMembru = ({
         {!obiective.length && <p role="status">{faraObiective ? 'Obiectivele nu s-au putut încărca.' : oameni ? 'Niciun obiectiv salvat.' : 'Se încarcă obiectivele…'}</p>}
         {stareProfil && <p role="status">{stareProfil}</p>}
         {eroare && (
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
             onClick={() => void reincarca()}>
             Încearcă din nou
-          </button>
+          </Button>
         )}
       </div>
       <section>
@@ -130,9 +130,9 @@ export const DialogProfilMembru = ({
         ) : <p>Niciun sondaj eligibil în această perioadă.</p>}
       </section>
       <div className={styles.actiuni}>
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onInchide}>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={onInchide}>
           Închide
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { PlusIcon } from '@phosphor-icons/react';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './AdminAntrenamentTab.module.css';
 
 const numarIntreg = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
@@ -51,9 +51,9 @@ export const InserareBlocAntrenament = ({
         Pauză (s)
         <input type="number" min={0} step={1} inputMode="numeric" value={pauza} onChange={(e) => setPauza(e.target.value)} placeholder="Opțional" />
       </label>
-      <button type="button" onClick={adauga} className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={!valid}>
+      <Button compact variant="ghost" onClick={adauga} data-css="admin-btn-ghost" disabled={!valid}>
         <PlusIcon size={16} aria-hidden="true" /> Inserează
-      </button>
+      </Button>
     </fieldset>
   );
 };

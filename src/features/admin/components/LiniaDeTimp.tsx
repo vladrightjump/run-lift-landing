@@ -1,10 +1,10 @@
-import adminRoot from './RadacinaAdmin.module.css';
 import styles from './LiniaDeTimp.module.css';
 import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useNow } from '../../../shared/lib/useNow';
 import { fazaSite, semnaleDeAtentie, NODURI_DESFASURARE, type SemnaleAdmin, type EcranAdmin, type FazaSite } from '../data/stareCurenta';
 import { reperele, type Reper } from '../zones/evenimente/reperele';
 import { descrieMoment } from '../zones/evenimente/eventConfigFields';
+import { Button } from '../../../shared/ui/Button';
 
 /** Fazele în care punctul de lângă numele ediției se aprinde. */
 const CLASA_FAZA: Partial<Record<FazaSite, string>> = {
@@ -129,13 +129,11 @@ export const LiniaDeTimp = ({ semnale, onTab, onEditieNoua, arhiva }: Props) => 
                 <span className={styles['admin-linie-stare']} data-css={"admin-linie-stare"}>{stareaNodului(r, urmatorulId)}</span>
                 {r.semnal && <span className={styles['admin-linie-semnal']} data-css={"admin-linie-semnal"}>{r.semnal}</span>}
                 {oferaActiune && (
-                  <button
-                    type="button"
-                    className={`${adminRoot['admin-btn-ghost']} ` + styles['admin-linie-actiune']} data-css={"admin-btn-ghost admin-linie-actiune"}
+                  <Button compact variant="ghost" className={styles['admin-linie-actiune']} data-css={"admin-btn-ghost admin-linie-actiune"}
                     onClick={() => onTab(actiune.ecran)}
                   >
                     {actiune.eticheta}
-                  </button>
+                  </Button>
                 )}
               </li>
             );
@@ -152,13 +150,11 @@ export const LiniaDeTimp = ({ semnale, onTab, onEditieNoua, arhiva }: Props) => 
             <span className={styles['admin-linie-cand']} data-css={"admin-linie-cand"}>încă nu există</span>
             <span className={styles['admin-linie-stare']} data-css={"admin-linie-stare"}>mai târziu</span>
             {!arhiva && (
-              <button
-                type="button"
-                className={`${adminRoot['admin-btn-ghost']} ` + styles['admin-linie-actiune']} data-css={"admin-btn-ghost admin-linie-actiune"}
+              <Button compact variant="ghost" className={styles['admin-linie-actiune']} data-css={"admin-btn-ghost admin-linie-actiune"}
                 onClick={onEditieNoua}
               >
                 Pornește ediția următoare
-              </button>
+              </Button>
             )}
           </li>
         </ol>

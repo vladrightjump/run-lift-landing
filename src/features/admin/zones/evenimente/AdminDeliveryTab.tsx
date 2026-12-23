@@ -14,6 +14,7 @@ import type { StareCelula } from './deliveryLog';
 import { ziLunaOra } from '../../../../shared/lib/formatare';
 import { GrupRadio } from '../../../../shared/ui/GrupRadio';
 import { useSesiuneAdmin } from '../../data/adminSession';
+import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
   editie: number;
@@ -410,18 +411,16 @@ export const AdminDeliveryTab = ({
             onChange={(e) => setQuery(e.target.value)}
           />
           {!readOnly && retrimisibile.length > 0 && (
-            <button
-              type="button"
-              className={shared1['admin-btn-outline']} data-css="admin-btn-outline"
+            <Button compact variant="secondary" data-css="admin-btn-outline"
               onClick={retrimiteEsuate}
               disabled={retrimit}
             >
               {retrimit ? 'Se retrimite…' : `Retrimite nelivratele (${retrimisibile.length})`}
-            </button>
+            </Button>
           )}
-          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={exportCsv}>
+          <Button compact data-css="admin-btn-accent" onClick={exportCsv}>
             Export CSV
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -453,15 +452,13 @@ export const AdminDeliveryTab = ({
                   {readOnly ? (
                     <span className={shared1['admin-mail-badge'] + ' niciunul'} data-css="admin-mail-badge niciunul">niciun email</span>
                   ) : (
-                    <button
-                      type="button"
-                      className={shared1['admin-btn-outline']} data-css="admin-btn-outline"
+                    <Button compact variant="secondary" data-css="admin-btn-outline"
                       onClick={() => trimiteConfirmare(p)}
                       disabled={sendingId !== null}
                       title={`Trimite confirmarea către ${p.email}`}
                     >
                       {sendingId === p.id ? 'Se trimite…' : 'Trimite confirmarea'}
-                    </button>
+                    </Button>
                   )}
                 </span>
               </div>
@@ -528,14 +525,12 @@ export const AdminDeliveryTab = ({
                           <p className={styles['admin-livrare-nota']} data-css="admin-livrare-nota">{motivNerejucabil(e)}</p>
                         ) : (
                           <>
-                            <button
-                              type="button"
-                              className={shared1['admin-btn-outline']} data-css="admin-btn-outline"
+                            <Button compact variant="secondary" data-css="admin-btn-outline"
                               onClick={() => rejoaca(e)}
                               disabled={rejucatId !== null}
                             >
                               {rejucatId === e.id ? 'Se rejoacă…' : 'Rejoacă prin fluxul lui'}
-                            </button>
+                            </Button>
                             <span className={styles['admin-livrare-nota']} data-css="admin-livrare-nota">
                               Mesajul se reconstruiește din șablon și din datele de acum ale
                               destinatarului — nu se reia textul de mai jos.
