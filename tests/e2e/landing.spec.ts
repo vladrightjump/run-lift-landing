@@ -5,7 +5,7 @@ import { publicStats } from '../support/builders/public';
 import { deriveEventStrings } from '../../src/shared/content/format';
 import { deriveEditionDates } from '../../src/shared/lib/config';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
-import { ETAPE } from '../../src/shared/content/etape';
+import { ETAPE } from '../../src/features/landing/content/etape';
 
 const { HERO_KICKER, EVENT_WHEN, EVENT_WHERE, EVENT_START_TIME } =
   deriveEventStrings(SNAPSHOT_CONFIG);

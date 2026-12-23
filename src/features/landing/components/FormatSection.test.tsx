@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { FormatSection } from './FormatSection';
-import { ETAPE } from '../../../shared/content/etape';
+import { ETAPE } from '../content/etape';
 
 /**
  * Exploratorul formatului: RUN / LIFT / REPEAT ca tab-uri (modelul WAI-ARIA
