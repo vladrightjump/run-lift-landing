@@ -162,7 +162,8 @@
   .recorduri { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recorduri > div { padding: var(--space-12); }
   .recorduri strong { font-size: var(--fs-xl); }
-  .bara { --tab-px: var(--space-6); }
+  /* Trei file încap pe un rând de la 360px. */
+  .bara { --tab-px: var(--space-2); --tab-font: var(--fs-md); }
   .bara > button { margin-left: auto; }
   .cifra:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cifra { padding: var(--space-12); }

@@ -3,7 +3,7 @@ import styles from './AccessLayout.module.css';
 
 export function AccessLayout({children, admin=false, join=false}: {children:ReactNode; admin?:boolean; join?:boolean}) {
   return <main className={styles.shell} data-admin={admin} data-css={admin ? 'admin-auth' : 'member-auth'}>
-    <div className={styles.cover}>
+    <div className={styles.cover} data-tema="public">
       <img src="/run-lift/tree-lined-group-run.webp" alt="Grupul Run + Lift la alergare în parc" fetchPriority="high" />
       <a href="/" className={styles.back}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

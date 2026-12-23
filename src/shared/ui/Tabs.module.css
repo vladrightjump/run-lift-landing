@@ -32,7 +32,7 @@
 /* `line`: un cuvânt pe tab. Aceeași linie alunecă de la unul la altul; pe cea de sub toate o trage pagina. */
 .line .tab {
   min-height: 44px; padding: var(--space-8) var(--tab-px, var(--space-4));
-  font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700;
+  font-family: var(--font-body); font-size: var(--tab-font, var(--fs-lg)); font-weight: 700;
   transition: color var(--dur-fast) var(--ease-out);
 }
 .line .tab[aria-selected='true'] { color: var(--color-text); }
