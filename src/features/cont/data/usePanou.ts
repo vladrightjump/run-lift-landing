@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { botLink } from '../../../shared/lib/memberEntry';
+import { botLink } from './memberEntry';
 import { memberRequest, type DashAction, type Dashboard } from '../../../shared/lib/member';
 
 /** Codul ține 15 minute pe server. Neapăsat, se schimbă din timp, ca omul să aibă când confirma. */
