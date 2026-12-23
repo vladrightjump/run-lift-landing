@@ -62,14 +62,14 @@ export function captureaza(cadru: Cadru) {
 
 /** Fonturile și imaginile amânate; fără ele, prima captură diferă de a doua. */
 async function asteaptaResursele(page: Page, sus: boolean) {
-  await page.evaluate(async (sus) => {
+  await page.evaluate(async (deLaInceput) => {
     for (const img of document.querySelectorAll('img')) img.loading = 'eager';
     await Promise.all([...document.images].map((img) => img.complete || new Promise((gata) => {
       img.onload = img.onerror = gata;
     })));
     await document.fonts.ready;
     // Fundalul și mesajele fixe se așază după derulare, iar trimiterea unui formular derulează singură.
-    if (sus) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (deLaInceput) window.scrollTo({ top: 0, behavior: 'instant' });
   }, sus);
   const fonturi = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family));
   expect(fonturi.length, 'Fonturile Google nu s-au încărcat, deci captura ar arăta alt text').toBeGreaterThan(0);
