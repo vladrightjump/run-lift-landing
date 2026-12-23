@@ -4,6 +4,7 @@ import { memberRequest, newsBy, type Portal } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
 import { AdaugaEmail } from './AdaugaEmail';
 import { SetariTelegram } from './SetariTelegram';
+import { MAX_OBIECTIVE } from '../../../shared/lib/obiective';
 import kit from './Kit.module.css';
 import formular from './Formular.module.css';
 import styles from './TabCont.module.css';
@@ -56,8 +57,8 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
           <label>Prenume<input ref={prenume} name="first_name" defaultValue={member.first_name} autoComplete="given-name" required maxLength={80} /></label>
           <label>Nume<input name="last_name" defaultValue={member.last_name} autoComplete="family-name" required maxLength={80} /></label>
         </div>
-        <label>Obiectiv de antrenament (opțional){/* `key`: obiectivul se poate schimba și din „Acum”, iar câmpul rămas vechi l-ar suprascrie. */}
-          <textarea key={member.goal} rows={2} name="goal" defaultValue={member.goal} maxLength={400} /></label>
+        <label>Obiective, câte unul pe rând (opțional){/* `key`: obiectivele se pot schimba și din „Acum”, iar câmpul rămas vechi l-ar suprascrie. */}
+          <textarea key={member.goal} rows={3} name="goal" defaultValue={member.goal} maxLength={MAX_OBIECTIVE} /></label>
         <p>Organizatorii pot vedea datele profilului tău. Notele din jurnal și recordurile rămân private.</p>
         <div className={formular.actiuni}>
           {/* Acțiunea principală stă prima și în DOM, nu doar vizual, ca ordinea tabului să urmeze ce se vede. */}

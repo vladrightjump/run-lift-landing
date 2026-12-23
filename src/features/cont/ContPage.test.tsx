@@ -213,19 +213,34 @@ it('salvează obiectivul și rezultatele', async () => {
   await screen.findByText(/Trece un timp/);
 });
 
-it('obiectivul scris se salvează din „Acum” și ajunge și în datele profilului', async () => {
+it('obiectivele se adaugă, se schimbă și se șterg din „Acum” și ajung și în datele profilului', async () => {
   const { cereri, control } = serverPanou({ goal: 'Vechi' });
-  fireEvent.click(await screen.findByRole('button', { name: 'Schimbă obiectivul' }));
-  const scrie = (v: string) => { fireEvent.change(screen.getByLabelText('La ce lucrezi acum?'), { target: { value: v } }); apasa('Salvează'); };
+  const scrie = (camp: string, v: string) => { fireEvent.change(screen.getByLabelText(camp), { target: { value: v } }); apasa('Salvează'); };
+  fireEvent.click(await screen.findByRole('button', { name: 'Adaugă un obiectiv' }));
   control.pica = true;
-  scrie('Primii 5 km');
-  await screen.findByText(/Obiectivul nu a fost salvat/);
+  scrie('La ce lucrezi acum?', '10 tracțiuni');
+  await screen.findByText(/Lista nu a fost salvată/);
   control.pica = false;
-  scrie('Primii 5 km');
+  scrie('La ce lucrezi acum?', '10 tracțiuni');
   await screen.findByText('Obiectiv salvat.');
-  expect(cereri.at(-1)).toEqual(['profile', { first_name: 'Ana', last_name: 'Popescu', goal: 'Primii 5 km' }]);
+  expect(cereri.at(-1)).toEqual(['profile', { first_name: 'Ana', last_name: 'Popescu', goal: 'Vechi\n10 tracțiuni' }]);
+  apasa('Schimbă: Vechi');
+  scrie('Schimbă obiectivul', 'Primii 5 km');
+  await screen.findByRole('button', { name: 'Schimbă: Primii 5 km' });
+  expect(cereri.at(-1)![1].goal).toBe('Primii 5 km\n10 tracțiuni');
+  apasa('Schimbă: 10 tracțiuni');
+  apasa('Șterge');
+  await screen.findByText('Obiectiv șters.');
   fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
-  expect(screen.getByLabelText<HTMLTextAreaElement>(/Obiectiv de antrenament/).value).toBe('Primii 5 km');
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/câte unul pe rând/).value).toBe('Primii 5 km');
+});
+
+it('lista plină nu mai primește obiective, dar se poate schimba', async () => {
+  serverPanou({ goal: 'a'.repeat(400) });
+  await screen.findByText(/Lista e plină/);
+  expect(screen.queryByRole('button', { name: 'Adaugă un obiectiv' })).toBeNull();
+  apasa(/^Schimbă: /);
+  expect(screen.getByLabelText<HTMLInputElement>('Schimbă obiectivul').maxLength).toBe(400);
 });
 
 it('feedbackul cere o stare și o temă, iar reîncercarea păstrează același id', async () => {
@@ -249,7 +264,7 @@ it('feedbackul cere o stare și o temă, iar reîncercarea păstrează același 
 
 it('fără grup nu apare feedbackul', async () => {
   serverPanou({ group_status: 'none' });
-  await screen.findByRole('heading', { name: 'Obiectivul meu' });
+  await screen.findByRole('heading', { name: 'Obiectivele mele' });
   expect(screen.queryByRole('heading', { name: 'Feedback' })).toBeNull();
 });
 

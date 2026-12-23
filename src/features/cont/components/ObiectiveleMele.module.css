@@ -1,0 +1,4 @@
+.lista { margin: 0 0 .9rem; padding: 0; list-style: none; }
+.lista li > span { flex: 1; min-width: 0; font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.lista li { flex-wrap: nowrap; }
+.lista button { flex: none; min-height: 44px; }

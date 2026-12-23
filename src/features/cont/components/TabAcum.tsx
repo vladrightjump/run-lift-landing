@@ -6,7 +6,7 @@ import { CineVine } from './CineVine';
 import { Evenimente } from './Evenimente';
 import { Feedback } from './Feedback';
 import { ListaAntrenamente } from './ListaAntrenamente';
-import { ObiectivulMeu } from './ObiectivulMeu';
+import { ObiectiveleMele } from './ObiectiveleMele';
 import { PrimulAntrenament } from './PrimulAntrenament';
 import { StareaPanoului } from './StareaPanoului';
 import type { Tab } from './Taburi';
@@ -30,7 +30,7 @@ export function TabAcum({ member, sursa, acum, cifre, update, editeaza, alege, c
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
       {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} conectare={!inGrup || !urmator} />}
       <div className={styles.pereche}>
-        <ObiectivulMeu member={member} update={update} editeaza={editeaza} />
+        <ObiectiveleMele member={member} update={update} editeaza={editeaza} />
         {(member.group_status === 'approved' || member.schedule_access) && <Feedback sursa={sursa} />}
       </div>
     </div>

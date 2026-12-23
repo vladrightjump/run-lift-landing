@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Member } from '../../../../shared/lib/member';
+import { obiective } from '../../../../shared/lib/obiective';
 import { rpc } from '../../../../shared/lib/rpc';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';
@@ -134,14 +135,14 @@ export function EcranConturi() {
       <> <button type="button" className={styles.textButton} onClick={()=>{ setSearch(''); setFilter('all'); }}>Arată toate conturile</button></>}</p>}
     {visible.map(row => <article key={row.user_id} data-pending={pending(row)}>
       {row.group_status === 'pending' && <div className={styles.request}>
-        <p><strong>Cere acces în grup.</strong>{row.goal ? ' Obiectiv: '+row.goal : ''}</p>
+        <p><strong>Cere acces în grup.</strong>{row.goal ? ' Obiective: '+obiective(row.goal).join(' · ') : ''}</p>
         <div>
           <button type="button" className={adminStyles['admin-btn-accent']} onClick={()=>ask(row,'approve')}>{actions.approve}</button>
           <button type="button" className={styles.textButton} onClick={()=>ask(row,'decline')}>{actions.decline}</button>
         </div>
       </div>}
       {row.online_request === 'pending' && !row.online && <div className={styles.request}>
-        <p><strong>Cere programul online.</strong>{row.goal && row.group_status !== 'pending' ? ' Obiectiv: '+row.goal : ''}</p>
+        <p><strong>Cere programul online.</strong>{row.goal && row.group_status !== 'pending' ? ' Obiective: '+obiective(row.goal).join(' · ') : ''}</p>
         <div>
           <button type="button" className={adminStyles['admin-btn-accent']} onClick={()=>ask(row,'enable')}>{actions.enable}</button>
           <button type="button" className={styles.textButton} onClick={()=>ask(row,'decline_online')}>{actions.decline_online}</button>
@@ -153,7 +154,7 @@ export function EcranConturi() {
         <p className={styles.summary} data-status={pending(row) ? 'pending' : row.group_status}>
           {row.events_access === false ? 'Evenimente oprite' : 'Evenimente'} · {group[row.group_status]}{row.telegram_access && ' prin Telegram'} · {onlineState(row)}</p>
         <details><summary>Profil și activitate</summary>
-          <p>{row.goal || 'Niciun obiectiv completat.'}</p>
+          {row.goal ? <ul aria-label="Obiective">{obiective(row.goal).map((o,i)=><li key={i}>{o}</li>)}</ul> : <p>Niciun obiectiv completat.</p>}
           <p>Antrenamente online finalizate · {row.completed}</p>
           {row.may_pair && row.can_delegate && !row.is_admin && !row.owner_google &&
             <button className={styles.textButton} onClick={()=>ask(row,'allow_google')}>{actions.allow_google}</button>}

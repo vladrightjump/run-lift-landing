@@ -10,7 +10,7 @@
 | Cine vine | Prenumele celor cu răspunsul „Vin”, vizibile numai celor din grup |
 | Luna, totalul, seria, insignele, calendarul | Confirmările cu „Vin” din grup sau de pe site. Nu sunt o prezență verificată |
 | De cât timp e în grup | Data la care a apărut în listă; fără legătură cu Telegram, data contului |
-| Obiectivul scris | Profilul contului; contul nou îl preia din `/profil`. Organizatorii îl văd |
+| Lista de obiective | Câmpul `goal` din profilul contului, câte un obiectiv pe rând, 400 de caractere cu totul; contul nou îl preia din `/profil`. Organizatorii o văd |
 | Obiectivul lunar și recordurile | Tabele private ale contului. Organizatorii nu le văd în admin |
 
 ## Legătura cu Telegram
@@ -28,7 +28,7 @@ Fără legătură se văd programul și cine vine, dar nu se poate răspunde și
 
 ## Feedbackul
 
-Lângă obiectiv, cine are acces la grup poate trimite același formular ca `/feedback` din bot. Răspunsul intră în același raport din admin și se salvează fără cont și fără nume. O retrimitere după o eroare nu se numără de două ori.
+Lângă obiective, cine are acces la grup poate trimite același formular ca `/feedback` din bot. Răspunsul intră în același raport din admin și se salvează fără cont și fără nume. O retrimitere după o eroare nu se numără de două ori.
 
 Înscrierea la eveniment pornită din grup e descrisă în [eveniment-in-grup.md](eveniment-in-grup.md).
 
