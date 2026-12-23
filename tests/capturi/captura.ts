@@ -12,6 +12,8 @@ export type Cadru = {
   gata: (page: Page) => Locator;
   /** Pașii de după încărcare: deschide un dialog, trimite un formular. */
   pregateste?: (page: Page) => Promise<void>;
+  /** Un mesaj care dispare singur după câteva secunde; rămâne pe ecran pentru captură. */
+  mesaj?: string;
   raspunsuri?: Record<string, unknown>;
   /** Ora paginii. Implicit, ora datelor din `tests/support/adminEcrane.ts`. */
   moment?: number;
@@ -52,6 +54,10 @@ export function captureaza(cadru: Cadru) {
         await page.waitForLoadState('networkidle');
         await cadru.pregateste?.(page);
         await expect(cadru.gata(page)).toBeVisible();
+        if (cadru.mesaj) {
+          await expect(page.getByText(cadru.mesaj)).toBeVisible();
+          await opresteTemporizatoarele(page);
+        }
         await asteaptaResursele(page, !cadru.fereastra);
 
         await expect(page).toHaveScreenshot(`${cadru.nume}-${viewport.width}.png`, { fullPage: !cadru.fereastra });
@@ -59,6 +65,13 @@ export function captureaza(cadru: Cadru) {
     });
   }
 }
+
+/** Altfel mesajul dispare sau nu, după cât a durat încărcarea imaginilor. */
+const opresteTemporizatoarele = (page: Page) => page.evaluate(() => {
+  // Ceasul Playwright numără temporizatoarele de la 10^12, deci ne oprim după ultimele 5.000.
+  const ultimul = window.setTimeout(() => {});
+  for (let id = ultimul; id > ultimul - 5_000; id--) window.clearTimeout(id);
+});
 
 /** Fonturile și imaginile amânate; fără ele, prima captură diferă de a doua. */
 async function asteaptaResursele(page: Page, sus: boolean) {

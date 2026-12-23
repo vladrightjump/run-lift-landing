@@ -72,9 +72,9 @@ const CADRE: Cadru[] = [
   { nume: 'cine-vine', url: '/?preview=leaderboard', moment: LEADERBOARD_DATE.getTime() + MINUT, raspunsuri: deschis, gata: (p) => p.locator('#participanti') },
   { nume: 'intre-editii', url: '/?preview=next', raspunsuri: { public_trial_config: proba, public_weekly_workouts: saptamana }, gata: (p) => p.getByRole('region', { name: 'Primul tău antrenament cu noi.' }) },
   { nume: 'inscriere', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: deschis, gata: (p) => p.getByRole('button', { name: /trimite înscrierea/i }) },
-  { nume: 'inscriere-erori', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: deschis, pregateste: trimite, gata: (p) => p.getByText('Completează numele de familie.') },
+  { nume: 'inscriere-erori', url: '/inscriere', mesaj: 'Verifică câmpurile marcate cu roșu.', moment: INSCRIERI_DESCHISE, raspunsuri: deschis, pregateste: trimite, gata: (p) => p.getByText('Completează numele de familie.') },
   {
-    nume: 'inscriere-reusita', url: '/?preview=landing', moment: INSCRIERI_DESCHISE, raspunsuri: deschis,
+    nume: 'inscriere-reusita', url: '/?preview=landing', mesaj: 'Înscrierea a fost trimisă!', moment: INSCRIERI_DESCHISE, raspunsuri: deschis,
     pregateste: async (p) => { await completeaza(p); await trimite(p); },
     gata: (p) => p.getByText(/verifică.*email|email.*confirm/i).first(),
   },
