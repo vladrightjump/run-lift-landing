@@ -40,7 +40,7 @@ vi.mock('../data/api', async (importOriginal) => ({
   sendConfirmationEmail,
   fetchPublicConfig: vi.fn().mockResolvedValue(null),
 }));
-vi.mock('../../../shared/lib/mySignups', () => ({ rememberMySignup, getMySignups: () => [], maskName: (s: string) => s }));
+vi.mock('../lib/mySignups', () => ({ rememberMySignup, getMySignups: () => [], maskName: (s: string) => s }));
 vi.mock('../../../shared/lib/monitoring', () => ({
   logClientError,
   setMonitoringEdition: vi.fn(),

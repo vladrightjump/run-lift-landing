@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { maskName, getMySignups, rememberMySignup } from './mySignups';
+import { numeComplet } from '../../../shared/lib/validation';
 
 /**
  * `mySignups` reține local înscrierile de pe acest dispozitiv, doar pentru
@@ -32,6 +33,12 @@ describe('maskName (oglinda mascării din public_stats)', () => {
 
   it('string gol → gol', () => {
     expect(maskName('   ')).toBe('');
+  });
+
+  // Regresia pe care ordinea inversă ar produce-o: lista publică de participanți
+  // ar arăta „Popescu A." în loc de „Ana P.".
+  it('rezultatul se maschează în „Ana P.", nu în „Popescu A."', () => {
+    expect(maskName(numeComplet({ nume: 'Popescu', prenume: 'Ana' }))).toBe('Ana P.');
   });
 });
 

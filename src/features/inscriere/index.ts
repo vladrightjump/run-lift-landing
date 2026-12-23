@@ -11,3 +11,6 @@ export type { AntiBot } from './data/api';
 export { useAntiBot, antiBotErrorMessage, ANTIBOT_MESSAGES } from './lib/antiBot';
 export { sendConfirmationEmail } from './data/api';
 export type { PublicStats } from './data/api';
+export { consumeJustSignedUp } from './lib/justSignedUp';
+export type { JustSignedUp } from './lib/justSignedUp';
+export { getMySignups } from './lib/mySignups';
