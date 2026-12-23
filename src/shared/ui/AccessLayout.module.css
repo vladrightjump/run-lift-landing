@@ -26,7 +26,7 @@
 .panel { padding:clamp(var(--space-32),6vh,5rem) clamp(var(--space-24),4vw,5rem); display:grid; place-items:center; min-width:0; }
 .inner { width:min(100%,25rem); min-width:0; overflow-wrap:anywhere; }
 .eyebrow { font-size:var(--fs-xs); line-height:1; font-weight:750; letter-spacing:.15em; color:var(--access-accent); text-transform:uppercase; margin:0 0 var(--space-16); display:flex; align-items:center; gap:var(--space-12); }
-.eyebrow::before { content:""; width:1.6rem; height:.9rem; background:repeating-linear-gradient(90deg,currentColor 0 22%,transparent 22% 39%); transform:skewX(-23deg); margin-left:.18rem; }
+.eyebrow::before { content:""; width:1.6rem; height:.9rem; background:repeating-linear-gradient(90deg,currentColor 0 22%,transparent 22% 39%); transform:skewX(-23deg); margin-left:var(--space-2); }
 .inner h1 { font:400 clamp(2.75rem,4.5vw,4rem)/1.12 var(--font-display); letter-spacing:-.015em; text-transform:uppercase; margin:0; text-wrap:balance; }
 .inner h1 + p { margin:var(--space-12) 0 0; line-height:1.55; color:var(--access-muted); font-size:var(--fs-xl); text-wrap:pretty; }
 @media(max-width:760px) {

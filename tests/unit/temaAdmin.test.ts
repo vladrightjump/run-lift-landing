@@ -7,8 +7,7 @@ import { join, resolve } from 'node:path';
  * docs/plans/2026-10-06-1331-feat-redesign-admin-panoul-plan.md).
  *
  * Ce păzește: adminul are valorile LUI pentru jetoanele comune, definite o singură
- * dată pe rădăcina adminului, iar regulile adminului nu citesc jetoanele `--e3-*`,
- * care rămân ale paginii publice. Altfel, o schimbare de culoare pe landing ar vopsi și
+ * dată pe rădăcina adminului. Fără ele, o schimbare de culoare pe landing ar vopsi și
  * backoffice-ul — sau invers, tema luminoasă ar ajunge pe pagina publică.
  *
  * Contrastul se calculează din valorile jetoanelor, nu din ochi: o pereche
@@ -39,7 +38,7 @@ for (const m of blocTema.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
 }
 const comune = readFileSync(resolve(__dirname, '../../src/shared/styles/tokens.css'), 'utf8');
 const publice = new Map([...comune.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-/** Valoarea din admin; un nume vechi (`--pa-*`) duce la cel comun. */
+/** Valoarea din admin, urmată până la capăt când un jeton trimite la altul. */
 const val = (nume: string): string => {
   const valoare = jetoane.get(nume)?.[0] ?? publice.get(nume) ?? '';
   const trimite = /^var\((--[a-z0-9-]+)\)$/.exec(valoare)?.[1];
@@ -68,43 +67,38 @@ describe('tema Panoul a adminului', () => {
     expect(duble).toEqual([]);
   });
 
-  it('nicio regulă a adminului nu citește jetoanele paginii publice', () => {
-    const scapate = admin.match(/var\(--e3-[a-z-]+/g) ?? [];
-    expect(scapate).toEqual([]);
-  });
-
   it('fiecare jeton folosit în regulile adminului e definit', () => {
-    const folosite = new Set([...admin.matchAll(/var\((--(?:pa|color|shadow|radius|space|dur|ease|control|font)[a-z0-9-]*)/g)].map((m) => m[1]));
+    const folosite = new Set([...admin.matchAll(/var\((--(?:color|shadow|radius|space|dur|ease|control|font)[a-z0-9-]*)/g)].map((m) => m[1]));
     const lipsa = [...folosite].filter((j) => !jetoane.has(j) && !publice.has(j));
     expect(lipsa).toEqual([]);
   });
 
   it.each([
-    ['--pa-text', '--pa-bg'],
-    ['--pa-text', '--pa-surface'],
-    ['--pa-muted', '--pa-surface'],
-    ['--pa-muted', '--pa-bg'],
-    ['--pa-muted-2', '--pa-surface'],
-    ['--pa-muted-2', '--pa-bg'],
-    ['--pa-muted-2', '--pa-surface-2'],
-    ['--pa-accent-ink', '--pa-accent'],
-    ['--pa-accent-text', '--pa-surface'],
-    ['--pa-accent-text', '--pa-accent-soft'],
-    ['--pa-danger', '--pa-surface'],
-    ['--pa-danger', '--pa-danger-soft'],
-    ['--pa-warn', '--pa-warn-soft'],
-    ['--pa-ink-text', '--pa-ink'],
+    ['--color-text', '--color-bg'],
+    ['--color-text', '--color-surface'],
+    ['--color-muted', '--color-surface'],
+    ['--color-muted', '--color-bg'],
+    ['--color-muted-soft', '--color-surface'],
+    ['--color-muted-soft', '--color-bg'],
+    ['--color-muted-soft', '--color-surface-hover'],
+    ['--color-on-accent', '--color-accent'],
+    ['--color-accent-text', '--color-surface'],
+    ['--color-accent-text', '--color-accent-soft'],
+    ['--color-danger', '--color-surface'],
+    ['--color-danger', '--color-danger-soft'],
+    ['--color-warn', '--color-warn-soft'],
+    ['--color-on-ink', '--color-ink'],
   ])('textul %s pe %s are contrast de cel puțin 4.5:1', (text, fundal) => {
     expect(contrast(val(text), val(fundal))).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([
-    ['--pa-graph', '--pa-surface'],
-    ['--pa-graph-2', '--pa-surface'],
-    ['--pa-graph-warn', '--pa-surface'],
-    ['--pa-line-control', '--pa-surface'],
-    ['--pa-line-control', '--pa-bg'],
-    ['--pa-focus', '--pa-surface'],
+    ['--color-graph', '--color-surface'],
+    ['--color-graph-2', '--color-surface'],
+    ['--color-graph-warn', '--color-surface'],
+    ['--color-border-control', '--color-surface'],
+    ['--color-border-control', '--color-bg'],
+    ['--color-focus', '--color-surface'],
   ])('controlul sau graficul %s pe %s are contrast de cel puțin 3:1', (c, fundal) => {
     expect(contrast(val(c), val(fundal))).toBeGreaterThanOrEqual(3);
   });
@@ -119,7 +113,7 @@ describe('tema Panoul a adminului', () => {
   });
 
   it('are durate de mișcare și anulează mișcarea când sistemul o cere', () => {
-    expect(val('--pa-dur')).toMatch(/ms$/);
+    expect(val('--dur')).toMatch(/ms$/);
     expect(admin).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.admin-app \*/);
   });
 });

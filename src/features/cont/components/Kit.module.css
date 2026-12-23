@@ -1,7 +1,7 @@
 /* Piesele comune ale panoului: coloane, secțiuni, etichete de stare, rânduri, formulare. */
 .grila, .coloana { display: grid; align-content: start; gap: 2.25rem; min-width: 0; }
 @media (min-width: 900px) { .grila { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-48); } }
-.pill { display: inline-flex; align-items: center; flex: none; min-height: 1.6rem; padding: .1rem var(--space-10); border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-muted); font-size: var(--fs-sm); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; flex: none; min-height: 1.6rem; padding: var(--space-2) var(--space-10); border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-muted); font-size: var(--fs-sm); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .pill[data-tone=ok] { color: var(--color-accent); background: #c9f24b14; border-color: #c9f24b40; }
 .pill[data-tone=wait] { color: var(--color-warn); background: #f2b84b14; border-color: #f2b84b40; }
 .pill[data-tone=bad] { color: var(--color-danger-text); background: var(--color-danger-soft); border-color: transparent; }
