@@ -175,7 +175,7 @@ test('linkul de eveniment din Telegram duce la formularul completat, apoi la pro
     rpcHandler('google_member',async ({request})=>{
       const {p_action} = await request.json() as {p_action:string};
       return HttpResponse.json(p_action==='read'
-        ? {user_id:'member',first_name:'Ana',last_name:'Test',email:null,goal:'Primii 5 km fără pauză',group_status:'approved',schedule_access:true,
+        ? {user_id:'member',first_name:'Ana',last_name:'Test',email:null,goal:'Primii 5 km fără pauză\n10 tracțiuni la rând, fără elastic, până la vară',group_status:'approved',schedule_access:true,
           event_visible:true,events:inscris ? [{edition:5,status:'registered',current:true}] : [],history:[],online:false}
         : panou({user_id:'member',linked:true,telegram_name:'Ana Test',upcoming:[antrenament(2)],trainings:[{date:'2026-07-21',came:true}]}));
     }),
@@ -202,6 +202,7 @@ test('linkul de eveniment din Telegram duce la formularul completat, apoi la pro
   await expect(page.getByText('Înscris',{exact:true}).first()).toBeVisible();
   expect(trimise).toMatchObject([{mode:'registration',session:'sample',data:{email:'ana@example.com'}}]);
   await expect(page.getByText('Primii 5 km fără pauză').first()).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Schimbă: /})).toHaveCount(2);
   await page.getByRole('button',{name:'Dă feedback'}).click();
   await expect(page.getByLabel('Forță')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
