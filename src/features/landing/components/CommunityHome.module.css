@@ -1,11 +1,11 @@
-.home { --page: var(--e3-bg); --ink: var(--e3-text); --muted: #c5c9bf; --line: #33372e; --accent: var(--e3-accent); color-scheme: dark; background: var(--page); color: var(--ink); font-family: Archivo, sans-serif; }
+.home { --gutter: 3rem; --page: var(--e3-bg); --ink: var(--e3-text); --muted: #c5c9bf; --line: #33372e; --accent: var(--e3-accent); color-scheme: dark; background: var(--page); color: var(--ink); font-family: Archivo, sans-serif; }
 .home :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.frame { width: min(100% - 6rem, 79.5rem); margin-inline: auto; }
+.frame { width: min(100% - 2 * var(--gutter), 79.5rem); margin-inline: auto; }
 .header { position: relative; z-index: 3; min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .header a, .footer a { color: inherit; text-decoration: none; }
 .nav, .links { display: flex; align-items: center; gap: clamp(1.1rem, 2.6vw, 2.25rem); }
 .nav { font-size: var(--fs-lg); font-weight: 600; }
-.nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .nav a:hover, .footer a:hover, .join:hover, .booking address a:hover { color: var(--accent); }
 .nav .account { color: var(--accent); }
 .menuToggle { display: none; align-items: center; gap: .45rem; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -23,7 +23,7 @@
 .circle { display: grid; place-items: center; flex: 0 0 auto; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid #6b7065; border-radius: 50%; background: var(--e3-surface); color: var(--ink, var(--e3-text)); font-size: var(--fs-4xl); cursor: pointer; }
 .circle:disabled { opacity: .42; cursor: default; }
 .circle:hover:not(:disabled) { color: var(--accent, var(--e3-accent)); border-color: var(--accent, var(--e3-accent)); }
-.play { position: absolute; z-index: 2; right: max(3rem, 50% - 39.75rem); bottom: clamp(1.5rem, 3.5vw, 3rem); background: #121410d9; font-size: var(--fs-xl); }
+.play { position: absolute; z-index: 2; right: max(var(--gutter), 50% - 39.75rem); bottom: clamp(1.5rem, 3.5vw, 3rem); background: #121410d9; font-size: var(--fs-xl); }
 .home .booking { scroll-margin-block-start: 1.25rem; }
 .bookingRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: start; gap: 1.25rem clamp(1.5rem, 4vw, 3.75rem); padding-block: 1.5rem; }
 .booking p { margin: 0; line-height: 1.5; }
@@ -58,6 +58,13 @@
 .closePhoto { margin-inline-start: auto; }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-height: 5.25rem; gap: 0 1rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: var(--fs-lg); font-weight: 600; }
 .footer a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 960px) {
+  .menuToggle { display: inline-flex; }
+  .links { display: none; position: absolute; inset: 100% calc(-1 * var(--gutter)) auto; flex-direction: column; align-items: stretch; gap: 0; padding: .25rem var(--gutter) 1rem; background: var(--page); font-size: var(--fs-3xl); }
+  .nav .account { order: -1; }
+  .links[data-open] { display: flex; }
+  .links a { min-height: 52px; }
+}
 @media (max-width: 900px) {
   .hero { min-height: clamp(20rem, 100svh - 18rem, 44rem); }
   .track { --card: 52cqw; }
@@ -65,14 +72,9 @@
   .actions { grid-column: 1 / -1; }
 }
 @media (max-width: 690px) {
-  .frame { width: calc(100% - 2.25rem); }
-  .menuToggle { display: inline-flex; }
-  .links { display: none; position: absolute; inset: 100% -1.125rem auto; flex-direction: column; align-items: stretch; gap: 0; padding: .25rem 1.125rem 1rem; background: var(--page); font-size: var(--fs-3xl); }
-  .links[data-open] { display: flex; }
-  .links a { min-height: 52px; }
+  .home { --gutter: 1.125rem; }
   .hero { min-height: clamp(17rem, 100svh - 21rem, 34rem); }
   .heroTitle h1 { font-size: clamp(2.65rem, 14vw, 5rem); }
-  .play { right: 1.125rem; }
   .bookingRow, .about { grid-template-columns: minmax(0, 1fr); }
   .bookingRow { gap: .75rem; padding-block: 1.1rem .5rem; }
   .actions { margin-block-start: .35rem; }

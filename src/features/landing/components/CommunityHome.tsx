@@ -93,7 +93,10 @@ function ModularFirstVisit() {
   </div>;
 }
 
-/** Pe telefon linkurile stau sub butonul „Meniu"; contul rămâne mereu la vedere. */
+/**
+ * Pe ecrane înguste linkurile stau sub butonul „Meniu"; contul rămâne la vedere.
+ * Butonul e înaintea linkurilor în DOM, ca Tab să intre direct în meniul deschis.
+ */
 function SiteNav({ homepage, programUrl, aboutHref, online }: {
   homepage: PublicHomepage; programUrl: string; aboutHref: string; online: boolean;
 }) {
@@ -101,7 +104,13 @@ function SiteNav({ homepage, programUrl, aboutHref, online }: {
   const toggle = useRef<HTMLButtonElement>(null);
   return <nav className={styles.nav} aria-label="Navigare principală" onKeyDown={event => {
     if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
+  }} onBlur={event => {
+    // `null` = click în gol sau Safari, care nu focalizează linkul apăsat: închiderea ar anula click-ul.
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
+    <button ref={toggle} type="button" className={styles.menuToggle} aria-expanded={open} aria-controls="meniu-principal" onClick={() => setOpen(!open)}>
+      {open ? <XIcon aria-hidden="true" /> : <ListIcon aria-hidden="true" />}Meniu
+    </button>
     <div className={styles.links} id="meniu-principal" data-open={open || undefined} onClick={() => setOpen(false)}>
       <a href={aboutHref}>Despre noi</a>
       {programUrl && <a href={programUrl}>Program online</a>}
@@ -110,9 +119,6 @@ function SiteNav({ homepage, programUrl, aboutHref, online }: {
       {homepage.giveawayVisible && <GiveawayLink />}
     </div>
     {profilesEnabled && <a className={styles.account} href="/cont">Contul meu</a>}
-    <button ref={toggle} type="button" className={styles.menuToggle} aria-expanded={open} aria-controls="meniu-principal" onClick={() => setOpen(!open)}>
-      {open ? <XIcon aria-hidden="true" /> : <ListIcon aria-hidden="true" />}Meniu
-    </button>
   </nav>;
 }
 

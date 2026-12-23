@@ -85,3 +85,23 @@ for (const { nume, url } of INTRARI) {
     expect(depasire).toBeLessThanOrEqual(0);
   });
 }
+
+test('homepage de grup: Tab intră în meniul deschis, iar ieșirea din el îl închide', async ({ page }) => {
+  await page.goto('/?preview=group');
+  const nav = page.getByRole('navigation', { name: 'Navigare principală' });
+  const meniu = nav.getByRole('button', { name: 'Meniu' });
+  const primul = nav.getByRole('link', { name: 'Despre noi' });
+  await expect(primul).toBeHidden();
+  await meniu.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(primul).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(primul).toBeHidden();
+  await expect(meniu).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.getByRole('link', { name: 'Solicită acces în grup' }).focus();
+  await expect(meniu).toHaveAttribute('aria-expanded', 'false');
+});
