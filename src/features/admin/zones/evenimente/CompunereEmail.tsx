@@ -1,6 +1,7 @@
 import shared1 from './EvenimenteStyles.module.css';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
+import { Button } from '../../../../shared/ui/Button';
 import type { Recipient } from './emailAudience';
 
 type Props = {
@@ -97,13 +98,13 @@ export const CompunereEmail = ({
         <div className={shared1['admin-email-preview-head']} data-css="admin-email-preview-head">
           <span className={shared1['admin-email-label']} data-css="admin-email-label">Previzualizare cu datele destinatarului</span>
           <div className={shared1['admin-email-pager']} data-css="admin-email-pager">
-            <button type="button" onClick={() => onPreviewIdx(Math.max(0, pvIdx - 1))}>
+            <Button compact variant="secondary" size="small" onClick={() => onPreviewIdx(Math.max(0, pvIdx - 1))}>
               ‹
-            </button>
+            </Button>
             <span>{pv ? `${pvIdx + 1} / ${destinatari.length}` : '0 / 0'}</span>
-            <button type="button" onClick={() => onPreviewIdx(Math.min(ultimul, pvIdx + 1))}>
+            <Button compact variant="secondary" size="small" onClick={() => onPreviewIdx(Math.min(ultimul, pvIdx + 1))}>
               ›
-            </button>
+            </Button>
           </div>
         </div>
         {pv ? (

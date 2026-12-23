@@ -1,10 +1,10 @@
 
   .admin-email-unsub-tag {
-    display: inline-block; margin-left: 8px; padding: 1px 6px;
-    border: 1px solid var(--pa-danger-soft); color: var(--pa-danger);
+    display: inline-block; margin-left: var(--space-8); padding: 1px var(--space-6);
+    border: 1px solid var(--color-danger-soft); color: var(--color-danger);
     font-size: var(--fs-3xs); font-weight: 700;
     vertical-align: middle;
   }
-  .admin-email-unsub-note { font-weight: 400; color: var(--pa-danger); }
-  .admin-email-audience { display: grid; padding: 14px 20px; }
-  .admin-email-templates { display: flex; gap: 8px; flex-wrap: wrap; }
+  .admin-email-unsub-note { font-weight: 400; color: var(--color-danger); }
+  .admin-email-audience { display: grid; padding: var(--space-14) var(--space-20); }
+  .admin-email-templates { display: flex; gap: var(--space-8); flex-wrap: wrap; }
