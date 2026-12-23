@@ -1,10 +1,7 @@
 .content { width: min(100%, 1040px); margin-inline: auto; text-align: start; }
-.group { display: inline-flex; align-items: center; min-height: 44px; margin: var(--space-8) 0; color: #d4ff3f; }
+.group { display: inline-flex; align-items: center; min-height: 44px; margin: var(--space-8) 0; color: var(--color-accent); }
 .progress { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-12); margin-bottom:var(--space-16); font-weight:600; }
 .progress progress { accent-color:var(--color-accent); flex:1; min-width:7rem; }
 .request { display:grid; gap:var(--space-12); justify-items:start; }
 .request p { margin:0; }
-.request a { color:#d4ff3f; }
-.request button { min-height:44px; padding:var(--space-12) var(--space-16); border:0; border-radius:var(--radius-lg); background:var(--color-accent); color:var(--color-bg); font:700 var(--fs-lg) var(--font-body); cursor:pointer; }
-.request button:disabled { opacity:.65; }
-.request button:focus-visible { outline:2px solid var(--color-accent); outline-offset:3px; }
+.request a { color:var(--color-accent); }

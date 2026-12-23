@@ -3,6 +3,7 @@ import { onlineProgramHasGaps, parseOnlineProgram } from '../data/onlineProgram'
 import { rpcStrict } from '../../../shared/lib/rpc';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
+import { Button } from '../../../shared/ui/Button';
 import { OnlineProgramReader } from '../components/OnlineProgramReader';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from '../styles/AntrenamenteOnlinePage.module.css';
@@ -39,7 +40,7 @@ export function PublicProgramPage() {
           {query.isError
             ? <div role="alert">
               <p>Programul nu s-a putut încărca.</p>
-              <button type="button" onClick={() => void query.refresh()}>Încearcă din nou</button>
+              <Button variant="secondary" size="small" onClick={() => void query.refresh()}>Încearcă din nou</Button>
             </div>
             : <p role="status">{query.isPending ? 'Se încarcă programul…' : 'Programul nu este publicat.'}</p>}
         </>}
