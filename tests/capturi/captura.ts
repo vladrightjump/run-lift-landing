@@ -3,6 +3,7 @@ import { SUPABASE } from '../../src/shared/lib/backend';
 import { installAdminResponses } from '../support/admin';
 import { member } from '../support/builders/member';
 import { expect, test } from '../support/playwright';
+import { foaieFonturi } from './fonturi';
 
 export type Cadru = {
   /** Numele fișierului, fără lățime. */
@@ -25,7 +26,7 @@ export type Cadru = {
 
 const MOMENT = Date.parse('2026-10-07T09:00:00Z');
 const DIMENSIUNI = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
-const FONTURI = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+const FONTURI = 'https://fonts.gstatic.com';
 /** Butonul Google real vine de la Google și nu poate fi fotografiat stabil. */
 const GOOGLE = `window.google={accounts:{id:{initialize(){},renderButton(c){
   const b=document.createElement('button');b.type='button';b.textContent='Google';c.append(b)}}}}`;
@@ -39,11 +40,12 @@ export function captureaza(cadru: Cadru) {
         installAdminResponses(network, cadru.raspunsuri ?? {});
         // Hărți, clipuri și postere: conținut din afara site-ului, diferit de la o rulare la alta.
         await page.route(
-          ({ origin }) => ![baseURL, SUPABASE.url, ...FONTURI].includes(origin),
+          ({ origin }) => ![baseURL, SUPABASE.url, FONTURI].includes(origin),
           (ruta) => ruta.request().url().startsWith('https://accounts.google.com/gsi/client')
             ? ruta.fulfill({ contentType: 'text/javascript', body: GOOGLE })
             : ruta.abort(),
         );
+        await page.route('https://fonts.googleapis.com/**', foaieFonturi);
         await page.clock.setFixedTime(cadru.moment ?? MOMENT);
         await page.addInitScript(({ admin, cont, id }) => {
           if (admin) localStorage.setItem('runlift_admin_token', 'token-e2e');

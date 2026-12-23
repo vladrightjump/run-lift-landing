@@ -1,4 +1,4 @@
-import { rpcStrict } from './rpc';
+import { rpcStrict } from '../../../shared/lib/rpc';
 
 /** Răspunsul la linkul personal din bot (`runlift.member_entry`). */
 export type EntryReply = { status: 'confirm'; name: string } | { status: 'open'; token: string; user_id: string }

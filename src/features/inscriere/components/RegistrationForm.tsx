@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useEventConfig, useEditionStrings } from '../../../shared/lib/useEventConfig';
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
-import { markJustSignedUp } from '../../../shared/lib/justSignedUp';
+import { markJustSignedUp } from '../lib/justSignedUp';
 import { useSuccessRedirect } from '../hooks/useSuccessRedirect';
 import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
 import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';

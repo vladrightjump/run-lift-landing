@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../content/onlineProgram';
-import { Icon } from './Icon';
-import { Suprapunere } from './Suprapunere';
+import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../data/onlineProgram';
+import { Icon } from '../../../shared/ui/Icon';
+import { Suprapunere } from '../../../shared/ui/Suprapunere';
 import styles from './OnlineProgramReader.module.css';
 
 const calendarDay = new Intl.DateTimeFormat('ro-MD', {

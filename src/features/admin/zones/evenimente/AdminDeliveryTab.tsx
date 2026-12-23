@@ -4,7 +4,7 @@ import styles from './AdminDeliveryTab.module.css';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { useMemo, useState } from 'react';
-import { toCsv } from '../../../../shared/lib/csv';
+import { toCsv } from '../../data/csv';
 import { sendBulkEmail, listEmailTemplates, replayEmail, InvalidTokenError } from './api';
 import type { AdminEmailLogEntry, AdminRegistration, ReplayRefuz } from './api';
 import { normalizeParticipant, fillTemplate } from './emailAudience';

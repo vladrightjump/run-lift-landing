@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { isDuplicateError, sendConfirmationEmail } from '../../../../inscriere';
-import { toCsv } from '../../../../../shared/lib/csv';
+import { toCsv } from '../../../data/csv';
 import { useAdminMutation } from '../../../data/useAdminMutation';
 import { useSesiuneAdmin } from '../../../data/adminSession';
 import {

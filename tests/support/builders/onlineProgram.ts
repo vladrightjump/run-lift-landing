@@ -1,4 +1,4 @@
-import type { OnlineProgram, OnlineProgramDay } from '../../../src/shared/content/onlineProgram';
+import type { OnlineProgram, OnlineProgramDay } from '../../../src/features/antrenament/data/onlineProgram';
 
 const rest: OnlineProgramDay = { status: 'rest', title: '', blocks: [] };
 export const program: OnlineProgram = {

@@ -1,6 +1,6 @@
-import type { WorkoutResult } from '../lib/member';
+import type { WorkoutResult } from '../../../shared/lib/member';
 import { useEffect, useId, useState } from 'react';
-import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../content/onlineProgram';
+import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../data/onlineProgram';
 import { ProgramStartPicker, ProgramWeekPicker } from './OnlineProgramPickers';
 import { WorkoutBlock } from './WorkoutBlock';
 import styles from './OnlineProgramReader.module.css';

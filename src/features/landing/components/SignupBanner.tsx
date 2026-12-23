@@ -1,8 +1,8 @@
 import styles from './SignupBanner.module.css';
 import { useEffect, useState } from 'react';
 import { useEventConfig } from '../../../shared/lib/useEventConfig';
-import { consumeJustSignedUp } from '../../../shared/lib/justSignedUp';
-import type { JustSignedUp } from '../../../shared/lib/justSignedUp';
+import { consumeJustSignedUp } from '../../inscriere';
+import type { JustSignedUp } from '../../inscriere';
 
 /**
  * Bannerul verde de aterizare: „Ești înscris — locul 13/40". Apare o singură

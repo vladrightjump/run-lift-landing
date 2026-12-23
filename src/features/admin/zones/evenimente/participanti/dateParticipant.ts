@@ -1,4 +1,4 @@
-import { durataCsv } from '../../../../../shared/lib/csv';
+import { durataCsv } from '../../../data/csv';
 import { EMAIL_RE, PHONE_RE, normalizePhone } from '../../../../../shared/lib/validation';
 import type { AdminRegistration } from '../api';
 

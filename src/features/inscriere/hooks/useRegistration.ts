@@ -19,7 +19,7 @@ import {
   numeComplet,
 } from '../../../shared/lib/validation';
 import type { FieldName, FieldErrors, FormData } from '../../../shared/lib/validation';
-import { rememberMySignup } from '../../../shared/lib/mySignups';
+import { rememberMySignup } from '../lib/mySignups';
 import type { ToastKind } from '../../../shared/lib/useToast';
 
 type Phase = 'form' | 'loading' | 'success' | 'error';

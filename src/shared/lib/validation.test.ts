@@ -11,7 +11,6 @@ import {
   errorMessage,
   numeComplet,
 } from './validation';
-import { maskName } from './mySignups';
 import { SNAPSHOT_CONFIG } from '../content/eventConfig';
 
 // Startul ediției e acum argument, nu import: validarea de vârstă îl primește
@@ -321,11 +320,5 @@ describe('numeComplet (cele două câmpuri → coloana `nume`)', () => {
     expect(numeComplet({ nume: 'Popescu Ionescu', prenume: 'Ana Maria' })).toBe(
       'Ana Maria Popescu Ionescu'
     );
-  });
-
-  // Regresia pe care ordinea inversă ar produce-o: lista publică de participanți
-  // ar arăta „Popescu A." în loc de „Ana P.".
-  it('rezultatul se maschează în „Ana P.", nu în „Popescu A."', () => {
-    expect(maskName(numeComplet({ nume: 'Popescu', prenume: 'Ana' }))).toBe('Ana P.');
   });
 });

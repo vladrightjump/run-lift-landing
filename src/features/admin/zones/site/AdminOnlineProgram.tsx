@@ -1,9 +1,9 @@
 import { profilesEnabled } from '../../../../shared/lib/memberAccess';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '../../../../shared/content/onlineProgram';
+import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '../../../antrenament';
 import { rpc } from '../../../../shared/lib/rpc';
 import { Dialog } from '../../../../shared/ui/Dialog';
-import { OnlineProgramReader } from '../../../../shared/ui/OnlineProgramReader';
+import { OnlineProgramReader } from '../../../antrenament';
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
 import { useSesiuneAdmin } from '../../data/adminSession';
