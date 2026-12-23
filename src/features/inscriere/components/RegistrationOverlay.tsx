@@ -1,11 +1,11 @@
-import localStyles from './RegistrationOverlay.module.css';
-import shared1 from './RegistrationStyles.module.css';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { useEditionStrings } from '../../../shared/lib/useEventConfig';
+import { Button } from '../../../shared/ui/Button';
 import { RegistrationForm } from './RegistrationForm';
+import styles from './RegistrationOverlay.module.css';
 
 declare module '@tanstack/history' {
   interface HistoryState {
@@ -112,27 +112,17 @@ export const RegistrationOverlay = ({ reg, stats, onClose }: Props) => {
       onMouseDown={(e) => {
         if (!boxRef.current?.contains(e.target as Node)) onClose();
       }}
-      className={localStyles.layout1}
+      className={styles.fundal}
     >
-      <div ref={boxRef} className={localStyles.layout2}>
-        <div
-          className={localStyles.layout3}
-        >
-          <div className={localStyles.layout4}>
-            <span className={localStyles.text5}>
-              Înscrie-te
-            </span>
-            <span className={localStyles.text6}>{EVENT_META}</span>
+      <div ref={boxRef} className={styles.cutie}>
+        <div className={styles.antet}>
+          <div className={styles.titluri}>
+            <span className={styles.titlu}>Înscrie-te</span>
+            <span className={styles.detalii}>{EVENT_META}</span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Închide"
-            className={shared1['e3-ghost'] + ' ' + localStyles.button7} data-css={"e3-ghost"}
-
-          >
+          <Button variant="ghost" className={styles.inchide} data-css="e3-ghost" aria-label="Închide" onClick={onClose}>
             ✕
-          </button>
+          </Button>
         </div>
         <RegistrationForm reg={reg} stats={stats} autoFocus />
       </div>

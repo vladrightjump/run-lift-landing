@@ -1,10 +1,10 @@
-.choice { display:grid; grid-column:1/-1; gap:.4rem; font-size:var(--fs-md); line-height:1.4; color:var(--e3-muted-strong); overflow-wrap:anywhere; }
+.choice { display:grid; grid-column:1/-1; gap:var(--space-6); font-size:var(--fs-md); line-height:1.4; color:var(--color-text-soft); overflow-wrap:anywhere; }
 .choice { border: 0; margin: 0; padding: 0; min-width:0; }
 /* Nota e text curgător: ca grilă, linkul și punctul ar cădea pe rânduri separate. */
 p.choice { display:block; }
-.choice legend { padding:0; margin-bottom:.4rem; font-weight:700; }
-.choice label { display:flex; gap:.55rem; align-items:center; min-height: 38px; cursor:pointer; }
-.choice input { font-size: var(--fs-xl); flex:0 0 auto; width:1.1rem; height:1.1rem; accent-color:var(--e3-accent); }
+.choice legend { padding:0; margin-bottom:var(--space-6); font-weight:700; }
+.choice label { display:flex; gap:var(--space-8); align-items:center; min-height: 38px; cursor:pointer; }
+.choice input { font-size: var(--fs-xl); flex:0 0 auto; width:1.1rem; height:1.1rem; accent-color:var(--color-accent); }
 .choice input[type=checkbox] { margin:0; }
-.choice a, .account { color:var(--e3-accent); font-weight:700; }
+.choice a, .account { color:var(--color-accent); font-weight:700; }
 .account { display:inline-flex; min-height:44px; align-items:center; }

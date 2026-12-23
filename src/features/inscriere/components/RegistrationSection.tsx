@@ -1,5 +1,4 @@
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
-import shared4 from './RegistrationStyles.module.css';
 import shared3 from '../../../shared/ui/PublicSurface.module.css';
 import shared1 from '../../../shared/ui/PublicLayout.module.css';
 import styles from './RegistrationSection.module.css';
@@ -11,17 +10,15 @@ import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistra
 import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import {
+  ActiuniSucces,
   AntetLocuri,
   BaraLocuri,
   BifaAcord,
-  BifaSucces,
   ButonReincearca,
   ButonReset,
   ButonTrimite,
-  IconEroare,
   LinkContact,
-  BaraIncarcare,
-  ActiuniSucces,
+  PanouStare,
   TEXT_EROARE_MESAJ,
   TEXT_EROARE_TITLU,
   TEXT_INCARCARE,
@@ -124,7 +121,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                   {remainingShown ?? '–'} / {TOTAL_SLOTS}
                 </span>
               </AntetLocuri>
-              <BaraLocuri total={TOTAL_SLOTS} ocupate={slots.occupied} className={styles.locuri} animat />
+              <BaraLocuri total={TOTAL_SLOTS} ocupate={slots.occupied} animat />
               {isSoldOut && !isWaitlistFull && (
                 <p className={styles['e3-reg-soldout']} data-css={"e3-reg-soldout"}>
                   Locurile s-au epuizat. Completează formularul și intri pe lista de așteptare. Te contactăm
@@ -149,67 +146,40 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                   adaptate de antrenori la fața locului.
                 </p>
                 {profilesEnabled && <AccountChoice formRef={formRef} />}
-                <BifaAcord
-                  eroare={errors.acord}
-                  onClear={() => clearErrorFor('acord')}
-                  className={styles.acord}
-                />
-                <ButonTrimite peListaDeAsteptare={waitlistMode} className={styles.trimite} />
+                <BifaAcord eroare={errors.acord} onClear={() => clearErrorFor('acord')} />
+                <ButonTrimite peListaDeAsteptare={waitlistMode} />
               </FormularInscriere>
             )}
 
             {/* Închis (eveniment trecut / înscrieri închise / totul plin) */}
             {closedReason && (
-              <div className={shared4['e3-reg-panel']} data-css={"e3-reg-panel"}>
-                <div className={shared4['e3-reg-panel-title']} data-css={"e3-reg-panel-title"}>{textInchis(closedReason).titlu}</div>
-                <p className={shared4['e3-reg-panel-msg']} data-css={"e3-reg-panel-msg"}>{textInchis(closedReason).mesaj}</p>
-                <LinkContact
-                  className={styles.contact}
-                />
-              </div>
+              <PanouStare stare="inchis" {...textInchis(closedReason)}>
+                <LinkContact />
+              </PanouStare>
             )}
 
-            {phase === 'loading' && (
-              <div className={shared4['e3-reg-panel'] + ' ' + shared4['e3-reg-panel-loading']} data-css={"e3-reg-panel e3-reg-panel-loading"}>
-                <BaraIncarcare />
-                <div className={shared4['e3-reg-panel-title'] + ' ' + shared4['e3-reg-panel-wait']} data-css={"e3-reg-panel-title e3-reg-panel-wait"}>{TEXT_INCARCARE}</div>
-              </div>
-            )}
+            {phase === 'loading' && <PanouStare stare="asteapta" titlu={TEXT_INCARCARE} />}
 
             {/* Succes: ai trecut linia. Bordura lime o spune. */}
             {phase === 'success' && (
-              <div className={shared4['e3-reg-panel'] + ' ' + shared4['e3-reg-panel-ok']} data-css={"e3-reg-panel e3-reg-panel-ok"}>
-                <BifaSucces />
-                <div className={shared4['e3-reg-panel-title']} data-css={"e3-reg-panel-title"}>
-                  {submittedAsWaitlist ? 'Ești pe lista de așteptare, ' : 'Te-ai înregistrat, '}
-                  {confirmName}!
-                </div>
-                <p className={shared4['e3-reg-panel-msg']} data-css={"e3-reg-panel-msg"}>
-                  {submittedAsWaitlist
-                    ? TEXT_SUCCES_ASTEPTARE
-                    : `Ți-am trimis un email de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
-                </p>
+              <PanouStare
+                stare="reusit"
+                titlu={<>{submittedAsWaitlist ? 'Ești pe lista de așteptare, ' : 'Te-ai înregistrat, '}{confirmName}!</>}
+                mesaj={submittedAsWaitlist
+                  ? TEXT_SUCCES_ASTEPTARE
+                  : `Ți-am trimis un email de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
+              >
                 {reg.activation && <AccountActivation activation={reg.activation} />}
                 {reg.inAccount && <AccountLink />}
                 {!submittedAsWaitlist && <ActiuniSucces config={config} />}
-                <ButonReset
-                  peListaDeAsteptare={submittedAsWaitlist}
-                  onClick={resetForm}
-                  className={styles.reset}
-                />
-              </div>
+                <ButonReset peListaDeAsteptare={submittedAsWaitlist} onClick={resetForm} className={styles.actiune} />
+              </PanouStare>
             )}
 
             {phase === 'error' && (
-              <div className={shared4['e3-reg-panel'] + ' ' + shared4['e3-reg-panel-err']} data-css={"e3-reg-panel e3-reg-panel-err"}>
-                <IconEroare />
-                <div className={shared4['e3-reg-panel-title']} data-css={"e3-reg-panel-title"}>{TEXT_EROARE_TITLU}</div>
-                <p className={shared4['e3-reg-panel-msg']} data-css={"e3-reg-panel-msg"}>{TEXT_EROARE_MESAJ}</p>
-                <ButonReincearca
-                  onClick={() => reiaFormularul(reg)}
-                  className={styles.retry}
-                />
-              </div>
+              <PanouStare stare="esuat" titlu={TEXT_EROARE_TITLU} mesaj={TEXT_EROARE_MESAJ}>
+                <ButonReincearca onClick={() => reiaFormularul(reg)} className={styles.actiune} />
+              </PanouStare>
             )}
           </div>
         </div>

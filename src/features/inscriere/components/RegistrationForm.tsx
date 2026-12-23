@@ -1,9 +1,8 @@
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
-import shared3 from '../../../shared/ui/PublicControls.module.css';
-import shared1 from './RegistrationStyles.module.css';
 import styles from './RegistrationForm.module.css';
 import { useEffect, useRef } from 'react';
 import { useEventConfig, useEditionStrings } from '../../../shared/lib/useEventConfig';
+import { Button } from '../../../shared/ui/Button';
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { markJustSignedUp } from '../lib/justSignedUp';
@@ -15,13 +14,11 @@ import {
   AntetLocuri,
   BaraLocuri,
   BifaAcord,
-  BifaSucces,
   ButonReincearca,
   ButonReset,
   ButonTrimite,
-  IconEroare,
   LinkContact,
-  BaraIncarcare,
+  PanouStare,
   TEXT_EROARE_MESAJ,
   TEXT_EROARE_TITLU,
   TEXT_INCARCARE,
@@ -82,21 +79,17 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
   const rd = useSuccessRedirect({ active: phase === 'success', enabled: redirect && !spreCont });
 
   return (
-    <div className={styles.layout1}>
+    <div>
       {/* Locuri rămase — lipit peste formular, ca pe landing */}
-      <div
-        className={styles.layout2}
-      >
+      <div className={styles.locuri}>
         <AntetLocuri>
-          <span
-            className={styles.text3 + ' ' + (slots.remaining <= 3 ? styles.text3On0 : styles.text3Off0)}
-          >
+          <span className={slots.remaining <= 3 ? `${styles.ramase} ${styles.putine}` : styles.ramase}>
             {stats ? slots.remaining : '–'} / {TOTAL_SLOTS}
           </span>
         </AntetLocuri>
-        <BaraLocuri total={TOTAL_SLOTS} ocupate={slots.occupied} className={styles.locuri} animat={false} />
+        <BaraLocuri total={TOTAL_SLOTS} ocupate={slots.occupied} animat={false} />
         {isSoldOut && !isWaitlistFull && (
-          <p className={styles.copy4}>
+          <p className={styles.epuizat}>
             Locurile s-au epuizat. Completează formularul și intri pe lista de așteptare
             ({waitlistLeft} {waitlistLeft === 1 ? 'loc' : 'locuri'} rămase).
           </p>
@@ -104,7 +97,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
       </div>
 
       {showForm && (
-        <FormularInscriere reg={reg} className={styles.element5}>
+        <FormularInscriere reg={reg} className={styles.formular}>
           <CampInscriere reg={reg} nume="nume" campRef={firstFieldRef} />
           <CampInscriere reg={reg} nume="prenume" />
           <CampInscriere reg={reg} nume="telefon" inputMode="tel" />
@@ -113,14 +106,10 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
           <CampDataNasterii reg={reg} hint="Minim 14 ani în ziua evenimentului." />
 
           {profilesEnabled && <AccountChoice formRef={formRef} />}
-          <BifaAcord
-            eroare={errors.acord}
-            onClear={() => clearErrorFor('acord')}
-            className={styles.acord}
-          />
+          <BifaAcord eroare={errors.acord} onClear={() => clearErrorFor('acord')} />
 
-          <ButonTrimite peListaDeAsteptare={waitlistMode} className={styles.trimite} />
-          <p className={styles.copy6}>
+          <ButonTrimite peListaDeAsteptare={waitlistMode} />
+          <p className={styles.nota}>
             Primești confirmarea pe email imediat. {EVENT_SUMMARY_LINE}
           </p>
           {footerSlot}
@@ -128,77 +117,54 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
       )}
 
       {closedReason && (
-        <div className={shared1['e3-reg-panel'] + ' ' + styles['e3-reg-panel-compact']} data-css={"e3-reg-panel e3-reg-panel-compact"}>
-          <div className={shared1['e3-reg-panel-title']} data-css={"e3-reg-panel-title"}>{textInchis(closedReason).titlu}</div>
-          <p className={shared1['e3-reg-panel-msg']} data-css={"e3-reg-panel-msg"}>
-            {textInchis(closedReason).mesaj}
-          </p>
-          <LinkContact className={styles.contact} />
-        </div>
+        <PanouStare stare="inchis" compact {...textInchis(closedReason)}>
+          <LinkContact size="small" />
+        </PanouStare>
       )}
 
-      {phase === 'loading' && (
-        <div className={shared1['e3-reg-panel'] + ' ' + shared1['e3-reg-panel-loading']} data-css={"e3-reg-panel e3-reg-panel-loading"}>
-          <BaraIncarcare />
-          <div className={shared1['e3-reg-panel-title'] + ' ' + shared1['e3-reg-panel-wait']} data-css={"e3-reg-panel-title e3-reg-panel-wait"}>{TEXT_INCARCARE}</div>
-        </div>
-      )}
+      {phase === 'loading' && <PanouStare stare="asteapta" titlu={TEXT_INCARCARE} />}
 
       {phase === 'success' && (
-        <div className={shared1['e3-reg-panel'] + ' ' + styles['e3-reg-panel-compact'] + ' ' + shared1['e3-reg-panel-ok']} data-css={"e3-reg-panel e3-reg-panel-compact e3-reg-panel-ok"}>
-          <BifaSucces />
-          <div className={shared1['e3-reg-panel-title']} data-css={"e3-reg-panel-title"}>
-            {submittedAsWaitlist ? 'Ești pe lista de așteptare, ' : 'Te-ai înscris, '}
-            {confirmName}!
-          </div>
-          <p className={shared1['e3-reg-panel-msg']} data-css={"e3-reg-panel-msg"}>
-            {submittedAsWaitlist
-              ? TEXT_SUCCES_ASTEPTARE
-              : `Locul ${slots.occupied} din ${TOTAL_SLOTS}. Ți-am trimis emailul de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
-          </p>
+        <PanouStare
+          stare="reusit"
+          compact
+          titlu={<>{submittedAsWaitlist ? 'Ești pe lista de așteptare, ' : 'Te-ai înscris, '}{confirmName}!</>}
+          mesaj={submittedAsWaitlist
+            ? TEXT_SUCCES_ASTEPTARE
+            : `Locul ${slots.occupied} din ${TOTAL_SLOTS}. Ți-am trimis emailul de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
+        >
           {reg.activation && <AccountActivation activation={reg.activation} />}
           {reg.inAccount && <AccountLink />}
           {!submittedAsWaitlist && <ActiuniSucces config={config} />}
 
           {/* Numărătoare inversă spre pagina evenimentului — orice atingere o oprește. */}
           {redirect && !spreCont && !rd.cancelled && (
-            <div className={styles.layout7}>
-              <div className={styles.layout8}>
+            <div className={styles.intoarcere}>
+              <div className={styles['intoarcere-text']}>
                 Te ducem la pagina evenimentului… {rd.left}
               </div>
-              <div className={styles.layout9} aria-hidden="true">
-                <div className={styles.layout10} style={{ width: `${((rd.total - rd.left) / rd.total) * 100}%` }} />
+              <div className={styles['intoarcere-bara']} aria-hidden="true">
+                <div className={styles['intoarcere-plin']} style={{ width: `${((rd.total - rd.left) / rd.total) * 100}%` }} />
               </div>
-              <button
-                type="button"
-                onClick={rd.cancel}
-                className={styles.button11}
-              >
+              <button type="button" onClick={rd.cancel} className={styles.ramai}>
                 Rămân aici
               </button>
             </div>
           )}
           {redirect && (spreCont || rd.cancelled) && (
-            <a href="/#participanti" className={shared3['e3-cta'] + ' ' + styles.link12} data-css={"e3-cta"} >
+            <Button href="/#participanti" size="small" data-css="e3-cta">
               Vezi pagina evenimentului
-            </a>
+            </Button>
           )}
 
-          <ButonReset peListaDeAsteptare={submittedAsWaitlist} onClick={resetForm} className={styles.reset} />
-        </div>
+          <ButonReset peListaDeAsteptare={submittedAsWaitlist} onClick={resetForm} />
+        </PanouStare>
       )}
 
       {phase === 'error' && (
-        <div className={shared1['e3-reg-panel'] + ' ' + styles['e3-reg-panel-compact'] + ' ' + shared1['e3-reg-panel-err']} data-css={"e3-reg-panel e3-reg-panel-compact e3-reg-panel-err"}>
-          <IconEroare />
-          <div className={shared1['e3-reg-panel-title']} data-css={"e3-reg-panel-title"}>{TEXT_EROARE_TITLU}</div>
-          <p className={shared1['e3-reg-panel-msg']} data-css={"e3-reg-panel-msg"}>
-            {TEXT_EROARE_MESAJ}
-          </p>
-          <ButonReincearca
-            onClick={() => reiaFormularul(reg)}
-          />
-        </div>
+        <PanouStare stare="esuat" compact titlu={TEXT_EROARE_TITLU} mesaj={TEXT_EROARE_MESAJ}>
+          <ButonReincearca onClick={() => reiaFormularul(reg)} />
+        </PanouStare>
       )}
     </div>
   );

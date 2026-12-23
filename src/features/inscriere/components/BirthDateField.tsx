@@ -1,6 +1,6 @@
-import localStyles from './BirthDateField.module.css';
-import shared1 from './RegistrationStyles.module.css';
+import styles from './BirthDateField.module.css';
 import { useEffect, useState } from 'react';
+import { Field } from '../../../shared/ui/Field';
 
 /**
  * Data nașterii într-un SINGUR câmp scris: `zz.ll.aaaa`, tastatură numerică pe
@@ -11,13 +11,6 @@ import { useEffect, useState } from 'react';
  * `<input type="hidden" name="dataNasterii">` în format ISO `yyyy-mm-dd`, exact
  * ce citește `validate()` din `lib/validation.ts`.
  */
-
-/**
- * Câmpul de dată se scrie cifră cu cifră, deci are două lucruri în plus față de
- * inputurile obișnuite: cifrele au lățime egală (`tabular-nums`), ca punctele
- * puse automat să nu miște textul sub deget, și sunt puțin răsfirate.
- */
-
 
 const pad2 = (n: string) => n.padStart(2, '0');
 
@@ -62,15 +55,18 @@ export const BirthDateField = ({ value, onChange, error, errMsg, hint }: Props) 
   }, [value]);
 
   return (
-    <div className={localStyles.layout1}>
-      <span className={localStyles.text2}>Data nașterii *</span>
+    <>
       <input type="hidden" name="dataNasterii" value={toISO(text)} readOnly />
-      <input
-        className={shared1['e3-input'] + ' ' + localStyles.input3 + ' ' + (error ? localStyles.input3On0 : localStyles.input3Off0)} data-css={"e3-input"}
+      <Field
+        label="Data nașterii *"
+        className={styles.cifre}
+        inputCss="e3-input"
         aria-label="Data nașterii, în format zi punct lună punct an"
         inputMode="numeric"
         autoComplete="bday"
         placeholder="zz.ll.aaaa"
+        error={error ? errMsg ?? 'Data nașterii nu e validă.' : undefined}
+        hint={hint}
         value={text}
         onChange={(e) => {
           const masked = formatMask(e.target.value);
@@ -86,13 +82,7 @@ export const BirthDateField = ({ value, onChange, error, errMsg, hint }: Props) 
             onChange(toISO(next));
           }
         }}
-
       />
-      {error ? (
-        <span className={localStyles.text4}>{errMsg ?? 'Data nașterii nu e validă.'}</span>
-      ) : (
-        hint && <span className={localStyles.text5}>{hint}</span>
-      )}
-    </div>
+    </>
   );
 };
