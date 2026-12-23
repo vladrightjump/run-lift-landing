@@ -32,7 +32,6 @@ import {
 /** Prima linie depinde de ediție, restul e proză statică. */
 const summaryItems = (eventSummaryLine: string): string[] => [
   eventSummaryLine,
-  'Cursă în stil HYROX: alergare + stații funcționale',
   'Stațiile și greutățile se adaptează nivelului tău',
   'Deschis oricui, indiferent de nivel',
   'Adu cu tine: apă pentru hidratare și bună dispoziție',

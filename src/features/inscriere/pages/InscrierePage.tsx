@@ -28,7 +28,6 @@ import { RegistrationForm } from '../components/RegistrationForm';
  */
 
 const SUMMARY_ITEMS = [
-  'În stil HYROX: alergare + stații funcționale',
   'Stațiile și greutățile se adaptează nivelului tău',
   'Deschis oricui, indiferent de nivel',
   'Adu cu tine: apă pentru hidratare și bună dispoziție',
