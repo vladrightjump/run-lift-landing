@@ -2,6 +2,7 @@ import cadruStyles from '../../../shared/ui/CadruScurt.module.css';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useEditionStrings, useEventConfig } from '../../../shared/lib/useEventConfig';
+import { Button } from '../../../shared/ui/Button';
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
 import { RezultatLink, type Rezultat } from '../../../shared/ui/RezultatLink';
 import { esteTokenValid, tokenDinAdresa } from '../../../shared/lib/token';
@@ -100,17 +101,18 @@ export const RenuntPage = () => {
             să fie butonul pe care cade degetul din greșeală.
           */}
           <div className={cadruStyles['cs-actions']} data-css="cs-actions">
-            <a className={cadruStyles['cs-cta']} data-css="cs-cta" href="/">
+            <Button href="/" className={`${cadruStyles.actiune} ${cadruStyles.puls}`} data-css="cs-cta">
               Nu, rămân înscris
-            </a>
-            <button
-              type="button"
-              className={cadruStyles['cs-cta-secondary']} data-css="cs-cta-secondary"
+            </Button>
+            <Button
+              variant="secondary"
+              className={cadruStyles.actiune}
+              data-css="cs-cta-secondary"
               onClick={renunta}
               disabled={trimite}
             >
               {trimite ? 'Se eliberează…' : 'Da, eliberează-mi locul'}
-            </button>
+            </Button>
           </div>
         </>
       ) : (
