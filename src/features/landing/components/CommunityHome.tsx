@@ -1,5 +1,10 @@
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRightIcon } from '@phosphor-icons/react/ArrowUpRight';
+import { ListIcon } from '@phosphor-icons/react/List';
+import { PauseIcon } from '@phosphor-icons/react/Pause';
+import { PlayIcon } from '@phosphor-icons/react/Play';
+import { XIcon } from '@phosphor-icons/react/X';
 import { META } from '../../../shared/content/meta';
 import { groupDefaults, photoSource, type GroupSettings } from '../../../shared/content/groupHome';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
@@ -16,7 +21,7 @@ import { CardAntrenament } from '../../antrenament';
 import { trialLink, TrialTraining, usePublicTrialStare } from '../../trial';
 import { EventCard } from './EventCard';
 import { GiveawayLink } from './GiveawayLink';
-import { GroupGallery, GroupPhotoDialog, runningPhoto } from './GroupGallery';
+import { GroupGallery, runningPhoto } from './GroupGallery';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './CommunityHome.module.css';
 
@@ -24,11 +29,9 @@ const reducedMotion = '(prefers-reduced-motion: reduce)';
 
 function GroupHero({ heading }: { heading: string }) {
   const video = useRef<HTMLVideoElement>(null);
-  const zoom = useRef<HTMLButtonElement>(null);
   const [film, setFilm] = useState(() => !window.matchMedia(reducedMotion).matches);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [photo, setPhoto] = useState(false);
   const [source] = useState(heroVideoSrc);
   const brand = 'Run + Lift';
   const lead = heading.endsWith(brand) ? heading.slice(0, -brand.length).trim() : '';
@@ -48,13 +51,8 @@ function GroupHero({ heading }: { heading: string }) {
         if (!film) setFilm(true);
         else if (video.current?.paused) void video.current.play().catch(() => {});
         else video.current?.pause();
-      }}>{film && playing ? 'Ⅱ' : '▶'}</button>}
-      <button ref={zoom} type="button" className={`${styles.circle} ${styles.enlarge}`} aria-label="Vezi fotografia pe tot ecranul" onClick={() => {
-        video.current?.pause();
-        setPhoto(true);
-      }}>⌕</button>
+      }}>{film && playing ? <PauseIcon weight="fill" aria-hidden="true" /> : <PlayIcon weight="fill" aria-hidden="true" />}</button>}
     </div>
-    {photo && <GroupPhotoDialog photo={runningPhoto} close={() => { setPhoto(false); zoom.current?.focus(); }} />}
   </section>;
 }
 
@@ -66,15 +64,21 @@ function GroupBooking({ homepage, settings }: { homepage: PublicHomepage; settin
   const href = config && (upcoming || session === undefined) ? trialLink(config.bot_username) : null;
   const location = upcoming?.location || homepage.trainingLocation;
   return <section className={styles.booking} id="about" aria-label="Program și locație">
-    {settings.schedule && <p><strong>{settings.schedule}</strong></p>}
-    {location && <address>{location}</address>}
-    <div id="prima-vizita">
-      {profilesEnabled && <a className={styles.join} href="/cont?grup=1">Solicită acces în grup →</a>}
-      {upcoming && <p className={styles.next}><strong>Următorul antrenament</strong> · <time dateTime={upcoming.starts_at}>{momentComplet(upcoming.starts_at)}</time></p>}
-      {href ? <a className={styles.bookingButton} href={href}>Rezervă primul antrenament <span aria-hidden="true">↗</span></a>
-        : gata && status !== 'pending' && (status === 'error'
-          ? <a className={styles.bookingButton} href="/despre-noi#prima-vizita">Verifică disponibilitatea <span aria-hidden="true">↗</span></a>
-          : <p className={styles.next}>Momentan nu sunt înscrieri deschise.</p>)}
+    <div className={`${styles.frame} ${styles.bookingRow}`}>
+      {(settings.schedule || upcoming) && <div className={styles.fact}>
+        {settings.schedule && <p><strong>{settings.schedule}</strong></p>}
+        {upcoming && <p><span>Următorul antrenament</span>: <time dateTime={upcoming.starts_at}>{momentComplet(upcoming.starts_at)}</time></p>}
+      </div>}
+      {location && <address className={styles.fact}>
+        <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noopener noreferrer">{location}</a>
+      </address>}
+      <div className={styles.actions} id="prima-vizita">
+        {href ? <a className={styles.bookingButton} href={href}>Rezervă primul antrenament <ArrowUpRightIcon weight="bold" aria-hidden="true" /></a>
+          : gata && status !== 'pending' && (status === 'error'
+            ? <a className={styles.bookingButton} href="/despre-noi#prima-vizita">Verifică disponibilitatea <ArrowUpRightIcon weight="bold" aria-hidden="true" /></a>
+            : <p>Momentan nu sunt înscrieri deschise.</p>)}
+        {profilesEnabled && <a className={styles.join} href="/cont?grup=1">Solicită acces în grup</a>}
+      </div>
     </div>
   </section>;
 }
@@ -82,11 +86,40 @@ function GroupBooking({ homepage, settings }: { homepage: PublicHomepage; settin
 function ModularFirstVisit() {
   const { config, status } = usePublicTrialStare();
   if (config) return <TrialTraining config={config} />;
-  return <div className={styles.booking}>
+  return <div className={styles.modularVisit}>
     <a href="/despre-noi#prima-vizita">Află cum poți veni prima dată</a>
     {status === 'error' && <p role="status">Programul antrenamentelor nu este disponibil momentan.</p>}
     {status === 'success' && <p role="status">Momentan nu sunt înscrieri deschise.</p>}
   </div>;
+}
+
+/**
+ * Pe ecrane înguste linkurile stau sub butonul „Meniu"; contul rămâne la vedere.
+ * Butonul e înaintea linkurilor în DOM, ca Tab să intre direct în meniul deschis.
+ */
+function SiteNav({ homepage, programUrl, aboutHref, online }: {
+  homepage: PublicHomepage; programUrl: string; aboutHref: string; online: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  return <nav className={styles.nav} aria-label="Navigare principală" onKeyDown={event => {
+    if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
+  }} onBlur={event => {
+    // `null` = click în gol sau Safari, care nu focalizează linkul apăsat: închiderea ar anula click-ul.
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }}>
+    <button ref={toggle} type="button" className={styles.menuToggle} aria-expanded={open} aria-controls="meniu-principal" onClick={() => setOpen(!open)}>
+      {open ? <XIcon aria-hidden="true" /> : <ListIcon aria-hidden="true" />}Meniu
+    </button>
+    <div className={styles.links} id="meniu-principal" data-open={open || undefined} onClick={() => setOpen(false)}>
+      <a href={aboutHref}>Despre noi</a>
+      {programUrl && <a href={programUrl}>Program online</a>}
+      {homepage.onlineProgram && <a href="/antrenamente-online">Program HYROX</a>}
+      {online && <a href="#antrenamente-online">Antrenamente online</a>}
+      {homepage.giveawayVisible && <GiveawayLink />}
+    </div>
+    {profilesEnabled && <a className={styles.account} href="/cont">Contul meu</a>}
+  </nav>;
 }
 
 export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
@@ -105,26 +138,23 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
   return <div className={styles.home}>
     <header className={`${styles.frame} ${styles.header}`} id="home">
       <a className={styles.brand} href="/" aria-label="Run + Lift, acasă">R<b>+</b>L</a>
-      <nav aria-label="Navigare principală">
-        <a href={showRedesign ? '#despre-noi' : '/despre-noi'}>Despre noi</a>
-        {settings.programUrl && <a href={settings.programUrl}>Program online</a>}
-        {homepage.onlineProgram && <a href="/antrenamente-online">Program HYROX</a>}
-        {online.length > 0 && <a href="#antrenamente-online">Antrenamente online</a>}
-        {homepage.giveawayVisible && <GiveawayLink />}
-        {profilesEnabled && <a href="/cont">Contul meu</a>}
-      </nav>
+      <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
+        aboutHref={showRedesign ? '#despre-noi' : '/despre-noi'} />
     </header>
     <main>
       {showRedesign ? <>
         <GroupHero heading={settings.heading} />
+        <GroupBooking homepage={homepage} settings={settings} />
         <div className={styles.frame}><EventCard /></div>
-        <div className={`${styles.frame} ${styles.intro}`}><p>{settings.intro}</p><GroupBooking homepage={homepage} settings={settings} /></div>
+        <section className={`${styles.frame} ${styles.about}`} id="despre-noi" aria-label="Despre noi">
+          <p className={styles.intro}>{settings.intro}</p>
+          <div className={styles.details}>
+            <div><h2>Prima vizită</h2><p>{settings.visit}</p></div>
+            <div><h2>Cum ne antrenăm</h2><p>{settings.approach}</p></div>
+            <div><h2>Povestea noastră</h2><p>{settings.story}</p></div>
+          </div>
+        </section>
         {query.data && <GroupGallery crops={settings.crops} hiddenPhotos={settings.hiddenPhotos} />}
-        <div className={`${styles.frame} ${styles.community}`} id="despre-noi">
-          <section><h2>Povestea noastră</h2><p>{settings.story}</p></section>
-          <section><h2>Cum ne antrenăm</h2><p>{settings.approach}</p></section>
-          <section><h2>Prima vizită</h2><p>{settings.visit}</p><a href="#about">Vezi următorul antrenament</a></section>
-        </div>
       </> : <div className={styles.frame}>
         <h1 className={comun.ascuns}>Antrenamente în grup în Chișinău</h1>
         <EventCard />
@@ -137,6 +167,6 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
       </div>}
       <OnlineTrainingSection blocks={online} />
     </main>
-    <footer className={`${styles.frame} ${styles.footer}`}><a href={INSTAGRAM_URL}>Run + Lift · Chișinău</a><a href="#home">Sus în pagină ↑</a></footer>
+    <footer className={`${styles.frame} ${styles.footer}`}><a href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a href="#home">Sus în pagină</a></footer>
   </div>;
 }

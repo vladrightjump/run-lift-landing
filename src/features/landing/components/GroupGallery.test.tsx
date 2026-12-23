@@ -49,6 +49,10 @@ it('navighează prin fotografii și deschide cadrul complet în dialog', () => {
   fireEvent.click(dialog.getByRole('button', { name: 'Închide fotografia' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(scroll).toHaveBeenCalled();
+
+  fireEvent.click(photos.getByRole('button', { name: groupPhotos[4].title }));
+  expect(within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')).toBe(photoSource(groupPhotos[4].id, 'full'));
+  expect(screen.getByText(`5 din ${groupPhotos.length}`)).toBeTruthy();
 });
 
 it('afișează doar fotografiile rămase și ascunde galeria dacă nu mai are fotografii', () => {
