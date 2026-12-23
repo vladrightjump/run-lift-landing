@@ -1,0 +1,41 @@
+/*
+ * Butonul comun. Regulile sunt în `:where()`, ca în restul kitului: pagina care îl
+ * așază (margine, animație de intrare) câștigă cu o clasă proprie, indiferent de
+ * ordinea fișierelor. Variantele stau după bază, iar starea dezactivată la urmă.
+ */
+:where(.button) {
+  display: inline-block; box-sizing: border-box; border: none; cursor: pointer;
+  text-align: center; text-decoration: none;
+  transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease,
+    transform var(--dur-fast) ease, box-shadow var(--dur) ease;
+}
+
+/* Literele de afiș, la două mărimi. */
+:where(.display) {
+  font-family: var(--font-display); letter-spacing: 1.5px; text-transform: uppercase;
+}
+:where(.normal) { font-size: var(--fs-3xl); padding: var(--space-16) var(--space-32); }
+:where(.small) { font-size: var(--fs-xl); padding: var(--space-14) var(--space-24); }
+:where(.display:hover) { transform: translateY(-2px); }
+
+:where(.primary) { background: var(--color-accent); color: var(--color-on-accent); }
+:where(.primary:hover) { background: var(--color-accent-hover); box-shadow: var(--shadow-accent); }
+
+:where(.secondary) { background: transparent; color: var(--color-text); border: 1px solid var(--color-border); }
+:where(.secondary:hover) { border-color: var(--color-accent); color: var(--color-accent); }
+
+/* Acțiunea discretă, cu litere de text: închide, renunță. */
+:where(.ghost) {
+  min-height: 44px; padding: var(--space-10) var(--space-14);
+  background: var(--color-surface); color: var(--color-accent); border: 1px solid var(--color-border);
+  font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 600;
+}
+:where(.ghost:hover) { border-color: var(--color-accent); }
+
+:where(.display:active) { transform: translateY(0) scale(0.97); box-shadow: none; }
+:where(.fullWidth) { width: 100%; }
+:where(.button:disabled) { opacity: 0.6; cursor: default; transform: none; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.display:is(:hover, :active)) { transform: none; }
+}
