@@ -56,7 +56,8 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
           <label>Prenume<input ref={prenume} name="first_name" defaultValue={member.first_name} autoComplete="given-name" required maxLength={80} /></label>
           <label>Nume<input name="last_name" defaultValue={member.last_name} autoComplete="family-name" required maxLength={80} /></label>
         </div>
-        <label>Obiectiv de antrenament (opțional)<textarea rows={2} name="goal" defaultValue={member.goal} maxLength={400} /></label>
+        <label>Obiectiv de antrenament (opțional){/* `key`: obiectivul se poate schimba și din „Acum”, iar câmpul rămas vechi l-ar suprascrie. */}
+          <textarea key={member.goal} rows={2} name="goal" defaultValue={member.goal} maxLength={400} /></label>
         <p>Organizatorii pot vedea datele profilului tău. Notele din jurnal și recordurile rămân private.</p>
         <div className={formular.actiuni}>
           {/* Acțiunea principală stă prima și în DOM, nu doar vizual, ca ordinea tabului să urmeze ce se vede. */}

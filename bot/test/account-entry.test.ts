@@ -63,6 +63,18 @@ for (const [name, act] of [
   });
 }
 
+for (const text of ['/eveniment', '/start eveniment']) {
+  test(`${text} sends the personal link that continues to the registration form`, async () => {
+    const f = fixture();
+    await f.text(text);
+    assert.deepEqual(f.of('sendMessage')[0].reply_markup.inline_keyboard,
+      [[{ text: 'Înscrie-mă la eveniment', url: `https://parktraining.fit/cont?eveniment#intra=${code}` }]]);
+    const former = fixture({ status: 'left', entry: { status: 'not_member' } });
+    await former.text(text);
+    assert.match(former.of('sendMessage')[0].text, /parktraining\.fit\/inscriere/);
+  });
+}
+
 test('a record saved with only the username gets the Telegram ID instead of a duplicate', async () => {
   const f = fixture({ savedByUsername: true });
   await f.text('/cont');

@@ -75,6 +75,8 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [dateErrMsg, setDateErrMsg] = useState('Introdu data nașterii.');
   const [activation, setActivation] = useState<{email:string; first:string; last:string; sent:Promise<boolean>}>();
+  /** Înscrierea a fost legată de contul conectat, deci se vede în el. */
+  const [inAccount, setInAccount] = useState(false);
   const [confirmName, setConfirmName] = useState('atlet');
   const [submittedAsWaitlist, setSubmittedAsWaitlist] = useState(false);
   const [wlFull, setWlFull] = useState(false);
@@ -186,7 +188,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (elapsed < MIN_LOADING_MS) await delay(MIN_LOADING_MS - elapsed);
     };
 
-    const finishSuccess = (wasWaitlist = asWaitlist) => {
+    const finishSuccess = (linked = false, wasWaitlist = asWaitlist) => {
       if (activate) {
         // Do not roll back an accepted registration if the OTP service is unavailable.
         const requestCode = async () => {
@@ -199,6 +201,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
         const sent = requestCode().catch(() => false);
         setActivation({email:data.email, first:data.prenume, last:data.nume, sent});
       }
+      setInAccount(linked);
       setConfirmName(firstName);
       setSubmittedAsWaitlist(wasWaitlist);
       if (!wasWaitlist) {
@@ -249,14 +252,11 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     }
 
     try {
-      if (asWaitlist) {
-        await submitWaitlistMutation.mutateAsync([data, proofs, controller.signal]);
-      } else {
-        // Emailul de confirmare îl trimite funcția Edge, imediat după insert.
-        await submitRegistrationMutation.mutateAsync([data, proofs, controller.signal]);
-      }
+      // Emailul de confirmare al înscrierii îl trimite funcția Edge, imediat după insert.
+      const { linked } = await (asWaitlist ? submitWaitlistMutation : submitRegistrationMutation)
+        .mutateAsync([data, proofs, controller.signal]);
       await enforceMin();
-      finishSuccess();
+      finishSuccess(linked);
     } catch (err) {
       if (isAbortError(err)) return;
       await enforceMin();
@@ -279,8 +279,8 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (!asWaitlist && isEventFullError(err)) {
         try {
           // Token nou: cel folosit la înscriere s-a consumat la prima cerere.
-          await submitWaitlistMutation.mutateAsync([data, await antiBot.collect(), controller.signal]);
-          finishSuccess(true);
+          const { linked } = await submitWaitlistMutation.mutateAsync([data, await antiBot.collect(), controller.signal]);
+          finishSuccess(linked, true);
           return;
         } catch (wlErr) {
           if (isAbortError(wlErr)) return;
@@ -328,6 +328,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     setErrors,
     dateErrMsg,
     activation,
+    inAccount,
     confirmName,
     submittedAsWaitlist,
     birth,

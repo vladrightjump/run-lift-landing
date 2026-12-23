@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { SIMTIRI, TEME_FEEDBACK } from '../../../../shared/lib/feedback';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { GrupRadio } from '../../../../shared/ui/GrupRadio';
 import { FEEDBACK_INVITE_BUTTON, FEEDBACK_INVITE_TEXT } from '../../../../../bot/src/lib/feedback-invitation';
@@ -14,8 +15,7 @@ import { cereFeedback, destinatarFeedbackSchimbat, incarcaFeedback, LIMITA_MESAJ
 import { dataScurta } from './sondaj';
 import { useSala } from './useSala';
 
-const SIMTIRI = ['Foarte bine', 'Bine', 'Așa și așa', 'Mai puțin bine'];
-const TEME = ['Alergare', 'Forță', 'Tehnică', 'Sesiuni pentru începători', 'Ieșiri de grup', 'Altceva'];
+const TEME = Object.values(TEME_FEEDBACK);
 const DESTINATAR_GRUP = 'Grupul din parc';
 const STARI: Record<InvitatieFeedback['status'], string> = {
   pending: 'În coadă',

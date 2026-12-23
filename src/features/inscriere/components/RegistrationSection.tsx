@@ -7,7 +7,7 @@ import { useEventConfig, useEditionStrings } from '../../../shared/lib/useEventC
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { useCountUp } from '../../../shared/lib/useCountUp';
-import { AccountChoice, AccountActivation } from './AccountRegistration';
+import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
 import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import {
@@ -191,6 +191,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                     : `Ți-am trimis un email de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
                 </p>
                 {reg.activation && <AccountActivation activation={reg.activation} />}
+                {reg.inAccount && <AccountLink />}
                 {!submittedAsWaitlist && <ActiuniSucces config={config} />}
                 <ButonReset
                   peListaDeAsteptare={submittedAsWaitlist}

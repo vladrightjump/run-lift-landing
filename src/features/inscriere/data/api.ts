@@ -2,6 +2,8 @@ import { SUPABASE } from '../../../shared/lib/config';
 import { normalizePhone, numeComplet, type FormData } from '../../../shared/lib/validation';
 import { logClientError } from '../../../shared/lib/monitoring';
 import { SubmitHttpError } from '../../../shared/lib/errors';
+import { currentMemberToken } from '../../../shared/lib/googleMember';
+import { googleMembers } from '../../../shared/lib/memberAccess';
 export const SUBMIT_TIMEOUT_MS = 15_000;
 
 /**
@@ -54,7 +56,8 @@ export const postForm = async (
   mode: SubmitMode,
   data: Record<string, unknown>,
   antiBot: AntiBot,
-  externalSignal?: AbortSignal
+  externalSignal?: AbortSignal,
+  session?: string
 ): Promise<Response> => {
   const { signal, done } = timeoutSignal(externalSignal);
   try {
@@ -67,6 +70,7 @@ export const postForm = async (
         hp: antiBot.hp,
         elapsed: antiBot.elapsed,
         data,
+        session,
       }),
       signal,
     });
@@ -79,21 +83,17 @@ export const postForm = async (
   }
 };
 
-/**
- * INSERT în `registrations`, prin `submit-form`. Emailul e unic
- * (case-insensitive) — duplicat => HTTP 409. Întoarce id-ul rândului, generat de
- * server (`Prefer: return=minimal` nu întoarce rândul înapoi).
- *
- * `editie` NU se trimite: o pune DEFAULT-ul din DB (`current_event_edition()`),
- * ca ediția să fie decisă de server, nu de client.
- */
-export const submitRegistration = async (
+/** `linked`: serverul a legat înscrierea de contul conectat, deci apare în el. */
+export type SubmitResult = { linked: boolean };
+
+const postEventForm = async (
+  mode: 'registration' | 'waitlist',
   data: FormData,
   antiBot: AntiBot,
   externalSignal?: AbortSignal
-): Promise<string> => {
+): Promise<SubmitResult> => {
   const res = await postForm(
-    'registration',
+    mode,
     {
       nume: numeComplet(data),
       telefon: normalizePhone(data.telefon),
@@ -102,11 +102,22 @@ export const submitRegistration = async (
       acord: data.acord,
     },
     antiBot,
-    externalSignal
+    externalSignal,
+    googleMembers ? currentMemberToken() : undefined
   );
-  const body = (await res.json().catch(() => ({}))) as { id?: string };
-  return body.id ?? '';
+  const body = (await res.json().catch(() => null)) as { linked?: boolean } | null;
+  return { linked: body?.linked === true };
 };
+
+/**
+ * INSERT în `registrations`, prin `submit-form`. Emailul e unic
+ * (case-insensitive) — duplicat => HTTP 409.
+ *
+ * `editie` NU se trimite: o pune DEFAULT-ul din DB (`current_event_edition()`),
+ * ca ediția să fie decisă de server, nu de client.
+ */
+export const submitRegistration = (data: FormData, antiBot: AntiBot, externalSignal?: AbortSignal) =>
+  postEventForm('registration', data, antiBot, externalSignal);
 
 /**
  * Trimite emailul de confirmare pentru o înscriere tocmai făcută (best-effort).
@@ -176,24 +187,8 @@ export type PublicStats = { count: number; participants: PublicParticipant[]; wa
  * `submit-form`. Un trigger limitează la 10/ediție (eroare `waitlist_full`);
  * emailul e unic pe ediție (duplicat => HTTP 409).
  */
-export const submitWaitlist = async (
-  data: FormData,
-  antiBot: AntiBot,
-  externalSignal?: AbortSignal
-): Promise<void> => {
-  await postForm(
-    'waitlist',
-    {
-      nume: numeComplet(data),
-      telefon: normalizePhone(data.telefon),
-      email: data.email.trim(),
-      dataNasterii: data.dataNasterii || '',
-      acord: data.acord,
-    },
-    antiBot,
-    externalSignal
-  );
-};
+export const submitWaitlist = (data: FormData, antiBot: AntiBot, externalSignal?: AbortSignal) =>
+  postEventForm('waitlist', data, antiBot, externalSignal);
 
 /** Lista de așteptare e plină (trigger `waitlist_full`). */
 export const isWaitlistFullError = (err: unknown): boolean =>

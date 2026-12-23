@@ -4,7 +4,9 @@ import type { Progres } from '../lib/progres';
 import { CardProgres } from './CardProgres';
 import { CineVine } from './CineVine';
 import { Evenimente } from './Evenimente';
+import { Feedback } from './Feedback';
 import { ListaAntrenamente } from './ListaAntrenamente';
+import { ObiectivulMeu } from './ObiectivulMeu';
 import { PrimulAntrenament } from './PrimulAntrenament';
 import { StareaPanoului } from './StareaPanoului';
 import type { Tab } from './Taburi';
@@ -12,8 +14,9 @@ import { UrmatorulAntrenament } from './UrmatorulAntrenament';
 import kit from './Kit.module.css';
 import styles from './TabAcum.module.css';
 
-export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
-  member: Portal; sursa: Panou; acum: number; cifre?: Progres; alege: (tab: Tab) => void; cereGrup: () => void;
+export function TabAcum({ member, sursa, acum, cifre, update, editeaza, alege, cereGrup }: {
+  member: Portal; sursa: Panou; acum: number; cifre?: Progres; update: (value: Portal) => void; editeaza: () => void;
+  alege: (tab: Tab) => void; cereGrup: () => void;
 }) {
   const { panou } = sursa;
   const inGrup = member.group_status === 'approved' || member.schedule_access || panou?.left_group;
@@ -26,6 +29,10 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
       {!inGrup && <PrimulAntrenament member={member} cereGrup={cereGrup} />}
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
       {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} conectare={!inGrup || !urmator} />}
+      <div className={styles.pereche}>
+        <ObiectivulMeu member={member} update={update} editeaza={editeaza} />
+        {(member.group_status === 'approved' || member.schedule_access) && <Feedback sursa={sursa} />}
+      </div>
     </div>
     <div className={styles.lateral}>
       <div className={styles.doarLat}><CineVine zile={zile} /></div>

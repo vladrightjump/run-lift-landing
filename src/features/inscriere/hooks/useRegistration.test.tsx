@@ -112,8 +112,8 @@ const trimiteSiAsteapta = async () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  submitRegistration.mockResolvedValue('id-nou');
-  submitWaitlist.mockResolvedValue(undefined);
+  submitRegistration.mockResolvedValue({ linked: false });
+  submitWaitlist.mockResolvedValue({ linked: false });
   sendConfirmationEmail.mockResolvedValue(undefined);
 });
 

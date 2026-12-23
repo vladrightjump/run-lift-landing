@@ -9,6 +9,8 @@
 | Următoarele antrenamente | Rândurile din `public.training_sessions`; zilele fără rând se calculează din setările botului |
 | Cine vine | Prenumele celor cu răspunsul „Vin”, vizibile numai celor din grup |
 | Luna, totalul, seria, insignele, calendarul | Confirmările cu „Vin” din grup sau de pe site. Nu sunt o prezență verificată |
+| De cât timp e în grup | Data la care a apărut în listă; fără legătură cu Telegram, data contului |
+| Obiectivul scris | Profilul contului; contul nou îl preia din `/profil`. Organizatorii îl văd |
 | Obiectivul lunar și recordurile | Tabele private ale contului. Organizatorii nu le văd în admin |
 
 ## Legătura cu Telegram
@@ -23,6 +25,12 @@ Fără legătură se văd programul și cine vine, dar nu se poate răspunde și
 - Pagina arată al cui e contul și intră abia după **Da, intră în cont**. Codul dispare din adresă imediat ce e citit. Sesiunea altui cont deschis pe același dispozitiv se închide.
 - La prima intrare se creează contul, cu numele din grup și fără email. Contul nou cere ca omul să fie în grup; unul deja legat se deschide și după plecare.
 - Organizatorul publică postarea în grup cu `/cont_grup`, după previzualizare.
+
+## Feedbackul
+
+Lângă obiectiv, cine are acces la grup poate trimite același formular ca `/feedback` din bot. Răspunsul intră în același raport din admin și se salvează fără cont și fără nume. O retrimitere după o eroare nu se numără de două ori.
+
+Înscrierea la eveniment pornită din grup e descrisă în [eveniment-in-grup.md](eveniment-in-grup.md).
 
 ## Accesul la grup
 

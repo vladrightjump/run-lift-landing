@@ -410,6 +410,42 @@ describe('scrierea și răspunsul', () => {
   });
 });
 
+describe('legătura cu contul din care s-a trimis', () => {
+  const SESIUNE = '3f2b8a52-6c1d-4a07-9a55-0d2f6f1c9e11';
+  const LEGARE = '/rpc/link_event_signup';
+  const cuLegare = (r: () => Response): Ruta[] => [(c) => (c.url.includes(LEGARE) ? r() : null), ...RUTE_FERICITE];
+
+  it.each(['registration', 'waitlist'])('modul `%s` leagă rândul abia după ce l-a scris', async (mode) => {
+    const f = await incarca({ rute: cuLegare(() => raspunde(200, true)) });
+    const { body } = await trimite(f, { ...INSCRIERE, mode, session: SESIUNE });
+    expect(body).toMatchObject({ ok: true, linked: true });
+    expect(f.catre(REST).map((c) => c.url.split(REST)[1])).toEqual([
+      mode === 'waitlist' ? 'event_waitlist' : 'registrations', 'rpc/link_event_signup']);
+    expect(f.catre(LEGARE)[0].body).toEqual({ p_token: SESIUNE, p_email: 'ana@exemplu.ro' });
+    expect(JSON.stringify(randScris(f))).not.toContain(SESIUNE);
+  });
+
+  it.each([
+    ['baza refuză', () => raspunde(200, false)],
+    ['funcția lipsește', () => raspunde(404, { code: 'PGRST202' })],
+    ['rețeaua cade', () => { throw new Error('rețea'); }],
+  ])('%s: înscrierea rămâne reușită, fără `linked`', async (_nume, raspuns) => {
+    const f = await incarca({ rute: cuLegare(raspuns) });
+    const { res, body } = await trimite(f, { ...INSCRIERE, session: SESIUNE });
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ ok: true });
+    expect(body).not.toHaveProperty('linked');
+  });
+
+  it('fără sesiune, cu una malformată sau pe alt formular nu leagă nimic', async () => {
+    for (const cerere of [INSCRIERE, { ...INSCRIERE, session: 'x' }, { ...LANSARE, session: SESIUNE }]) {
+      const f = await incarca();
+      expect((await trimite(f, cerere)).res.status).toBe(200);
+      expect(f.catre(LEGARE)).toHaveLength(0);
+    }
+  });
+});
+
 describe('emailul de după înscriere', () => {
   const asteaptaEmail = async (f: FunctieEdge) => {
     // `fireEmail` nu e așteptat de handler (deliberat): îi lăsăm un tick.

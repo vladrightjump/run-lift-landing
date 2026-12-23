@@ -41,7 +41,7 @@ export type Dashboard = {
   link: { code: string; bot_username: string | null } | null;
 };
 export type DashAction = 'dashboard' | 'dash_answer' | 'dash_goal' | 'dash_result_add' | 'dash_result_delete'
-  | 'dash_link' | 'dash_unlink' | 'dash_messages';
+  | 'dash_link' | 'dash_unlink' | 'dash_messages' | 'dash_feedback';
 
 let client: InstanceType<typeof AuthClient> | undefined;
 export const memberAuth = () => client ??= new AuthClient({

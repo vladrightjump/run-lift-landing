@@ -212,6 +212,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
   const DOAR_SERVER = [
     'account_dashboard', 'upcoming_trainings', 'save_site_answer', 'copy_site_answers', 'left_group', 'lock_training_day',
     'telegram_state', 'group_access', 'member_email_exchange', 'claim_access_notice', 'finish_access_notice',
+    'link_event_signup', 'event_group_state', 'claim_event_post', 'finish_event_post', 'event_group_answer', 'save_site_feedback',
     'google_exchange', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
     'anunt_recipients',
     'admin_replay_anunt_lookup',

@@ -42,6 +42,7 @@ export function ContPage() {
   };
   if (cod !== undefined) return <AccessLayout>
     <IntrareTelegram key={cod} cod={cod} gata={() => setCod(undefined)}
+      eveniment={new URLSearchParams(window.location.search).has('eveniment')}
       conectat={signedOut === false ? `${member?.first_name ?? ''} ${member?.last_name ?? ''}`.trim() : undefined} />
   </AccessLayout>;
   if (signedOut) return <AccessLayout join={join}>

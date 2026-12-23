@@ -8,7 +8,7 @@ import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { markJustSignedUp } from '../../../shared/lib/justSignedUp';
 import { useSuccessRedirect } from '../hooks/useSuccessRedirect';
-import { AccountChoice, AccountActivation } from './AccountRegistration';
+import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
 import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
 import {
   ActiuniSucces,
@@ -77,7 +77,9 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
     });
   }, [phase, redirect, confirmName, submittedAsWaitlist, slots.occupied]);
 
-  const rd = useSuccessRedirect({ active: phase === 'success', enabled: redirect && !reg.activation });
+  // Cine are ceva de văzut în cont rămâne aici, ca să apuce să apese.
+  const spreCont = !!reg.activation || reg.inAccount;
+  const rd = useSuccessRedirect({ active: phase === 'success', enabled: redirect && !spreCont });
 
   return (
     <div className={styles.layout1}>
@@ -155,10 +157,11 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
               : `Locul ${slots.occupied} din ${TOTAL_SLOTS}. Ți-am trimis emailul de confirmare cu toate detaliile. ${SUCCESS_SEE_YOU}`}
           </p>
           {reg.activation && <AccountActivation activation={reg.activation} />}
+          {reg.inAccount && <AccountLink />}
           {!submittedAsWaitlist && <ActiuniSucces config={config} />}
 
           {/* Numărătoare inversă spre pagina evenimentului — orice atingere o oprește. */}
-          {redirect && !reg.activation && !rd.cancelled && (
+          {redirect && !spreCont && !rd.cancelled && (
             <div className={styles.layout7}>
               <div className={styles.layout8}>
                 Te ducem la pagina evenimentului… {rd.left}
@@ -175,7 +178,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
               </button>
             </div>
           )}
-          {redirect && (reg.activation || rd.cancelled) && (
+          {redirect && (spreCont || rd.cancelled) && (
             <a href="/#participanti" className={shared3['e3-cta'] + ' ' + styles.link12} data-css={"e3-cta"} >
               Vezi pagina evenimentului
             </a>

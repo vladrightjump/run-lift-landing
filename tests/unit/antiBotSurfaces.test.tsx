@@ -104,6 +104,8 @@ describe('niciun formular din src/ nu scapă fără capcană', () => {
     // Formularele din cont cer o sesiune verificată.
     'src/features/cont/components/TabCont.tsx',
     'src/features/cont/components/Recorduri.tsx',
+    'src/features/cont/components/ObiectivulMeu.tsx',
+    'src/features/cont/components/Feedback.tsx',
     'src/features/cont/components/AdaugaEmail.tsx',
     'src/features/admin/pages/AdminLogin.tsx',
     'src/features/admin/zones/antrenamente/EcranPrezente.tsx',

@@ -126,6 +126,7 @@ function serverPanou(contul: object, start = panou()) {
     if (p_action === 'read') return HttpResponse.json({ ...member, first_name: 'Ana', ...contul });
     if (p_action !== 'dashboard') cereri.push([p_action, p_data]);
     if (control.pica && p_action !== 'dashboard') return HttpResponse.json({ message: 'training_unavailable' }, { status: 400 });
+    if (p_action === 'profile') return HttpResponse.json({ ...member, ...contul, ...p_data });
     if (p_action === 'dash_answer') stare = { ...stare, upcoming: stare.upcoming.map((z) =>
       z.date === p_data.date ? { ...z, mine: p_data.response as 'yes' } : z) };
     if (p_action === 'dash_goal') stare = { ...stare, goal: Number(p_data.goal) };
@@ -210,6 +211,46 @@ it('salvează obiectivul și rezultatele', async () => {
   apasa('Șterge');
   apasa('Sigur ștergi?');
   await screen.findByText(/Trece un timp/);
+});
+
+it('obiectivul scris se salvează din „Acum” și ajunge și în datele profilului', async () => {
+  const { cereri, control } = serverPanou({ goal: 'Vechi' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Schimbă obiectivul' }));
+  const scrie = (v: string) => { fireEvent.change(screen.getByLabelText('La ce lucrezi acum?'), { target: { value: v } }); apasa('Salvează'); };
+  control.pica = true;
+  scrie('Primii 5 km');
+  await screen.findByText(/Obiectivul nu a fost salvat/);
+  control.pica = false;
+  scrie('Primii 5 km');
+  await screen.findByText('Obiectiv salvat.');
+  expect(cereri.at(-1)).toEqual(['profile', { first_name: 'Ana', last_name: 'Popescu', goal: 'Primii 5 km' }]);
+  fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/Obiectiv de antrenament/).value).toBe('Primii 5 km');
+});
+
+it('feedbackul cere o stare și o temă, iar reîncercarea păstrează același id', async () => {
+  const { cereri, control } = serverPanou(inGrup);
+  fireEvent.click(await screen.findByRole('button', { name: 'Dă feedback' }));
+  apasa('Trimite');
+  await screen.findByText('Alege cum te simți și cel puțin o temă.');
+  fireEvent.click(screen.getByLabelText('Bine'));
+  fireEvent.click(screen.getByLabelText('Forță'));
+  control.pica = true;
+  apasa('Trimite');
+  await screen.findByText(/Feedbackul nu a fost trimis/);
+  control.pica = false;
+  apasa('Trimite');
+  await screen.findByText(/îl citesc fără numele tău/);
+  const trimise = cereri.filter(([a]) => a === 'dash_feedback');
+  expect(trimise).toHaveLength(2);
+  expect(trimise[1]).toEqual(trimise[0]);
+  expect(trimise[1]).toMatchObject(['dash_feedback', { feeling: 2, topics: ['strength'], comment: '' }]);
+});
+
+it('fără grup nu apare feedbackul', async () => {
+  serverPanou({ group_status: 'none' });
+  await screen.findByRole('heading', { name: 'Obiectivul meu' });
+  expect(screen.queryByRole('heading', { name: 'Feedback' })).toBeNull();
 });
 
 it('linkul de Telegram e același în toate taburile, după reîncărcare, și poate fi cerut din nou', async () => {

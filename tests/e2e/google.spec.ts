@@ -1,3 +1,4 @@
+import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 import { functionHandler, rpcHandler } from '../support/handlers';
 import { http, HttpResponse } from 'msw';
 import { test, expect } from '../support/playwright';
@@ -162,6 +163,47 @@ test('linkul din Telegram intră în cont pe telefon și nu rămâne în adresă
   await page.getByRole('tab',{name:'Cont'}).click();
   await page.getByRole('button',{name:'adaugă întâi un email'}).click();
   await expect(page.getByRole('region',{name:'Adaugă un email'})).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('linkul de eveniment din Telegram duce la formularul completat, apoi la profil',async ({page,network})=>{
+  const trimise:{mode:string;session:string;data:{email:string}}[] = [];
+  let inscris = false;
+  network.use(
+    rpcHandler('member_entry',async ({request})=>HttpResponse.json((await request.json() as {p_confirm:boolean}).p_confirm
+      ? {status:'open',token:'sample',user_id:'member'} : {status:'confirm',name:'Ana Test'})),
+    rpcHandler('google_member',async ({request})=>{
+      const {p_action} = await request.json() as {p_action:string};
+      return HttpResponse.json(p_action==='read'
+        ? {user_id:'member',first_name:'Ana',last_name:'Test',email:null,goal:'Primii 5 km fără pauză',group_status:'approved',schedule_access:true,
+          event_visible:true,events:inscris ? [{edition:5,status:'registered',current:true}] : [],history:[],online:false}
+        : panou({user_id:'member',linked:true,telegram_name:'Ana Test',upcoming:[antrenament(2)],trainings:[{date:'2026-07-21',came:true}]}));
+    }),
+    functionHandler('submit-form',async ({request})=>{
+      trimise.push(await request.json() as typeof trimise[number]);
+      inscris = true;
+      return HttpResponse.json({ok:true,id:'x',linked:true});
+    }),
+  );
+  await page.setViewportSize({width:375,height:812});
+  network.use(rpcResponse('public_stats',publicStats({count:0,waitlist:0})));
+  await page.clock.setFixedTime(new Date(Date.parse(`${SNAPSHOT_CONFIG.start}${SNAPSHOT_CONFIG.tz}`)-3*86_400_000));
+  await page.goto('/cont?eveniment#intra='+'e'.repeat(32));
+  await page.getByRole('button',{name:'Da, mergi la înscriere'}).click();
+  await page.waitForURL('**/inscriere');
+  await expect(page.locator('input[name=prenume]')).toHaveValue('Ana');
+  await expect(page.locator('input[name=nume]')).toHaveValue('Test');
+  await page.locator('input[name=telefon]').fill('069123456');
+  await page.locator('input[name=email]').fill('ana@example.com');
+  await page.getByLabel('Data nașterii, în format zi punct lună punct an').fill('15.05.1994');
+  await page.locator('input[name=acord]').check();
+  await page.getByRole('button',{name:/Trimite înscrierea/}).click();
+  await page.getByRole('link',{name:/Vezi contul/}).click();
+  await expect(page.getByText('Înscris',{exact:true}).first()).toBeVisible();
+  expect(trimise).toMatchObject([{mode:'registration',session:'sample',data:{email:'ana@example.com'}}]);
+  await expect(page.getByText('Primii 5 km fără pauză').first()).toBeVisible();
+  await page.getByRole('button',{name:'Dă feedback'}).click();
+  await expect(page.getByLabel('Forță')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 

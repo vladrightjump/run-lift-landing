@@ -1,4 +1,4 @@
-import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
@@ -81,7 +81,7 @@ const retrimite = () => screen.getByRole<HTMLButtonElement>('button', { name:/Re
 // Formularul ține starea „se trimite” cel puțin 700 ms, iar ecranul de cont se încarcă abia apoi.
 configure({ asyncUtilTimeout:3_000 });
 beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches:true, addEventListener() {}, removeEventListener() {} })));
-afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
 
 describe.each([['formular', RegistrationForm], ['secțiunea de pe landing', RegistrationSection]] as const)('%s', (_nume, Suprafata) => {
   it('oferă contul nebifat și duce de la înscriere la contul gata', async () => {
@@ -100,6 +100,28 @@ describe.each([['formular', RegistrationForm], ['secțiunea de pe landing', Regi
     expect(salvari).toEqual([{ first_name:'Ana', last_name:'Popescu', goal:'' }]);
     expect(JSON.parse(localStorage.getItem('runlift-google-member')!)).toEqual({ token:'sesiune', user_id:'ana' });
     expect(JSON.stringify(inscrieri.bodies)).not.toMatch(/parola|password|account/);
+  });
+
+  it('cine e conectat găsește numele scris, iar înscrierea ajunge în cont', async () => {
+    const inscrieri = formResponse({ body:{ ok:true, linked:true } });
+    profil('Ana');
+    saveGoogleMember({ token:'sesiune', user_id:'ana' });
+    render(<Formular Suprafata={Suprafata} redirect />);
+    const camp = (name: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value;
+    await waitFor(() => expect([camp('prenume'), camp('nume'), camp('email')]).toEqual(['Ana', 'Veche', 'ana@example.com']));
+    trimite(false);
+    expect((await screen.findByRole('link', { name:/Vezi contul/ })).getAttribute('href')).toBe('/cont');
+    expect(screen.queryByText(/Te ducem la pagina/)).toBeNull();
+    expect(inscrieri.bodies[0]).toMatchObject({ mode:'registration', session:'sesiune' });
+  });
+
+  it('cine are deja un loc nu primește datele lui în formular', async () => {
+    server.use(rpcHandler('google_member', () => HttpResponse.json({ user_id:'ana', first_name:'Ana', last_name:'Pop',
+      email:null, goal:'', events:[{ edition:7, status:'registered', current:true }] })));
+    saveGoogleMember({ token:'sesiune', user_id:'ana' });
+    render(<Formular Suprafata={Suprafata} />);
+    await screen.findByText(/Ai deja o înscriere la acest eveniment/);
+    expect(document.querySelector<HTMLInputElement>('input[name="prenume"]')!.value).toBe('');
   });
 
   it('cine e deja conectat vede nota, nu bifa', () => {

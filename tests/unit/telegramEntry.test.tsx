@@ -117,6 +117,29 @@ it('cine a plecat din grup între timp află de ce nu intră', async () => {
   expect(sesiune()).toBeUndefined();
 });
 
+it('linkul de eveniment deschide contul și pleacă spre înscriere, nu spre panou', async () => {
+  // Navigarea o verifică `tests/e2e/google.spec.ts`: jsdom nu poate părăsi pagina.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  link(confirma, { status: 'open', token: 'nou', user_id: 'nou' });
+  conturi({});
+  window.history.replaceState(null, '', '/cont?eveniment#intra=' + COD);
+  render(<ContPage />);
+  await screen.findByText(/apoi completezi înscrierea/);
+  apasa('Da, mergi la înscriere');
+  await waitFor(() => expect(sesiune()).toBe('nou'));
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Se deschide…' }).disabled).toBe(true);
+  expect(screen.queryByRole('tab', { name: 'Acum' })).toBeNull();
+});
+
+it('un link de eveniment expirat cere altul de același fel și lasă drumul spre formular', async () => {
+  link({ status: 'expired', bot_username: 'RunLiftBot' });
+  window.history.replaceState(null, '', '/cont?eveniment#intra=' + COD);
+  render(<ContPage />);
+  await screen.findByText(/Scrie \/eveniment botului/);
+  expect(screen.getByRole('link', { name: /Cere alt link/ }).getAttribute('href')).toBe('https://t.me/RunLiftBot?start=eveniment');
+  expect(screen.getByRole('link', { name: /Mergi la înscriere/ }).getAttribute('href')).toBe('/inscriere');
+});
+
 it('fără link, pagina arată conectarea obișnuită', async () => {
   window.history.replaceState(null, '', '/cont');
   render(<ContPage />);
