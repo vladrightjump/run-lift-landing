@@ -1,14 +1,12 @@
 import type { EventConfig } from '../../../shared/content/eventConfig';
 import type { EditionDates } from '../../../shared/lib/config';
-import { reperele, type Reper } from '../zones/evenimente/reperele';
 
 /**
- * Ce se întâmplă ACUM și ce urmează — răspunsul pe care backoffice-ul nu-l dădea.
+ * Ce se întâmplă ACUM — răspunsul pe care backoffice-ul nu-l dădea.
  *
  * Dashboardul se deschidea direct pe tabele. Ca să afli ce vede un vizitator în
- * clipa asta trebuia să deschizi site-ul într-un alt tab; ca să afli ce urmează,
- * să compari în cap patru date scrise ca „2026-08-22T07:00:00". Modulul ăsta
- * derivă amândouă din configul PUBLICAT — aceleași reguli pe care le aplică
+ * clipa asta trebuia să deschizi site-ul într-un alt tab. Modulul ăsta derivă
+ * faza și semnalele de atenție din configul PUBLICAT — aceleași reguli pe care le aplică
  * `App.tsx` și `usePagePhase`, ținute într-un singur loc testabil.
  */
 
@@ -57,14 +55,6 @@ export type EcranAdmin =
   // Tot istoricul, peste grup și ediții.
   | 'statistici';
 
-/**
- * Reperul pe care-l raportează panoul de stare vine acum din `reperele.ts`.
- *
- * Erau două liste de repere în același dosar, cu forme diferite — una bogată
- * (stări, semnale, consecințe) și una subțire, folosită doar ca să afle care
- * urmează. A doua a dispărut; `Reper` se importă sus.
- */
-
 export type Atentie = {
   /** Cheie stabilă — pentru `key` la randare și pentru aserțiuni în teste. */
   cheie: string;
@@ -73,15 +63,6 @@ export type Atentie = {
   ecran?: EcranAdmin;
   /** `true` → ceva chiar nu funcționează; `false` → doar de știut. */
   urgent: boolean;
-};
-
-export type StareCurenta = {
-  faza: FazaSite;
-  /** Ce vede un vizitator acum, într-o propoziție. */
-  ceVede: string;
-  /** Primul reper care n-a trecut încă. `null` după ultimul. */
-  urmatorul: Reper | null;
-  atentie: Atentie[];
 };
 
 /**
@@ -98,13 +79,6 @@ export const ETICHETA_FAZA: Record<FazaSite, string> = {
   landing: 'Landing cu înscrieri',
   'cine-vine': 'Cine vine',
   'dupa-cursa': 'Countdown după cursă',
-};
-
-const CE_VEDE: Record<FazaSite, string> = {
-  'coming-soon': 'Coming Soon — numărătoare inversă spre anunț, fără formular',
-  landing: 'Landing-ul complet, cu înscrieri deschise',
-  'cine-vine': 'Landing fără formular, cu lista „cine vine” mutată sub hero',
-  'dupa-cursa': 'Numărătoare inversă spre următorul antrenament',
 };
 
 /**
@@ -190,19 +164,4 @@ export const semnaleDeAtentie = (s: SemnaleAdmin, faza: FazaSite): Atentie[] => 
   }
 
   return out;
-};
-
-export const stareCurenta = (
-  config: EventConfig,
-  dates: EditionDates,
-  acum: number,
-  semnale: SemnaleAdmin
-): StareCurenta => {
-  const faza = fazaSite(config, dates, acum);
-  return {
-    faza,
-    ceVede: CE_VEDE[faza],
-    urmatorul: reperele(config, acum, NODURI_DESFASURARE).find((r) => r.la > acum) ?? null,
-    atentie: semnaleDeAtentie(semnale, faza),
-  };
 };

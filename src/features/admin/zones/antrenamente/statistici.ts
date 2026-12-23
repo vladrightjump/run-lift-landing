@@ -4,10 +4,6 @@
 
 export type Period = "month" | "quarter" | "year";
 
-export interface StatMember {
-  id: string;
-  full_name: string;
-}
 interface StatAtt {
   response: "yes" | "no";
   is_first_training?: boolean;
@@ -150,57 +146,6 @@ export function recordSession(
     if (!best || yes > best.count) best = { date: s.session_date, count: yes };
   }
   return best;
-}
-
-// ── Leaderboard ───────────────────────────────────────────────────────────────
-export interface LeaderRow {
-  id: string;
-  name: string;
-  attended: number;
-  total: number;
-  pct: number;
-}
-
-// Ranks members by how many of the given sessions they confirmed (yes).
-// `total` is the number of sessions considered. Sorted by attended desc,
-// then name asc for stable ties. Members with zero attendance are included
-// only if `includeZero` is true.
-export function leaderboard(
-  sessions: StatSession[],
-  opts: { includeZero?: boolean; roster?: StatMember[] } = {},
-): LeaderRow[] {
-  const total = sessions.length;
-  const counts = new Map<string, { name: string; attended: number }>();
-  if (opts.roster) {
-    for (const m of opts.roster) counts.set(m.id, { name: m.full_name, attended: 0 });
-  }
-  for (const s of sessions) {
-    // Per session, a member counts at most once — duplicate rows would
-    // otherwise push `attended` above the number of sessions considered.
-    const credited = new Set<string>();
-    for (const a of s.attendance) {
-      if (a.response !== "yes" || !a.member) continue;
-      if (credited.has(a.member.id)) continue;
-      credited.add(a.member.id);
-      const cur = counts.get(a.member.id) ?? { name: a.member.full_name, attended: 0 };
-      cur.attended += 1;
-      cur.name = a.member.full_name;
-      counts.set(a.member.id, cur);
-    }
-  }
-  const rows: LeaderRow[] = [];
-  for (const [id, v] of counts) {
-    if (!opts.includeZero && v.attended === 0) continue;
-    rows.push({
-      id,
-      name: v.name,
-      attended: v.attended,
-      total,
-      pct: total > 0 ? Math.round((v.attended / total) * 100) : 0,
-    });
-  }
-  rows.sort((a, b) => b.attended - a.attended || a.name.localeCompare(b.name));
-  return rows;
 }
 
 // ── Summary bundle for the 4 stat chips ──────────────────────────────────────

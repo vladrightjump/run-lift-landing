@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { saptamana, evenimenteleSaptamanii, cardAntrenament, deRezolvat, ultimulRaspuns } from './acum';
-import type { SalaDate, SalaMembru } from '../antrenamente';
+import { saptamana, evenimenteleSaptamanii, cardAntrenament, deRezolvat, reperulUrmator, ultimulRaspuns } from './acum';
+import type { SalaDate } from '../antrenamente';
 import { SNAPSHOT_CONFIG, type EventConfig } from '../../../../shared/content/eventConfig';
 
 /**
@@ -14,7 +14,7 @@ import { SNAPSHOT_CONFIG, type EventConfig } from '../../../../shared/content/ev
 
 const ACUM = new Date('2026-10-07T17:15:00Z'); // 20:15 la Chișinău (+03:00)
 
-const membru = (i: number): SalaMembru => ({
+const membru = (i: number): SalaDate['membri'][number] => ({
   id: `m${i}`,
   full_name: `Membru ${String(i).padStart(2, '0')}`,
   status: 'active',
@@ -262,5 +262,18 @@ describe('ultimul răspuns la sondaj', () => {
     });
     expect(ultimulRaspuns(proaspat, ACUM)).toBe('Acum: Membru 16 a răspuns „vin”');
     expect(ultimulRaspuns(sala(), ACUM)).toBeNull();
+  });
+});
+
+describe('reperul următor al ediției', () => {
+  it('e primul care n-a trecut', () => {
+    // Termenul e mutat cu o zi înaintea cursei, ca ordinea să fie neambiguă.
+    const c: EventConfig = { ...SNAPSHOT_CONFIG, start: '2026-08-22T07:00:00', registrationDeadline: '2026-08-21T12:00:00', launchAt: '2026-08-19T12:00:00' };
+    expect(reperulUrmator(c, new Date(`2026-08-20T10:00:00${c.tz}`))?.cheie).toBe('registrationDeadline');
+  });
+
+  it('după start nu mai inventează unul', () => {
+    const c = SNAPSHOT_CONFIG;
+    expect(reperulUrmator(c, new Date(Date.parse(`${c.start}${c.tz}`) + 1000))).toBeNull();
   });
 });

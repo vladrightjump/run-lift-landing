@@ -9,7 +9,6 @@ import {
   averageAttendancePct,
   avgNoResponse,
   recordSession,
-  leaderboard,
   summarize,
   type StatSession,
 } from "./statistici";
@@ -132,46 +131,6 @@ test("recordSession: session with most confirmations", () => {
   assert.equal(recordSession([]), null);
 });
 
-// ── leaderboard ───────────────────────────────────────────────────────────────
-test("leaderboard: ranks by attendance, computes pct over session count", () => {
-  const sessions = [
-    sess("s1", "2026-07-10", ["a", "b"]),
-    sess("s2", "2026-07-12", ["a", "b"]),
-    sess("s3", "2026-07-14", ["a"]),
-    sess("s4", "2026-07-16", ["a"]),
-  ];
-  const lb = leaderboard(sessions);
-  assert.equal(lb.length, 2);
-  assert.deepEqual(
-    lb.map((r) => [r.id, r.attended, r.total, r.pct]),
-    [
-      ["a", 4, 4, 100],
-      ["b", 2, 4, 50],
-    ],
-  );
-});
-
-test("leaderboard: 'no' votes never count as attendance", () => {
-  const sessions = [sess("s1", "2026-07-10", ["a"], ["b"])];
-  const lb = leaderboard(sessions);
-  assert.deepEqual(lb.map((r) => r.id), ["a"]);
-});
-
-test("leaderboard: includeZero + roster surfaces never-present members", () => {
-  const sessions = [sess("s1", "2026-07-10", ["a"])];
-  const lb = leaderboard(sessions, {
-    includeZero: true,
-    roster: [
-      { id: "a", full_name: "A" },
-      { id: "z", full_name: "Z" },
-    ],
-  });
-  const z = lb.find((r) => r.id === "z");
-  assert.ok(z);
-  assert.equal(z!.attended, 0);
-  assert.equal(z!.pct, 0);
-});
-
 // ── summarize ─────────────────────────────────────────────────────────────────
 test("summarize: bundles avg, trend vs previous, count, record, no-response", () => {
   const current = [
@@ -235,23 +194,6 @@ test("recordSession: keeps the first session on a tie", () => {
     sess("second", "2026-07-20", ["c", "d"]), // same count, later date
   ];
   assert.deepEqual(recordSession(sessions), { date: "2026-07-10", count: 2 });
-});
-
-test("leaderboard: empty input yields an empty board", () => {
-  assert.deepEqual(leaderboard([]), []);
-});
-
-test("leaderboard: includeZero without a roster only surfaces voters", () => {
-  // Without a roster there is no source for never-present members, so the board
-  // still contains only those who appear in attendance.
-  const lb = leaderboard([sess("s1", "2026-07-10", ["a"])], { includeZero: true });
-  assert.deepEqual(lb.map((r) => r.id), ["a"]);
-});
-
-test("leaderboard: ties break alphabetically by name", () => {
-  const sessions = [sess("s1", "2026-07-10", ["b", "a"])];
-  const lb = leaderboard(sessions);
-  assert.deepEqual(lb.map((r) => r.id), ["a", "b"]); // names A, B from uppercased ids
 });
 
 test("summarize: negative trend when the previous window was stronger", () => {
@@ -345,15 +287,6 @@ test("sessionBreakdown: rows without a member are each counted", () => {
     ],
   };
   assert.equal(sessionBreakdown(s, 10).yes, 2);
-});
-
-test("leaderboard: duplicate yes rows never push a member above the session count", () => {
-  const sessions = [sess("s1", "2026-07-10", ["a", "a"])];
-  const lb = leaderboard(sessions);
-  assert.deepEqual(
-    lb.map((r) => [r.id, r.attended, r.pct]),
-    [["a", 1, 100]],
-  );
 });
 
 // ── Corner cases: period boundaries ──────────────────────────────────────────
