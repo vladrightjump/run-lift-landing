@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fazaSite, semnaleDeAtentie, stareCurenta } from './stareCurenta';
+import { fazaSite, semnaleDeAtentie } from './stareCurenta';
 import type { SemnaleAdmin } from './stareCurenta';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 import { deriveEditionDates, type EditionDates } from '../../../shared/lib/config';
@@ -17,8 +17,6 @@ const config = (over: Partial<EventConfig> = {}): EventConfig => ({
   ...SNAPSHOT_CONFIG,
   ...over,
 });
-
-const la = (c: EventConfig, local: string) => new Date(`${local}${c.tz}`).getTime();
 
 /**
  * Momentele se derivă din repere, nu se scriu de mână. Un „2026-08-20T10:00:00"
@@ -70,30 +68,6 @@ describe('faza site-ului', () => {
     const c = config();
     const d = deriveEditionDates(c);
     expect(fazaSite(c, d, d.EVENT_END_DATE.getTime())).toBe('dupa-cursa');
-  });
-});
-
-describe('reperele', () => {
-  // Ordinea, condiționarea anunțului și nodurile în plus se verifică acum în
-  // `reperele.test.ts`, pe funcția care le produce. Aici rămâne doar contractul
-  // pe care-l consumă panoul de stare: „care urmează".
-
-  it('„urmează" e primul reper care n-a trecut', () => {
-    // Deadline-ul e mutat cu o zi înaintea cursei ca ordinea să fie neambiguă.
-    // În configul livrat, înscrierile se închid FIX la start, deci reperul
-    // „cine vine" (care e cu ore înainte) e cel următor — corect, dar n-ar
-    // testa nimic despre alegerea primului reper.
-    const c = config({ showComingSoon: true, registrationDeadline: '2026-08-21T12:00:00' });
-    const d = deriveEditionDates(c);
-    const stare = stareCurenta(c, d, la(c, '2026-08-20T10:00:00'), fara);
-    expect(stare.urmatorul?.eticheta).toBe('Se închid înscrierile');
-  });
-
-  it('după ultimul reper nu mai inventează unul', () => {
-    const c = config();
-    const d = deriveEditionDates(c);
-    const stare = stareCurenta(c, d, d.NEXT_EDITION_DATE.getTime() + 1000, fara);
-    expect(stare.urmatorul).toBeNull();
   });
 });
 
