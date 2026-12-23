@@ -151,6 +151,33 @@ const CADRE: Cadru[] = [
     nume: `cont-${nume.toLowerCase()}`, url: '/cont', cont: true, raspunsuri: contActiv, pregateste: fila(nume),
     gata: (p) => p.getByRole('tab', { name: nume, selected: true }),
   })),
+  {
+    nume: 'cont-formulare', url: '/cont', cont: true, raspunsuri: contActiv,
+    pregateste: async (p) => {
+      await p.getByRole('button', { name: 'Dă feedback' }).click();
+      await p.getByRole('radio').first().check();
+      await p.getByRole('button', { name: /^Schimbă:/ }).click();
+    },
+    gata: (p) => p.getByLabel('Schimbă obiectivul'),
+  },
+  {
+    nume: 'cont-rezultat', url: '/cont', cont: true, raspunsuri: contActiv,
+    pregateste: async (p) => {
+      await fila('Progres')(p);
+      await p.getByRole('button', { name: 'Adaugă un rezultat' }).click();
+    },
+    gata: (p) => p.getByLabel('Proba'),
+  },
+  {
+    nume: 'cont-fara-grup', url: '/cont', cont: true,
+    raspunsuri: {
+      public_trial_config: proba,
+      google_member: ({ p_action }: { p_action: string }) => p_action.startsWith('dash')
+        ? panou({ user_id: member.user_id })
+        : { ...member, group_status: 'none', schedule_access: false },
+    },
+    gata: (p) => p.getByRole('heading', { name: 'Rezervă primul antrenament' }),
+  },
 ];
 
 for (const cadru of CADRE) captureaza(cadru);
