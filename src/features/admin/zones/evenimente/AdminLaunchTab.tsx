@@ -3,7 +3,7 @@ import adminStyles from '../../components/AdminStyles.module.css';
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './AdminLaunchTab.module.css';
 import { useState } from 'react';
-import { toCsv } from '../../../../shared/lib/csv';
+import { toCsv } from '../../data/csv';
 import { listLaunchNotifications } from './api';
 import { useEventConfig } from '../../../../shared/lib/useEventConfig';
 import { useAdminResource } from '../../data/useAdminResource';
