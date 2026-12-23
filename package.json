@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "test:e2e": "VITE_MEMBER_ACCOUNTS=true playwright test",
     "test:e2e:preview": "E2E_PREVIEW=1 playwright test",
+    "capturi": "tsx scripts/capturi.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "verify": "npm run lint && npm run lint:arch && npm run deadcode && npm run typecheck && npm run typecheck:tests && npm run test:coverage && VITE_MEMBER_ACCOUNTS=true npm run build && VITE_MEMBER_ACCOUNTS=true npm run test:e2e:preview",
     "test:coverage": "vitest run --coverage"

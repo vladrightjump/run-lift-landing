@@ -31,6 +31,24 @@ const deschideAdminul = async (page: Page, network: NetworkFixture, ecran = '', 
 };
 
 test.describe('autentificarea', () => {
+  test('fără sesiune se vede doar autentificarea și nu se cere nicio dată de admin', async ({ page, network }) => {
+    installAdminResponses(network, {
+      ...RASPUNSURI,
+      admin_list_registrations: [participant({ id: 'r1', nume: 'Ana Popescu', email: 'ana@example.test', editie: SNAPSHOT_CONFIG.number })],
+    });
+    const cereri: string[] = [];
+    page.on('request', (cerere) => {
+      if (/\/rpc\/admin_/.test(cerere.url())) cereri.push(cerere.url());
+    });
+    await page.goto('/admin#participanti');
+    await expect(page.getByRole('heading', { name: 'Autentificare' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('navigation', { name: 'Zone și ecrane' })).toHaveCount(0);
+    await expect(page.getByText('Ana Popescu')).toHaveCount(0);
+    expect(cereri).toEqual([]);
+  });
+
   // Refuzul (`admin_login` → null) și eroarea lui sunt în `admin-controale.spec.ts`.
   test('datele bune deschid Acum', async ({ page, network }) => {
     installAdminResponses(network, { ...RASPUNSURI, admin_login: 'token-e2e' });
@@ -236,6 +254,24 @@ test('programul încape pe telefon și păstrează schița la refuzul schimbări
   page.once('dialog', (dialog) => dialog.accept());
   await file.getByRole('button', { name: 'Feedback' }).click();
   await expect(page).toHaveURL(/#grup-feedback$/);
+});
+
+test('ecranul Participanți arată înscrișii și lista de așteptare a ediției', async ({ page, network }) => {
+  const editie = SNAPSHOT_CONFIG.number;
+  await deschideAdminul(page, network, '#participanti', {
+    ...RASPUNSURI,
+    admin_list_registrations: [
+      participant({ id: 'r1', nume: 'Ana Popescu', email: 'ana@example.test', editie }),
+      participant({ id: 'r2', nume: 'Ion Ceban', email: 'ion@example.test', editie }),
+    ],
+    admin_list_waitlist: [
+      { id: 'w1', created_at: '2026-08-20T10:00:00Z', nume: 'Maria Lungu', telefon: '069000001', email: 'maria@example.test', editie },
+    ],
+  });
+  const ecran = page.getByRole('main');
+  for (const text of ['Ana Popescu', 'ana@example.test', 'Ion Ceban', 'ion@example.test', 'Maria Lungu']) {
+    await expect(ecran.getByText(text).filter({ visible: true }).first()).toBeVisible();
+  }
 });
 
 test.describe('dialogul de prezență', () => {
