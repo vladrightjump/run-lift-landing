@@ -135,6 +135,7 @@
   background: var(--color-surface);
 }
 .gw-rules-header h2 { margin: 0; }
+.gw-close { --button-color: var(--color-accent); min-height: 44px; }
 .gw-rules-content { padding: var(--space-20) clamp(var(--space-16), 5vw, var(--space-28)); }
 .gw-rule { max-width: 720px; }
 .gw-rule + .gw-rule { margin-top: var(--space-24); }

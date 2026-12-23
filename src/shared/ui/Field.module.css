@@ -1,19 +1,42 @@
-/* Câmpurile comune: text cu etichetă deasupra, bifă cu textul lângă ea, eroarea formularului. */
-:where(.field) { display: grid; gap: var(--space-8); }
+/*
+ * Câmpurile comune: text cu etichetă deasupra, parolă, bifă cu textul lângă ea, eroarea
+ * formularului. Formularul își poate schimba fundalul câmpurilor (`--field-bg`) și roșul
+ * erorilor (`--field-danger`).
+ */
+:where(.field) { display: grid; gap: var(--space-8); align-content: start; }
 :where(.label) {
   font-size: var(--fs-xs); font-weight: 700; letter-spacing: 2px;
   text-transform: uppercase; color: var(--color-muted);
 }
-.input {
+:where(.input) {
   width: 100%; min-width: 0; min-height: var(--control-h); box-sizing: border-box;
   padding: var(--space-12) var(--control-px);
-  background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border);
+  background: var(--field-bg, var(--color-surface)); color: var(--color-text); border: 1px solid var(--color-border);
   font-family: var(--font-body); font-size: var(--fs-xl);
-  transition: border-color var(--dur) ease;
+  transition: border-color var(--dur) ease, box-shadow var(--dur) ease;
 }
-/* Conturul devine lime, deci inelul global de focus ar fi al doilea semn. */
-.input:focus { outline: none; border-color: var(--color-accent); }
-.input[aria-invalid='true'] { border-color: var(--color-danger-strong); }
+
+/* Ecranele de cont: litere de text, colțuri rotunjite, contur mai vizibil. */
+:where(.compact) .label {
+  font-size: var(--fs-lg); font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--color-text);
+}
+:where(.compact) .input { border-color: var(--color-border-control); border-radius: var(--radius-lg); }
+:where(.compact) .input::placeholder { color: var(--color-muted); }
+
+/* Conturul și aureola arată focusul, deci inelul global ar fi al doilea semn. */
+.field .input:focus { outline: none; border-color: var(--color-accent); box-shadow: var(--shadow-focus); }
+.field .input[aria-invalid='true'] { border-color: var(--field-danger, var(--color-danger)); }
+
+.hint { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-muted); }
+.message { font-size: var(--fs-sm); color: var(--field-danger, var(--color-danger)); }
+
+/* Parola: eticheta pe rând cu acțiunea ei, ochiul peste capătul câmpului. */
+.head { display: flex; flex-wrap: wrap; gap: var(--space-8); align-items: center; justify-content: space-between; }
+/* Ținta de 44px a acțiunii nu mărește rândul. */
+.head button { margin-block: calc(-1 * var(--space-10)); }
+.password { position: relative; }
+.password .input { padding-right: 52px; }
+.password button { position: absolute; right: var(--space-4); top: 0; width: 48px; height: 100%; }
 
 /* Ținta de atins e tot rândul, nu doar pătratul. */
 :where(.checkbox) {
@@ -21,7 +44,7 @@
   min-height: 44px; box-sizing: border-box; padding-block: var(--space-8);
   font-size: var(--fs-lg); line-height: 1.5; color: var(--color-text-soft); cursor: pointer;
 }
-.checkbox input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
-:where(.checkbox.invalid) { color: var(--color-danger-strong); }
+:where(.box) { width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.checkbox.invalid { color: var(--field-danger, var(--color-danger)); }
 
-:where(.error) { margin: 0; font-size: var(--fs-md); color: var(--color-danger-strong); }
+:where(.error) { margin: 0; font-size: var(--fs-md); color: var(--field-danger, var(--color-danger)); }

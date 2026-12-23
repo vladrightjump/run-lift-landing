@@ -1,4 +1,5 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { Button } from './Button';
 import styles from './Field.module.css';
 
 type Shared = {
@@ -8,25 +9,79 @@ type Shared = {
   'data-css'?: string;
 };
 
-/** Un câmp de text cu eticheta deasupra. Restul atributelor ajung pe `<input>`. */
-export const Field = ({ label, invalid, 'data-css': dataCss, ...input }:
-  Shared & { label: string } & Omit<ComponentProps<'input'>, 'className'>) => (
-  <label className={styles.field} data-css={dataCss}>
+type TextProps = Shared & {
+  label: string;
+  /** Litere de text și colțuri rotunjite, pentru ecranele de cont. */
+  compact?: boolean;
+  /** Mesajul de sub câmp. Marchează câmpul greșit și ia locul indiciului. */
+  error?: string;
+  hint?: string;
+  /** Atributul `data-css` al `<input>`-ului. */
+  inputCss?: string;
+} & ComponentProps<'input'>;
+
+/** Un câmp de text cu eticheta deasupra. Restul atributelor, și `className`, ajung pe `<input>`. */
+export const Field = ({ label, compact, invalid, error, hint, inputCss, className, 'data-css': dataCss, ...input }: TextProps) => (
+  <label className={compact ? `${styles.field} ${styles.compact}` : styles.field} data-css={dataCss}>
     <span className={styles.label}>{label}</span>
-    <input {...input} className={styles.input} aria-invalid={invalid || undefined} />
+    <input
+      {...input}
+      className={className ? `${styles.input} ${className}` : styles.input}
+      data-css={inputCss}
+      aria-invalid={invalid || !!error || undefined}
+    />
+    {error ? <span className={styles.message}>{error}</span> : hint && <span className={styles.hint}>{hint}</span>}
   </label>
 );
 
-/** O bifă cu textul ei, care poate conține linkuri. */
-export const Checkbox = ({ children, invalid, 'data-css': dataCss, ...input }:
-  Shared & { children: ReactNode } & Omit<ComponentProps<'input'>, 'className' | 'type' | 'children'>) => (
-  <label className={invalid ? `${styles.checkbox} ${styles.invalid}` : styles.checkbox} data-css={dataCss}>
-    <input {...input} type="checkbox" aria-invalid={invalid || undefined} />
-    <span>{children}</span>
-  </label>
-);
+/** Parola unui cont, cu butonul care o arată. `action` stă pe rând cu eticheta. */
+export const PasswordField = ({ id, label, action, hint, invalid, 'aria-describedby': describedBy, ...input }:
+  { id: string; label: string; action?: ReactNode; hint?: string; invalid?: boolean } & Omit<ComponentProps<'input'>, 'type' | 'className'>) => {
+  const [visible, setVisible] = useState(false);
+  const hintId = `${id}-hint`;
+  return (
+    <div className={`${styles.field} ${styles.compact}`}>
+      <div className={styles.head}>
+        <label className={styles.label} htmlFor={id}>{label}</label>
+        {action}
+      </div>
+      <div className={styles.password}>
+        <input
+          {...input}
+          id={id}
+          type={visible ? 'text' : 'password'}
+          className={styles.input}
+          aria-invalid={invalid || undefined}
+          aria-describedby={[hint && hintId, describedBy].filter(Boolean).join(' ') || undefined}
+        />
+        <Button variant="link" aria-label={visible ? 'Ascunde parola' : 'Arată parola'} aria-pressed={visible} onClick={() => setVisible(!visible)}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />
+            {visible && <path d="M3 3 21 21" />}
+          </svg>
+        </Button>
+      </div>
+      {hint && <span id={hintId} className={styles.hint}>{hint}</span>}
+    </div>
+  );
+};
+
+/** O bifă cu textul ei, care poate conține linkuri. `className` ajunge pe rând, `error` sub el. */
+export const Checkbox = ({ children, invalid, error, className, 'data-css': dataCss, ...input }:
+  Shared & { children: ReactNode; error?: string } & Omit<ComponentProps<'input'>, 'type' | 'children'>) => {
+  const wrong = invalid || !!error;
+  return (
+    <>
+      <label className={[styles.checkbox, wrong && styles.invalid, className].filter(Boolean).join(' ')} data-css={dataCss}>
+        <input {...input} type="checkbox" className={styles.box} aria-invalid={wrong || undefined} />
+        <span>{children}</span>
+      </label>
+      {error && <span className={styles.message}>{error}</span>}
+    </>
+  );
+};
 
 /** Eroarea întregului formular, citită imediat de cititoarele de ecran. */
-export const FormError = ({ children, 'data-css': dataCss }: { children: ReactNode; 'data-css'?: string }) => (
-  <p className={styles.error} data-css={dataCss} role="alert">{children}</p>
+export const FormError = ({ children, id, 'data-css': dataCss }: { children: ReactNode; id?: string; 'data-css'?: string }) => (
+  <p id={id} className={styles.error} data-css={dataCss} role="alert">{children}</p>
 );
