@@ -15,10 +15,11 @@ const TABS = [
 ] as const;
 type Id = (typeof TABS)[number]['id'];
 
-const Example = ({ onSelect }: { onSelect?: (id: Id) => void }) => {
+const Example = ({ onSelect, variant }: { onSelect?: (id: Id) => void; variant?: 'line' }) => {
   const [selected, setSelected] = useState<Id>('unu');
   return (
     <Tabs
+      variant={variant}
       label="Exemplu"
       tabs={TABS}
       selected={selected}
@@ -63,6 +64,15 @@ describe('Tabs', () => {
     fireEvent.keyDown(tab(from), { key });
     expect(tab(to).getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(tab(to));
+  });
+
+  it('în varianta `line`, linia stă sub tabul ales și nu se citește', () => {
+    const { container } = render(<Example variant="line" />);
+    const marker = () => container.querySelector<HTMLElement>('[aria-hidden="true"]')!.style.transform;
+    expect(marker()).toBe('translateX(0%)');
+    fireEvent.click(tab('Trei'));
+    expect(marker()).toBe('translateX(200%)');
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
   });
 
   it('o tastă fără rol nu schimbă nimic', () => {

@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Checkbox, Field, FormError, PasswordField } from './Field';
+import { Checkbox, Field, FormError, PasswordField, SelectField, TextareaField } from './Field';
 
 /** Câmpurile comune: eticheta legată, starea greșită spusă și în ARIA, focusul și tastatura. */
 
@@ -46,6 +46,29 @@ describe('Field, textul de sub câmp', () => {
     expect(screen.queryByText('Îl folosim doar pentru confirmare.')).toBeNull();
     expect(screen.getByText('Adresa nu e validă.')).toBeTruthy();
     expect(screen.getByRole('textbox').getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('TextareaField și SelectField', () => {
+  it('leagă eticheta, marchează eroarea și dau câmpul prin `ref`', () => {
+    const text = createRef<HTMLTextAreaElement>();
+    render(<TextareaField ref={text} label="Comentariu" name="comentariu" error="Scrie ceva." />);
+    const camp = screen.getByRole('textbox', { name: /Comentariu/ });
+    text.current?.focus();
+    expect(document.activeElement).toBe(camp);
+    expect(camp.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('Scrie ceva.')).toBeTruthy();
+  });
+
+  it('alege o opțiune, iar dezactivat nu primește focusul', () => {
+    const onChange = vi.fn();
+    const options = <><option value="5">5 km</option><option value="10">10 km</option></>;
+    const { rerender } = render(<SelectField label="Proba" defaultValue="5" onChange={(e) => onChange(e.target.value)}>{options}</SelectField>);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Proba' }), { target: { value: '10' } });
+    expect(onChange).toHaveBeenCalledWith('10');
+    rerender(<SelectField label="Proba" defaultValue="5" disabled>{options}</SelectField>);
+    screen.getByRole('combobox').focus();
+    expect(document.activeElement).not.toBe(screen.getByRole('combobox'));
   });
 });
 
