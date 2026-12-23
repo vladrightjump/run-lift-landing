@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 
 const src = resolve(__dirname, '../../src');
 const JETOANE = 'shared/styles/tokens.css';
-/** Tema adminului: definește paleta `--pa-*`, singura pe care o folosesc ecranele lui. */
+/** Tema adminului: aceleași nume `--color-*`, cu valorile lui, plus numele vechi `--pa-*`. */
 const TEMA_ADMIN = 'features/admin/components/RadacinaAdmin.module.css';
 
 const faraComentarii = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -54,17 +54,17 @@ describe('stilurile folosesc jetoanele comune', () => {
    * previzualizările site-ului din admin scriu culorile publice ca valori.
    */
   it('o culoare care are jeton nu se scrie de mână', () => {
-    const paleta = (css: string, prefix: string) =>
-      new Set([...css.matchAll(new RegExp(`--${prefix}-[\\w-]+:\\s*(#[0-9a-fA-F]{3,8})\\b`, 'g'))].map((m) => m[1].toLowerCase()));
-    const publica = paleta(jetoane, 'e3');
-    const admin = paleta(stiluri.get(TEMA_ADMIN)!, 'pa');
+    const paleta = (css: string) =>
+      new Set([...css.matchAll(/--(?:color|e3|pa)-[\w-]+:\s*(#[0-9a-fA-F]{3,8})\b/g)].map((m) => m[1].toLowerCase()));
+    const publica = paleta(jetoane);
+    const admin = paleta(stiluri.get(TEMA_ADMIN)!);
     expect(publica.size).toBeGreaterThan(0);
     expect(admin.size).toBeGreaterThan(0);
     const gasite = [...stiluri]
       .filter(([f]) => f !== JETOANE && f !== TEMA_ADMIN)
       .map(([f, css]) => [f, culoriCuJeton(css, f.startsWith('features/admin/') ? admin : publica)] as const)
       .filter(([, g]) => g.length);
-    expect(Object.fromEntries(gasite), 'Folosește jetonul `--e3-*` sau, în admin, `--pa-*`').toEqual({});
+    expect(Object.fromEntries(gasite), 'Folosește jetonul `--color-*`').toEqual({});
   });
 
   /** `var(--admin-border, #ddd)` a trăit în două module fără ca variabila să existe vreodată. */
@@ -76,6 +76,47 @@ describe('stilurile folosesc jetoanele comune', () => {
       []
     );
     expect(lipsa, 'Variabilă CSS folosită, dar nedefinită').toEqual({});
+  });
+});
+
+/**
+ * Un nume, două teme: `tokens.css` are valorile publice, tema adminului pe ale lui. O
+ * componentă comună arată corect în ambele doar dacă fiecare nume are ambele valori.
+ */
+describe('numele comune și temele lor', () => {
+  const declarate = (css: string) => new Map([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const publice = declarate(jetoane);
+  const admin = declarate(stiluri.get(TEMA_ADMIN)!);
+  const cerute = (css: string) => [...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+  /** Nuanțe fără pereche în tema luminoasă. Niciun stil al adminului nu le cere. */
+  const DOAR_PUBLICE = ['--color-bg-deep', '--color-text-bright', '--color-accent-dim'];
+  /** Durate care nu sunt pe nicio treaptă; dispar odată cu ultimul ecran care le cere. */
+  const VALORI_VECHI = ['--e3-dur-fast', '--pa-dur'];
+
+  it('un nume vechi doar trimite la unul comun', () => {
+    const vechi = [...publice, ...admin].filter(([nume]) => /^--(e3|pa)-/.test(nume));
+    expect(vechi.length).toBeGreaterThan(0);
+    const cuValoare = vechi.filter(([, v]) => !/^var\(--(?!e3-|pa-)[\w-]+\)$/.test(v)).map(([nume]) => nume);
+    expect(cuValoare).toEqual(VALORI_VECHI);
+  });
+
+  it('fiecare culoare și umbră publică are valoarea ei în admin', () => {
+    const fara = [...publice.keys()].filter((nume) => /^--(color|shadow)-/.test(nume) && !admin.has(nume));
+    expect(fara).toEqual(DOAR_PUBLICE);
+    const inAdmin = abateri((css) => cerute(css).filter((nume) => DOAR_PUBLICE.includes(nume)), [JETOANE]);
+    expect(Object.keys(inAdmin).filter((f) => f.startsWith('features/admin/'))).toEqual([]);
+  });
+
+  it('un nume definit doar în admin nu e cerut de paginile publice', () => {
+    const doarAdmin = new Set([...admin.keys()].filter((nume) => !/^--pa-/.test(nume) && !publice.has(nume)));
+    const gasite = abateri((css) => cerute(css).filter((nume) => doarAdmin.has(nume)), [JETOANE, TEMA_ADMIN]);
+    expect(Object.keys(gasite).filter((f) => f.startsWith('features/') && !f.startsWith('features/admin/'))).toEqual([]);
+  });
+
+  /** Pe `<html>`, tema adminului ar schimba și `--e3-*`, deci previzualizările site-ului. */
+  it('tema adminului nu ajunge pe `<html>`', () => {
+    const selector = /([^{}]+)\{[^{}]*--color-bg:/.exec(stiluri.get(TEMA_ADMIN)!)![1].trim();
+    expect(selector).toBe(':global(html.admin-pagina) body, .admin-app');
   });
 });
 

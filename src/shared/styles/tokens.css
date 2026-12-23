@@ -1,46 +1,42 @@
 /*
- * Tokeni de temă (paletă de brand). Rebrand = editezi AICI, nu prin tot CSS-ul.
- * Nucleul paletei; câteva nuanțe rare (gradienți/umbre) rămân literale.
+ * Jetoanele aplicației: o singură listă de nume pentru site și admin. Rebrand =
+ * editezi AICI, nu prin tot CSS-ul. Valorile de mai jos sunt tema publică, închisă;
+ * adminul le suprascrie pe ale lui în `RadacinaAdmin.module.css`.
+ * Câteva nuanțe rare (gradienți/umbre) rămân literale.
  */
 :root {
-  --e3-accent: #C9F24B;
-  --e3-accent-hover: #DDFF66;
-  --e3-accent-dim: #3A4230;
-  --e3-bg: #121410;
-  --e3-surface: #1A1D17;
-  --e3-border: #2A2E25;
-  --e3-text: #F1EFE6;
-  --e3-muted: #9BA08F;
-  --e3-muted-strong: #C9CCBE;
-  --e3-muted-dim: #5E6355;
-  --e3-danger: #F26D6D;
-  /* Chihlimbar pentru „atenție": valoarea trece, dar consecința ei nu e cea
-     așteptată. Coralul de deasupra înseamnă „reparat înainte de publicare" și
-     nu poate însemna și altceva fără să înceteze să însemne ceva. */
-  --e3-warn: #F2B84B;
-  --e3-danger-strong: #E5484D;
+  /* Suprafețe și linii */
+  --color-bg: #121410;
+  --color-bg-deep: #0C0E0A;
+  --color-surface: #1A1D17;
+  --color-surface-hover: #1E2119;
+  --color-border: #2A2E25;
+  /* Conturul unui câmp sau buton, mai vizibil decât o linie de despărțire. */
+  --color-border-control: #5E6355;
+
+  /* Text */
+  --color-text: #F1EFE6;
+  --color-text-bright: #F2F3EC;
+  --color-text-soft: #C9CCBE;
+  --color-muted: #9BA08F;
+
+  /* Accent */
+  --color-accent: #C9F24B;
+  --color-accent-hover: #DDFF66;
+  --color-accent-dim: #3A4230;
+  --color-accent-soft: #262C1B;
+  --color-on-accent: #121410;
+
+  /* Stări. Chihlimbarul e pentru „atenție": valoarea trece, dar consecința ei nu e
+     cea așteptată. Coralul înseamnă „reparat înainte de publicare" și nu poate
+     însemna și altceva fără să înceteze să însemne ceva. */
+  --color-warn: #F2B84B;
+  --color-danger: #F26D6D;
+  --color-danger-strong: #E5484D;
   /* Textul unei erori pe fundal închis, în ecranele de cont. */
-  --e3-danger-text: #FFA79F;
-  --e3-danger-bg: #3A1A1A;
-  --e3-text-bright: #F2F3EC;
-  --e3-surface-hover: #1E2119;
-  --e3-bg-deep: #0C0E0A;
-  --e3-surface-tint: #262C1B;
+  --color-danger-text: #FFA79F;
+  --color-danger-soft: #3A1A1A;
 }
-
-:root { --e3-spring: cubic-bezier(0.34, 1.4, 0.64, 1); }
-
-:root {
-    --e3-gutter: clamp(20px, 5vw, 48px);
-    --e3-wrap: 1280px;
-    /* Titlurile de secțiune: scară de afiș, nu de pagină. */
-    --e3-fs-h2: clamp(56px, 10vw, 148px);
-    /* Mișcarea: o curbă care pleacă repede și se așază lung, trei durate. */
-    --e3-ease: cubic-bezier(0.16, 1, 0.3, 1);
-    --e3-dur-fast: 0.16s;
-    --e3-dur: 0.3s;
-    --e3-dur-slow: 0.6s;
-  }
 
 /*
  * Scara de text. O mărime fixă se alege de aici, nu se scrie ca număr; garda e
@@ -48,6 +44,9 @@
  * de om în browser. Titlurile de afiș rămân cu `clamp()`, lângă componenta lor.
  */
 :root {
+  --font-body: Archivo, sans-serif;
+  --font-display: Anton, sans-serif;
+
   --fs-3xs: 0.625rem;      /* 10px */
   --fs-2xs: 0.6875rem;     /* 11px */
   --fs-xs: 0.75rem;        /* 12px */
@@ -62,4 +61,87 @@
   --fs-6xl: 1.5rem;        /* 24px */
   --fs-7xl: 1.75rem;       /* 28px */
   --fs-8xl: 2.125rem;      /* 34px */
+  /* Titlurile de secțiune: scară de afiș, nu de pagină. */
+  --fs-section: clamp(56px, 10vw, 148px);
+}
+
+/* Spațiere, forme și mărimi. Numărul din `--space-*` e valoarea în pixeli. */
+:root {
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  --page-gutter: clamp(20px, 5vw, 48px);
+  --page-width: 1280px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  --shadow-raised: 0 14px 32px rgba(10, 14, 8, 0.55);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-accent: 0 6px 18px rgba(201, 242, 75, 0.28);
+  --shadow-focus: 0 0 0 3px rgba(201, 242, 75, 0.18);
+
+  --control-h: 48px;
+  --control-px: 14px;
+}
+
+/* Mișcare: o curbă care pleacă repede și se așază lung, una cu arc, patru durate. */
+:root {
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 300ms;
+  --dur-reveal: 600ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/*
+ * Numele vechi, păstrate până când fiecare ecran trece pe cele de sus. Cod nou nu
+ * le folosește. Se calculează aici, pe `:root`, deci rămân publice și în admin.
+ */
+:root {
+  --e3-accent: var(--color-accent);
+  --e3-accent-hover: var(--color-accent-hover);
+  --e3-accent-dim: var(--color-accent-dim);
+  --e3-bg: var(--color-bg);
+  --e3-surface: var(--color-surface);
+  --e3-border: var(--color-border);
+  --e3-text: var(--color-text);
+  --e3-muted: var(--color-muted);
+  --e3-muted-strong: var(--color-text-soft);
+  --e3-muted-dim: var(--color-border-control);
+  --e3-danger: var(--color-danger);
+  --e3-warn: var(--color-warn);
+  --e3-danger-strong: var(--color-danger-strong);
+  --e3-danger-text: var(--color-danger-text);
+  --e3-danger-bg: var(--color-danger-soft);
+  --e3-text-bright: var(--color-text-bright);
+  --e3-surface-hover: var(--color-surface-hover);
+  --e3-bg-deep: var(--color-bg-deep);
+  --e3-surface-tint: var(--color-accent-soft);
+  --e3-gutter: var(--page-gutter);
+  --e3-wrap: var(--page-width);
+  --e3-fs-h2: var(--fs-section);
+  --e3-spring: var(--ease-spring);
+  --e3-ease: var(--ease-out);
+  /* 160ms nu e o treaptă nouă; trece la `--dur-fast` odată cu ecranele care o folosesc. */
+  --e3-dur-fast: 0.16s;
+  --e3-dur: var(--dur-slow);
+  --e3-dur-slow: var(--dur-reveal);
 }

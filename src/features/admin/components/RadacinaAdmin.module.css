@@ -1,62 +1,129 @@
-:global(html.admin-pagina), :global(html.admin-pagina) body { background: var(--pa-bg); color: var(--pa-text); }
+/*
+ * Tema stă pe <body>, nu pe <html>: numele publice vechi (`--e3-*`) se calculează pe
+ * <html>, iar previzualizările site-ului din admin trebuie să le vadă tot pe cele
+ * publice. Fără fundal propriu, <html> îl ia pe al lui <body>, și la derularea peste margine.
+ */
+:global(html.admin-pagina) { background: transparent; }
+:global(html.admin-pagina) body { background: var(--color-bg); color: var(--color-text); }
 
-  :global(.admin-pagina), .admin-app {
-    --pa-bg: #eeede4;
-    --pa-surface: #fbfaf6;
-    --pa-surface-2: #f3f2ea;
-    --pa-surface-3: #e9e8de;
-    --pa-line: #dad8c9;
-    --pa-line-soft: #e6e4d8;
-    --pa-line-strong: #c6c4b3;
-    --pa-line-control: #85887a;
-    --pa-text: #16180f;
-    --pa-text-2: #343729;
-    --pa-muted: #565a4a;
-    --pa-muted-2: #63675a;
-    --pa-accent: #c9f24b;
-    --pa-accent-hover: #d6f86a;
-    --pa-accent-ink: #16180f;
-    --pa-accent-text: #3f5208;
-    --pa-accent-soft: #e9f6c0;
-    --pa-graph: #4d6410;
-    --pa-graph-2: #8c8f80;
-    --pa-graph-warn: #b26b00;
-    --pa-ok-text: #3f5208;
-    --pa-warn: #8a5300;
-    --pa-warn-soft: #fbecd2;
-    --pa-danger: #b42318;
-    --pa-danger-solid: #c4321f;
-    --pa-danger-soft: #fde7e4;
-    --pa-input: #ffffff;
-    --pa-pop: #ffffff;
-    --pa-ink: #16180f;
-    --pa-ink-text: #f3f2ea;
-    --pa-scrim: rgba(22, 24, 15, 0.38);
-    --pa-focus: #16180f;
-    --pa-focus-soft: rgba(77, 100, 16, 0.22);
-    --pa-r: 6px;
-    --pa-r-lg: 10px;
-    --pa-r-sheet: 16px;
-    --pa-r-pill: 999px;
-    --pa-shadow: 0 16px 40px rgba(40, 44, 20, 0.16), 0 1px 2px rgba(40, 44, 20, 0.08);
-    --pa-shadow-sm: 0 1px 2px rgba(40, 44, 20, 0.06);
-    --pa-dur-fast: 150ms;
-    --pa-dur: 220ms;
-    --pa-dur-slow: 300ms;
-    --pa-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
-    --pa-ease-arc: cubic-bezier(0.3, 1.5, 0.5, 1);
+  :global(html.admin-pagina) body, .admin-app {
+    /* Suprafețe și linii */
+    --color-bg: #eeede4;
+    --color-surface: #fbfaf6;
+    --color-surface-hover: #f3f2ea;
+    --color-surface-strong: #e9e8de;
+    --color-input: #ffffff;
+    --color-pop: #ffffff;
+    --color-scrim: rgba(22, 24, 15, 0.38);
+    --color-border: #dad8c9;
+    --color-border-soft: #e6e4d8;
+    --color-border-strong: #c6c4b3;
+    --color-border-control: #85887a;
+
+    /* Text */
+    --color-text: #16180f;
+    --color-text-soft: #343729;
+    --color-muted: #565a4a;
+    --color-muted-soft: #63675a;
+    /* Suprafața inversată: butonul principal, fila activă, toastul. */
+    --color-ink: #16180f;
+    --color-on-ink: #f3f2ea;
+
+    /* Accent */
+    --color-accent: #c9f24b;
+    --color-accent-hover: #d6f86a;
+    --color-accent-text: #3f5208;
+    --color-accent-soft: #e9f6c0;
+    --color-on-accent: #16180f;
+    --color-focus: #16180f;
+    --color-focus-soft: rgba(77, 100, 16, 0.22);
+
+    /* Stări și grafice */
+    --color-ok: #3f5208;
+    --color-warn: #8a5300;
+    --color-warn-soft: #fbecd2;
+    --color-danger: #b42318;
+    --color-danger-strong: #c4321f;
+    --color-danger-text: #b42318;
+    --color-danger-soft: #fde7e4;
+    --color-graph: #4d6410;
+    --color-graph-2: #8c8f80;
+    --color-graph-warn: #b26b00;
+
+    --font-body: Archivo, system-ui, sans-serif;
+    --shadow-raised: 0 1px 2px rgba(40, 44, 20, 0.06);
+    --shadow-overlay: 0 16px 40px rgba(40, 44, 20, 0.16), 0 1px 2px rgba(40, 44, 20, 0.08);
+    --shadow-accent: none;
+    --shadow-focus: 0 0 0 3px var(--color-focus-soft);
+    --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+    --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+
     /* Controalele: o singură scară de înălțimi (R9). 44 px pentru ce atingi des,
        36 px pentru acțiunile de pe un rând de tabel. */
-    --pa-control-h: 44px;
-    --pa-control-h-sm: 36px;
-    --pa-control-px: 14px;
-    --pa-control-font: var(--fs-md);
-    --pa-control-font-sm: var(--fs-sm);
-    --pa-control-label: var(--fs-sm);
-    --pa-control-choice: 18px;
-    --pa-textarea-min: 96px;
-    --pa-font: Archivo, system-ui, sans-serif;
-    --pa-font-display: Anton, sans-serif;
+    --control-h: 44px;
+    --control-h-sm: 36px;
+    --control-font: var(--fs-md);
+    --control-font-sm: var(--fs-sm);
+    --control-label: var(--fs-sm);
+    --control-choice: 18px;
+    --textarea-min: 96px;
+
+    /* Numele vechi, păstrate până când fiecare ecran trece pe cele de sus. */
+    --pa-bg: var(--color-bg);
+    --pa-surface: var(--color-surface);
+    --pa-surface-2: var(--color-surface-hover);
+    --pa-surface-3: var(--color-surface-strong);
+    --pa-line: var(--color-border);
+    --pa-line-soft: var(--color-border-soft);
+    --pa-line-strong: var(--color-border-strong);
+    --pa-line-control: var(--color-border-control);
+    --pa-text: var(--color-text);
+    --pa-text-2: var(--color-text-soft);
+    --pa-muted: var(--color-muted);
+    --pa-muted-2: var(--color-muted-soft);
+    --pa-accent: var(--color-accent);
+    --pa-accent-hover: var(--color-accent-hover);
+    --pa-accent-ink: var(--color-on-accent);
+    --pa-accent-text: var(--color-accent-text);
+    --pa-accent-soft: var(--color-accent-soft);
+    --pa-graph: var(--color-graph);
+    --pa-graph-2: var(--color-graph-2);
+    --pa-graph-warn: var(--color-graph-warn);
+    --pa-ok-text: var(--color-ok);
+    --pa-warn: var(--color-warn);
+    --pa-warn-soft: var(--color-warn-soft);
+    --pa-danger: var(--color-danger);
+    --pa-danger-solid: var(--color-danger-strong);
+    --pa-danger-soft: var(--color-danger-soft);
+    --pa-input: var(--color-input);
+    --pa-pop: var(--color-pop);
+    --pa-ink: var(--color-ink);
+    --pa-ink-text: var(--color-on-ink);
+    --pa-scrim: var(--color-scrim);
+    --pa-focus: var(--color-focus);
+    --pa-focus-soft: var(--color-focus-soft);
+    --pa-r: var(--radius-md);
+    --pa-r-lg: var(--radius-lg);
+    --pa-r-sheet: var(--radius-xl);
+    --pa-r-pill: var(--radius-pill);
+    --pa-shadow: var(--shadow-overlay);
+    --pa-shadow-sm: var(--shadow-raised);
+    --pa-dur-fast: var(--dur-fast);
+    /* 220ms nu e o treaptă nouă; trece la `--dur` odată cu ecranele care o folosesc. */
+    --pa-dur: 220ms;
+    --pa-dur-slow: var(--dur-slow);
+    --pa-ease: var(--ease-out);
+    --pa-ease-arc: var(--ease-spring);
+    --pa-control-h: var(--control-h);
+    --pa-control-h-sm: var(--control-h-sm);
+    --pa-control-px: var(--control-px);
+    --pa-control-font: var(--control-font);
+    --pa-control-font-sm: var(--control-font-sm);
+    --pa-control-label: var(--control-label);
+    --pa-control-choice: var(--control-choice);
+    --pa-textarea-min: var(--textarea-min);
+    --pa-font: var(--font-body);
+    --pa-font-display: var(--font-display);
   }
   .admin-app {
     min-height: 100dvh; background: var(--pa-bg); color: var(--pa-text);

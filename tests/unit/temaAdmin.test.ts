@@ -6,9 +6,9 @@ import { join, resolve } from 'node:path';
  * Tema „Panoul" a adminului (R31, R32, R36; KTD2 din planul
  * docs/plans/2026-10-06-1331-feat-redesign-admin-panoul-plan.md).
  *
- * Ce păzește: adminul are jetoanele LUI, definite o singură dată pe rădăcina
- * adminului, iar regulile adminului nu mai citesc jetoanele `--e3-*` ale
- * paginii publice. Altfel, o schimbare de culoare pe landing ar vopsi și
+ * Ce păzește: adminul are valorile LUI pentru jetoanele comune, definite o singură
+ * dată pe rădăcina adminului, iar regulile adminului nu citesc jetoanele `--e3-*`,
+ * care rămân ale paginii publice. Altfel, o schimbare de culoare pe landing ar vopsi și
  * backoffice-ul — sau invers, tema luminoasă ar ajunge pe pagina publică.
  *
  * Contrastul se calculează din valorile jetoanelor, nu din ochi: o pereche
@@ -32,12 +32,19 @@ const kitAdmin = [
 const admin = kitAdmin.join('\n');
 
 const cssRadacina = readFileSync(join(dirAdmin, 'components/RadacinaAdmin.module.css'), 'utf8');
-const blocTema = /:global\(\.admin-pagina\),\s*\.admin-app\s*\{([^}]*)\}/.exec(cssRadacina)?.[1] ?? '';
+const blocTema = /:global\(html\.admin-pagina\) body,\s*\.admin-app\s*\{([^}]*)\}/.exec(cssRadacina)?.[1] ?? '';
 const jetoane = new Map<string, string[]>();
-for (const m of blocTema.matchAll(/(--pa-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+for (const m of blocTema.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
   jetoane.set(m[1], [...(jetoane.get(m[1]) ?? []), m[2].trim()]);
 }
-const val = (nume: string): string => jetoane.get(nume)?.[0] ?? '';
+const comune = readFileSync(resolve(__dirname, '../../src/shared/styles/tokens.css'), 'utf8');
+const publice = new Map([...comune.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+/** Valoarea din admin; un nume vechi (`--pa-*`) duce la cel comun. */
+const val = (nume: string): string => {
+  const valoare = jetoane.get(nume)?.[0] ?? publice.get(nume) ?? '';
+  const trimite = /^var\((--[a-z0-9-]+)\)$/.exec(valoare)?.[1];
+  return trimite ? val(trimite) : valoare;
+};
 
 const lum = (hex: string): number => {
   const h = hex.replace('#', '');
@@ -67,8 +74,8 @@ describe('tema Panoul a adminului', () => {
   });
 
   it('fiecare jeton folosit în regulile adminului e definit', () => {
-    const folosite = new Set([...admin.matchAll(/var\((--pa-[a-z0-9-]+)/g)].map((m) => m[1]));
-    const lipsa = [...folosite].filter((j) => !jetoane.has(j));
+    const folosite = new Set([...admin.matchAll(/var\((--(?:pa|color|shadow|radius|space|dur|ease|control|font)[a-z0-9-]*)/g)].map((m) => m[1]));
+    const lipsa = [...folosite].filter((j) => !jetoane.has(j) && !publice.has(j));
     expect(lipsa).toEqual([]);
   });
 
