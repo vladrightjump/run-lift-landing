@@ -1,10 +1,9 @@
-.randuri { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 1rem clamp(1rem, 4vw, 2.5rem); }
+.randuri { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: var(--space-16) clamp(var(--space-16), 4vw, var(--space-40)); }
 .inel { width: clamp(6.5rem, 14vw, 10rem); height: auto; }
-.inel circle { fill: none; stroke: var(--e3-surface-tint); stroke-width: 10; }
-.inel circle + circle { stroke: var(--e3-accent); }
-.inel text { fill: var(--e3-text); font-family: Anton,sans-serif; font-size: var(--fs-7xl); }
+.inel circle { fill: none; stroke: var(--color-accent-soft); stroke-width: 10; }
+.inel circle + circle { stroke: var(--color-accent); }
+.inel text { fill: var(--color-text); font-family: var(--font-display); font-size: var(--fs-7xl); }
 .randuri .cifra { margin: 0; }
-.cifra strong { display: block; color: var(--e3-text); font: 400 clamp(2.6rem, 6vw, 4.75rem)/1.1 Anton,Impact,sans-serif; font-variant-numeric: tabular-nums; }
+.cifra strong { display: block; color: var(--color-text); font: 400 clamp(2.6rem, 6vw, 4.75rem)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 .cifra span { display: block; font-size: var(--fs-md); line-height: 1.35; }
-.cifra .citit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.gol { display: grid; justify-items: start; gap: .5rem; }
+.gol { display: grid; justify-items: start; gap: var(--space-8); }

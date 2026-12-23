@@ -1,5 +1,6 @@
 import type { Dashboard, Portal } from '../../../shared/lib/member';
 import { lunaCuAn, vechime } from '../lib/date';
+import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 import styles from './Antet.module.css';
 
@@ -23,6 +24,6 @@ export function Antet({ member, panou, azi, editeaza }: { member: Portal; panou?
       <p><span className={kit.pill} data-tone={ton}>{text}</span>
         {panou && <span>din {lunaCuAn(panou.member_since)}{deCand && ` · de ${deCand}`}</span>}</p>
     </div>
-    {member.first_name && <button type="button" className={kit.buton} onClick={editeaza} aria-label="Editează profilul">Editează</button>}
+    {member.first_name && <Button compact variant="secondary" size="small" onClick={editeaza} aria-label="Editează profilul">Editează</Button>}
   </div>;
 }

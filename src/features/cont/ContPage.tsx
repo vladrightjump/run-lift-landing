@@ -3,11 +3,13 @@ import { googleMembers } from '../../shared/lib/memberAccess';
 import { signOutGoogle } from '../../shared/lib/googleMember';
 import { takeEntryCode } from './data/memberEntry';
 import { memberAuth, useMember } from '../../shared/lib/member';
+import { Button } from '../../shared/ui/Button';
 import { MemberLogin } from '../../shared/ui/MemberLogin';
 import { AccessLayout } from '../../shared/ui/AccessLayout';
 import { EmailLogin } from '../../shared/ui/EmailLogin';
 import { IntrareTelegram } from './components/IntrareTelegram';
 import { PanouMembru } from './components/PanouMembru';
+import schelet from './components/Schelet.module.css';
 import styles from './ContPage.module.css';
 
 export function ContPage() {
@@ -54,9 +56,9 @@ export function ContPage() {
     {error && <p role="alert" className={styles.notice}>Deconectarea nu a reușit. Încearcă din nou.</p>}
     {member ? <PanouMembru key={member.user_id} member={member} update={setMember} join={join} logout={() => void logout()} />
       : failed ? <main className={styles.state}><p role="alert">Contul nu a putut fi încărcat.</p>
-          <button type="button" onClick={reload}>Încearcă din nou</button>
-          <button type="button" onClick={() => void logout()}>Deconectare</button></main>
+          <Button compact variant="secondary" size="small" onClick={reload}>Încearcă din nou</Button>
+          <Button compact variant="secondary" size="small" onClick={() => void logout()}>Deconectare</Button></main>
       : <main className={styles.state} aria-busy="true"><p role="status">Se încarcă profilul…</p>
-        <div className={styles.skeleton} aria-hidden="true"><span /><span /><span /></div></main>}
+        <div className={styles.skeleton} aria-hidden="true"><span className={schelet.bloc} /><span className={schelet.bloc} /><span className={schelet.bloc} /></div></main>}
   </div>;
 }

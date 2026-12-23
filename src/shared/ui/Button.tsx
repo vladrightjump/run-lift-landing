@@ -10,9 +10,9 @@ type Look = {
    * `link` o acțiune dintr-un rând de text.
    */
   variant?: Variant;
-  /** Mărimea literelor de afiș; `ghost`, `link` și `compact` au una singură. */
+  /** Mărimea unui `primary` sau `secondary`; `ghost` și `link` au una singură. */
   size?: Size;
-  /** Un `primary` cu litere de text și colțuri rotunjite, pentru ecranele de cont. */
+  /** Litere de text și colțuri rotunjite, pentru ecranele de cont. Un `link` devine subliniat. */
   compact?: boolean;
   fullWidth?: boolean;
 };
@@ -34,12 +34,12 @@ const SIZES: Record<Size, string> = { small: styles.small, normal: styles.normal
  * trimite formularul decât dacă i se cere (`type="submit"`).
  */
 export const Button = ({ variant = 'primary', size = 'normal', compact = false, fullWidth = false, className, ...rest }: ButtonProps) => {
-  const poster = !compact && (variant === 'primary' || variant === 'secondary');
+  const boxed = variant === 'primary' || variant === 'secondary';
   const classes = [
     styles.button,
-    poster && `${styles.display} ${SIZES[size]}`,
-    compact && styles.compact,
+    boxed && `${compact ? styles.compact : styles.display} ${SIZES[size]}`,
     VARIANTS[variant],
+    compact && variant === 'link' && styles.underlined,
     fullWidth && styles.fullWidth,
     className,
   ].filter(Boolean).join(' ');

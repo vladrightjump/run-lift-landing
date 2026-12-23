@@ -2,13 +2,15 @@ import { useState, type FormEvent } from 'react';
 import type { Panou } from '../data/usePanou';
 import { ziCuAn } from '../lib/date';
 import { citesteTimp, PROBE, recorduri, scrieTimp } from '../lib/progres';
+import { Field, SelectField } from '../../../shared/ui/Field';
+import { Button } from '../../../shared/ui/Button';
+import { Mesaj, type Raspuns } from './Mesaj';
 import kit from './Kit.module.css';
-import formular from './Formular.module.css';
 import styles from './Recorduri.module.css';
 
 export function Recorduri({ sursa, azi }: { sursa: Panou; azi: string }) {
   const [deschis, setDeschis] = useState(false);
-  const [mesaj, setMesaj] = useState<{ text: string; ok: boolean }>();
+  const [mesaj, setMesaj] = useState<Raspuns>();
   const [deSters, setDeSters] = useState<string>();
   const lista = recorduri(sursa.panou!.results);
   const adauga = async (event: FormEvent<HTMLFormElement>) => {
@@ -35,20 +37,20 @@ export function Recorduri({ sursa, azi }: { sursa: Panou; azi: string }) {
       <summary><span>{r.nume}<small>{ziCuAn(r.record.done_on)}{r.castig !== null && <b> · cu {scrieTimp(r.castig)} mai rapid</b>}</small></span>
         <strong>{scrieTimp(r.record.seconds)}</strong></summary>
       <ul>{r.toate.map((x) => <li key={x.id}><span>{ziCuAn(x.done_on)} · {scrieTimp(x.seconds)}</span>
-        <button type="button" className={kit.legatura} disabled={sursa.ocupat === 'dash_result_delete'} onClick={() => void sterge(x.id)}>
-          {deSters === x.id ? 'Sigur ștergi?' : 'Șterge'}</button></li>)}</ul>
+        <Button compact variant="link" disabled={sursa.ocupat === 'dash_result_delete'} onClick={() => void sterge(x.id)}>
+          {deSters === x.id ? 'Sigur ștergi?' : 'Șterge'}</Button></li>)}</ul>
     </details>)}
-    {deschis ? <form className={formular.form} onSubmit={(e) => void adauga(e)}>
-      <label>Proba<select name="proba" defaultValue="run_5k">{Object.entries(PROBE).map(([id, nume]) => <option key={id} value={id}>{nume}</option>)}</select></label>
-      <div className={formular.campuri}>
-        <label>Timp<input name="timp" placeholder="24:10" autoComplete="off" required maxLength={8} /></label>
-        <label>Data<input name="data" type="date" defaultValue={azi} min="2000-01-01" max={azi} required /></label>
+    {deschis ? <form className={kit.form} onSubmit={(e) => void adauga(e)}>
+      <SelectField compact label="Proba" name="proba" defaultValue="run_5k">{Object.entries(PROBE).map(([id, nume]) => <option key={id} value={id}>{nume}</option>)}</SelectField>
+      <div className={kit.campuri}>
+        <Field compact label="Timp" name="timp" placeholder="24:10" autoComplete="off" required maxLength={8} />
+        <Field compact label="Data" name="data" type="date" defaultValue={azi} min="2000-01-01" max={azi} required />
       </div>
-      <div className={formular.actiuni}>
-        <button className={kit.principal} disabled={sursa.ocupat === 'dash_result_add'}>{sursa.ocupat === 'dash_result_add' ? 'Se salvează…' : 'Salvează rezultatul'}</button>
-        <button type="button" className={kit.buton} onClick={() => { setDeschis(false); setMesaj(undefined); }}>Renunță</button>
+      <div className={kit.actiuni}>
+        <Button compact size="large" type="submit" disabled={sursa.ocupat === 'dash_result_add'}>{sursa.ocupat === 'dash_result_add' ? 'Se salvează…' : 'Salvează rezultatul'}</Button>
+        <Button compact variant="secondary" size="small" onClick={() => { setDeschis(false); setMesaj(undefined); }}>Renunță</Button>
       </div>
-    </form> : <button type="button" className={`${kit.buton} ${styles.adauga}`} onClick={() => { setDeschis(true); setMesaj(undefined); }}>Adaugă un rezultat</button>}
-    {mesaj && <p role={mesaj.ok ? 'status' : 'alert'} className={mesaj.ok ? kit.reusit : kit.eroare}>{mesaj.text}</p>}
+    </form> : <Button compact variant="secondary" size="small" className={styles.adauga} onClick={() => { setDeschis(true); setMesaj(undefined); }}>Adaugă un rezultat</Button>}
+    <Mesaj mesaj={mesaj} />
   </section>;
 }

@@ -1,17 +1,15 @@
 .root, .root :where(*, ::before, ::after) { box-sizing: border-box; }
-.root { width: min(100% - 2 * var(--e3-gutter), 72rem); margin: auto; padding-bottom: 4rem; color-scheme: dark; overflow-wrap: anywhere; }
+.root { width: min(100% - 2 * var(--page-gutter), 72rem); margin: auto; padding-bottom: var(--space-64); color-scheme: dark; overflow-wrap: anywhere; }
 .bar { display: flex; align-items: center; min-height: 3.5rem; }
-.bar a { font: 400 var(--fs-7xl)/1 Anton,sans-serif; color: var(--e3-text); text-decoration: none; padding: .5rem 0; }
-.bar span { color: var(--e3-accent); }
-.notice { color: var(--e3-danger-text); }
-.state { margin-top: 1.5rem; }
-.state p { color: var(--e3-muted-strong); }
-.state button { min-height: 44px; margin: .5rem .75rem 0 0; padding: .7rem 1rem; border: 1px solid var(--e3-muted-dim); border-radius: .5rem; background: none; color: var(--e3-text); font: 700 var(--fs-lg) Archivo,sans-serif; cursor: pointer; }
+.bar a { font: 400 var(--fs-7xl)/1 var(--font-display); color: var(--color-text); text-decoration: none; padding: var(--space-8) 0; }
+.bar span { color: var(--color-accent); }
+.notice { color: var(--color-danger-text); }
+.state { margin-top: var(--space-24); }
+.state p { color: var(--color-text-soft); }
+.state button { margin: var(--space-8) var(--space-12) 0 0; }
 /* Forma paginii care urmează: antetul, cardul mare, apoi progresul. */
-.skeleton { display: grid; gap: 1rem; margin-top: 1rem; }
-.skeleton span { height: 8rem; border-radius: 1rem; background: linear-gradient(90deg,var(--e3-surface),var(--e3-surface-hover),var(--e3-surface)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton { display: grid; gap: var(--space-16); margin-top: var(--space-16); }
+.skeleton span { height: 8rem; }
 .skeleton span:first-child { height: 4rem; width: min(100%, 22rem); }
 .skeleton span:nth-child(2) { height: 20rem; }
-@keyframes shimmer { to { background-position: -200% 0; } }
 @media (min-width: 900px) { .skeleton { grid-template-columns: 5fr 3fr; } .skeleton span:first-child { grid-column: 1/-1; } }
-@media (prefers-reduced-motion: reduce) { .skeleton span { animation: none; } }

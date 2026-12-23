@@ -11,6 +11,7 @@ import { PrimulAntrenament } from './PrimulAntrenament';
 import { StareaPanoului } from './StareaPanoului';
 import type { Tab } from './Taburi';
 import { UrmatorulAntrenament } from './UrmatorulAntrenament';
+import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 import styles from './TabAcum.module.css';
 
@@ -23,8 +24,8 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
   // Primul care are loc e deja în cardul mare.
   const urmator = zile.find((z) => z.status === 'scheduled');
   const dupa = zile.filter((z) => z !== urmator).slice(0, 3);
-  return <div className={styles.grila}>
-    <div className={styles.principal}>
+  return <div className={`${kit.grila} ${styles.grila}`}>
+    <div className={kit.coloana}>
       {!inGrup && <PrimulAntrenament member={member} cereGrup={cereGrup} />}
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
       {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} conectare={!inGrup || !urmator} />}
@@ -33,14 +34,14 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
         {(member.group_status === 'approved' || member.schedule_access) && <Feedback sursa={sursa} />}
       </div>
     </div>
-    <div className={styles.lateral}>
+    <div className={kit.coloana}>
       <div className={styles.doarLat}><CineVine zile={zile} /></div>
       {inGrup && dupa.length > 0 && <section className={kit.sectiune}><h2>Urmează</h2>
         <ListaAntrenamente zile={dupa} legat={!!panou?.linked} />
-        <button type="button" className={kit.legatura} onClick={() => alege('grup')}>Tot programul →</button></section>}
+        <Button compact variant="link" onClick={() => alege('grup')}>Tot programul →</Button></section>}
       <Evenimente member={member} panou={panou} />
       {member.online && <section className={kit.sectiune}><h2>Program online</h2>
-        <a className={kit.legatura} href="/antrenamente-online">Deschide programul →</a></section>}
+        <Button compact variant="link" href="/antrenamente-online">Deschide programul →</Button></section>}
     </div>
   </div>;
 }

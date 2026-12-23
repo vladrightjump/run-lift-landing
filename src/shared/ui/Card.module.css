@@ -3,4 +3,5 @@
   background: var(--color-surface); border: 1px solid var(--color-border);
   padding: clamp(var(--space-24), 5vw, var(--space-40));
 }
+:where(.compact) { padding: clamp(var(--space-20), 4vw, var(--space-40)); border: 0; border-radius: var(--radius-xl); }
 :where(.highlighted) { border-color: var(--color-accent); }

@@ -1,6 +1,5 @@
-.intrare { padding: .8rem 0; border-top: 1px solid var(--e3-border); color: var(--e3-text); line-height: 1.45; }
-.intrare summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; list-style: none; cursor: pointer; }
+.intrare { padding: var(--space-12) 0; border-top: 1px solid var(--color-border); color: var(--color-text); line-height: 1.45; }
+.intrare summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); list-style: none; cursor: pointer; }
 .intrare summary::-webkit-details-marker { display: none; }
-.intrare summary > span:first-child::before { content: '▸'; display: inline-block; width: 1.1rem; color: var(--e3-muted); transition: transform var(--e3-dur-fast) var(--e3-ease); }
+.intrare summary > span:first-child::before { content: '▸'; display: inline-block; width: 1.1rem; color: var(--color-muted); transition: transform var(--dur-fast) var(--ease-out); }
 .intrare[open] summary > span:first-child::before { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { .intrare summary > span:first-child::before { transition: none; } }

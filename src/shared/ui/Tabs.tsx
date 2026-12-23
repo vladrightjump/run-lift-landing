@@ -11,9 +11,13 @@ type Props<Id extends string> = {
   onSelect: (id: Id) => void;
   tabId: (id: Id) => string;
   panelId: (id: Id) => string;
+  /** `large` pentru taburile unei secțiuni de prezentare, `line` pentru cele ale unui ecran de lucru. */
+  variant?: keyof typeof VARIANTS;
   /** Numele pe care le caută testele: `x` dă `x-tabs` pe listă și `x-tab` pe fiecare tab. */
   hook?: string;
 };
+
+const VARIANTS = { large: styles.large, line: styles.line };
 
 /**
  * O listă de taburi după modelul WAI-ARIA, cu activare automată: selecția se schimbă la
@@ -21,7 +25,7 @@ type Props<Id extends string> = {
  * capete, iar doar tabul ales e în ordinea Tab. Panourile le randează pagina, cu
  * `role="tabpanel"` și id-urile din `tabId` și `panelId`.
  */
-export const Tabs = <Id extends string>({ label, tabs, selected, onSelect, tabId, panelId, hook }: Props<Id>) => {
+export const Tabs = <Id extends string>({ label, tabs, selected, onSelect, tabId, panelId, variant = 'large', hook }: Props<Id>) => {
   const list = useRef<HTMLDivElement>(null);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -35,7 +39,7 @@ export const Tabs = <Id extends string>({ label, tabs, selected, onSelect, tabId
   };
 
   return (
-    <div ref={list} className={styles.tabs} data-css={hook && `${hook}-tabs`} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    <div ref={list} className={`${styles.tabs} ${VARIANTS[variant]}`} data-css={hook && `${hook}-tabs`} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
       {tabs.map(({ id, content }) => (
         <button
           key={id}
@@ -52,6 +56,9 @@ export const Tabs = <Id extends string>({ label, tabs, selected, onSelect, tabId
           {content}
         </button>
       ))}
+      {variant === 'line' && (
+        <span className={styles.marker} style={{ width: `${100 / tabs.length}%`, transform: `translateX(${tabs.findIndex(({ id }) => id === selected) * 100}%)` }} aria-hidden="true" />
+      )}
     </div>
   );
 };

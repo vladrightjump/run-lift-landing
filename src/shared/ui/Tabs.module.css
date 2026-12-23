@@ -1,30 +1,21 @@
-/* Taburi mari, pe toată lățimea, cu o linie lime sub cel ales. */
-.tabs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  border-top: 1px solid var(--color-border-control);
-  border-bottom: 1px solid var(--color-border-control);
-}
+/* Taburile stau pe coloane egale, cu o linie lime sub cel ales. */
+.tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.tab { min-width: 0; margin: 0; border: 0; background: transparent; color: var(--color-muted); cursor: pointer; }
+.tab:hover { color: var(--color-text); }
 
-.tab {
+/* `large`: titlu și descriere într-un tab, pe toată lățimea paginii. Linia crește sub cel ales. */
+.large { border-block: 1px solid var(--color-border-control); }
+.large .tab {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--space-12);
-  min-width: 0;
-  margin: 0;
   padding: clamp(var(--space-12), 2vw, var(--space-24)) var(--space-6) clamp(var(--space-16), 2vw, var(--space-28)) 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
   text-align: left;
   transition: color var(--dur-slow) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
-
-.tab::after {
+.large .tab::after {
   content: '';
   position: absolute;
   inset: auto 0 -1px;
@@ -34,8 +25,18 @@
   transform-origin: left;
   transition: transform var(--dur-reveal) var(--ease-out);
 }
+.large .tab:active { transform: translateY(1px); }
+.large .tab[aria-selected='true'] { color: var(--color-accent); }
+.large .tab[aria-selected='true']::after { transform: scaleX(1); }
 
-.tab:hover { color: var(--color-text); }
-.tab:active { transform: translateY(1px); }
-.tab[aria-selected='true'] { color: var(--color-accent); }
-.tab[aria-selected='true']::after { transform: scaleX(1); }
+/* `line`: un cuvânt pe tab. Aceeași linie alunecă de la unul la altul; pe cea de sub toate o trage pagina. */
+.line .tab {
+  min-height: 44px; padding: var(--space-8) var(--space-4);
+  font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.line .tab[aria-selected='true'] { color: var(--color-text); }
+.marker {
+  position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--color-accent);
+  transition: transform var(--dur) var(--ease-out);
+}

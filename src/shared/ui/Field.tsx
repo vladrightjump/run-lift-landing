@@ -9,29 +9,49 @@ type Shared = {
   'data-css'?: string;
 };
 
-type TextProps = Shared & {
+type RowProps = Shared & {
   label: string;
   /** Litere de text și colțuri rotunjite, pentru ecranele de cont. */
   compact?: boolean;
   /** Mesajul de sub câmp. Marchează câmpul greșit și ia locul indiciului. */
   error?: string;
   hint?: string;
+};
+
+type TextProps = RowProps & {
   /** Atributul `data-css` al `<input>`-ului. */
   inputCss?: string;
 } & ComponentProps<'input'>;
 
-/** Un câmp de text cu eticheta deasupra. Restul atributelor, și `className`, ajung pe `<input>`. */
-export const Field = ({ label, compact, invalid, error, hint, inputCss, className, 'data-css': dataCss, ...input }: TextProps) => (
+/** Rândul comun: eticheta deasupra, câmpul, apoi eroarea sau indiciul. */
+const Row = ({ label, compact, error, hint, 'data-css': dataCss, children }: Omit<RowProps, 'invalid'> & { children: ReactNode }) => (
   <label className={compact ? `${styles.field} ${styles.compact}` : styles.field} data-css={dataCss}>
     <span className={styles.label}>{label}</span>
-    <input
-      {...input}
-      className={className ? `${styles.input} ${className}` : styles.input}
-      data-css={inputCss}
-      aria-invalid={invalid || !!error || undefined}
-    />
+    {children}
     {error ? <span className={styles.message}>{error}</span> : hint && <span className={styles.hint}>{hint}</span>}
   </label>
+);
+const inputClass = (className?: string) => className ? `${styles.input} ${className}` : styles.input;
+
+/** Un câmp de text cu eticheta deasupra. Restul atributelor, și `className`, ajung pe `<input>`. */
+export const Field = ({ label, compact, invalid, error, hint, inputCss, className, 'data-css': dataCss, ...input }: TextProps) => (
+  <Row label={label} compact={compact} error={error} hint={hint} data-css={dataCss}>
+    <input {...input} className={inputClass(className)} data-css={inputCss} aria-invalid={invalid || !!error || undefined} />
+  </Row>
+);
+
+/** Ca `Field`, pe mai multe rânduri. */
+export const TextareaField = ({ label, compact, invalid, error, hint, className, 'data-css': dataCss, ...area }: RowProps & ComponentProps<'textarea'>) => (
+  <Row label={label} compact={compact} error={error} hint={hint} data-css={dataCss}>
+    <textarea {...area} className={inputClass(className)} aria-invalid={invalid || !!error || undefined} />
+  </Row>
+);
+
+/** Ca `Field`, cu o listă de alegeri. `<option>`-urile vin în `children`. */
+export const SelectField = ({ label, compact, invalid, error, hint, className, 'data-css': dataCss, ...select }: RowProps & ComponentProps<'select'>) => (
+  <Row label={label} compact={compact} error={error} hint={hint} data-css={dataCss}>
+    <select {...select} className={inputClass(className)} aria-invalid={invalid || !!error || undefined} />
+  </Row>
 );
 
 /** Parola unui cont, cu butonul care o arată. `action` stă pe rând cu eticheta. */
