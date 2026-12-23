@@ -287,6 +287,14 @@ O recuperare înseamnă că verificările trec din nou. Poate însemna și că f
 sondajului s-a închis sau că antrenamentul a fost anulat. Monitorul nu testează
 livrarea webhook-ului Telegram și nu confirmă primirea mesajelor de probă.
 
+## Evenimentul în grup
+
+Când o ediție se deschide la înscrieri, botul o postează o singură dată în grup (09:00–21:00, cu botul
+pornit) și ține mesajul la zi. „Vin” deschide conversația privată, unde omul primește linkul personal
+spre formular; același lucru face `/eveniment`. O trimitere neconfirmată nu se repetă, iar organizatorii
+primesc un mesaj. Are nevoie de [migrarea evenimentului](../supabase/sql/supabase-migration-eveniment-in-grup.sql).
+Detalii: [docs/features/eveniment-in-grup.md](../docs/features/eveniment-in-grup.md).
+
 ## Contul de pe site din Telegram
 
 `/cont` în privat trimite un buton cu linkul personal spre parktraining.fit/cont, valabil 10 minute

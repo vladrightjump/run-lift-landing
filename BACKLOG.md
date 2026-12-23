@@ -31,7 +31,6 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Istoric personal** (timpul de la ediția trecută) la ediția 3+.
 - [ ] **Conturi la înscriere, ce a rămas** (bifa e livrată, vezi `docs/features/member-password.md`):
       - banner după înscriere pentru cine n-a bifat contul;
-      - completarea automată a formularului pentru cine e conectat;
       - emailuri despre evenimentele viitoare, numai cu acord separat;
       - refuzul parolelor slabe sau apărute în scurgeri de date (azi se verifică doar lungimea, 12–128).
 - [ ] **Grup WhatsApp/Telegram** al participanților (link în email) + **hashtag** (#runliftmd).
@@ -51,6 +50,11 @@ Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/featur
 - [ ] **Antrenamentul săptămânii** pe cardul următorului antrenament.
 - [ ] **Gestionarea înscrierii la eveniment** din cont.
 - [ ] **Unirea conturilor de către un organizator** și **anularea unei uniri**.
+
+## Evenimentul în grup, ce a rămas
+Livrat: postarea, „Vin / Nu pot” și înscrierea legată de cont (vezi `docs/features/eveniment-in-grup.md`).
+- [ ] **Reminder privat** pentru cine a apăsat „Vin” și nu a trimis formularul.
+- [ ] **Telefonul și data nașterii** completate automat la următoarea înscriere.
 
 ## Igienă / ops
 - [ ] **Reminder automat** (cron programat) în loc de broadcast manual.

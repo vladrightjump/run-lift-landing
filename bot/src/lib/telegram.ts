@@ -139,6 +139,11 @@ export async function answerCallbackQuery(
   }, signal);
 }
 
+// Answers a tap by opening a link: a t.me/<bot>?start=… link takes the person
+// from a group button straight to the private chat.
+export const openFromCallback = (callbackQueryId: string, url: string) =>
+  call("answerCallbackQuery", { callback_query_id: callbackQueryId, url });
+
 // The command menu ("/" in the chat). With a chat scope it shows only in that
 // chat — the organizers' private chats (KTD13); members keep the default menu.
 export async function setMyCommands(

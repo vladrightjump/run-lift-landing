@@ -38,6 +38,7 @@ const GRUPE = [
       { exemplu: '/donation', titlu: 'Gestionează donațiile lunare', text: 'Pregătește lista lunii, alege un membru și data donației sau marchează o excepție. Verifică textul și destinatarii, apoi confirmă trimiterea în privat sau programarea la ora 10:00. Membrii activează mesajele prin /start în privat.' },
       { exemplu: '/eu', titlu: 'Statisticile tale (și ale membrilor)', text: 'Orice membru scrie /eu în privat și vede câte antrenamente are luna asta și în total, seria de săptămâni la rând, locul în grup și pragul următor. Numai el își vede cifrele.' },
       { exemplu: '/cont_grup', titlu: 'Invită grupul în contul de pe site', text: 'Vezi postarea și confirmă publicarea. Fiecare membru apasă butonul și primește în privat linkul lui, valabil 10 minute. Oricine din grup poate scrie și direct /cont botului.' },
+      { exemplu: '/eveniment', titlu: 'Înscrierea la eveniment', text: 'Când o ediție se deschide, botul o anunță singur în grup, o dată, între 09:00 și 21:00. „Vin” trimite în privat linkul spre formular, la fel ca /eveniment. Locul se ocupă numai prin formular.' },
       { exemplu: '/scoate Ion', titlu: 'Scoate o persoană din grup', text: 'Poți căuta și cu /scoate @utilizator. Alegi persoana din rezultate, verifici contul și grupul, apoi confirmi. Numele identice nu sunt alese automat. Botul trimite rezultatul în privat; istoricul persoanei rămâne.' },
     ],
   },

@@ -304,6 +304,13 @@ schimbat, iar comanda apare „eșuată" în „Ultimele comenzi" și pe ecranul
 
 ---
 
+### Evenimentul în grup
+
+Când publici o ediție cu înscrierile deschise, botul o anunță singur în grup, o dată, între 09:00 și
+21:00. Cine apasă „Vin” primește în privat linkul de înscriere. „Vin” arată doar intenția: **locul se
+ocupă numai prin formular**. Dacă schimbi data, locul sau numărul de locuri, mesajul se corectează
+singur. Ca să nu plece anunțul, oprește botul înainte să publici ediția.
+
 ## Când ceva nu merge
 
 | Vezi | Înseamnă | Ce faci |

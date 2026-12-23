@@ -1,0 +1,6 @@
+.grup { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.grup legend { margin-bottom: .55rem; padding: 0; color: var(--e3-text); font-weight: 600; }
+.grup label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .4rem .8rem; border: 1px solid var(--e3-muted-dim); border-radius: .5rem; font-weight: 400; cursor: pointer; }
+.grup label:has(:checked) { border-color: var(--e3-accent); background: #c9f24b14; }
+.grup label:has(:focus-visible) { outline: 2px solid var(--e3-accent); outline-offset: 2px; }
+.grup :is(input[type=radio], input[type=checkbox]) { flex: none; width: 1.1rem; min-height: 0; height: 1.1rem; margin: 0; padding: 0; accent-color: var(--e3-accent); }

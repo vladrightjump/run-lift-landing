@@ -163,18 +163,16 @@ describe('submitRegistration (înscriere la eveniment)', () => {
     });
   });
 
-  it('întoarce id-ul generat de server (pentru emailul de confirmare)', async () => {
-    // `Prefer: return=minimal` nu întoarce rândul, deci id-ul vine din corpul
-    // răspunsului funcției Edge, care l-a generat înainte de insert.
+  it('spune dacă serverul a legat înscrierea de cont', async () => {
     respondOnce(
-      new Response(JSON.stringify({ ok: true, id: 'ffff-1234' }), { status: 200 })
+      new Response(JSON.stringify({ ok: true, id: 'ffff-1234', linked: true }), { status: 200 })
     );
-    await expect(submitRegistration(regData, proofs)).resolves.toBe('ffff-1234');
+    await expect(submitRegistration(regData, proofs)).resolves.toEqual({ linked: true });
   });
 
-  it('un răspuns fără id nu aruncă — înscrierea a reușit oricum', async () => {
-    respondOnce(new Response('{"ok":true}', { status: 200 }));
-    await expect(submitRegistration(regData, proofs)).resolves.toBe('');
+  it('un răspuns fără corp nu aruncă — înscrierea a reușit oricum', async () => {
+    respondOnce(new Response('', { status: 200 }));
+    await expect(submitRegistration(regData, proofs)).resolves.toEqual({ linked: false });
   });
 
   it('duplicatul (409) e recunoscut', async () => {

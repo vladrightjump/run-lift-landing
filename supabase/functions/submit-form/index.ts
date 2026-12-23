@@ -72,6 +72,7 @@ if (!TURNSTILE_SECRET && !TURNSTILE_OPTIONAL) {
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const SITEVERIFY_TIMEOUT_MS = 5_000;
+const LINK_TIMEOUT_MS = 3_000;
 /** Sub atâtea milisecunde de la afișarea formularului, e completare automată. */
 const MIN_FORM_MS = 3_000;
 
@@ -118,6 +119,7 @@ const TABLE: Record<Mode, string> = {
 // serverul pentru adevăr.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^\+?\d{8,15}$/;
+const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SURSE = ["lansare", "despre-noi"];
 // Un cont de Instagram: 1–30 de caractere din litere, cifre, punct și liniuță jos.
@@ -329,6 +331,33 @@ async function insertRow(table: string, row: Row, id?: string): Promise<Response
   });
 }
 
+/**
+ * Leagă înscrierea de contul din care a fost trimisă, ca să apară în el chiar dacă
+ * formularul are alt email. Nu are voie să strice o înscriere deja scrisă: orice eșec
+ * înseamnă doar că rândul nu apare în cont. Ediția și prospețimea le verifică baza.
+ */
+async function linkToAccount(session: string, email: string): Promise<boolean> {
+  if (!UUID_RE.test(session)) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/link_event_signup`, {
+      method: "POST",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: `Bearer ${SERVICE_KEY}`,
+        "Content-Type": "application/json",
+        "Content-Profile": DB_SCHEMA,
+      },
+      body: JSON.stringify({ p_token: session, p_email: email }),
+      signal: AbortSignal.timeout(LINK_TIMEOUT_MS),
+    });
+    if (res.ok) return (await res.json()) === true;
+    console.error("legarea înscrierii de cont a eșuat:", res.status);
+  } catch (err) {
+    console.error("legarea înscrierii de cont a eșuat:", err);
+  }
+  return false;
+}
+
 /** Emailul de confirmare/informare — best-effort, nu blochează succesul. */
 async function fireEmail(payload: Record<string, unknown>): Promise<void> {
   try {
@@ -414,5 +443,8 @@ Deno.serve(async (req) => {
     void fireEmail({ mode: "info", email: str(data.email) });
   }
 
-  return json(req, 200, { ok: true, ...(id ? { id } : {}) });
+  const linked = (mode === "registration" || mode === "waitlist")
+    && await linkToAccount(str(payload.session), str(data.email));
+
+  return json(req, 200, { ok: true, ...(id ? { id } : {}), ...(linked ? { linked } : {}) });
 });

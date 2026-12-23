@@ -17,6 +17,9 @@ function read() {
   return null;
 }
 
+/** Sesiunea deschisă acum, pentru formularul care își leagă înscrierea de cont. */
+export const currentMemberToken = () => read()?.token;
+
 export function saveGoogleMember(value: {token: string; user_id?: string} | {ticket: string}) {
   if (!('token' in value) || !value.user_id) throw new Error('invalid_session');
   localStorage.setItem(key, JSON.stringify({token:value.token, user_id:value.user_id}));

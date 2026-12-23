@@ -31,6 +31,22 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Evenimentul în grupul Telegram — 23 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-eveniment-in-grup](supabase/sql/supabase-migration-eveniment-in-grup.sql) lasă botul să posteze în grup ediția deschisă, leagă înscrierea de contul din care a fost trimisă și primește feedback din cont. Adaugă tabelele `event_group_posts`, `event_group_answers` și `member_event_signups`. Înlocuiește `account_events(text)` cu varianta care primește și contul. Schimbă câte un loc în `account_portal`, `admin_accounts`, `account_dashboard`, `member_email_exchange` și `member_entry`, direct peste corpul live: dacă textul căutat nu apare exact o dată, migrarea se oprește fără să schimbe nimic. Cum funcționează: [docs/features/eveniment-in-grup.md](docs/features/eveniment-in-grup.md).
+
+**Ordinea:** migrarea, apoi `supabase functions deploy submit-form --no-verify-jwt`, apoi merge-ul (site și bot). Site-ul, botul și funcția vechi merg peste baza nouă, iar botul nou nu postează nimic fără migrare.
+
+**Atenție:** la mai puțin de un minut după pornirea botului nou, între 09:00 și 21:00, ediția deschisă pleacă în grup. Ca să nu plece, oprește botul din admin înainte de merge.
+
+**Verificare după aplicare:**
+
+- `select runlift.event_group_state();` arată ediția publicată, locurile și `message_id` gol.
+- `select has_function_privilege('anon','runlift.link_event_signup(uuid,text)','execute'), has_function_privilege('anon','runlift.claim_event_post(text)','execute');` întoarce `false, false`.
+- `select user_id, jsonb_array_length(runlift.account_events(member_email,user_id)) from runlift.member_accounts;` arată aceleași înscrieri ca înainte.
+
+**Întoarcere:** întâi site-ul, botul și funcția la versiunea veche, apoi corpurile vechi ale celor cinci funcții și `account_events(text)`, din instantanee. Tabelele noi pot rămâne.
+
 ## Intrarea din Telegram — 22 decembrie 2026 (aplicată pe 22 decembrie 2026)
 
 [Migrarea supabase-migration-intrare-telegram](supabase/sql/supabase-migration-intrare-telegram.sql) permite conturi fără email, deschise cu un link personal din bot, și unirea lor cu un cont cu email. Adaugă tabelele `member_entry_codes` și `member_access_notices`, coloanele `group_blocked` și `online_blocked` și o singură regulă de acces la grup (`runlift.group_access`). Recreează `account_portal`, `account_dashboard`, `admin_accounts`, `google_member`, `copy_site_answers`, `notify_member_access` și `public.merge_members`. Cum funcționează: [docs/features/panou-membru.md](docs/features/panou-membru.md).

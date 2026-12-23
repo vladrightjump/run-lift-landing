@@ -21,13 +21,14 @@ De aceea protecția nu e „adaugă un widget", ci trei schimbări care depind u
 ## Soluția
 
 ```
-browser ──[mode, token, hp, elapsed, data]──▶ Edge: submit-form
+browser ──[mode, token, hp, elapsed, data, session]──▶ Edge: submit-form
                                                 │
                                                 ├─ honeypot completat?  → 400 bot
                                                 ├─ elapsed < 3s?        → 400 too_fast
                                                 ├─ Cloudflare siteverify → 403 captcha_failed
                                                 ├─ validare (ex-WITH CHECK din RLS)
                                                 └─ INSERT cu service_role → PostgREST
+                                                     ├─ link_event_signup (cu sesiune de cont, best-effort)
                                                      └─ send-email (best-effort)
 ```
 

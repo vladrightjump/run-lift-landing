@@ -1,7 +1,8 @@
 // "Contul meu": a one-time link that opens the website account of the person
-// who asks. The link is sent only in the private chat, as a button. The database
-// decides who may have one (public.issue_member_entry); the bot only makes sure
-// that the recorded group membership is fresh.
+// who asks. For an event, the same link continues to the registration form. It
+// is sent only in the private chat, as a button. The database decides who may
+// have one (public.issue_member_entry); the bot only makes sure that the
+// recorded group membership is fresh.
 import { botFailure, unreportedFailure } from './lib/log.js';
 import { ensureMember, membershipState, recordMembership } from './lib/membership.js';
 import { createAdminClient } from './lib/supabase.js';
@@ -43,7 +44,7 @@ const livePorts = (): AccountEntryPorts => ({
   answer: (id) => answerCallbackQuery(id),
 });
 
-async function openAccount(user: User, ports: AccountEntryPorts): Promise<void> {
+async function openAccount(user: User, ports: AccountEntryPorts, event = false): Promise<void> {
   const started = performance.now();
   // Without an answer from Telegram, the last recorded state decides.
   await ports.refresh(user).catch((error) => botFailure('account_entry.membership', 'telegram', started, error));
@@ -56,7 +57,14 @@ async function openAccount(user: User, ports: AccountEntryPorts): Promise<void> 
     return;
   }
   if (entry.status === 'not_member') {
-    await ports.send(user.id, 'De aici își pot deschide un cont doar membrii actuali ai grupului de antrenament. Dacă ai deja cont cu email, intră pe parktraining.fit/cont.');
+    await ports.send(user.id, event
+      ? 'Linkul personal e doar pentru membrii grupului de antrenament. Te poți înscrie direct pe parktraining.fit/inscriere.'
+      : 'De aici își pot deschide un cont doar membrii actuali ai grupului de antrenament. Dacă ai deja cont cu email, intră pe parktraining.fit/cont.');
+    return;
+  }
+  if (event) {
+    await ports.send(user.id, 'Linkul tău de înscriere e gata. Îți deschide contul de pe site și te duce la formular. Locul e al tău după ce îl trimiți.\n\nMerge o singură dată, în următoarele 10 minute. Nu îl trimite altcuiva.',
+      [[{ text: 'Înscrie-mă la eveniment', url: `${SITE}?eveniment#intra=${entry.code}` }]]);
     return;
   }
   await ports.send(user.id, 'Linkul tău personal e gata. Merge o singură dată, în următoarele 10 minute. Nu îl trimite altcuiva: deschide contul tău.',
@@ -64,8 +72,9 @@ async function openAccount(user: User, ports: AccountEntryPorts): Promise<void> 
 }
 
 export async function accountEntryText(user: User, text: string, ports = livePorts()): Promise<boolean> {
-  if (!/^\/(?:cont(?:@\w+)?|start(?:@\w+)?\s+cont)$/i.test(text)) return false;
-  await openAccount(user, ports);
+  const target = /^\/(?:start(?:@\w+)?\s+)?(cont|eveniment)(?:@\w+)?$/i.exec(text)?.[1];
+  if (!target) return false;
+  await openAccount(user, ports, target.toLowerCase() === 'eveniment');
   return true;
 }
 

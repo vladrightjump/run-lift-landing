@@ -1,6 +1,7 @@
 import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
 import { accountEntryCallback, accountEntryText } from './account-entry.js';
 import { accountLinkCallback, accountLinkText } from './account-link.js';
+import { eventInGroup } from './event-post.js';
 import { donationCallback, donationText } from './donation-control.js';
 import { birthdaySettings } from './birthday-settings.js';
 import { broadcastControl } from './broadcast-control.js';
@@ -174,6 +175,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
       return true;
     }
     if (cb?.data?.startsWith('ac:')) { await accountLinkCallback(cb); return true; }
+    if (cb?.data?.startsWith('ev:')) { await eventInGroup.callback(cb); return true; }
     if (cb?.data === 'ct:open') { await accountEntryCallback(cb); return true; }
     if (cb?.data?.startsWith('bd:')) {
       await birthdaySettings.callback({

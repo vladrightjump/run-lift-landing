@@ -42,6 +42,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-bot-anunturi.sql',
   '../../../supabase/sql/supabase-migration-profil-dashboard.sql',
   '../../../supabase/sql/supabase-migration-intrare-telegram.sql',
+  '../../../supabase/sql/supabase-migration-eveniment-in-grup.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -95,6 +96,7 @@ const TABELE = [
   'member_challenges', 'member_passwords',
   'member_dashboards', 'member_link_codes', 'member_answers', 'member_results',
   'member_entry_codes', 'member_access_notices',
+  'event_group_posts', 'event_group_answers', 'member_event_signups',
   'member_accounts', 'member_workouts', 'google_admin_links', 'google_proofs', 'google_member_sessions',
   'donation_months', 'donation_members', 'training_dm_log',
   'telegram_feedback_invites',
