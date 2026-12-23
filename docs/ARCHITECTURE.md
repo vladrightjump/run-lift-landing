@@ -102,12 +102,19 @@ tipografia, focusul vizibil și regula de bază pentru mișcare redusă. Intrăr
 care le cer, cu numele și valorile existente.
 
 Un modul nu scrie din nou ce există în `tokens.css`. Mărimea unui text se alege din
-scara `--fs-*`, iar o culoare care are jeton se ia prin `var(--e3-*)`, în admin doar prin
-`var(--pa-*)`. Titlurile mari folosesc `clamp()` sau o mărime proprie de cel puțin 24px.
+scara `--fs-*`, iar o culoare care are jeton se ia prin el. Titlurile mari folosesc
+`clamp()` sau o mărime proprie de cel puțin 24px.
 Formularele scurte publice pornesc de la `FormularPublic.module.css`, iar textul pentru
 cititoare de ecran folosește `Ascuns.module.css`. Garda
 [`jetoaneCss`](../tests/unit/jetoaneCss.test.ts) pică la o mărime sau o culoare scrisă
 de mână și la o variabilă care nu există.
+
+Site-ul și adminul folosesc aceleași nume: `--color-*`, `--space-*`, `--radius-*`,
+`--shadow-*`, `--dur-*`, `--ease-*`, `--control-*`. `tokens.css` are valorile publice, iar
+`RadacinaAdmin.module.css` le suprascrie pe ale adminului, pe `<body>` și pe rădăcina lui,
+nu pe `<html>`. Numele vechi, `--e3-*` pentru site și `--pa-*` pentru admin, doar trimit la
+cele comune și dispar pe măsură ce ecranele trec pe ele; codul nou nu le folosește. Până
+atunci, un stil din admin nu citește `--e3-*`.
 
 Modulele comune se importă înaintea modulului propriu, legat ca `styles`, pentru
 ca suprascrierile cu specificitate egală să păstreze ordinea. Piesele comune ale
