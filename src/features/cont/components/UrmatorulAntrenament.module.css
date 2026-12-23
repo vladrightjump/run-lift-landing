@@ -1,26 +1,25 @@
-.card { padding: clamp(1.1rem, 3vw, 2rem); border-radius: 1rem; background: var(--e3-surface); color: var(--e3-text); transition: background-color var(--e3-dur) var(--e3-ease); }
+.card { padding: clamp(var(--space-16), 3vw, var(--space-32)); color: var(--color-text); transition: background-color var(--dur-slow) var(--ease-out); }
 .card p { margin: 0; line-height: 1.45; }
-.card h2 { margin: 0; color: var(--e3-muted-strong); font: 700 var(--fs-lg)/1.3 Archivo,sans-serif; }
-.card .anulat { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .9rem; padding-bottom: .9rem; border-bottom: 1px solid var(--e3-border); color: var(--e3-muted-strong); }
-.card .cand { display: flex; flex-wrap: wrap; gap: 0 .3em; margin: .35rem 0 .3rem; font: 400 clamp(3.4rem, 9vw, 7rem)/1.08 Anton,Impact,sans-serif; text-transform: uppercase; }
-.cand span:last-child { color: var(--e3-accent); font-variant-numeric: tabular-nums; }
+.card h2 { margin: 0; color: var(--color-text-soft); font: 700 var(--fs-lg)/1.3 var(--font-body); }
+.card .anulat { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); margin-bottom: var(--space-14); padding-bottom: var(--space-14); border-bottom: 1px solid var(--color-border); color: var(--color-text-soft); }
+.card .cand { display: flex; flex-wrap: wrap; gap: 0 .3em; margin: var(--space-6) 0 var(--space-4); font: 400 clamp(3.4rem, 9vw, 7rem)/1.08 var(--font-display); text-transform: uppercase; }
+.cand span:last-child { color: var(--color-accent); font-variant-numeric: tabular-nums; }
 .detalii { font-size: var(--fs-3xl); }
-.card .loc { margin-top: .35rem; color: var(--e3-muted-strong); }
+.card .loc { margin-top: var(--space-6); color: var(--color-text-soft); }
 .loc a { color: inherit; font-weight: 700; text-underline-offset: .25em; white-space: nowrap; }
-.card .venite { display: flex; align-items: center; gap: .65rem; min-height: 2rem; margin-top: .8rem; font-weight: 600; }
+.card .venite { display: flex; align-items: center; gap: var(--space-10); min-height: 2rem; margin-top: var(--space-12); font-weight: 600; }
 .cercuri { display: inline-flex; }
-.cercuri span { display: grid; place-items: center; width: 2rem; height: 2rem; margin-left: -.45rem; border: 2px solid var(--e3-surface); border-radius: 50%; background: var(--e3-accent-dim); color: var(--e3-text); font-size: var(--fs-sm); font-weight: 700; }
+.cercuri span { display: grid; place-items: center; width: 2rem; height: 2rem; margin-left: -.45rem; border: 2px solid var(--color-surface); border-radius: 50%; background: var(--color-accent-dim); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; }
 .cercuri span:first-child { margin-left: 0; }
-.actiuni { display: grid; gap: .6rem; margin-top: 1rem; }
-.confirmat, .refuzat { display: flex; align-items: center; gap: .5rem; min-height: 44px; font-size: var(--fs-3xl); font-weight: 700; }
+.actiuni { display: grid; gap: var(--space-10); margin-top: var(--space-16); }
+.confirmat, .refuzat { display: flex; align-items: center; gap: var(--space-8); min-height: 44px; font-size: var(--fs-3xl); font-weight: 700; }
 .confirmat svg { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: currentColor; stroke-width: 3; }
 /* Confirmat: tot cardul își schimbă fața, ca răspunsul să se vadă dintr-o privire. */
-.card[data-raspuns=yes] { background: var(--e3-accent); color: var(--e3-bg); }
-.card[data-raspuns=yes] h2, .card[data-raspuns=yes] .loc, .card[data-raspuns=yes] .anulat { color: var(--e3-bg); }
+.card[data-raspuns=yes] { background: var(--color-accent); color: var(--color-bg); }
+.card[data-raspuns=yes] h2, .card[data-raspuns=yes] .loc, .card[data-raspuns=yes] .anulat { color: var(--color-bg); }
 .card[data-raspuns=yes] .cand span:last-child { color: inherit; }
-.card[data-raspuns=yes] .cercuri span { border-color: var(--e3-accent); }
-.card[data-raspuns=yes] button { border-color: var(--e3-bg); color: var(--e3-bg); }
-.card[data-raspuns=yes] [role=alert] { color: var(--e3-danger-bg); }
-.card[data-raspuns=yes] :is(a, button):focus-visible { outline-color: var(--e3-bg); }
-@media (min-width: 560px) { .actiuni { grid-template-columns: auto auto 1fr; align-items: center; justify-content: start; } .actiuni p { max-width: 22rem; } .actiuni button { min-width: 9rem; min-height: 52px; } }
-@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+.card[data-raspuns=yes] .cercuri span { border-color: var(--color-accent); }
+.card[data-raspuns=yes] button { border-color: var(--color-bg); --button-color: var(--color-bg); }
+.card[data-raspuns=yes] [role=alert] { color: var(--color-danger-soft); }
+.card[data-raspuns=yes] :is(a, button):focus-visible { outline-color: var(--color-bg); }
+@media (min-width: 640px) { .actiuni { grid-template-columns: auto auto 1fr; align-items: center; justify-content: start; } .actiuni p { max-width: 22rem; } .actiuni button { min-width: 9rem; min-height: 52px; } }

@@ -12,14 +12,14 @@ import styles from './TabProgres.module.css';
 
 export function TabProgres({ member, sursa, cifre, azi }: { member: Portal; sursa: Panou; cifre?: Progres; azi: string }) {
   const { panou } = sursa;
-  return <div className={styles.grila}>
+  return <div className={kit.grila}>
     {!panou ? <StareaPanoului sursa={sursa} /> : <>
-      <div className={styles.coloana}>
+      <div className={kit.coloana}>
         <CardProgres sursa={sursa} cifre={cifre} />
         {cifre && <Obiectiv sursa={sursa} />}
         {!!cifre?.total && <CalendarPrezente zile={panou.trainings} />}
       </div>
-      <div className={styles.coloana}>
+      <div className={kit.coloana}>
         <Recorduri sursa={sursa} azi={azi} />
         {!!cifre?.total && <section className={kit.sectiune}><h2>Insigne</h2>
           <ul className={styles.insigne}>{insigne(cifre).map((i) => <li key={i.nume} data-obtinuta={i.obtinuta}>

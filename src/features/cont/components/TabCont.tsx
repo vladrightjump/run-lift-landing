@@ -3,14 +3,12 @@ import { googleMembers } from '../../../shared/lib/memberAccess';
 import { memberRequest, newsBy, type Portal } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
 import { AdaugaEmail } from './AdaugaEmail';
+import { Mesaj, type Raspuns } from './Mesaj';
 import { SetariTelegram } from './SetariTelegram';
+import { Field } from '../../../shared/ui/Field';
+import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
-import formular from './Formular.module.css';
 import styles from './TabCont.module.css';
-
-type Mesaj = { text: string; ok: boolean };
-const Raspuns = ({ mesaj }: { mesaj?: Mesaj }) => mesaj
-  ? <p role={mesaj.ok ? 'status' : 'alert'} className={mesaj.ok ? kit.reusit : kit.eroare}>{mesaj.text}</p> : null;
 
 export function TabCont({ member, sursa, update, cere, setCere, prenume, logout }: {
   member: Portal; sursa: Panou; update: (value: Portal) => void; cere: boolean; setCere: (v: boolean) => void;
@@ -18,8 +16,8 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
 }) {
   const [ocupat, setOcupat] = useState(false);
   const sectiuneEmail = useRef<HTMLElement>(null);
-  const [mesaj, setMesaj] = useState<Mesaj>();
-  const [mesajOnline, setMesajOnline] = useState<Mesaj>();
+  const [mesaj, setMesaj] = useState<Raspuns>();
+  const [mesajOnline, setMesajOnline] = useState<Raspuns>();
   const poateCere = member.group_status === 'none' || member.group_status === 'declined';
   const cerere = cere && poateCere;
   const cerereOnline = member.online_request ?? 'none';
@@ -48,45 +46,45 @@ export function TabCont({ member, sursa, update, cere, setCere, prenume, logout 
     finally { setOcupat(false); }
   }
 
-  return <div className={styles.grila}>
+  return <div className={kit.grila}>
     <section className={kit.sectiune}><h2>{cerere ? 'Cerere de înscriere în grup' : 'Datele mele'}</h2>
       <p>{member.email ?? 'Fără email. Intri în cont din Telegram.'}</p>
-      <form className={formular.form} onSubmit={(e) => void salveaza(e)}>
-        <div className={formular.campuri}>
-          <label>Prenume<input ref={prenume} name="first_name" defaultValue={member.first_name} autoComplete="given-name" required maxLength={80} /></label>
-          <label>Nume<input name="last_name" defaultValue={member.last_name} autoComplete="family-name" required maxLength={80} /></label>
+      <form className={kit.form} onSubmit={(e) => void salveaza(e)}>
+        <div className={kit.campuri}>
+          <Field compact label="Prenume" ref={prenume} name="first_name" defaultValue={member.first_name} autoComplete="given-name" required maxLength={80} />
+          <Field compact label="Nume" name="last_name" defaultValue={member.last_name} autoComplete="family-name" required maxLength={80} />
         </div>
         <p>Organizatorii pot vedea datele profilului tău și obiectivele din „Acum”. Notele din jurnal și recordurile rămân private.</p>
-        <div className={formular.actiuni}>
+        <div className={kit.actiuni}>
           {/* Acțiunea principală stă prima și în DOM, nu doar vizual, ca ordinea tabului să urmeze ce se vede. */}
-          {cerere && <button type="submit" className={kit.principal} value="apply" disabled={ocupat}>Salvează și solicită acces în grup</button>}
-          <button className={cerere ? kit.buton : kit.principal} disabled={ocupat}>{ocupat ? 'Se salvează…' : 'Salvează profilul'}</button>
-          {cerere && member.first_name && <button type="button" className={kit.buton} disabled={ocupat} onClick={() => setCere(false)}>Renunță</button>}
+          {cerere && <Button compact size="large" type="submit" value="apply" disabled={ocupat}>Salvează și solicită acces în grup</Button>}
+          <Button compact variant={cerere ? 'secondary' : 'primary'} size={cerere ? 'small' : 'large'} type="submit" disabled={ocupat}>{ocupat ? 'Se salvează…' : 'Salvează profilul'}</Button>
+          {cerere && member.first_name && <Button compact variant="secondary" size="small" disabled={ocupat} onClick={() => setCere(false)}>Renunță</Button>}
         </div>
       </form>
-      <Raspuns mesaj={mesaj} />
+      <Mesaj mesaj={mesaj} />
     </section>
-    <div className={styles.coloana}>
+    <div className={kit.coloana}>
       {googleMembers && !member.email && <AdaugaEmail member={member} update={update} sectiune={sectiuneEmail} />}
       <SetariTelegram sursa={sursa} faraEmail={!member.email} spreEmail={() => sectiuneEmail.current?.focus()} />
       <section className={kit.sectiune}><h2>Accesele mele</h2>
         <div className={kit.rand}><span>Grupul din parc</span>
           {member.group_status === 'approved' ? <span className={kit.pill} data-tone="ok">Activ</span>
             : member.group_status === 'pending' ? <span className={kit.pill} data-tone="wait">În verificare</span>
-            : <button type="button" className={kit.buton} onClick={() => { setCere(true); prenume.current?.focus(); }}>Solicită acces în grup</button>}
+            : <Button compact variant="secondary" size="small" onClick={() => { setCere(true); prenume.current?.focus(); }}>Solicită acces în grup</Button>}
           {member.group_status === 'declined' && <small>Cererea ta nu a fost aprobată. Poți trimite una nouă.</small>}
         </div>
         <div className={kit.rand}><span>Antrenamente online</span>
           {member.online ? <span className={kit.pill} data-tone="ok">Activ</span>
             : cerereOnline === 'pending' ? <span className={kit.pill} data-tone="wait">În verificare</span>
-            : <button type="button" className={kit.buton} onClick={() => void cereOnline()} disabled={ocupat}>{ocupat ? 'Se trimite…' : 'Solicită acces online'}</button>}
+            : <Button compact variant="secondary" size="small" onClick={() => void cereOnline()} disabled={ocupat}>{ocupat ? 'Se trimite…' : 'Solicită acces online'}</Button>}
           {!member.online && <small>{cerereOnline === 'pending' ? `Organizatorii verifică cererea ta pentru programul online. Primești ${newsBy(member)} când decid.`
             : cerereOnline === 'declined' ? 'Cererea ta nu a fost aprobată. Poți cere din nou.'
             : 'Program HYROX personal, cu jurnal de antrenament.'}</small>}
         </div>
-        <Raspuns mesaj={mesajOnline} />
+        <Mesaj mesaj={mesajOnline} />
       </section>
-      <button type="button" className={`${kit.buton} ${styles.iesire}`} onClick={logout}>Deconectare</button>
+      <Button compact variant="secondary" size="small" className={styles.iesire} onClick={logout}>Deconectare</Button>
     </div>
   </div>;
 }

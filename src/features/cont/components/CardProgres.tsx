@@ -4,6 +4,7 @@ import { useCountUp } from '../../../shared/lib/useCountUp';
 import type { Panou } from '../data/usePanou';
 import type { Progres } from '../lib/progres';
 import { ConectareTelegram } from './ConectareTelegram';
+import ascuns from '../../../shared/ui/Ascuns.module.css';
 import kit from './Kit.module.css';
 import styles from './CardProgres.module.css';
 
@@ -33,7 +34,7 @@ function InelLuna({ facute, tinta }: { facute: number; tinta: number }) {
 function Cifra({ valoare, text }: { valoare: number; text: string }) {
   const numar = useCountUp(valoare);
   return <p className={styles.cifra}><strong aria-hidden="true">{numar ?? 0}</strong><span aria-hidden="true">{text}</span>
-    <span className={styles.citit}>{valoare} {text}</span></p>;
+    <span className={ascuns.ascuns}>{valoare} {text}</span></p>;
 }
 
 /** `conectare` lipsește când butonul e deja în cardul de deasupra. */

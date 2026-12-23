@@ -6,6 +6,8 @@ import { ziScurta, ziuaSaptamanii } from '../lib/date';
 import { panaLa } from '../lib/progres';
 import { ConectareTelegram } from './ConectareTelegram';
 import { Sageata } from './Sageata';
+import { Card } from '../../../shared/ui/Card';
+import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 import styles from './UrmatorulAntrenament.module.css';
 
@@ -28,7 +30,7 @@ function Venite({ nume }: { nume: string[] }) {
 
 export function UrmatorulAntrenament({ sursa, acum }: { sursa: Panou; acum: number }) {
   const [eroare, setEroare] = useState(false);
-  const card = useRef<HTMLElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const zile = sursa.panou!.upcoming.filter((z) => Date.parse(z.at) > acum);
   const urmator = zile.find((z) => z.status === 'scheduled');
   const anulat = zile[0]?.status === 'cancelled' ? zile[0] : undefined;
@@ -42,10 +44,10 @@ export function UrmatorulAntrenament({ sursa, acum }: { sursa: Panou; acum: numb
     } catch { setEroare(true); sursa.reincarca(); }
   };
   const ocupat = sursa.ocupat === 'dash_answer';
-  const vin = (text: string) => <button type="button" className={kit.principal} disabled={ocupat} onClick={() => void raspunde(urmator!, 'yes')}>{text}</button>;
-  const nuVin = (text: string) => <button type="button" className={kit.buton} disabled={ocupat} onClick={() => void raspunde(urmator!, 'no')}>{text}</button>;
+  const vin = (text: string) => <Button compact size="large" disabled={ocupat} onClick={() => void raspunde(urmator!, 'yes')}>{text}</Button>;
+  const nuVin = (text: string) => <Button compact variant="secondary" size="small" disabled={ocupat} onClick={() => void raspunde(urmator!, 'no')}>{text}</Button>;
 
-  return <section className={styles.card} ref={card} aria-label="Următorul antrenament" data-raspuns={raspuns ?? 'fara'}>
+  return <Card compact as="section" className={styles.card} ref={card} aria-label="Următorul antrenament" data-raspuns={raspuns ?? 'fara'}>
     {anulat && <p className={styles.anulat}><span className={kit.pill} data-tone="bad">Anulat</span>
       {ziuaSaptamanii(anulat.date)}, {ziScurta(anulat.date)}, {anulat.starts_at}</p>}
     <h2>{anulat ? 'Următorul care are loc' : 'Următorul antrenament'}</h2>
@@ -63,5 +65,5 @@ export function UrmatorulAntrenament({ sursa, acum }: { sursa: Panou; acum: numb
       </div>
       {eroare && <p role="alert" className={kit.eroare}>Răspunsul nu a fost salvat. Verifică programul și încearcă din nou.</p>}
     </>}
-  </section>;
+  </Card>;
 }

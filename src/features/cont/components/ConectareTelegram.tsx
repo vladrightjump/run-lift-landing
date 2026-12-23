@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useNow } from '../../../shared/lib/useNow';
 import { linkValabil, type Panou } from '../data/usePanou';
+import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 
 /**
@@ -21,13 +22,13 @@ export function ConectareTelegram({ sursa, text }: { sursa: Panou; text: string 
     try { await sursa.cereLink(); } catch { setEroare(true); }
   };
   if (valabil) return <>
-    <a className={kit.principal} href={sursa.link!.adresa} target="_blank" rel="noreferrer" onClick={sursa.linkApasat}>{text}</a>
+    <Button compact size="large" href={sursa.link!.adresa} target="_blank" rel="noreferrer" onClick={sursa.linkApasat}>{text}</Button>
     <p>{sursa.link!.apasat ? 'Aștept confirmarea din Telegram. Apasă Start în josul conversației cu botul, confirmă contul, apoi revino aici.'
       : 'Se deschide Telegram: apasă Start în josul conversației, confirmă contul, apoi revino aici.'}</p>
-    {sursa.link!.apasat && <button type="button" className={kit.legatura} disabled={ocupat} onClick={() => void cere()}>Cere alt link</button>}
+    {sursa.link!.apasat && <Button compact variant="link" disabled={ocupat} onClick={() => void cere()}>Cere alt link</Button>}
   </>;
   return <>
-    <button type="button" className={kit.principal} disabled={ocupat} onClick={() => void cere()}>{text}</button>
+    <Button compact size="large" disabled={ocupat} onClick={() => void cere()}>{text}</Button>
     {eroare && <p role="alert" className={kit.eroare}>Linkul nu a putut fi creat. Încearcă din nou.</p>}
   </>;
 }

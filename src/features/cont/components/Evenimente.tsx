@@ -1,5 +1,6 @@
 import type { Dashboard, Portal } from '../../../shared/lib/member';
 import { momentComplet } from '../../../shared/lib/formatare';
+import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 
 const eticheta = { registered: 'Înscris', waiting: 'Pe lista de așteptare', withdrawn: 'Retras' };
@@ -17,7 +18,7 @@ export function Evenimente({ member, panou, istoric = false }: { member: Portal;
       <strong>Run + Lift · Ediția {e.edition}</strong><span className={kit.pill} data-tone={ton[e.status]}>{eticheta[e.status]}</span>
     </div>)}
     {member.registration_open && !curente.some((e) => e.status !== 'withdrawn') &&
-      <a className={kit.legatura} href="/inscriere">Înscrie-te la eveniment →</a>}
+      <Button compact variant="link" href="/inscriere">Înscrie-te la eveniment →</Button>}
     {!member.registration_open && !curente.length && !trecute.length && <p>Înscrierile sunt închise.</p>}
     {istoric && trecute.length > 0 && <><h3>Ediții anterioare</h3>
       {trecute.map((e) => <div className={kit.rand} key={e.edition + e.status}>

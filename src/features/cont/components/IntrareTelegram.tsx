@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { replaceGoogleMember } from '../../../shared/lib/googleMember';
 import { botLink, openEntry, type EntryReply } from '../data/memberEntry';
 import { Sageata } from './Sageata';
+import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
-import formular from './Formular.module.css';
 
 type Stare = Exclude<EntryReply, { status: 'open' }> | { status: 'verifica' | 'eroare' | 'refuzat' };
 
@@ -44,14 +44,14 @@ export function IntrareTelegram({ cod, conectat, gata, eveniment = false }: {
   if (stare.status === 'verifica') return <><h1>Contul meu</h1><p role="status">Se verifică linkul…</p></>;
   if (stare.status === 'eroare') return <><h1>Contul meu</h1>
     <p role="alert">Linkul nu a putut fi verificat. Verifică internetul și încearcă din nou.</p>
-    <div className={formular.form}><button type="button" className={kit.principal}
-      onClick={() => { setStare({ status: 'verifica' }); void verifica(); }}>Încearcă din nou</button></div></>;
+    <div className={kit.form}><Button compact size="large"
+      onClick={() => { setStare({ status: 'verifica' }); void verifica(); }}>Încearcă din nou</Button></div></>;
   if (stare.status === 'confirm') return <><h1>Ești {stare.name}?</h1>
     <p>{eveniment ? 'Îți deschidem contul, apoi completezi înscrierea la eveniment. O vezi după aceea în cont.' : 'Linkul din Telegram deschide acest cont pe dispozitivul tău.'}{conectat !== undefined &&
       ` Ești deja conectat aici${conectat && ` ca ${conectat}`}. Sesiunea aceea se va închide.`}</p>
-    <div className={formular.form}>
-      <button type="button" className={kit.principal} disabled={ocupat} onClick={() => void intra()}>{ocupat ? 'Se deschide…' : eveniment ? 'Da, mergi la înscriere' : 'Da, intră în cont'}</button>
-      <button type="button" className={kit.buton} disabled={ocupat} onClick={() => setStare({ status: 'refuzat' })}>Nu sunt eu</button>
+    <div className={kit.form}>
+      <Button compact size="large" disabled={ocupat} onClick={() => void intra()}>{ocupat ? 'Se deschide…' : eveniment ? 'Da, mergi la înscriere' : 'Da, intră în cont'}</Button>
+      <Button compact variant="secondary" size="small" disabled={ocupat} onClick={() => setStare({ status: 'refuzat' })}>Nu sunt eu</Button>
     </div>
     {eroare && <p role="alert" className={kit.eroare}>Contul nu a putut fi deschis. Încearcă din nou.</p>}</>;
 
@@ -60,9 +60,9 @@ export function IntrareTelegram({ cod, conectat, gata, eveniment = false }: {
     <p role="status">{stare.status === 'expired' ? `Un link merge o singură dată, timp de 10 minute. Scrie ${eveniment ? '/eveniment' : '/cont'} botului ca să primești altul.`
       : stare.status === 'refuzat' ? 'Linkul era pentru alt cont. Cere linkul tău din conversația ta cu botul sau intră cu emailul.'
       : 'Nu mai ești în grupul din Telegram. Scrie-i unui organizator dacă vrei să revii.'}</p>
-    <div className={formular.form}>
-      {bot && <a className={kit.principal} href={bot}>Cere alt link în Telegram <Sageata /></a>}
-      {eveniment ? <a className={kit.buton} href="/inscriere">Mergi la înscriere fără acest cont</a>
-        : <button type="button" className={kit.buton} onClick={gata}>Mergi la Contul meu</button>}
+    <div className={kit.form}>
+      {bot && <Button compact size="large" href={bot}>Cere alt link în Telegram <Sageata /></Button>}
+      {eveniment ? <Button compact variant="secondary" size="small" href="/inscriere">Mergi la înscriere fără acest cont</Button>
+        : <Button compact variant="secondary" size="small" onClick={gata}>Mergi la Contul meu</Button>}
     </div></>;
 }
