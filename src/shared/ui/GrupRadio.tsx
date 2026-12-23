@@ -25,7 +25,7 @@ type Props<T extends string> = {
  * radio le face pe toate trei fără nimic în plus.
  *
  * De ce nu o listă derulantă: cu două-trei variante, lista ascunde tocmai
- * informația pentru care există alegerea. Setul care crește e `ListaDerulanta`.
+ * informația pentru care există alegerea. Un set care crește e un `<select>`.
  */
 export const GrupRadio = <T extends string>({
   eticheta,

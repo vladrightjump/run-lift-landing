@@ -24,7 +24,7 @@ const moduleAdmin = (readdirSync(dirAdmin, { recursive: true }) as string[])
   .map((f) => join(dirAdmin, f));
 const kitAdmin = [
   resolve(__dirname, '../../src/shared/ui/Suprapunere.module.css'),
-  ...['GrupRadio', 'ControlStyles', 'ListaDerulanta', 'MeniuActiuni', 'ToastAdmin', 'Icon'].map((nume) =>
+  ...['GrupRadio', 'ControlStyles', 'MeniuActiuni', 'ToastAdmin', 'Icon'].map((nume) =>
     resolve(__dirname, `../../src/shared/ui/${nume}.module.css`)
   ),
   ...moduleAdmin,
