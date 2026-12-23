@@ -6,6 +6,7 @@
         "src/app/admin-preview.tsx",
         "scripts/*.{ts,mjs}",
         "tests/e2e/**/*.spec.ts",
+        "tests/capturi/{playwright.config,*.spec}.ts",
         "{src,tests}/**/*.test.{ts,tsx}"
       ],
       "project": [

@@ -122,6 +122,7 @@ doar dacă trece job-ul `bot` din CI (Railway are „Wait for CI"). Serviciul Ra
 npm run test          # unitare (vitest) — logică + contract cereri + config/CSP + meta
 npm run test:e2e      # Playwright pe dev server, cu MSW comun
 npm run test:e2e:preview # Playwright pe build; rulează întâi npm run build
+npm run capturi       # capturi de ecran, ramura ta față de main (~3 min); înainte de un PR care atinge stiluri
 npm run test:integration   # OPT-IN, backend real (necesită RUNLIFT_LIVE=1 + credențiale)
 npm run verify        # lint + arhitectură + cod mort + tipuri + coverage + build + e2e
 ```
