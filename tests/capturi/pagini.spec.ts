@@ -22,6 +22,8 @@ const deschis = { public_stats: publicStats({ count: 3, participants }) };
 const asteptare = { public_stats: publicStats({ count: slots.total, participants }) };
 const plin = { public_stats: publicStats({ count: slots.total, participants, waitlist: slots.waitlist }) };
 
+const giveawayDeschis = { public_giveaway: publicGiveaway({ slug: 'bitonic-2026', ends_at: 'infinity' }) };
+
 const completeaza = async (page: Page) => {
   await page.getByPlaceholder('Popescu').fill('Filip');
   await page.getByPlaceholder('Ana', { exact: true }).fill('Vladislav');
@@ -88,13 +90,34 @@ const CADRE: Cadru[] = [
   { nume: 'online-program', url: '/antrenamente-online', cont: true, raspunsuri: contActiv, pregateste: (p) => p.getByRole('button', { name: /^Ziua 1/ }).click(), gata: (p) => p.getByLabel('Am terminat antrenamentul') },
   { nume: 'giveaway-inactiv', url: '/giveaway', gata: (p) => p.getByRole('heading', { name: /niciun giveaway activ/i }) },
   { nume: 'giveaway-programat', url: '/giveaway', raspunsuri: { public_giveaway: publicGiveaway({ slug: 'bitonic-2026', stare: 'programat', ends_at: 'infinity' }) }, gata: (p) => p.getByRole('heading', { name: 'Run + Lift × BITONIC' }) },
-  { nume: 'giveaway-deschis', url: '/giveaway', raspunsuri: { public_giveaway: publicGiveaway({ slug: 'bitonic-2026', ends_at: 'infinity' }) }, gata: (p) => p.getByLabel('Nume și prenume') },
+  { nume: 'giveaway-deschis', url: '/giveaway', raspunsuri: giveawayDeschis, gata: (p) => p.getByLabel('Nume și prenume') },
   {
     nume: 'giveaway-regulament', url: '/giveaway#regulament', fereastra: true,
-    raspunsuri: { public_giveaway: publicGiveaway({ slug: 'bitonic-2026', ends_at: 'infinity' }) },
+    raspunsuri: giveawayDeschis,
     gata: (p) => p.getByRole('dialog', { name: 'Regulament' }),
   },
+  {
+    nume: 'giveaway-greseli', url: '/giveaway', raspunsuri: giveawayDeschis,
+    pregateste: async (p) => {
+      await p.getByRole('button', { name: 'Intră în giveaway' }).click();
+      await p.getByRole('alert').click();
+    },
+    gata: (p) => p.getByText('Verifică câmpurile marcate cu roșu.'),
+  },
+  {
+    nume: 'giveaway-trimis', url: '/giveaway', raspunsuri: giveawayDeschis,
+    pregateste: async (p) => {
+      await p.getByLabel('Nume și prenume').fill('Ana Popescu');
+      await p.getByLabel('Telefon').fill('069 123 456');
+      await p.getByLabel('Email').fill('ana@example.com');
+      await p.getByLabel('Instagram', { exact: true }).fill('@ana.run');
+      await p.getByRole('checkbox', { name: /accept regulamentul/i }).check();
+      await p.getByRole('button', { name: 'Intră în giveaway' }).click();
+    },
+    gata: (p) => p.getByRole('heading', { name: 'Ești în giveaway!' }),
+  },
   { nume: 'confirmare', url: `/confirmare?token=${TOKEN}`, gata: (p) => p.getByRole('heading', { name: /înscriere confirmată/i }) },
+  { nume: 'confirmare-invalida', url: '/confirmare?token=gresit', gata: (p) => p.getByRole('heading', { name: 'Link invalid' }) },
   { nume: 'dezabonare', url: `/unsubscribe?token=${TOKEN}`, raspunsuri: { unsubscribe: 'dezabonat' }, gata: (p) => p.getByRole('heading', { name: /te-am dezabonat/i }) },
   { nume: 'renunt', url: `/renunt?token=${TOKEN}`, gata: (p) => p.getByRole('heading', { name: /nu mai poți veni/i }) },
   { nume: 'cont-autentificare', url: '/cont', gata: (p) => p.getByRole('button', { name: 'Google', exact: true }) },

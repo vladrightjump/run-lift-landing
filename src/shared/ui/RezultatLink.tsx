@@ -1,4 +1,5 @@
 import cadruStyles from './CadruScurt.module.css';
+import { Button } from './Button';
 import { TitluScurt } from './CadruScurt';
 import styles from './RezultatLink.module.css';
 
@@ -16,8 +17,8 @@ export const RezultatLink = ({ titlu, text, ok }: Rezultat) => (
     </div>
     <TitluScurt>{titlu}</TitluScurt>
     <p className={cadruStyles['cs-sub']} data-css="cs-sub">{text}</p>
-    <a className={cadruStyles['cs-cta']} data-css="cs-cta" href="/">
+    <Button href="/" className={`${cadruStyles.actiune} ${cadruStyles.puls}`} data-css="cs-cta">
       Înapoi la pagina principală
-    </a>
+    </Button>
   </>
 );

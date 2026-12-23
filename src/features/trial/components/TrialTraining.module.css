@@ -3,33 +3,37 @@
 .trial-training {
   position: relative;
   width: min(1240px, calc(100% - 48px));
-  margin: 48px auto;
-  padding: clamp(24px, 4vw, 56px);
+  margin: var(--space-48) auto;
+  padding: clamp(var(--space-24), 4vw, 56px);
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(230px, 1fr);
   align-items: center;
-  gap: 40px;
-  color: #f4f1e8;
-  background: #171b17;
-  border: 1px solid #3c4336;
+  gap: var(--space-40);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-dim);
   text-align: left;
+  /* Verdele probei e mai stins decât accentul site-ului, deci nu trece pe el. */
+  --proba-verde: #c7e78e;
+  --proba-verde-hover: #d6efa9;
+  --proba-verde-focus: #e5ffb9;
 }
-.trial-training-label { margin: 0 0 12px; color: #c7e78e; font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; }
-.trial-training :is(h2, h3) { margin: 0 0 16px; font: inherit; font-size: clamp(28px, 3vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; }
-.trial-training-copy > p:not(.trial-training-label) { margin: 0; color: #c5c9bf; font-size: var(--fs-xl); line-height: 1.65; max-width: 58ch; }
+.trial-training-label { margin: 0 0 var(--space-12); color: var(--proba-verde); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; }
+.trial-training :is(h2, h3) { margin: 0 0 var(--space-16); font: inherit; font-size: clamp(28px, 3vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; }
+.trial-training-copy > p:not(.trial-training-label) { margin: 0; color: var(--color-text-soft); font-size: var(--fs-xl); line-height: 1.65; max-width: 58ch; }
 .trial-training-actions { min-width: 0; }
-.trial-training-button { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 22px; background: #c7e78e; color: #14200c; text-decoration: none; font-weight: 700; line-height: 1.4; }
-.trial-training-button:hover { background: #d6efa9; }
-.trial-training a:focus-visible { outline: 3px solid #e5ffb9; outline-offset: 5px; }
-.trial-training-actions p { font-size: var(--fs-xs); line-height: 1.6; color: #c5c9bf; margin: 12px 0 0; }
+.trial-training-button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); padding: var(--space-16) var(--space-20); background: var(--proba-verde); color: var(--color-on-accent); text-decoration: none; font-weight: 700; line-height: 1.4; }
+.trial-training-button:hover { background: var(--proba-verde-hover); }
+.trial-training a:focus-visible { outline: 3px solid var(--proba-verde-focus); outline-offset: 5px; }
+.trial-training-actions p { font-size: var(--fs-xs); line-height: 1.6; color: var(--color-text-soft); margin: var(--space-12) 0 0; }
 .trial-training-actions p a { color: inherit; text-underline-offset: 3px; }
 @media (max-width: 680px) {
-  .trial-training { width: calc(100% - 32px); grid-template-columns: minmax(0, 1fr); padding: 24px 20px; gap: 28px; margin: 28px auto; } }
+  .trial-training { width: calc(100% - 32px); grid-template-columns: minmax(0, 1fr); padding: var(--space-24) var(--space-20); gap: var(--space-28); margin: var(--space-28) auto; } }
 
-.trial-training.embedded { width: 100%; margin: 28px 0 0; }
-[data-css~="e3-root"] a.trial-training-button { color: #14200c; }
+.trial-training.embedded { width: 100%; margin: var(--space-28) 0 0; }
+[data-css~="e3-root"] a.trial-training-button { color: var(--color-on-accent); }
 .trial-training-copy a { color: inherit; text-underline-offset: 3px; }
-.detalii { display: grid; gap: .75rem; margin: 1rem 0 0; overflow-wrap: anywhere; }
+.detalii { display: grid; gap: var(--space-12); margin: var(--space-16) 0 0; overflow-wrap: anywhere; }
 .detalii:empty { display: none; }
-.detalii dt { color: #c5c9bf; font-size: var(--fs-md); }
-.detalii dd { margin: .2rem 0 0; }
+.detalii dt { color: var(--color-text-soft); font-size: var(--fs-md); }
+.detalii dd { margin: var(--space-4) 0 0; }

@@ -6,9 +6,7 @@ import styles from './CadruScurt.module.css';
  * Cadrul paginilor scurte: fundalul, antetul cu logo și o linie de context,
  * conținutul centrat și, opțional, subsolul cu Instagram.
  *
- * Era copiat în fiecare pagină din linkurile de email și pe `/antrenament`.
- * Clasele `.cs-*` sunt încă globale: ecranul de așteptare (`ComingSoon`) le
- * folosește și el, iar stilul lor se mută într-un modul odată cu el.
+ * Ecranul de așteptare (`ComingSoon`) își scrie singur antetul, dar cu aceleași clase.
  */
 export const CadruScurt = ({
   meta,

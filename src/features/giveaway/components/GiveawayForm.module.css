@@ -1,18 +1,2 @@
-/* Formularul stă direct pe pagină, deci câmpurile iau fundalul de card. */
-.gw-form {
-  display: grid;
-  gap: 14px;
-  --camp-fundal: var(--e3-surface);
-}
-
-/* Bifa și textul ei: ținta de atins e tot rândul, nu doar pătratul. */
-.gw-check {
-  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
-  min-height: 44px; box-sizing: border-box; padding-block: 8px;
-  font-size: var(--fs-lg); line-height: 1.5; color: var(--e3-muted-strong); cursor: pointer;
-}
-.gw-check input {
-  width: 22px; height: 22px; margin: 0; accent-color: var(--e3-accent); cursor: pointer;
-}
-.gw-rules-link { color: var(--e3-accent); }
-.gw-check.invalid { color: var(--e3-danger-strong); }
+.gw-form { display: grid; gap: var(--space-14); }
+.gw-rules-link { color: var(--color-accent); }
