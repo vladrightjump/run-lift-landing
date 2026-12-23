@@ -32,7 +32,7 @@ export function EcranObiective() {
   const { arata, gol } = FILTRE[filtru];
   const oameni = date.map((om) => ({ ...om, goals: om.goals.filter((o) => arata(o) || recente.includes(o.id)) })).filter((om) => om.goals.length);
   return <section className={styles.pagina} aria-labelledby="admin-obiective-titlu">
-    <h2 id="admin-obiective-titlu">Obiective</h2>
+    <h2 id="admin-obiective-titlu" className={sharedSala['admin-sala-titlu']}>Obiective</h2>
     <p>Răspunsul îl vede doar membrul, sub obiectivul lui. Dacă are Telegram, botul îl anunță în privat.</p>
     <div className={styles.filtre} role="group" aria-label="Filtrează obiectivele">
       {(Object.keys(FILTRE) as Filtru[]).map((cheie) => <button key={cheie} type="button" className={sharedSala['admin-sala-filtru']}

@@ -6,6 +6,7 @@ import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 import styles from './EcranConturi.module.css';
 
 type Row = Member & {
@@ -92,7 +93,7 @@ export function EcranConturi() {
     } finally { setBusy(false); }
   }
 
-  if (eroare) return <p role="alert">Conturile nu au putut fi încărcate. <button onClick={() => void reincarca()}>Reîncearcă</button></p>;
+  if (eroare) return <p role="alert">Conturile nu au putut fi încărcate. <Button compact variant="ghost" onClick={() => void reincarca()}>Reîncearcă</Button></p>;
   if (!date) return <p role="status">Se încarcă lista…</p>;
   const matches = (row:Row, key:string) => key === 'all' || (key === 'pending' && pending(row))
     || (key === 'approved' && row.group_status === 'approved') || (key === 'online' && row.online)
@@ -133,7 +134,7 @@ export function EcranConturi() {
     </div>
     {!visible.length && <p className={styles.empty}>Niciun cont găsit.{(query || filter !== 'all') &&
       <> <button type="button" className={styles.textButton} onClick={()=>{ setSearch(''); setFilter('all'); }}>Arată toate conturile</button></>}</p>}
-    {visible.map(row => <article key={row.user_id} data-pending={pending(row)}>
+    {visible.map(row => <Card as="article" key={row.user_id} data-pending={pending(row)}>
       {row.group_status === 'pending' && <div className={styles.request}>
         <p><strong>Cere acces în grup.</strong>{row.goal ? ' Obiective: '+obiective(row.goal).join(' · ') : ''}</p>
         <div>
@@ -175,7 +176,7 @@ export function EcranConturi() {
               : 'Administrarea necesită un cont cu email și parolă.'}</small> : null}
       </div>
       </div>
-    </article>)}
+    </Card>)}
     {decision && <Dialog titlu={actions[decision.action]} onInchide={() => { if (!busy) setDecision(undefined); }}>
       <p className={styles.email}>{nume(decision.row)} · {contact(decision.row)}</p>
       <p>{explanation(decision)}</p>
@@ -188,9 +189,9 @@ export function EcranConturi() {
         </label>}
         {problem && <p role="alert">{problem}</p>}
         <div className={styles.controls}>
-          <button type="button" disabled={busy} onClick={()=>setDecision(undefined)}>Renunță</button>
-          <button type="submit" disabled={busy} className={removals.has(decision.action) ? styles.danger : styles.confirm}>
-            {busy ? 'Se salvează…' : 'Confirmă'}</button>
+          <Button compact variant="secondary" disabled={busy} onClick={()=>setDecision(undefined)}>Renunță</Button>
+          <Button compact type="submit" variant={removals.has(decision.action) ? 'danger' : 'primary'} disabled={busy}>
+            {busy ? 'Se salvează…' : 'Confirmă'}</Button>
         </div>
       </form>
     </Dialog>}

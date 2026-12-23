@@ -5,8 +5,8 @@ type Props = {
   highlighted?: boolean;
   /** Colțuri rotunjite, fără contur, pentru ecranele de cont. */
   compact?: boolean;
-  /** `section` când cutia e o secțiune a paginii, cu titlul sau numele ei. */
-  as?: 'div' | 'section';
+  /** `section` când cutia e o secțiune a paginii, `article` când e un rând de listă de sine stătător. */
+  as?: 'div' | 'section' | 'article';
 } & ComponentProps<'div'>;
 
 /** Cutia comună. `highlighted` o conturează cu lime, pentru un răspuns sau o alegere. */
