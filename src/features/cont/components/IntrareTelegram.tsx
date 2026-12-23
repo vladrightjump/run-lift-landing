@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { replaceGoogleMember } from '../../../shared/lib/googleMember';
-import { botLink, openEntry, type EntryReply } from '../../../shared/lib/memberEntry';
+import { botLink, openEntry, type EntryReply } from '../data/memberEntry';
 import { Sageata } from './Sageata';
 import kit from './Kit.module.css';
 import formular from './Formular.module.css';

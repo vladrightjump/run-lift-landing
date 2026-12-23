@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '../../../shared/content/onlineProgram';
+import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '../data/onlineProgram';
 import { memberRequest, newsBy, useMember, type Portal, type WorkoutResult } from '../../../shared/lib/member';
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
 import { googleMembers } from '../../../shared/lib/memberAccess';
 import { AccessLayout } from '../../../shared/ui/AccessLayout';
 import { MemberLogin } from '../../../shared/ui/MemberLogin';
 import { EmailLogin } from '../../../shared/ui/EmailLogin';
-import { OnlineProgramReader } from '../../../shared/ui/OnlineProgramReader';
+import { OnlineProgramReader } from '../components/OnlineProgramReader';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from '../styles/AntrenamenteOnlinePage.module.css';
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './EcranStatistici.module.css';
-import { toCsv } from '../../../../shared/lib/csv';
+import { toCsv } from '../../data/csv';
 
 export const descarca = (nume: string, randuri: string[][]) => {
   const blob = new Blob(['\ufeff' + toCsv(randuri)], { type: 'text/csv;charset=utf-8' });

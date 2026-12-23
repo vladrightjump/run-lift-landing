@@ -2,7 +2,7 @@ import adminStyles from '../../components/AdminStyles.module.css';
 import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranGiveaway.module.css';
 import { useCallback, useRef, useState } from 'react';
-import { toCsv } from '../../../../shared/lib/csv';
+import { toCsv } from '../../data/csv';
 import { momentComplet, ziLunaOra } from '../../../../shared/lib/formatare';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';

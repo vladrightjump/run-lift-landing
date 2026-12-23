@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { googleMembers } from '../../shared/lib/memberAccess';
 import { signOutGoogle } from '../../shared/lib/googleMember';
-import { takeEntryCode } from '../../shared/lib/memberEntry';
+import { takeEntryCode } from './data/memberEntry';
 import { memberAuth, useMember } from '../../shared/lib/member';
 import { MemberLogin } from '../../shared/ui/MemberLogin';
 import { AccessLayout } from '../../shared/ui/AccessLayout';

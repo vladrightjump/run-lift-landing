@@ -16,7 +16,7 @@ src/
 │   ├── admin-preview.tsx        # preview cu MSW, exclus din build-ul de producție
 │   └── vite-env.d.ts            # tipurile ambientale Vite și __VERCEL_ENV__
 ├── features/
-│   ├── antrenament/             # pagina și cardurile programului săptămânal
+│   ├── antrenament/             # programul săptămânal și programul online
 │   ├── confirmare/              # confirmarea din linkul de email
 │   ├── despre-noi/              # prezentarea antrenamentelor din parc
 │   ├── giveaway/                # pagina giveaway-ului de pe Instagram și formularul ei

@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { onlineProgramHasGaps, parseOnlineProgram } from '../../../shared/content/onlineProgram';
+import { onlineProgramHasGaps, parseOnlineProgram } from '../data/onlineProgram';
 import { rpcStrict } from '../../../shared/lib/rpc';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
-import { OnlineProgramReader } from '../../../shared/ui/OnlineProgramReader';
+import { OnlineProgramReader } from '../components/OnlineProgramReader';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from '../styles/AntrenamenteOnlinePage.module.css';
 

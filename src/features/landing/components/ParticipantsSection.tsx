@@ -4,7 +4,7 @@ import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './ParticipantsSection.module.css';
 import type { CSSProperties } from 'react';
 import { useEventConfig } from '../../../shared/lib/useEventConfig';
-import { getMySignups } from '../../../shared/lib/mySignups';
+import { getMySignups } from '../../inscriere';
 import type { PublicStats } from '../../inscriere';
 import { useCountUp } from '../../../shared/lib/useCountUp';
 import { SectionHead } from '../../../shared/ui/SectionHead';

@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { PlayIcon } from '@phosphor-icons/react/Play';
-import type { OnlineProgramDay } from '../content/onlineProgram';
-import { Icon } from './Icon';
-import { Suprapunere } from './Suprapunere';
+import type { OnlineProgramDay } from '../data/onlineProgram';
+import { Icon } from '../../../shared/ui/Icon';
+import { Suprapunere } from '../../../shared/ui/Suprapunere';
 import styles from './OnlineProgramReader.module.css';
 
 const rpeChartReference = /^RPE\s+Chart\s*:\s*https?:\/\/\S+$/i;

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OnlineProgram, OnlineProgramDay } from '../content/onlineProgram';
+import type { OnlineProgram, OnlineProgramDay } from '../data/onlineProgram';
 import { OnlineProgramReader } from './OnlineProgramReader';
 
 const empty: OnlineProgramDay = { status: 'rest', title: '', blocks: [] };
