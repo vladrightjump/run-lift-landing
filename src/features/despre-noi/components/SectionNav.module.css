@@ -4,33 +4,33 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--e3-border) transparent;
+  scrollbar-color: var(--color-border) transparent;
 }
 .track {
   width: max-content;
   position: relative;
   display: flex;
-  gap: var(--section-nav-gap, clamp(10px, 1.6vw, 28px));
-  padding-inline: 5px;
+  gap: var(--section-nav-gap, clamp(var(--space-10), 1.6vw, var(--space-28)));
+  padding-inline: var(--space-6);
 }
 .nav a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--e3-muted-strong);
+  color: var(--color-text-soft);
   font-size: var(--fs-md);
   font-weight: 600;
   white-space: nowrap;
 }
 .nav a:focus-visible { outline-offset: -2px; }
-.nav a:hover, .nav a[aria-current] { color: var(--e3-accent); }
+.nav a:hover, .nav a[aria-current] { color: var(--color-accent); }
 .line {
   position: absolute;
   bottom: 0;
   left: 0;
   height: 2px;
   width: 1px;
-  background: var(--e3-accent);
+  background: var(--color-accent);
   transform-origin: left;
   pointer-events: none;
 }

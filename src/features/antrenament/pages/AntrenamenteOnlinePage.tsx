@@ -4,6 +4,7 @@ import { memberRequest, newsBy, useMember, type Portal, type WorkoutResult } fro
 import { CadruScurt, TitluScurt } from '../../../shared/ui/CadruScurt';
 import { googleMembers } from '../../../shared/lib/memberAccess';
 import { AccessLayout } from '../../../shared/ui/AccessLayout';
+import { Button } from '../../../shared/ui/Button';
 import { MemberLogin } from '../../../shared/ui/MemberLogin';
 import { EmailLogin } from '../../../shared/ui/EmailLogin';
 import { OnlineProgramReader } from '../components/OnlineProgramReader';
@@ -48,8 +49,8 @@ function RequestAccess({ member, update }: { member: Portal; update: (value: Por
     <p>{request === 'declined' ? 'Cererea ta anterioară nu a fost aprobată. Poți cere din nou.'
       : `Programul online se acordă de organizatori. Trimite o cerere și primești ${newsBy(member)} când decid.`}</p>
     {state === 'failed' && <p role="alert">Cererea nu a fost confirmată. Încearcă din nou.</p>}
-    <button type="button" onClick={() => void send()} disabled={state === 'busy'}>
-      {state === 'busy' ? 'Se trimite…' : 'Solicită acces online'}</button>
+    <Button compact onClick={() => void send()} disabled={state === 'busy'}>
+      {state === 'busy' ? 'Se trimite…' : 'Solicită acces online'}</Button>
   </div>;
 }
 
@@ -70,7 +71,7 @@ export function AntrenamenteOnlinePage() {
           <TitluScurt>Antrenamente online</TitluScurt>
           {signedOut ? <EmailLogin /> : failed || (member?.program && !program) ? <div role="alert">
             <p>Programul nu s-a putut încărca.</p>
-            <button type="button" onClick={reload}>Încearcă din nou</button>
+            <Button variant="secondary" size="small" onClick={reload}>Încearcă din nou</Button>
           </div> : member && !member.online ? <RequestAccess member={member} update={setMember} />
             : <p role="status">{!member ? 'Se încarcă programul…' : 'Programul nu este publicat.'}</p>}
         </>}

@@ -3,8 +3,11 @@
  * editezi AICI, nu prin tot CSS-ul. Valorile de mai jos sunt tema publică, închisă;
  * adminul le suprascrie pe ale lui în `RadacinaAdmin.module.css`.
  * Câteva nuanțe rare (gradienți/umbre) rămân literale.
+ *
+ * `data-tema="public"` o reia pe un container: blocurile site-ului arată la fel și în
+ * previzualizările din admin.
  */
-:root {
+:root, [data-tema='public'] {
   /* Suprafețe și linii */
   --color-bg: #121410;
   --color-bg-deep: #0C0E0A;
@@ -66,7 +69,7 @@
 }
 
 /* Spațiere, forme și mărimi. Numărul din `--space-*` e valoarea în pixeli. */
-:root {
+:root, [data-tema='public'] {
   --space-2: 2px;
   --space-4: 4px;
   --space-6: 6px;
@@ -102,7 +105,7 @@
 }
 
 /* Mișcare: o curbă care pleacă repede și se așază lung, una cu arc, patru durate. */
-:root {
+:root, [data-tema='public'] {
   --dur-fast: 150ms;
   --dur: 200ms;
   --dur-slow: 300ms;

@@ -1,25 +1,27 @@
 
 .e3-reels {
+  --fs-section: clamp(40px, 6.4vw, 96px);
+  --section-head-gap: var(--space-24);
   position: relative;
   /* `hidden`, altfel cuvântul-fantomă (lat cât toată banda) împinge scroll
      orizontal pe `<body>`. */
   overflow: hidden;
-  padding: clamp(72px, 10vw, 120px) clamp(20px, 5vw, 40px);
-  border-bottom: 1px solid var(--e3-border);
-  background: var(--e3-bg-deep);
+  padding: clamp(72px, 10vw, 120px) clamp(var(--space-20), 5vw, var(--space-40));
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-deep);
 }
 .e3-reels-ghost {
   position: absolute;
   top: 4%;
   left: -2%;
   z-index: 0;
-  font-family: Anton, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(56px, 13vw, 168px);
   line-height: 1;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--e3-accent);
+  color: var(--color-accent);
   /* Textură, nu text. Sub coloana din dreapta trece pe sub un paragraf care
      trebuie citit, deci pragul e „se simte", nu „se citește". */
   opacity: 0.045;
@@ -33,7 +35,7 @@
   max-width: 1200px;
   margin: 0 auto;
   display: grid;
-  gap: clamp(32px, 6vw, 88px);
+  gap: clamp(var(--space-32), 6vw, 88px);
 }
 .e3-reels-media {
   min-width: 0;
@@ -54,7 +56,7 @@
   overscroll-behavior-x: contain;
   /* Spațiu pentru `translateY(-4px)` din `.e3-card:hover`, altfel hover-ul e
      tăiat de marginea containerului care derulează. */
-  padding: 6px 0;
+  padding: var(--space-6) 0;
   margin: -6px 0;
   /* Marginile se sting la ambele capete: vecinii citesc „mai sunt", nu
      „card rupt". */
@@ -84,17 +86,17 @@
   scale: 0.9;
   opacity: 0.5;
   transition:
-    scale 0.55s var(--e3-spring),
+    scale 0.55s var(--ease-spring),
     opacity 0.4s ease,
-    background 0.25s ease,
-    border-color 0.25s ease,
-    transform 0.25s var(--e3-spring),
-    box-shadow 0.25s ease;
+    background var(--dur) ease,
+    border-color var(--dur) ease,
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) ease;
 }
 .e3-reels-item[data-centrat] .e3-reel {
   scale: 1;
   opacity: 1;
-  border-color: var(--e3-accent);
+  border-color: var(--color-accent);
   box-shadow: 0 24px 48px -12px rgba(10, 14, 8, 0.7);
 }
 .e3-reels-item:not([data-centrat]) .e3-reel:hover { opacity: 0.8; }
@@ -122,10 +124,10 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-family: Anton, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(64px, 12vw, 104px);
   line-height: 1;
-  color: var(--e3-text);
+  color: var(--color-text);
   opacity: 0.07;
   font-variant-numeric: tabular-nums;
 }
@@ -140,7 +142,7 @@
   background: linear-gradient(to top, rgba(12, 14, 10, 0.55), transparent 45%);
   -webkit-tap-highlight-color: transparent;
 }
-.e3-reel-select:focus-visible { outline: 2px solid var(--e3-accent); outline-offset: -2px; }
+.e3-reel-select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .e3-reel-play {
   position: absolute;
   top: 50%;
@@ -150,27 +152,27 @@
   height: 44px;
   display: grid;
   place-items: center;
-  padding-left: 3px; /* triunghiul optic nu e centrat geometric */
+  padding-left: var(--space-4); /* triunghiul optic nu e centrat geometric */
   border: 0;
   cursor: pointer;
-  background: var(--e3-accent);
-  color: var(--e3-bg);
+  background: var(--color-accent);
+  color: var(--color-bg);
   font-size: var(--fs-lg);
-  transition: scale 0.25s var(--e3-spring), background 0.25s ease;
+  transition: scale var(--dur) var(--ease-spring), background var(--dur) ease;
 }
 .e3-reel-stop { padding-left: 0; font-size: var(--fs-xs); letter-spacing: -1px; }
 .e3-reel-select:hover .e3-reel-play,
 .e3-reel-select:focus-visible .e3-reel-play,
 .e3-reel-stop:hover {
-  background: var(--e3-accent-hover);
+  background: var(--color-accent-hover);
   scale: 1.12;
 }
 .e3-reel-select:active .e3-reel-play { scale: 0.96; }
 .e3-reels-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 22px;
+  gap: var(--space-8);
+  margin-top: var(--space-24);
   /* Aliniată cu cardul din centru, nu cu marginea șinei stinse. */
   padding-inline: max(0px, calc(50% - var(--reel-w) / 2 - 56px));
 }
@@ -181,34 +183,34 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--e3-border);
+  border: 1px solid var(--color-border);
   background: transparent;
-  color: var(--e3-text);
+  color: var(--color-text);
   font-size: var(--fs-3xl);
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  transition: border-color var(--dur) ease, color var(--dur) ease, background var(--dur) ease, transform var(--dur-fast) ease;
 }
-.e3-reels-arrow:hover:not(:disabled) { border-color: var(--e3-accent); color: var(--e3-accent); }
+.e3-reels-arrow:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
 .e3-reels-arrow:active:not(:disabled) { transform: translateY(1px); }
 .e3-reels-arrow:disabled { opacity: 0.3; cursor: default; }
 
 .e3-reels-count {
   flex: none;
-  margin: 0 6px 0 10px;
-  font-family: Anton, sans-serif;
+  margin: 0 var(--space-6) 0 var(--space-10);
+  font-family: var(--font-display);
   font-size: var(--fs-4xl);
   line-height: 1;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--e3-text);
+  color: var(--color-text);
 }
-.e3-reels-count-now { color: var(--e3-accent); }
-.e3-reels-count-sep { margin: 0 4px; color: var(--e3-muted-dim); }
-.e3-reels-count-total { color: var(--e3-muted-dim); }
+.e3-reels-count-now { color: var(--color-accent); }
+.e3-reels-count-sep { margin: 0 var(--space-4); color: var(--color-border-control); }
+.e3-reels-count-total { color: var(--color-border-control); }
 .e3-reels-segments {
   flex: 1;
   display: flex;
-  gap: 4px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .e3-reels-segment {
@@ -228,49 +230,49 @@
   top: 50%;
   height: 2px;
   translate: 0 -50%;
-  background: var(--e3-border);
-  transition: background 0.3s ease, height 0.3s ease;
+  background: var(--color-border);
+  transition: background var(--dur-slow) ease, height var(--dur-slow) ease;
 }
-.e3-reels-segment:hover::before { background: var(--e3-muted-dim); }
-.e3-reels-segment[aria-current]::before { background: var(--e3-accent); height: 3px; }
-.e3-reels-segment:focus-visible { outline: 2px solid var(--e3-accent); outline-offset: -8px; }
+.e3-reels-segment:hover::before { background: var(--color-border-control); }
+.e3-reels-segment[aria-current]::before { background: var(--color-accent); height: 3px; }
+.e3-reels-segment:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -8px; }
 
 .e3-reel-caption {
   display: grid;
-  gap: 4px;
-  margin-top: 12px;
+  gap: var(--space-4);
+  margin-top: var(--space-12);
   font-size: var(--fs-sm);
   line-height: 1.45;
-  color: var(--e3-muted-strong);
+  color: var(--color-text-soft);
   text-wrap: pretty;
 }
 .e3-reel-out {
   font-size: var(--fs-xs);
   font-weight: 500;
-  color: var(--e3-muted-dim);
-  transition: color 0.2s ease;
+  color: var(--color-border-control);
+  transition: color var(--dur) ease;
 }
 .e3-reel-out:hover,
-.e3-reel-out:focus-visible { color: var(--e3-accent); }
+.e3-reel-out:focus-visible { color: var(--color-accent); }
 
 .e3-reels-body {
-  margin: 0 0 24px;
+  margin: 0 0 var(--space-24);
   max-width: 46ch;
   font-size: var(--fs-2xl);
   line-height: 1.55;
-  color: var(--e3-muted-strong);
+  color: var(--color-text-soft);
   text-wrap: pretty;
 }
 
 .e3-reels-cta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   font-size: var(--fs-sm);
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--e3-accent);
+  color: var(--color-accent);
 }
 
 @media (min-width: 900px) {

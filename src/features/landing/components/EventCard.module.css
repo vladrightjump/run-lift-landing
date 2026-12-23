@@ -1,9 +1,9 @@
-.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.1rem clamp(1.35rem, 4vw, 3.75rem); margin-block-start: 1rem; padding: clamp(1.2rem, 2.4vw, 1.9rem); border-radius: 4px; background: var(--e3-surface-tint); }
+.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16) clamp(var(--space-20), 4vw, 3.75rem); margin-block-start: var(--space-16); padding: clamp(var(--space-20), 2.4vw, var(--space-32)); border-radius: var(--radius-sm); background: var(--color-accent-soft); }
 .card p { margin: 0; line-height: 1.5; }
-.card h2 { margin: .2rem 0 .4rem; font: 400 clamp(1.6rem, 3vw, 2.25rem)/1.15 Anton, sans-serif; text-transform: uppercase; text-wrap: balance; }
+.card h2 { margin: var(--space-4) 0 var(--space-6); font: 400 clamp(1.6rem, 3vw, 2.25rem)/1.15 var(--font-display); text-transform: uppercase; text-wrap: balance; }
 .card .label { color: var(--accent); font-size: var(--fs-md); font-weight: 600; }
-.place { color: var(--muted); text-decoration: underline; text-decoration-color: #6b7065; text-underline-offset: .25em; }
+.place { color: var(--muted); text-decoration: underline; text-decoration-color: var(--color-border-control); text-underline-offset: .25em; }
 .place:hover { color: var(--accent); }
-.button { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 52px; padding: .7rem 1.4rem; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.button { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: var(--space-12); min-height: 52px; padding: var(--space-12) var(--space-24); border: 1px solid var(--accent); border-radius: var(--radius-sm); color: var(--accent); font-weight: 700; text-decoration: none; }
 .button:hover { background: var(--accent); color: var(--page); }
-@media (max-width: 690px) { .button { width: 100%; } }
+@media (max-width: 760px) { .button { width: 100%; } }

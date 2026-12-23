@@ -23,8 +23,8 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px 16px;
-    padding: 24px 32px;
+    gap: var(--space-8) var(--space-16);
+    padding: var(--space-24) var(--space-32);
     z-index: 1;
   }
   .cs-logo {
@@ -50,18 +50,18 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 32px 20px 48px;
-    gap: 22px;
+    padding: var(--space-32) var(--space-20) var(--space-48);
+    gap: var(--space-24);
   }
 
   .cs-footer {
     border-top: 1px solid var(--color-border);
     position: relative; z-index: 1; display: flex; flex-wrap: wrap;
-    align-items: center; justify-content: center; gap: 10px 20px;
-    padding: 18px 20px; font-size: var(--fs-xs); font-weight: 600;
+    align-items: center; justify-content: center; gap: var(--space-10) var(--space-20);
+    padding: var(--space-20) var(--space-20); font-size: var(--fs-xs); font-weight: 600;
     letter-spacing: 1.5px; text-transform: uppercase; color: var(--color-muted);
   }
-  .cs-footer a { color: var(--color-muted); transition: color 0.2s ease; }
+  .cs-footer a { color: var(--color-muted); transition: color var(--dur) ease; }
   .cs-footer a:hover { color: var(--color-accent); }
 /*
  * Titlul paginilor scurte (confirmare, dezabonare, renunțare, antrenament).
@@ -74,7 +74,7 @@
     padding-top: 0.12em;
     font-size: clamp(48px, 10vw, 104px); line-height: 0.92; letter-spacing: -0.005em;
     text-transform: uppercase; color: var(--color-text); text-align: center; text-wrap: balance;
-    animation: fade-up 0.6s ease-out 0.1s both;
+    animation: fade-up var(--dur-reveal) ease-out 0.1s both;
   }
   .cs-sub {
     max-width: 520px;
@@ -82,44 +82,17 @@
     font-size: var(--fs-xl);
     line-height: 1.6;
     color: var(--color-text-soft);
-    animation: fade-up 0.6s ease-out 0.2s both;
+    animation: fade-up var(--dur-reveal) ease-out var(--dur) both;
   }
   /* Butonul comun (`Button`), așezat într-o pagină scurtă. Cel principal intră odată cu
      textul și pulsează încet. */
   .actiune { margin-top: var(--space-6); }
   .puls { animation: fade-up 0.6s ease-out 0.5s both, glow-pulse 3s ease-in-out 1.5s infinite; }
 
-  /* `.cs-cta` și `.cs-cta-secondary` au rămas doar pe ecranul de așteptare (`ComingSoon`). */
-  .cs-cta {
-    margin-top: 6px;
-    background: var(--color-accent);
-    color: var(--color-bg);
-    border: none;
-    cursor: pointer;
-    font-family: var(--font-display);
-    font-size: var(--fs-3xl);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    padding: 16px 34px;
-    transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-    animation: fade-up 0.6s ease-out 0.5s both, glow-pulse 3s ease-in-out 1.5s infinite;
-  }
-  .cs-cta:hover { background: var(--color-accent-hover); transform: translateY(-3px); box-shadow: 0 10px 28px rgba(201,242,75,0.28); }
-  .cs-cta:active { transform: translateY(0) scale(0.97); box-shadow: none; }
   .cs-actions {
-    display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;
-    animation: fade-up 0.6s ease-out 0.5s both;
+    display: flex; flex-wrap: wrap; gap: var(--space-14); justify-content: center;
+    animation: fade-up var(--dur-reveal) ease-out 0.5s both;
   }
-
-  .cs-cta-secondary {
-    margin-top: 6px; background: transparent; color: var(--color-text);
-    border: 1px solid var(--color-border); cursor: pointer;
-    font-family: var(--font-display); font-size: var(--fs-3xl); letter-spacing: 1.5px;
-    text-transform: uppercase; padding: 16px 34px;
-    transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-  }
-  .cs-cta-secondary:hover { border-color: var(--color-accent); color: var(--color-accent); transform: translateY(-3px); }
-  .cs-cta-secondary:active { transform: translateY(0) scale(0.97); }
 
 @keyframes fade-up {
     from { opacity: 0; transform: translateY(14px); }

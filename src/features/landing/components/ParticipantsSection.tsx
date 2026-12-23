@@ -73,7 +73,7 @@ export const ParticipantsSection = ({ stats, canSignUp = true, signupHref = '#in
             <span className={comun.ascuns} data-css={"e3-sr"}>Se încarcă lista…</span>
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className={styles['e3-bib'] + ' ' + styles['e3-bib-skel']} data-css={"e3-bib e3-bib-skel"} aria-hidden="true">
-                <span className={styles['e3-skel'] + ' ' + styles.text1} data-css={"e3-skel"}  />
+                <span className={styles['e3-skel'] + ' ' + styles.skelNr} data-css={"e3-skel"}  />
                 <span className={styles['e3-skel']} data-css={"e3-skel"} style={{ width: 90 + i * 18 }} />
               </div>
             ))}

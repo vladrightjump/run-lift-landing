@@ -21,7 +21,7 @@ export function EditorialPageBlock({ block, preview = false }: { block: Editoria
   const action = block.label.trim() && block.href && validPageHref(block.href);
 
   return (
-    <section ref={root} className={styles.container} data-page-block={block.kind} data-page-block-id={block.id}>
+    <section ref={root} className={styles.container} data-tema="public" data-page-block={block.kind} data-page-block-id={block.id}>
       <div className={styles.frame} data-layout={layout} data-tone={block.tone}
         data-has-image={picture ? 'true' : undefined} data-motion={block.motion} data-entered={entered || preview}>
         <div className={styles.copy}>

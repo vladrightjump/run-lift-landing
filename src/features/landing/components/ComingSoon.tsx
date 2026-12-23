@@ -8,6 +8,8 @@ import { useLaunchForm } from '../../inscriere';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { firstVisitHref } from '../../../shared/content/sitePages';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
+import { Button } from '../../../shared/ui/Button';
+import { Field } from '../../../shared/ui/Field';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { usePublicTrialStare } from '../../trial';
 import { usePublicHomepage, type HomepageState } from '../../../shared/lib/usePublicHomepage';
@@ -172,10 +174,10 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
         )}
 
         <div className={shared1['cs-actions']} data-css={"cs-actions"}>
-          <a className={shared1['cs-cta']} data-css="cs-cta" href={trial && showTrial ? '#prima-proba' : firstVisitLink}>Vin prima dată</a>
-          <button type="button" className={shared1['cs-cta-secondary']} data-css="cs-cta-secondary" onClick={openForm}>
+          <Button className={`${shared1.actiune} ${shared1.puls}`} data-css="cs-cta" href={trial && showTrial ? '#prima-proba' : firstVisitLink}>Vin prima dată</Button>
+          <Button variant="secondary" className={shared1.actiune} data-css="cs-cta-secondary" onClick={openForm}>
             Anunță-mă la lansarea cursei
-          </button>
+          </Button>
 
           {homepage.giveawayVisible && <GiveawayLink />}
         </div>
@@ -242,9 +244,9 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
           }}
         >
           <div className={styles['cs-modal']} data-css={"cs-modal"} role="dialog" aria-modal="true" aria-label="Anunță-mă la lansare">
-            <button type="button" className={styles['cs-modal-close']} data-css={"cs-modal-close"} aria-label="Închide" onClick={closeForm}>
+            <Button variant="ghost" className={styles['cs-modal-close']} data-css={"cs-modal-close"} aria-label="Închide" onClick={closeForm}>
               ✕
-            </button>
+            </Button>
 
             {state === 'success' ? (
               <div className={styles['cs-success']} data-css={"cs-success"}>
@@ -259,9 +261,9 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                     ? 'Adresa ta era deja înscrisă. Te anunțăm când lansăm noua cursă.'
                     : 'Ți-am trimis un email. Apasă pe linkul din el ca să confirmi înscrierea.'}
                 </p>
-                <button type="button" className={styles['cs-submit']} data-css={"cs-submit"} onClick={closeForm}>
+                <Button fullWidth className={styles['cs-submit']} data-css={"cs-submit"} onClick={closeForm}>
                   Închide
-                </button>
+                </Button>
               </div>
             ) : (
               <>
@@ -281,51 +283,51 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                   {/* Capcană anti-bot — invizibilă; verificată pe server. */}
                   <input type="text" {...hpProps} />
                   <div className={styles['cs-form-row']} data-css={"cs-form-row"}>
-                    <label className={styles['cs-field'] + ' ' + (errors.nume ? styles.invalid : '')} data-css={`cs-field${errors.nume ? ' invalid' : ''}`}>
-                      <span>Nume</span>
-                      <input
-                        type="text"
-                        placeholder="Popescu"
-                        autoComplete="family-name"
-                        value={draft.nume}
-                        onChange={(e) => setField('nume', e.target.value)}
-                      />
-                    </label>
-                    <label className={styles['cs-field'] + ' ' + (errors.prenume ? styles.invalid : '')} data-css={`cs-field${errors.prenume ? ' invalid' : ''}`}>
-                      <span>Prenume</span>
-                      <input
-                        type="text"
-                        placeholder="Andrei"
-                        autoComplete="given-name"
-                        value={draft.prenume}
-                        onChange={(e) => setField('prenume', e.target.value)}
-                      />
-                    </label>
+                    <Field
+                      label="Nume"
+                      type="text"
+                      placeholder="Popescu"
+                      autoComplete="family-name"
+                      value={draft.nume}
+                      onChange={(e) => setField('nume', e.target.value)}
+                      invalid={errors.nume}
+                      data-css={`cs-field${errors.nume ? ' invalid' : ''}`}
+                    />
+                    <Field
+                      label="Prenume"
+                      type="text"
+                      placeholder="Andrei"
+                      autoComplete="given-name"
+                      value={draft.prenume}
+                      onChange={(e) => setField('prenume', e.target.value)}
+                      invalid={errors.prenume}
+                      data-css={`cs-field${errors.prenume ? ' invalid' : ''}`}
+                    />
                   </div>
-                  <label className={styles['cs-field'] + ' ' + (errors.email ? styles.invalid : '')} data-css={`cs-field${errors.email ? ' invalid' : ''}`}>
-                    <span>Email</span>
-                    <input
-                      type="email"
-                      placeholder="andrei@email.ro"
-                      autoComplete="email"
-                      value={draft.email}
-                      onChange={(e) => setField('email', e.target.value)}
-                    />
-                  </label>
-                  <label className={styles['cs-field'] + ' ' + (errors.telefon ? styles.invalid : '')} data-css={`cs-field${errors.telefon ? ' invalid' : ''}`}>
-                    <span>Telefon</span>
-                    <input
-                      type="tel"
-                      placeholder="07xx xxx xxx"
-                      autoComplete="tel"
-                      value={draft.telefon}
-                      onChange={(e) => setField('telefon', e.target.value)}
-                    />
-                  </label>
+                  <Field
+                    label="Email"
+                    type="email"
+                    placeholder="andrei@email.ro"
+                    autoComplete="email"
+                    value={draft.email}
+                    onChange={(e) => setField('email', e.target.value)}
+                    invalid={errors.email}
+                    data-css={`cs-field${errors.email ? ' invalid' : ''}`}
+                  />
+                  <Field
+                    label="Telefon"
+                    type="tel"
+                    placeholder="07xx xxx xxx"
+                    autoComplete="tel"
+                    value={draft.telefon}
+                    onChange={(e) => setField('telefon', e.target.value)}
+                    invalid={errors.telefon}
+                    data-css={`cs-field${errors.telefon ? ' invalid' : ''}`}
+                  />
 
-                  <button type="submit" className={styles['cs-submit']} data-css={"cs-submit"} disabled={state === 'loading'}>
+                  <Button type="submit" fullWidth className={styles['cs-submit']} data-css={"cs-submit"} disabled={state === 'loading'}>
                     {state === 'loading' ? 'Se trimite…' : 'Anunță-mă'}
-                  </button>
+                  </Button>
                 </form>
               </>
             )}

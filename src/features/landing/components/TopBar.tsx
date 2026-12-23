@@ -2,6 +2,7 @@ import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import shared4 from '../../../shared/ui/PublicControls.module.css';
 import shared3 from '../../../shared/ui/PublicLayout.module.css';
 import shared2 from './LandingStyles.module.css';
+import { Button } from '../../../shared/ui/Button';
 import styles from './TopBar.module.css';
 import { useEditionStrings } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
@@ -64,7 +65,8 @@ export const TopBar = ({ cd, onInscrie, showCta = true }: Props) => {
         </a>
         {profilesEnabled && <a className={styles.account} href="/cont" aria-label="Contul meu">Cont</a>}
         {showCta && (
-          <a
+          <Button
+            size="small"
             href="/inscriere"
             onClick={(e) => {
               if (onInscrie) {
@@ -72,10 +74,10 @@ export const TopBar = ({ cd, onInscrie, showCta = true }: Props) => {
                 onInscrie();
               }
             }}
-            className={shared2['e3-btn'] + ' ' + styles['e3-btn-sm'] + ' ' + shared4['e3-cta'] + ' ' + shared4['e3-shine'] + ' ' + styles['e3-topbar-cta']} data-css={"e3-btn e3-btn-sm e3-cta e3-shine e3-topbar-cta"}
+            className={`${shared4['e3-shine']} ${styles['e3-topbar-cta']}`} data-css={"e3-btn e3-btn-sm e3-cta e3-shine e3-topbar-cta"}
           >
             Înscrie-te
-          </a>
+          </Button>
         )}
       </nav>
     </header>

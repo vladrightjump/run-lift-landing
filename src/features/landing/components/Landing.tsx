@@ -4,7 +4,7 @@ import styles from './Landing.module.css';
 import { usePublicTrial } from '../../trial';
 import { TrialTraining } from '../../trial';
 import { CardAntrenament } from '../../antrenament';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useStats } from '../../inscriere';
@@ -17,7 +17,8 @@ import { useMagnetic } from '../../../shared/lib/useMagnetic';
 import { formatRoDate } from '../../../shared/content/format';
 import { firstVisitHref, initialPageBlocks, isEditorialBlock } from '../../../shared/content/sitePages';
 import { EditorialPageBlock } from '../../../shared/ui/EditorialPageBlock';
-import type { ToastKind } from '../../../shared/lib/useToast';
+import { useToast } from '../../../shared/lib/useToast';
+import { Toast } from '../../../shared/ui/Toast';
 import { TopBar } from './TopBar';
 import { Hero } from './Hero';
 import { Marquee } from '../../../shared/ui/Marquee';
@@ -83,19 +84,10 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
   // CTA-urile mari se lasă atrase de cursor.
   useMagnetic();
 
-  // Toast propriu (vizual specific landing-ului). showToast e dat înscrierii.
   // Formularul ca overlay: CTA-urile îl deschid pe loc, fără să piardă pagina.
   const [overlay, setOverlay] = useState(false);
 
-  const [toast, setToast] = useState<{ kind: ToastKind; msg: string } | null>(null);
-  const toastTimerRef = useRef<number | undefined>(undefined);
-  const showToast = (kind: ToastKind, msg: string) => {
-    window.clearTimeout(toastTimerRef.current);
-    setToast({ kind, msg });
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 3500);
-  };
-  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
-
+  const { toast, hiding, showToast } = useToast();
   const reg = useRegistration({ stats, now, showToast });
   let numarSectiune = 0;
 
@@ -104,12 +96,7 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
       {/* Firul de progres al paginii. Decorativ — scroll-ul e deja indicat de
           bara nativă; aici doar dublează, în culoarea brandului. */}
       <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
-      {toast && (
-        <div role="status" className={(toast.kind === 'error' ? styles['e3-toast'] + ' ' + styles['e3-toast-err'] : styles['e3-toast'])} data-css={(toast.kind === 'error' ? "e3-toast e3-toast-err" : "e3-toast")}>
-          <span className={styles['e3-toast-mark']} data-css={"e3-toast-mark"} aria-hidden="true">{toast.kind === 'error' ? '!' : '✓'}</span>
-          {toast.msg}
-        </div>
-      )}
+      <Toast toast={toast} hiding={hiding} />
 
       <SignupBanner />
       <TopBar cd={cd} onInscrie={lista ? undefined : () => setOverlay(true)} showCta={!lista} />

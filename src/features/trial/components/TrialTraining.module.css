@@ -27,7 +27,7 @@
 .trial-training a:focus-visible { outline: 3px solid var(--proba-verde-focus); outline-offset: 5px; }
 .trial-training-actions p { font-size: var(--fs-xs); line-height: 1.6; color: var(--color-text-soft); margin: var(--space-12) 0 0; }
 .trial-training-actions p a { color: inherit; text-underline-offset: 3px; }
-@media (max-width: 680px) {
+@media (max-width: 640px) {
   .trial-training { width: calc(100% - 32px); grid-template-columns: minmax(0, 1fr); padding: var(--space-24) var(--space-20); gap: var(--space-28); margin: var(--space-28) auto; } }
 
 .trial-training.embedded { width: 100%; margin: var(--space-28) 0 0; }
