@@ -119,6 +119,10 @@
   --button-wrap: normal;
   --button-text: var(--color-text);
   --button-fill-hover: transparent;
+
+  /* Cutia: dreaptă și aerisită pe site, rotunjită și strânsă în admin. */
+  --card-radius: 0;
+  --card-padding: clamp(var(--space-24), 5vw, var(--space-40));
 }
 
 /* Mișcare: o curbă care pleacă repede și se așază lung, una cu arc, patru durate. */

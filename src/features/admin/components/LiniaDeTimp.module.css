@@ -1,102 +1,102 @@
   /* ---- Linia de timp a ediției (primul bloc din backoffice) ---- */
   .admin-linie {
-    border: 1px solid var(--pa-line); border-left: 3px solid var(--pa-accent-text);
-    background: var(--pa-surface); display: grid; gap: 0;
+    border: 1px solid var(--color-border); border-left: 3px solid var(--color-accent-text);
+    background: var(--color-surface); display: grid; gap: 0;
     animation: stat-pop 0.45s ease-out both;
   }
   .admin-linie-antet {
     display: flex; align-items: center; justify-content: space-between;
-    flex-wrap: wrap; gap: 8px 16px; padding: 16px 24px;
-    border-bottom: 1px solid var(--pa-line);
+    flex-wrap: wrap; gap: var(--space-8) var(--space-16); padding: var(--space-16) var(--space-24);
+    border-bottom: 1px solid var(--color-border);
   }
   .admin-linie-eticheta {
-    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted);
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--color-muted);
   }
   .admin-linie-faza {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: var(--fs-lg); font-weight: 600; color: var(--pa-text);
+    display: inline-flex; align-items: center; gap: var(--space-8);
+    font-size: var(--fs-lg); font-weight: 600; color: var(--color-text);
   }
   /* Lime cât timp pagina e „vie", stins în rest; pulsează doar în ziua cursei,
      singurul moment în care starea se schimbă sub ochii tăi. */
   .admin-linie-punct-faza {
     width: 9px; height: 9px; border-radius: 50%; flex: none;
-    background: var(--pa-muted-2);
+    background: var(--color-muted-soft);
   }
-  .faza-landing .admin-linie-punct-faza { background: var(--pa-accent); }
+  .faza-landing .admin-linie-punct-faza { background: var(--color-accent); }
   .faza-cine-vine .admin-linie-punct-faza {
-    background: var(--pa-accent); animation: dot-blink 1.4s ease-in-out infinite;
+    background: var(--color-accent); animation: dot-blink 1.4s ease-in-out infinite;
   }
 
-  .admin-linie-gol { margin: 0; padding: 20px 24px; font-size: var(--fs-md); color: var(--pa-text-2); }
+  .admin-linie-gol { margin: 0; padding: var(--space-20) var(--space-24); font-size: var(--fs-md); color: var(--color-text-soft); }
 
-  .admin-linie-noduri { list-style: none; margin: 0; padding: 12px 24px 16px; display: grid; }
+  .admin-linie-noduri { list-style: none; margin: 0; padding: var(--space-12) var(--space-24) var(--space-16); display: grid; }
   .admin-linie-nod {
     position: relative;
     display: grid;
     grid-template-columns: 14px minmax(0, 1fr) auto;
     align-items: baseline;
-    gap: 2px 12px;
-    padding: 10px 0 10px 0;
+    gap: var(--space-2) var(--space-12);
+    padding: var(--space-10) 0 var(--space-10) 0;
   }
   /* Firul care leagă nodurile. Nu pe ultimul — linia nu continuă după el. */
   .admin-linie-nod::before {
     content: ""; position: absolute; left: 6px; top: 18px; bottom: -2px;
-    width: 1px; background: var(--pa-line);
+    width: 1px; background: var(--color-border);
   }
   .admin-linie-nod:last-child::before { display: none; }
   .admin-linie-punct {
     width: 11px; height: 11px; border-radius: 50%; flex: none;
-    border: 1px solid var(--pa-muted-2); background: var(--pa-surface);
+    border: 1px solid var(--color-muted-soft); background: var(--color-surface);
     grid-row: 1; align-self: center;
   }
-  .admin-linie-nod.trecut .admin-linie-punct { background: var(--pa-muted-2); }
+  .admin-linie-nod.trecut .admin-linie-punct { background: var(--color-muted-soft); }
   .admin-linie-nod.urmatorul .admin-linie-punct {
-    border-color: var(--pa-accent-text); border-width: 2px;
+    border-color: var(--color-accent-text); border-width: 2px;
   }
-  .admin-linie-nod.problema .admin-linie-punct { border-color: var(--pa-danger-solid); }
+  .admin-linie-nod.problema .admin-linie-punct { border-color: var(--color-danger-strong); }
 
   .admin-linie-nume {
-    grid-column: 2; font-size: var(--fs-lg); font-weight: 600; color: var(--pa-text);
+    grid-column: 2; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text);
   }
-  .admin-linie-nod.trecut .admin-linie-nume { color: var(--pa-text-2); font-weight: 500; }
+  .admin-linie-nod.trecut .admin-linie-nume { color: var(--color-text-soft); font-weight: 500; }
   .admin-linie-stare {
     grid-column: 3; grid-row: 1; justify-self: end;
-    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted);
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--color-muted);
   }
-  .admin-linie-nod.urmatorul .admin-linie-stare { color: var(--pa-accent-text); }
+  .admin-linie-nod.urmatorul .admin-linie-stare { color: var(--color-accent-text); }
   .admin-linie-cand {
-    grid-column: 2; font-size: var(--fs-sm); color: var(--pa-accent-text);
+    grid-column: 2; font-size: var(--fs-sm); color: var(--color-accent-text);
     font-variant-numeric: tabular-nums;
   }
-  .admin-linie-nod.trecut .admin-linie-cand { color: var(--pa-muted); }
+  .admin-linie-nod.trecut .admin-linie-cand { color: var(--color-muted); }
   .admin-linie-semnal {
     grid-column: 2; font-size: var(--fs-sm); line-height: 1.45;
-    color: var(--pa-danger-solid); text-wrap: pretty;
+    color: var(--color-danger-strong); text-wrap: pretty;
   }
-  .admin-linie-actiune { grid-column: 3; justify-self: end; margin-top: 4px; }
+  .admin-linie-actiune { grid-column: 3; justify-self: end; margin-top: var(--space-4); }
 
   .admin-linie-atentie {
-    display: flex; flex-wrap: wrap; gap: 8px;
-    padding: 14px 24px; border-top: 1px solid var(--pa-line);
-    background: var(--pa-input);
+    display: flex; flex-wrap: wrap; gap: var(--space-8);
+    padding: var(--space-14) var(--space-24); border-top: 1px solid var(--color-border);
+    background: var(--color-input);
   }
-  .admin-linie-ok { font-size: var(--fs-sm); color: var(--pa-muted); }
+  .admin-linie-ok { font-size: var(--fs-sm); color: var(--color-muted); }
   .admin-linie-atentie-semnal {
     font-family: inherit; font-size: var(--fs-sm); line-height: 1.4;
-    background: transparent; color: var(--pa-text-2);
-    border: 1px solid var(--pa-line); padding: 7px 12px; cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    background: transparent; color: var(--color-text-soft);
+    border: 1px solid var(--color-border); padding: var(--space-8) var(--space-12); cursor: pointer;
+    transition: border-color var(--dur) ease, color var(--dur) ease, background var(--dur) ease;
   }
   .admin-linie-atentie-semnal:hover {
-    border-color: var(--pa-accent-text); color: var(--pa-accent-text);
-    background: var(--pa-surface);
+    border-color: var(--color-accent-text); color: var(--color-accent-text);
+    background: var(--color-surface);
   }
   .admin-linie-atentie-semnal.static { cursor: default; }
   .admin-linie-atentie-semnal.urgent {
-    color: var(--pa-danger-solid); border-color: var(--pa-danger-solid);
+    color: var(--color-danger-strong); border-color: var(--color-danger-strong);
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: 640px) {
     /* Pe mobil acțiunea nu mai încape pe rând — trece dedesubt, aliniată la
        text, ca linia să rămână o coloană citibilă. */
     .admin-linie-nod { grid-template-columns: 14px minmax(0, 1fr); }

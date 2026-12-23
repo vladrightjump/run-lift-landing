@@ -5,4 +5,9 @@
     padding: 18px 24px; display: grid; gap: 12px;
   }
   .admin-occupancy-count { font-size: var(--fs-sm); color: var(--pa-muted); }
-  .admin-slot { height: 10px; }
+  .slots-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-16); flex-wrap: wrap; }
+  .slots-label { font-size: var(--fs-sm); font-weight: 600; color: var(--color-muted); }
+  /* 30 de locuri: două rânduri a câte 15. */
+  .slots-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: var(--space-4); }
+  .admin-slot { height: 10px; background: var(--color-text-soft); transition: background var(--dur-slow) ease; }
+  .filled { background: var(--color-accent); }

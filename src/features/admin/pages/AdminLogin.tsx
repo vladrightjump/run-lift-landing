@@ -1,4 +1,3 @@
-import publicForm from '../../../shared/ui/PublicForm.module.css';
 import styles from './AdminLogin.module.css';
 import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -71,8 +70,8 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
               : <p>Confirmă utilizatorul și parola de organizator pentru a asocia <strong>{link.email}</strong> acestui cont.</p>}
           </div>
 
-          <label className={`${publicForm['field']}${error ? ' invalid' : ''}`} data-css={`field${error ? ' invalid' : ''}`}>
-            <span className={publicForm['label']} data-css="label">Utilizator</span>
+          <label className={styles.field} data-css={`field${error ? ' invalid' : ''}`}>
+            <span className={styles.label} data-css="label">Utilizator</span>
             <input
               name="utilizator"
               type="text"
@@ -85,8 +84,8 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
             />
           </label>
 
-          <div className={publicForm.field} data-css={`field${error ? ' invalid' : ''}`}>
-            <label htmlFor="admin-password" className={publicForm.label} data-css="label">Parolă</label>
+          <div className={styles.field} data-css={`field${error ? ' invalid' : ''}`}>
+            <label htmlFor="admin-password" className={styles.label} data-css="label">Parolă</label>
             <div className={styles['admin-password-wrap']} data-css={"admin-password-wrap"}>
               <input
                 id="admin-password" name="parola"

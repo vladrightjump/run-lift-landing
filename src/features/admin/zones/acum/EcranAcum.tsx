@@ -1,4 +1,5 @@
 import shared1 from '../../components/AdminStyles.module.css';
+import comun from '../../../../shared/ui/Ascuns.module.css';
 import styles from './EcranAcum.module.css';
 import {
   useSala,
@@ -20,6 +21,7 @@ import { CardulEditiei } from './CardulEditiei';
 import { useEsteTelefon } from '../../../../shared/ui/useEsteTelefon';
 import type { EcranAdmin, FazaSite, SemnaleAdmin } from '../../data/stareCurenta';
 import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 
 type Props = {
   semnale: SemnaleAdmin;
@@ -145,14 +147,12 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
               </div>
               <div className={styles['admin-inbox-actiuni']} data-css={"admin-inbox-actiuni"}>
                 {el.actiune && (
-                  <button
-                    type="button"
-                    className={styles['admin-buton']} data-css={"admin-buton"}
+                  <Button compact variant="ghost" data-css="admin-buton"
                     disabled={el.actiune.inAsteptare || (Boolean(el.actiune.reia) && ocupat)}
                     onClick={() => laActiune(el)}
                   >
                     {el.actiune.reia && ocupat ? 'Se reia…' : el.actiune.eticheta}
-                  </button>
+                  </Button>
                 )}
                 {el.comandaDeVerificat && (
                   <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat}
@@ -219,7 +219,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
                     <span key={e.cheie} className={CLASA_PUNCT[e.tip]} data-css={CSS_PUNCT[e.tip]} />
                   ))}
                 </span>
-                <span className={styles['admin-vh']} data-css={"admin-vh"}>{descriereZi(z)}</span>
+                <span className={comun.ascuns} data-css={"admin-vh"}>{descriereZi(z)}</span>
               </li>
             ))}
           </ol>
@@ -264,7 +264,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
         </>
       ) : (
         <>
-          <section className={styles['admin-sapt']} data-css={"admin-sapt"} aria-labelledby={idSapt}>
+          <Card as="section" className={styles['admin-sapt']} data-css={"admin-sapt"} aria-labelledby={idSapt}>
             <div className={styles['admin-sapt-cap']} data-css={"admin-sapt-cap"}>
               <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idSapt}>
                 Săptămâna {s.numar}
@@ -279,7 +279,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
                   data-css={`admin-sapt-zi${z.azi ? ' admin-sapt-zi--azi' : ''}`}
                 >
                   <p className={styles['admin-sapt-data']} data-css={"admin-sapt-data"}>
-                    <span className={styles['admin-vh']} data-css={"admin-vh"}>{ziLunga(z.data)}, </span>
+                    <span className={comun.ascuns} data-css={"admin-vh"}>{ziLunga(z.data)}, </span>
                     <span aria-hidden="true">{z.scurt}</span> <b>{z.numar}</b>
                     {z.azi && <span className={styles['admin-sapt-azi']} data-css={"admin-sapt-azi"}>azi</span>}
                   </p>
@@ -310,7 +310,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
                 {viu}
               </p>
             )}
-          </section>
+          </Card>
           <div className={styles['admin-acum-coloane']} data-css={"admin-acum-coloane"}>
             {deRezolvatBloc}
             {cardAntr}

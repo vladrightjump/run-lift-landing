@@ -1,5 +1,6 @@
 import styles from './EcranAcum.module.css';
 import { useId } from 'react';
+import { Card } from '../../../../shared/ui/Card';
 import { Icon } from '../../../../shared/ui/Icon';
 import type { FiltruUrmatorul } from '../antrenamente';
 import { ziLunga, type CardAntrenament } from './acum';
@@ -38,22 +39,22 @@ export const CardulAntrenamentului = ({
   if (!card && eroare) {
     // Un schelet care nu se mai termină s-ar citi ca „încă se încarcă" (R35).
     return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
+      <Card as="section" className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
         <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
           Antrenamentul următor
         </h2>
         <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"} role="status">
           Nu s-au putut încărca datele grupului. Se reîncearcă singur în câteva secunde.
         </p>
-      </section>
+      </Card>
     );
   }
   if (!card) {
     return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-busy="true" aria-label="Antrenamentul următor">
+      <Card as="section" className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-busy="true" aria-label="Antrenamentul următor">
         <div className={styles['admin-schelet'] + ' ' + styles['admin-schelet--rand']} data-css={"admin-schelet admin-schelet--rand"} />
         <div className={styles['admin-schelet'] + ' ' + styles['admin-schelet--bloc']} data-css={"admin-schelet admin-schelet--bloc"} />
-      </section>
+      </Card>
     );
   }
   if (card.stare === 'oprit' || card.stare === 'fara-orar') {
@@ -62,7 +63,7 @@ export const CardulAntrenamentului = ({
         ? ['Botul e oprit', 'Sondajele programate nu pleacă până nu-l pornești.']
         : ['Niciun sondaj programat', 'Alege zilele sondajului în Setări bot.'];
     return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
+      <Card as="section" className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
         <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
           {titlu}
         </h2>
@@ -70,13 +71,13 @@ export const CardulAntrenamentului = ({
         <button type="button" className={styles['admin-link']} data-css={"admin-link"} onClick={onSetari}>
           Setări bot <Icon nume="dreapta" marime={16} />
         </button>
-      </section>
+      </Card>
     );
   }
   const titlu = `${ziLunga(card.data)}, ${card.ora}`;
   if (card.stare === 'asteapta-sondajul') {
     return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
+      <Card as="section" className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
         <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
           {titlu}
         </h2>
@@ -87,12 +88,12 @@ export const CardulAntrenamentului = ({
             <Icon nume="loc" marime={16} /> {card.loc}
           </p>
         )}
-      </section>
+      </Card>
     );
   }
   const total = card.vin + card.nu + card.fara || 1;
   return (
-    <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
+    <Card as="section" className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
       <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
         {titlu} · după sondaj
       </h2>
@@ -122,6 +123,6 @@ export const CardulAntrenamentului = ({
       <button type="button" className={styles['admin-link']} data-css={"admin-link"} onClick={() => onFiltru('fara')}>
         Cine n-a răspuns <Icon nume="dreapta" marime={16} />
       </button>
-    </section>
+    </Card>
   );
 };

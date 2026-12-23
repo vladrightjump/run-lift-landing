@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import adminStyles from '../components/AdminStyles.module.css';
-import publicForm from '../../../shared/ui/PublicForm.module.css';
 import styles from './AdminApp.module.css';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { AdminLogin } from './AdminLogin';
@@ -89,9 +88,9 @@ const SesiuneAdmin = () => {
   if (session.status === 'checking') {
     return (
       <main className={adminStyles['admin-auth']} data-css="admin-auth">
-        <div className={`${publicForm['form-loading']} ` + styles['admin-checking']} data-css="form-loading admin-checking">
-          <div className={publicForm['spinner']} data-css="spinner" />
-          <div className={publicForm['label']} data-css="label">Se verifică sesiunea…</div>
+        <div className={styles['admin-checking']} data-css="form-loading admin-checking">
+          <div className={styles.spinner} data-css="spinner" />
+          <div className={styles.label} data-css="label">Se verifică sesiunea…</div>
         </div>
       </main>
     );
