@@ -69,18 +69,18 @@ export const AdminAntrenamentTab = ({ inregistreazaGardaIesire }: Props) => {
       titlu="Program săptămânal"
       actiuni={
         <>
-          <button type="button" className={styles['salt-biblioteca']} onClick={() => biblioteca.current?.focus()}>
+          <Button compact variant="secondary" className={styles['salt-biblioteca']} onClick={() => biblioteca.current?.focus()}>
             <ListBulletsIcon size={17} aria-hidden="true" /> Săptămâni
-          </button>
+          </Button>
           <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={copiaza}>
             <CopyIcon size={17} aria-hidden="true" /> Copiază linkul
           </Button>
           <Button compact variant="ghost" data-css="admin-btn-ghost" href={LINK} target="_blank" rel="noopener noreferrer">
             <ArrowSquareOutIcon size={17} aria-hidden="true" /> Vezi pagina
           </Button>
-          <button type="button" className={styles['deschide-previz']} aria-haspopup="dialog" onClick={deschidePreviz}>
+          <Button compact aria-haspopup="dialog" onClick={deschidePreviz}>
             <EyeIcon size={19} aria-hidden="true" /> Previzualizează
-          </button>
+          </Button>
         </>
       }
       bara={{
