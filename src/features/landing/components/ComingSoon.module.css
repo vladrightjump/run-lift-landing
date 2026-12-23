@@ -3,71 +3,71 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px 22px;
+    gap: var(--space-8) var(--space-24);
   }
   .cs-tab {
     font-size: var(--fs-2xs);
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--e3-muted);
+    color: var(--color-muted);
     text-decoration: none;
-    padding-bottom: 3px;
+    padding-bottom: var(--space-4);
     border-bottom: 2px solid transparent;
-    transition: color 0.2s ease, border-color 0.2s ease;
+    transition: color var(--dur) ease, border-color var(--dur) ease;
   }
   .cs-tab:hover {
-    color: var(--e3-accent);
-    border-color: var(--e3-accent);
+    color: var(--color-accent);
+    border-color: var(--color-accent);
   }
   .cs-badge {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    border: 1px solid var(--e3-accent-dim);
-    padding: 8px 14px;
+    gap: var(--space-10);
+    border: 1px solid var(--color-accent-dim);
+    padding: var(--space-8) var(--space-14);
     font-size: var(--fs-2xs);
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--e3-accent);
-    animation: fade-up 0.6s ease-out both;
+    color: var(--color-accent);
+    animation: fade-up var(--dur-reveal) ease-out both;
   }
   .cs-title {
     margin: 0;
-    font-family: 'Anton', sans-serif;
+    font-family: var(--font-display);
     font-weight: 400;
     font-size: clamp(64px, 16vw, 168px);
     line-height: 0.92;
     letter-spacing: 1px;
     text-transform: uppercase;
-    color: var(--e3-text);
-    animation: fade-up 0.6s ease-out 0.1s both;
+    color: var(--color-text);
+    animation: fade-up var(--dur-reveal) ease-out 0.1s both;
   }
   .cs-title--diacritice {
     line-height: 1.04;
   }
   .cs-countdown {
     display: flex;
-    gap: 12px;
-    margin-top: 8px;
-    animation: fade-up 0.6s ease-out 0.35s both;
+    gap: var(--space-12);
+    margin-top: var(--space-8);
+    animation: fade-up var(--dur-reveal) ease-out var(--dur-slow) both;
   }
   .cs-cd-unit {
     min-width: 74px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 16px 10px;
-    background: var(--e3-bg);
-    border: 1px solid var(--e3-border);
+    gap: var(--space-6);
+    padding: var(--space-16) var(--space-10);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
   }
   .cs-cd-value {
-    font-family: 'Anton', sans-serif;
+    font-family: var(--font-display);
     font-size: var(--fs-8xl);
     line-height: 1;
-    color: var(--e3-text);
+    color: var(--color-text);
     font-variant-numeric: tabular-nums;
   }
   .cs-cd-label {
@@ -75,14 +75,14 @@
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--e3-muted);
+    color: var(--color-muted);
   }
   .cs-marquee {
     position: relative;
     z-index: 1;
-    border-top: 1px solid var(--e3-border);
-    border-bottom: 1px solid var(--e3-border);
-    padding: 14px 0;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--space-14) 0;
     overflow: hidden;
     white-space: nowrap;
   }
@@ -91,14 +91,14 @@
   .cs-marquee-item {
     display: inline-flex;
     align-items: center;
-    font-family: 'Anton', sans-serif;
+    font-family: var(--font-display);
     font-size: var(--fs-lg);
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--e3-muted);
-    padding: 0 28px;
+    color: var(--color-muted);
+    padding: 0 var(--space-28);
   }
-  .cs-marquee-star { color: var(--e3-accent); margin-left: 28px; }
+  .cs-marquee-star { color: var(--color-accent); margin-left: var(--space-28); }
   .cs-modal-overlay {
     position: fixed;
     inset: 0;
@@ -106,18 +106,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: var(--space-20);
     background: rgba(6, 7, 5, 0.78);
-    animation: fade-up 0.2s ease-out;
+    animation: fade-up var(--dur) ease-out;
   }
   .cs-modal {
     position: relative;
     width: 100%;
     max-width: 440px;
-    background: var(--e3-bg-deep);
-    border: 1px solid var(--e3-border);
-    padding: 32px 28px 28px;
-    animation: pop-in 0.28s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+    background: var(--color-bg-deep);
+    border: 1px solid var(--color-border);
+    padding: var(--space-32) var(--space-28) var(--space-28);
+    animation: pop-in var(--dur-slow) var(--ease-spring) both;
   }
   .cs-modal-close {
     position: absolute;
@@ -126,83 +126,83 @@
     width: 34px;
     height: 34px;
     background: transparent;
-    border: 1px solid var(--e3-border);
-    color: var(--e3-muted);
+    border: 1px solid var(--color-border);
+    color: var(--color-muted);
     cursor: pointer;
     font-size: var(--fs-lg);
     line-height: 1;
-    transition: border-color 0.2s ease, color 0.2s ease;
+    transition: border-color var(--dur) ease, color var(--dur) ease;
   }
-  .cs-modal-close:hover { border-color: var(--e3-accent); color: var(--e3-text); }
+  .cs-modal-close:hover { border-color: var(--color-accent); color: var(--color-text); }
   .cs-modal-title {
-    margin: 0 0 6px;
-    font-family: 'Anton', sans-serif;
+    margin: 0 0 var(--space-6);
+    font-family: var(--font-display);
     font-size: 26px;
     letter-spacing: 0.5px;
     text-transform: uppercase;
-    color: var(--e3-text);
+    color: var(--color-text);
   }
-  .cs-modal-sub { margin: 0 0 22px; font-size: var(--fs-md); line-height: 1.5; color: var(--e3-muted); }
+  .cs-modal-sub { margin: 0 0 var(--space-24); font-size: var(--fs-md); line-height: 1.5; color: var(--color-muted); }
 
-  .cs-form { display: grid; gap: 14px; }
-  .cs-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .cs-field { display: grid; gap: 7px; }
+  .cs-form { display: grid; gap: var(--space-14); }
+  .cs-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-14); }
+  .cs-field { display: grid; gap: var(--space-8); }
   .cs-field > span {
     font-size: var(--fs-2xs);
     font-weight: 700;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    color: var(--e3-muted);
+    color: var(--color-muted);
   }
   .cs-field input {
-    background: var(--e3-bg);
-    border: 1px solid var(--e3-border);
-    color: var(--e3-text);
-    font-family: 'Archivo', sans-serif;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    font-family: var(--font-body);
     font-size: var(--fs-lg);
-    padding: 12px 14px;
+    padding: var(--space-12) var(--space-14);
     outline: none;
     width: 100%;
     box-sizing: border-box;
-    transition: border-color 0.2s ease;
+    transition: border-color var(--dur) ease;
   }
-  .cs-field input:focus { border-color: var(--e3-accent); }
-  .cs-field.invalid input { border-color: var(--e3-danger-strong); }
+  .cs-field input:focus { border-color: var(--color-accent); }
+  .cs-field.invalid input { border-color: var(--color-danger-strong); }
   .cs-submit {
-    margin-top: 4px;
-    background: var(--e3-accent);
-    color: var(--e3-bg);
+    margin-top: var(--space-4);
+    background: var(--color-accent);
+    color: var(--color-bg);
     border: none;
     cursor: pointer;
-    font-family: 'Anton', sans-serif;
+    font-family: var(--font-display);
     font-size: var(--fs-2xl);
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    padding: 15px 24px;
+    padding: var(--space-16) var(--space-24);
     width: 100%;
-    transition: background 0.2s ease, transform 0.15s ease;
+    transition: background var(--dur) ease, transform var(--dur-fast) ease;
   }
-  .cs-submit:hover { background: var(--e3-accent-hover); transform: translateY(-2px); }
+  .cs-submit:hover { background: var(--color-accent-hover); transform: translateY(-2px); }
   .cs-submit:active { transform: translateY(0) scale(0.98); }
   .cs-submit:disabled { opacity: 0.6; cursor: default; transform: none; }
 
-  .cs-success { text-align: center; display: grid; gap: 12px; justify-items: center; }
+  .cs-success { text-align: center; display: grid; gap: var(--space-12); justify-items: center; }
   .cs-success-check {
     width: 56px;
     height: 56px;
-    background: var(--e3-accent);
-    color: var(--e3-bg);
+    background: var(--color-accent);
+    color: var(--color-bg);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: var(--fs-7xl);
-    animation: pop-in 0.35s ease-out both;
+    animation: pop-in var(--dur-slow) ease-out both;
   }
   @media (max-width: 520px) {
     .cs-form-row { grid-template-columns: 1fr; }
 }
   @media (max-width: 520px) {
-    .cs-cd-unit { min-width: 62px; padding: 13px 8px; }
+    .cs-cd-unit { min-width: 62px; padding: var(--space-14) var(--space-8); }
 }
   @media (max-width: 520px) {
     .cs-cd-value { font-size: var(--fs-7xl); }
@@ -211,7 +211,7 @@
     position: relative;
     z-index: 1;
     box-sizing: border-box;
-    padding: 0 20px 48px;
+    padding: 0 var(--space-20) var(--space-48);
   }
   .cs-dupa-proba .cs-dupa-proba-card { margin-top: 0; }
   @keyframes marquee {

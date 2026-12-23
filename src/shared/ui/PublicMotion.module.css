@@ -2,13 +2,13 @@
   .e3-progress {
     position: fixed; top: 0; left: 0; right: 0; height: 2px;
     transform-origin: 0 50%; transform: scaleX(0);
-    background: linear-gradient(90deg, var(--e3-accent-dim), var(--e3-accent));
+    background: linear-gradient(90deg, var(--color-accent-dim), var(--color-accent));
     z-index: 60; pointer-events: none;
     animation: e3-progress linear both;
     animation-timeline: scroll(root block);
   }
 }
-.e3-word { display: inline-block; animation: e3-mask-up 0.55s var(--e3-ease, ease-out) both; animation-delay: var(--d, 0s); }
+.e3-word { display: inline-block; animation: e3-mask-up 0.55s var(--ease-out) both; animation-delay: var(--d, 0s); }
 @media (prefers-reduced-motion: reduce) {
   .e3-word { clip-path: none !important; }
 }

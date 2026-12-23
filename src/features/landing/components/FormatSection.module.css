@@ -1,7 +1,7 @@
 .introduction {
   display: grid;
-  gap: clamp(16px, 3vw, 36px);
-  margin-bottom: clamp(32px, 5vw, 64px);
+  gap: clamp(var(--space-16), 3vw, 36px);
+  margin-bottom: clamp(var(--space-32), 5vw, var(--space-64));
 }
 
 .introduction > [data-css~="e3-sec-head"] {
@@ -18,8 +18,8 @@
 .e3-format-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--e3-muted-dim);
-  border-bottom: 1px solid var(--e3-muted-dim);
+  border-top: 1px solid var(--color-border-control);
+  border-bottom: 1px solid var(--color-border-control);
 }
 
 .e3-format-tab {
@@ -27,16 +27,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
   margin: 0;
-  padding: clamp(12px, 2vw, 24px) 6px clamp(16px, 2vw, 28px) 0;
+  padding: clamp(var(--space-12), 2vw, var(--space-24)) var(--space-6) clamp(var(--space-16), 2vw, var(--space-28)) 0;
   border: 0;
   background: transparent;
-  color: var(--e3-muted);
+  color: var(--color-muted);
   cursor: pointer;
   text-align: left;
-  transition: color var(--e3-dur) var(--e3-ease), transform var(--e3-dur-fast) var(--e3-ease);
+  transition: color var(--dur-slow) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 
 .e3-format-tab::after {
@@ -44,15 +44,15 @@
   position: absolute;
   inset: auto 0 -1px;
   height: 3px;
-  background: var(--e3-accent);
+  background: var(--color-accent);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform var(--e3-dur-slow) var(--e3-ease);
+  transition: transform var(--dur-reveal) var(--ease-out);
 }
 
-.e3-format-tab:hover { color: var(--e3-text); }
+.e3-format-tab:hover { color: var(--color-text); }
 .e3-format-tab:active { transform: translateY(1px); }
-.e3-format-tab[aria-selected='true'] { color: var(--e3-accent); }
+.e3-format-tab[aria-selected='true'] { color: var(--color-accent); }
 .e3-format-tab[aria-selected='true']::after { transform: scaleX(1); }
 
 .e3-format-tab-nr {
@@ -61,7 +61,7 @@
 }
 
 .e3-format-tab-name {
-  font-family: Anton, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(28px, 8vw, 112px);
   line-height: 1;
   letter-spacing: -0.015em;
@@ -71,10 +71,10 @@
 .sequence {
   display: grid;
   grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
-  gap: clamp(24px, 5vw, 72px);
+  gap: clamp(var(--space-24), 5vw, 72px);
   align-items: center;
-  padding-block: clamp(20px, 3.2vw, 44px);
-  border-bottom: 1px solid var(--e3-border);
+  padding-block: clamp(var(--space-20), 3.2vw, 44px);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .visual {
@@ -82,7 +82,7 @@
   align-self: start;
   aspect-ratio: 1.78;
   overflow: clip;
-  background: var(--e3-surface);
+  background: var(--color-surface);
 }
 
 .visual::after {
@@ -90,7 +90,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 3px;
-  background: var(--e3-accent);
+  background: var(--color-accent);
   transform-origin: left;
   pointer-events: none;
 }
@@ -100,7 +100,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: photo-in 620ms var(--e3-ease) both;
+  animation: photo-in 620ms var(--ease-out) both;
 }
 
 .e3-format-stage {
@@ -111,8 +111,8 @@
   grid-area: 1 / 1;
   display: grid;
   align-content: center;
-  gap: clamp(16px, 2vw, 28px);
-  animation: e3-panel-in var(--e3-dur-slow) var(--e3-ease) both;
+  gap: clamp(var(--space-16), 2vw, var(--space-28));
+  animation: e3-panel-in var(--dur-reveal) var(--ease-out) both;
 }
 
 .e3-format-ghost {
@@ -125,13 +125,13 @@
   font-size: clamp(22px, 2.5vw, 34px);
   font-weight: 600;
   line-height: 1.25;
-  color: var(--e3-text);
+  color: var(--color-text);
   text-wrap: pretty;
 }
 
 .e3-format-list {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -139,8 +139,8 @@
 
 .e3-format-list li {
   position: relative;
-  padding-left: 26px;
-  color: var(--e3-muted-strong);
+  padding-left: var(--space-28);
+  color: var(--color-text-soft);
   font-size: var(--fs-xl);
   line-height: 1.55;
 }
@@ -152,7 +152,7 @@
   top: 0.72em;
   width: 14px;
   height: 2px;
-  background: var(--e3-accent);
+  background: var(--color-accent);
 }
 
 @supports (animation-timeline: view()) {

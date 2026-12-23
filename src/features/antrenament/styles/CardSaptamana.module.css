@@ -5,27 +5,27 @@
  */
   .card {
     width: min(680px, 100% - 2 * clamp(20px, 4vw, 32px) - 2px);
-    padding: clamp(20px, 4vw, 32px);
-    margin: 8px auto 0;
-    background: var(--e3-surface);
+    padding: clamp(var(--space-20), 4vw, var(--space-32));
+    margin: var(--space-8) auto 0;
+    background: var(--color-surface);
     text-align: center;
-    border: 1px solid var(--e3-border);
-    animation: fade-up 0.6s ease-out 0.15s both;
+    border: 1px solid var(--color-border);
+    animation: fade-up var(--dur-reveal) ease-out var(--dur-fast) both;
   }
-  .card[data-structurat] .interior { padding: clamp(17px, 4.5cqi, 34px); }
+  .card[data-structurat] .interior { padding: clamp(var(--space-16), 4.5cqi, var(--space-32)); }
   /* Numărul săptămânii, deasupra titlului: cine deschide un link `#s1` trebuie
      să vadă imediat UNDE a aterizat în program, nu doar ce scrie acolo. */
   .card .eticheta {
-    margin: 0 0 6px;
+    margin: 0 0 var(--space-6);
     font-size: var(--fs-xs); letter-spacing: 1.4px; text-transform: uppercase;
-    color: var(--e3-muted);
+    color: var(--color-muted);
   }
   .titlu {
-    margin: 0 0 14px;
-    font-family: 'Anton', sans-serif; font-weight: 400;
+    margin: 0 0 var(--space-14);
+    font-family: var(--font-display); font-weight: 400;
     font-size: clamp(22px, 4vw, 30px); letter-spacing: 0.4px;
     overflow-wrap: anywhere;
-    text-transform: uppercase; color: var(--e3-accent);
+    text-transform: uppercase; color: var(--color-accent);
   }
   /* `pre-wrap`: rândurile pe care le tastează organizatorul SUNT formatul.
      `break-word` ca un URL lipit în antrenament să nu lărgească pagina. */
@@ -34,7 +34,7 @@
     white-space: pre-wrap;
     overflow-wrap: break-word;
     font-size: clamp(15px, 2.2vw, 17px); line-height: 1.6;
-    color: var(--e3-text);
+    color: var(--color-text);
   }
 
   .card[data-structurat] {
@@ -43,43 +43,43 @@
     padding: 0;
     width: min(744px, 100%);
     text-align: left;
-    background: var(--e3-bg);
-    border-top: 2px solid var(--e3-accent);
+    background: var(--color-bg);
+    border-top: 2px solid var(--color-accent);
   }
   .card[data-structurat] .titlu {
-    margin-bottom: 22px;
-    color: var(--e3-text);
+    margin-bottom: var(--space-24);
+    color: var(--color-text);
     font-size: clamp(27px, 8cqi, 50px);
     line-height: 1.13;
     overflow-wrap: anywhere;
   }
-  .card[data-structurat] .eticheta { color: var(--e3-accent); }
+  .card[data-structurat] .eticheta { color: var(--color-accent); }
   .faze { margin: 0; padding: 0; list-style: none; }
   .faza {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
-    gap: 12px;
-    border-top: 1px solid var(--e3-border);
-    padding: 14px 0;
+    gap: var(--space-12);
+    border-top: 1px solid var(--color-border);
+    padding: var(--space-14) 0;
   }
   .pas {
-    border-radius: 5px;
-    padding: 4px 6px;
-    background: var(--e3-accent-dim);
-    color: var(--e3-accent);
+    border-radius: var(--radius-sm);
+    padding: var(--space-4) var(--space-6);
+    background: var(--color-accent-dim);
+    color: var(--color-accent);
     font-size: var(--fs-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
   }
   .continut-faza :is(h3, h4), .notite :is(h3, h4) {
-    margin: 1px 0 4px;
-    color: var(--e3-text);
-    font: 750 var(--fs-lg)/1.4 Archivo, sans-serif;
+    margin: 1px 0 var(--space-4);
+    color: var(--color-text);
+    font: 750 var(--fs-lg)/1.4 var(--font-body);
   }
-  .card .continut-faza .corp, .card .notite .corp { font-size: var(--fs-md); color: var(--e3-muted-strong); }
-  .notite { border-top: 1px solid var(--e3-border); padding-top: 12px; }
+  .card .continut-faza .corp, .card .notite .corp { font-size: var(--fs-md); color: var(--color-text-soft); }
+  .notite { border-top: 1px solid var(--color-border); padding-top: var(--space-12); }
 
 @media (prefers-reduced-motion: reduce) {
   .card { animation: none; }
