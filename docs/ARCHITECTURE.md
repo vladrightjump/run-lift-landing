@@ -104,9 +104,10 @@ care le cer, cu numele și valorile existente.
 Un modul nu scrie din nou ce există în `tokens.css`. Mărimea unui text se alege din
 scara `--fs-*`, iar o culoare care are jeton se ia prin el. Titlurile mari folosesc
 `clamp()` sau o mărime proprie de cel puțin 24px.
-Un buton nou e `Button`, un câmp e `Field` sau `Checkbox`, o cutie e `Card`, taburile sunt
-`Tabs`, titlul numerotat al unei secțiuni e `SectionHead`, iar răspunsul care înlocuiește un
-formular e `FormResult`, toate din `shared/ui/`. Textul pentru cititoare de ecran folosește
+Un buton nou e `Button`, un câmp e `Field`, `TextareaField`, `SelectField` sau `Checkbox`, o
+cutie e `Card`, taburile sunt `Tabs`, titlul numerotat al unei secțiuni e `SectionHead`, iar răspunsul care înlocuiește un
+formular e `FormResult`, toate din `shared/ui/`. `compact` le dă litere de text și
+colțuri rotunjite, ca în ecranele de cont. Textul pentru cititoare de ecran folosește
 `Ascuns.module.css`. Garda
 [`jetoaneCss`](../tests/unit/jetoaneCss.test.ts) pică la o mărime sau o culoare scrisă
 de mână și la o variabilă care nu există.
