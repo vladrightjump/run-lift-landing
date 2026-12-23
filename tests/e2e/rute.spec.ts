@@ -121,11 +121,13 @@ test('Coming Soon nu descarcă interfața sau API-ul admin', async ({ page }) =>
 test('ciorna autentificată încarcă configurația admin la cerere', async ({ page, network }) => {
   network.use(rpcHandler('admin_get_event_config', () => HttpResponse.json([configRow({
     status: 'draft',
-    config: { ...SNAPSHOT_CONFIG, venue: { ...SNAPSHOT_CONFIG.venue, name: 'Locul ciornei test' } },
+    config: { ...SNAPSHOT_CONFIG, venue: { ...SNAPSHOT_CONFIG.venue, name: 'Locul ciornei test' },
+      texts: { ...SNAPSHOT_CONFIG.texts, heroDescription: 'Descrierea ciornei test' } },
   })])));
   await page.addInitScript(() => localStorage.setItem('runlift_admin_token', 'token-test'));
   await page.goto('/?config=draft&preview=landing');
   await expect(page.getByText(/Locul ciornei test/).first()).toBeVisible();
+  await expect(page.getByText('Descrierea ciornei test')).toBeVisible();
 });
 
 test('Escape restaurează query-ul brut al landing-ului', async ({ page }) => {

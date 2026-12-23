@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { reperele, mutaReperele, reperiiCareSeMuta, momentulCheckinului, candScurt, durataRo } from './reperele';
-import { SNAPSHOT_CONFIG, type EventConfig } from '../../../../shared/content/eventConfig';
+import type { EventConfig } from '../../../../shared/content/eventConfig';
+import { EDITIA_DE_TEST } from '../../../../../tests/support/builders/editiaDeTest';
 
 /**
  * Reperele ediției: ordinea în care se întâmplă, ce înseamnă fiecare față de
@@ -11,9 +12,9 @@ import { SNAPSHOT_CONFIG, type EventConfig } from '../../../../shared/content/ev
  * despre trecut și viitor.
  */
 
-const cu = (patch: Partial<EventConfig>): EventConfig => ({ ...SNAPSHOT_CONFIG, ...patch });
+const cu = (patch: Partial<EventConfig>): EventConfig => ({ ...EDITIA_DE_TEST, ...patch });
 
-/** Un moment cu mult înaintea ediției din instantaneu (start: 2026-09-19). */
+/** Un moment cu mult înaintea ediției de test (start: 2026-09-19). */
 const INAINTE = new Date('2026-08-01T00:00:00+03:00').getTime();
 
 describe('durataRo — o durată scrisă ca o decizie, nu ca milisecunde', () => {
@@ -47,7 +48,7 @@ describe('momentul check-inului', () => {
     // Documentul ține doar „06:45". Singurul lucru care-l face verificabil e
     // ziua startului: aceeași oră e la fel de plauzibilă pentru o cursă de
     // dimineață ca pentru una de seară.
-    expect(momentulCheckinului(SNAPSHOT_CONFIG)).toBe('2026-09-19T06:45:00');
+    expect(momentulCheckinului(EDITIA_DE_TEST)).toBe('2026-09-19T06:45:00');
   });
 
   it('un start stricat nu produce un moment inventat', () => {
@@ -56,8 +57,8 @@ describe('momentul check-inului', () => {
 });
 
 describe('cronologia — momentele în ordinea în care se întâmplă', () => {
-  it('instantaneul de build e o desfășurare coerentă, fără niciun semnal', () => {
-    const r = reperele(SNAPSHOT_CONFIG, INAINTE);
+  it('ediția de test e o desfășurare coerentă, fără niciun semnal', () => {
+    const r = reperele(EDITIA_DE_TEST, INAINTE);
     expect(r.map((x) => x.cheie)).toEqual([
       'launchAt',
       'registrationDeadline',
@@ -72,7 +73,7 @@ describe('cronologia — momentele în ordinea în care se întâmplă', () => {
   it('include finalul cursei, care nu are câmp propriu în formular', () => {
     // `start + durata` e reperul care comută homepage-ul pe countdown. Era
     // complet invizibil în admin.
-    const final = reperele(SNAPSHOT_CONFIG, INAINTE).find((x) => x.cheie === 'final')!;
+    const final = reperele(EDITIA_DE_TEST, INAINTE).find((x) => x.cheie === 'final')!;
     expect(final.moment).toBe('2026-09-19T08:00:00');
     expect(final.fataDeStart).toBe('la o oră după start');
   });
@@ -86,7 +87,7 @@ describe('cronologia — momentele în ordinea în care se întâmplă', () => {
   });
 
   it('spune distanța față de start, cu litere', () => {
-    const r = reperele(SNAPSHOT_CONFIG, INAINTE);
+    const r = reperele(EDITIA_DE_TEST, INAINTE);
     const pe = (cheie: string) => r.find((x) => x.cheie === cheie)!;
     expect(pe('registrationDeadline').fataDeStart).toBe('cu o oră înainte de start');
     expect(pe('checkin').fataDeStart).toBe('cu 15 min înainte de start');
@@ -102,7 +103,7 @@ describe('cronologia — momentele în ordinea în care se întâmplă', () => {
     // O ediție în desfășurare are repere consumate — e normal, nu greșit. Scoase
     // din listă, ordinea pe care o arătăm s-ar rupe.
     const dupaAnunt = new Date('2026-09-18T00:00:00+03:00').getTime();
-    const r = reperele(SNAPSHOT_CONFIG, dupaAnunt);
+    const r = reperele(EDITIA_DE_TEST, dupaAnunt);
     expect(r.find((x) => x.cheie === 'launchAt')!.trecut).toBe(true);
     expect(r.find((x) => x.cheie === 'start')!.trecut).toBe(false);
   });
@@ -119,13 +120,13 @@ describe('nodurile în plus, cerute explicit', () => {
    * nod în plus acolo ar fi zgomot într-un ecran care nu l-a cerut.
    */
   it('implicit, lista rămâne exact cea de dinainte', () => {
-    expect(reperele(SNAPSHOT_CONFIG, INAINTE).map((x) => x.cheie)).toEqual(
-      reperele(SNAPSHOT_CONFIG, INAINTE, {}).map((x) => x.cheie)
+    expect(reperele(EDITIA_DE_TEST, INAINTE).map((x) => x.cheie)).toEqual(
+      reperele(EDITIA_DE_TEST, INAINTE, {}).map((x) => x.cheie)
     );
   });
 
   it('cerut, nodul „cine vine" intră la locul lui cronologic', () => {
-    const r = reperele(SNAPSHOT_CONFIG, INAINTE, { leaderboard: true });
+    const r = reperele(EDITIA_DE_TEST, INAINTE, { leaderboard: true });
     const chei = r.map((x) => x.cheie);
     expect(chei).toContain('leaderboard');
     // `leaderboardLeadHours` înaintea startului, deci între check-in și start
@@ -204,14 +205,14 @@ describe('semnalele — consecința, nu regula', () => {
     // cea publicată, deci moștenește anunțul ediției TRECUTE. Documentul e
     // perfect valid; homepage-ul pur și simplu nu va sta pe Coming Soon.
     const dupaAnunt = new Date('2026-09-18T00:00:00+03:00').getTime();
-    expect(problema(SNAPSHOT_CONFIG, 'launchAt', dupaAnunt)).toMatch(/Coming Soon/);
+    expect(problema(EDITIA_DE_TEST, 'launchAt', dupaAnunt)).toMatch(/Coming Soon/);
   });
 
   it('anunțul trecut NU e semnalat dacă a trecut și cursa', () => {
     // Atunci toată ediția e în trecut, iar „anunțul a trecut" n-ar fi un
     // reproș, ci o descriere.
     const dupaCursa = new Date('2026-10-04T00:00:00+03:00').getTime();
-    expect(problema(SNAPSHOT_CONFIG, 'launchAt', dupaCursa)).toBeUndefined();
+    expect(problema(EDITIA_DE_TEST, 'launchAt', dupaCursa)).toBeUndefined();
   });
 
   it('check-in după startul cursei', () => {
@@ -223,14 +224,14 @@ describe('semnalele — consecința, nu regula', () => {
   });
 
   it('un check-in normal nu spune nimic', () => {
-    expect(problema(SNAPSHOT_CONFIG, 'checkin')).toBeUndefined();
+    expect(problema(EDITIA_DE_TEST, 'checkin')).toBeUndefined();
   });
 
   it('semnalul e scurt, consecința e pe larg — două straturi, două locuri', () => {
     // Linia de timp se parcurge dintr-o privire: o propoziție întreagă pe un
     // rând o transformă în paragraf. Explicația stă pe câmp, unde se repară.
     const dupaAnunt = new Date('2026-09-18T00:00:00+03:00').getTime();
-    const r = reperele(SNAPSHOT_CONFIG, dupaAnunt).find((x) => x.cheie === 'launchAt')!;
+    const r = reperele(EDITIA_DE_TEST, dupaAnunt).find((x) => x.cheie === 'launchAt')!;
     expect(r.semnal).toBe('anunțul a trecut deja');
     expect(r.problema!.length).toBeGreaterThan(r.semnal!.length);
   });
@@ -255,7 +256,7 @@ describe('mutarea în bloc — startul trage după el ce atârnă de el', () => 
   const CU_O_SAPTAMANA = '2026-09-26T07:00:00';
 
   it('duce datele calendaristice cu același decalaj, păstrând distanțele alese', () => {
-    const dupa = mutaReperele(SNAPSHOT_CONFIG, CU_O_SAPTAMANA);
+    const dupa = mutaReperele(EDITIA_DE_TEST, CU_O_SAPTAMANA);
     expect(dupa.start).toBe(CU_O_SAPTAMANA);
     expect(dupa.registrationDeadline).toBe('2026-09-26T06:00:00');
     expect(dupa.launchAt).toBe('2026-09-24T12:00:00');
@@ -263,40 +264,40 @@ describe('mutarea în bloc — startul trage după el ce atârnă de el', () => 
   });
 
   it('relațiile dintre repere sunt exact cele dinainte', () => {
-    const inainte = reperele(SNAPSHOT_CONFIG, INAINTE).map((r) => r.fataDeStart);
-    const dupa = reperele(mutaReperele(SNAPSHOT_CONFIG, CU_O_SAPTAMANA), INAINTE);
+    const inainte = reperele(EDITIA_DE_TEST, INAINTE).map((r) => r.fataDeStart);
+    const dupa = reperele(mutaReperele(EDITIA_DE_TEST, CU_O_SAPTAMANA), INAINTE);
     expect(dupa.map((r) => r.fataDeStart)).toEqual(inainte);
   });
 
   it('check-inul păstrează AVANSUL față de start, nu ora', () => {
     // O cursă mutată de la 07:00 la 09:00 are check-in la 08:45, nu la 06:45.
-    const dupa = mutaReperele(SNAPSHOT_CONFIG, '2026-09-19T09:00:00');
+    const dupa = mutaReperele(EDITIA_DE_TEST, '2026-09-19T09:00:00');
     expect(dupa.checkinFrom).toBe('08:45');
   });
 
   it('nu atinge nimic altceva din document', () => {
-    const dupa = mutaReperele(SNAPSHOT_CONFIG, CU_O_SAPTAMANA);
-    expect(dupa.venue).toEqual(SNAPSHOT_CONFIG.venue);
-    expect(dupa.slots).toEqual(SNAPSHOT_CONFIG.slots);
-    expect(dupa.number).toBe(SNAPSHOT_CONFIG.number);
-    expect(dupa.layout).toEqual(SNAPSHOT_CONFIG.layout);
+    const dupa = mutaReperele(EDITIA_DE_TEST, CU_O_SAPTAMANA);
+    expect(dupa.venue).toEqual(EDITIA_DE_TEST.venue);
+    expect(dupa.slots).toEqual(EDITIA_DE_TEST.slots);
+    expect(dupa.number).toBe(EDITIA_DE_TEST.number);
+    expect(dupa.layout).toEqual(EDITIA_DE_TEST.layout);
   });
 
   it('un start identic lasă documentul neatins', () => {
-    expect(mutaReperele(SNAPSHOT_CONFIG, SNAPSHOT_CONFIG.start)).toBe(SNAPSHOT_CONFIG);
+    expect(mutaReperele(EDITIA_DE_TEST, EDITIA_DE_TEST.start)).toBe(EDITIA_DE_TEST);
   });
 
   it('un start nerecunoscut se scrie ca atare, fără să mute restul', () => {
     // Câmpul golit în timpul tastării nu e o decizie de mutat nimic după ea.
-    const dupa = mutaReperele(SNAPSHOT_CONFIG, '');
+    const dupa = mutaReperele(EDITIA_DE_TEST, '');
     expect(dupa.start).toBe('');
-    expect(dupa.launchAt).toBe(SNAPSHOT_CONFIG.launchAt);
+    expect(dupa.launchAt).toBe(EDITIA_DE_TEST.launchAt);
   });
 });
 
 describe('ce s-ar muta — oferta nu se face când n-are ce oferi', () => {
   it('numește reperele afectate, în limbajul formularului', () => {
-    expect(reperiiCareSeMuta(SNAPSHOT_CONFIG, '2026-09-26T07:00:00')).toEqual([
+    expect(reperiiCareSeMuta(EDITIA_DE_TEST, '2026-09-26T07:00:00')).toEqual([
       'închiderea înscrierilor',
       'anunțul ediției',
       'următorul antrenament',
@@ -306,14 +307,14 @@ describe('ce s-ar muta — oferta nu se face când n-are ce oferi', () => {
   it('ora de check-in intră în listă doar când startul își schimbă ORA', () => {
     // Mutat cu o săptămână, la aceeași oră, check-inul rămâne 06:45 — un buton
     // care nu schimbă nimic e mai rău decât unul lipsă.
-    expect(reperiiCareSeMuta(SNAPSHOT_CONFIG, '2026-09-26T07:00:00')).not.toContain(
+    expect(reperiiCareSeMuta(EDITIA_DE_TEST, '2026-09-26T07:00:00')).not.toContain(
       'ora de check-in'
     );
-    expect(reperiiCareSeMuta(SNAPSHOT_CONFIG, '2026-09-19T09:00:00')).toContain('ora de check-in');
+    expect(reperiiCareSeMuta(EDITIA_DE_TEST, '2026-09-19T09:00:00')).toContain('ora de check-in');
   });
 
   it('start neschimbat — nimic de mutat', () => {
-    expect(reperiiCareSeMuta(SNAPSHOT_CONFIG, SNAPSHOT_CONFIG.start)).toEqual([]);
+    expect(reperiiCareSeMuta(EDITIA_DE_TEST, EDITIA_DE_TEST.start)).toEqual([]);
   });
 });
 

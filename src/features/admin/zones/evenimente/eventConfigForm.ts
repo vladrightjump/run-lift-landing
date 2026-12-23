@@ -1,4 +1,5 @@
 import { SECTION_KEYS, DEFAULT_LAYOUT, MAX_REMINDERS, REMINDER_TEMPLATE_KEYS, type EventConfig, type ReminderEntry, type SectionKey, type SectionLayoutEntry } from '../../../../shared/content/eventConfig';
+import { MAX_HERO_TITLE } from '../../../../shared/content/eventTexts';
 import { candScurt, durataRo, mutaReperele } from './reperele';
 
 /**
@@ -94,6 +95,24 @@ export const validateEventConfig = (c: EventConfig): CampInvalid[] => {
       'Următorul antrenament trebuie să fie după finalul cursei.'
     );
   }
+
+  // Textele: un câmp golit ar arăta pe site textul implicit, nu nimic, deci mai
+  // bine se spune aici decât să surprindă după publicare.
+  const { heroTitle, heroDescription, formatIntro, steps, summary } = c.texts;
+  cere(heroTitle.trim().length > 0, 'texts.heroTitle', 'Titlul mare nu poate fi gol.');
+  cere(
+    heroTitle.trim().length <= MAX_HERO_TITLE,
+    'texts.heroTitle',
+    `Titlul mare are cel mult ${MAX_HERO_TITLE} de caractere, ca să încapă pe telefon.`
+  );
+  cere(heroDescription.trim().length > 0, 'texts.heroDescription', 'Textul de sub titlu nu poate fi gol.');
+  cere(formatIntro.trim().length > 0, 'texts.formatIntro', 'Introducerea formatului nu poate fi goală.');
+  steps.forEach((e, i) => {
+    cere(e.name.trim().length > 0, `texts.steps.${i}.name`, `Etapa ${i + 1} are nevoie de un nume.`);
+    cere(e.intro.trim().length > 0, `texts.steps.${i}.intro`, `Etapa ${i + 1} are nevoie de o frază de început.`);
+    cere(e.details.some((d) => d.trim()), `texts.steps.${i}.details`, `Etapa ${i + 1} are nevoie de cel puțin un detaliu.`);
+  });
+  cere(summary.some((r) => r.trim()), 'texts.summary', 'Rezumatul are nevoie de cel puțin un rând.');
 
   // Reminderele. Avansul se măsoară în ore înainte de start, deci un întreg
   // pozitiv; plafonul de 720 (30 de zile) nu e un capriciu, e granița dincolo de
@@ -335,6 +354,8 @@ export const rezumatCiornaNoua = (publicat: EventConfig, ciorna: EventConfig): C
       valoare: `${ciorna.layout.filter((s) => s.visible).length} vizibile din ${ciorna.layout.length}`,
     },
   ];
+
+  mostenite.push({ eticheta: 'Textele paginii', valoare: `copiate din ediția ${publicat.number}, verifică-le înainte să publici` });
 
   // Ocuparea de rezervă NU se mai raportează aici: nu se mai moștenește deloc
   // (vezi `cioarnaEditieNoua`), deci n-are ce duce mai departe.

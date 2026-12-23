@@ -46,29 +46,29 @@ export type Place = {
 
 export const EDITION = {
   /** Ediția evenimentului (coloana `editie` + `public_stats`). */
-  number: 7,
+  number: 8,
   /** Ediția pentru „Anunță-mă la lansare" (de regulă egală cu `number`). */
-  launchNumber: 7,
+  launchNumber: 8,
 
   /** Branding. `ordinal(number)` derivă „a cincea" în `content/format.ts`. */
   brand: 'Run + Lift',
-  eventName: 'Hyrox Trial',
+  eventName: 'Antrenament special de Anul Nou',
   concept: 'Outdoor Adaptive',
   /** Override opțional pentru ordinal (ex. dacă vrei altă formulare). */
   ordinalOverride: undefined as string | undefined,
 
-  /** Fusul orar al evenimentului (Chișinău, UTC+3 vara). */
-  tz: '+03:00',
+  /** Fusul orar al evenimentului (Chișinău: UTC+2 iarna, UTC+3 vara). */
+  tz: '+02:00',
   /** Startul cursei — local, fără offset. */
-  start: '2026-09-19T07:00:00',
+  start: '2026-12-26T11:00:00',
   /** Durata (h) — pentru EVENT_END_DATE (start + durată). */
   durationHours: 1,
   /** Ora de check-in (afișată în emailuri/landing). */
-  checkinFrom: '06:45',
+  checkinFrom: '10:45',
   /** Până când se poate înscrie cineva — local, fără offset. */
-  registrationDeadline: '2026-09-19T06:00:00',
+  registrationDeadline: '2026-12-26T10:00:00',
   /** Momentul anunțului de lansare (comutarea Coming Soon → landing) — local. */
-  launchAt: '2026-09-17T12:00:00',
+  launchAt: '2026-12-22T10:00:00',
   /** `true` → homepage-ul arată Coming Soon; `false` → landing (înscrieri deschise). */
   showComingSoon: false,
 
@@ -80,7 +80,7 @@ export const EDITION = {
   /** Cu câte ore înainte de start dispare înscrierea de pe homepage. */
   leaderboardLeadHours: 1,
   /** Următorul antrenament — ținta countdown-ului de după cursă, local. */
-  nextEditionAt: '2026-09-26T07:00:00',
+  nextEditionAt: '2026-12-29T06:10:00',
 
   /**
    * Locul CURSEI — se schimbă de la o ediție la alta (evenimentele sunt
@@ -89,12 +89,12 @@ export const EDITION = {
    * greșit, deci ține-le separate.
    */
   venue: {
-    name: 'Stadionul „Dinamo”',
-    city: 'Chișinău',
+    name: 'Teren Sportiv',
+    city: 'Parcul Râșcani',
     // Coordonate exacte, nu căutare text, ca embed-ul și direcțiile să cadă fix
     // pe locul de start.
-    mapQuery: '47.0264549,28.8185762',
-    zoom: 16,
+    mapQuery: '47.0411377,28.8714638',
+    zoom: 17,
   } satisfies Place,
 
   /**
@@ -122,7 +122,7 @@ export const EDITION = {
   },
 
   slots: {
-    total: 30,
+    total: 20,
     waitlist: 10,
     /** Fallback static pentru „locuri ocupate" dacă `public_stats` nu răspunde. */
     occupiedFallback: 0,

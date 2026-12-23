@@ -1,7 +1,7 @@
 import { TOATE_ECRANELE } from '../../src/features/admin/navigatie/adminNavigatie';
-import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 import { trialBrowserConfig, trialBrowserData } from '../support/builders/trialBrowser';
 import { continutEcran, raspunsuriEcrane } from '../support/adminEcrane';
+import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { captureaza, type Cadru } from './captura';
 
 const raspunsuri = {
@@ -9,7 +9,7 @@ const raspunsuri = {
   // Ora verificării permisiunilor e altfel ora rulării.
   admin_trial_data: trialBrowserData(false, { ...trialBrowserConfig(), permissions_verified_at: '2026-10-07T08:00:00Z' }),
 };
-const editieNoua = SNAPSHOT_CONFIG.number + 1;
+const editieNoua = EDITIA_DE_TEST.number + 1;
 
 const CADRE: Cadru[] = [
   { nume: 'admin-autentificare', url: '/admin', gata: (p) => p.getByRole('heading', { name: 'Autentificare' }) },

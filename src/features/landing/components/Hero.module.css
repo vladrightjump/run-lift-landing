@@ -50,7 +50,7 @@
   align-items: flex-start;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(86px, min(13.1vw, 22svh), 190px);
+  font-size: calc(clamp(86px, min(13.1vw, 22svh), 190px) * var(--hero-scale, 1));
   line-height: 0.9;
   letter-spacing: -0.015em;
   text-transform: uppercase;
@@ -236,7 +236,7 @@
   }
 
   .title {
-    font-size: clamp(75px, 23vw, 148px);
+    font-size: calc(clamp(75px, 23vw, 148px) * var(--hero-scale, 1));
   }
 
   .media {

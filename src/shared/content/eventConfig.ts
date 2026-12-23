@@ -13,6 +13,7 @@
  * Datele/orele se scriu FĂRĂ offset și se compun cu `tz`, exact ca înainte.
  */
 import { EDITION, type Place } from './edition';
+import { parseTexts, type EventTexts } from './eventTexts';
 
 /** Secțiunile pe care organizatorul le poate ascunde și reordona. */
 export const SECTION_KEYS = ['format', 'venue', 'registration', 'participants', 'reels'] as const;
@@ -130,6 +131,8 @@ export type EventConfig = {
   };
   layout: SectionLayoutEntry[];
   reels: ReelsConfig;
+  /** Textele paginii. Lipsa lor din document înseamnă textele implicite. */
+  texts: EventTexts;
   /** Reminderele automate dinaintea startului. Listă goală = niciunul. */
   reminders: ReminderEntry[];
 };
@@ -179,6 +182,7 @@ export const SNAPSHOT_CONFIG: EventConfig = {
     headline: EDITION.reels.headline,
     body: EDITION.reels.body,
   },
+  texts: parseTexts(undefined),
   // Copie, nu referința: instantaneul nu trebuie să poată fi modificat prin
   // constanta partajată.
   reminders: DEFAULT_REMINDERS.map((r) => ({ ...r })),
@@ -337,6 +341,7 @@ export const parseEventConfig = (raw: unknown): EventConfig | null => {
     },
     layout: layout.length > 0 ? layout : DEFAULT_LAYOUT,
     reels: parseReels(raw.reels),
+    texts: parseTexts(raw.texts),
     reminders: parseReminders(raw.reminders),
   };
 };

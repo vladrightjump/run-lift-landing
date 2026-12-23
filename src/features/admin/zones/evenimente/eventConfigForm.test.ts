@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateEventConfig, avertismenteEventConfig, mutaSectiune, comutaVizibilitatea, layoutComplet, cioarnaEditieNoua, rezumatCiornaNoua } from './eventConfigForm';
 import { SNAPSHOT_CONFIG, SECTION_KEYS, type EventConfig } from '../../../../shared/content/eventConfig';
+import { EDITIA_DE_TEST } from '../../../../../tests/support/builders/editiaDeTest';
 
 /**
  * Regulile formularului trebuie să spună același lucru ca
@@ -189,64 +190,64 @@ describe('clipurile nu mai trec prin document', () => {
  * poate rămâne în urmă, la momentul ediției publicate.
  */
 describe('cioarnaEditieNoua — reperele se recalculează, nu se copiază', () => {
-  // Ediția din instantaneu: start 2026-09-05T07:00, check-in 06:45, anunț
-  // 2026-09-03T12:00, deadline 2026-09-05T06:00, următorul 2026-09-12T07:00.
+  // Ediția de test: start 2026-09-19T07:00, check-in 06:45, anunț
+  // 2026-09-17T12:00, deadline 2026-09-19T06:00, următorul 2026-09-26T07:00.
   const START_NOU = '2026-10-03T09:00:00';
 
   it('check-inul păstrează avansul, nu ora — 07:00→09:00 mută 06:45 la 08:45', () => {
-    expect(cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 30).checkinFrom).toBe('08:45');
+    expect(cioarnaEditieNoua(EDITIA_DE_TEST, START_NOU, 30).checkinFrom).toBe('08:45');
   });
 
   it('anunțul ediției se mută odată cu startul, deci nu rămâne un moment consumat', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 30);
-    // Startul s-a mutat cu 28 de zile și 2 ore; anunțul face același drum.
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, START_NOU, 30);
+    // Startul s-a mutat cu 14 zile și 2 ore; anunțul face același drum.
     expect(noua.launchAt).toBe('2026-10-01T14:00:00');
   });
 
   it('anunțul unei ediții mutate în viitor e în viitor', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 30);
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, START_NOU, 30);
     const acum = new Date('2026-09-06T12:00:00+03:00').getTime();
     expect(new Date(`${noua.launchAt}${noua.tz}`).getTime()).toBeGreaterThan(acum);
   });
 
   it('închiderea înscrierilor și următorul antrenament păstrează distanțele față de start', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 30);
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, START_NOU, 30);
     const distanta = (c: EventConfig, camp: 'registrationDeadline' | 'nextEditionAt'): number =>
       new Date(`${c[camp]}${c.tz}`).getTime() - new Date(`${c.start}${c.tz}`).getTime();
     expect(distanta(noua, 'registrationDeadline')).toBe(
-      distanta(SNAPSHOT_CONFIG, 'registrationDeadline')
+      distanta(EDITIA_DE_TEST, 'registrationDeadline')
     );
-    expect(distanta(noua, 'nextEditionAt')).toBe(distanta(SNAPSHOT_CONFIG, 'nextEditionAt'));
+    expect(distanta(noua, 'nextEditionAt')).toBe(distanta(EDITIA_DE_TEST, 'nextEditionAt'));
   });
 
   it('numărul ediției urcă cu unul, iar `launchNumber` rămâne o decizie separată', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 30);
-    expect(noua.number).toBe(SNAPSHOT_CONFIG.number + 1);
-    expect(noua.launchNumber).toBe(SNAPSHOT_CONFIG.launchNumber);
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, START_NOU, 30);
+    expect(noua.number).toBe(EDITIA_DE_TEST.number + 1);
+    expect(noua.launchNumber).toBe(EDITIA_DE_TEST.launchNumber);
   });
 
   it('numărul de locuri vine din câmp, restul capacității se moștenește', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 42);
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, START_NOU, 42);
     expect(noua.slots.total).toBe(42);
-    expect(noua.slots.waitlist).toBe(SNAPSHOT_CONFIG.slots.waitlist);
+    expect(noua.slots.waitlist).toBe(EDITIA_DE_TEST.slots.waitlist);
   });
 
   it('locația și formatul trec neatinse', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, START_NOU, 30);
-    expect(noua.venue).toEqual(SNAPSHOT_CONFIG.venue);
-    expect(noua.durationHours).toBe(SNAPSHOT_CONFIG.durationHours);
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, START_NOU, 30);
+    expect(noua.venue).toEqual(EDITIA_DE_TEST.venue);
+    expect(noua.durationHours).toBe(EDITIA_DE_TEST.durationHours);
   });
 
   it('un start malformat nu inventează repere — validarea îl refuză', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, '2026-10-03', 30);
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, '2026-10-03', 30);
     expect(noua.start).toBe('2026-10-03');
     expect(campuri(noua)).toContain('start');
   });
 
   it('un start identic cu cel publicat nu mută nimic', () => {
-    const noua = cioarnaEditieNoua(SNAPSHOT_CONFIG, SNAPSHOT_CONFIG.start, 30);
-    expect(noua.launchAt).toBe(SNAPSHOT_CONFIG.launchAt);
-    expect(noua.checkinFrom).toBe(SNAPSHOT_CONFIG.checkinFrom);
+    const noua = cioarnaEditieNoua(EDITIA_DE_TEST, EDITIA_DE_TEST.start, 30);
+    expect(noua.launchAt).toBe(EDITIA_DE_TEST.launchAt);
+    expect(noua.checkinFrom).toBe(EDITIA_DE_TEST.checkinFrom);
   });
 });
 

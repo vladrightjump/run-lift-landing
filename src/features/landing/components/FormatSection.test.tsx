@@ -1,7 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { FormatSection } from './FormatSection';
-import { ETAPE } from '../content/etape';
+import { DEFAULT_TEXTS } from '../../../shared/content/eventTexts';
+
+const ETAPE = DEFAULT_TEXTS.steps;
 
 /**
  * Exploratorul formatului: RUN / LIFT / REPEAT ca tab-uri (modelul WAI-ARIA
@@ -82,7 +84,7 @@ describe('FormatSection — exploratorul etapelor', () => {
 
   it('textele etapelor nu au linii de pauză', () => {
     for (const e of ETAPE) {
-      for (const t of [e.intro, ...e.detalii]) expect(t).not.toMatch(/[—–]/);
+      for (const t of [e.intro, ...e.details]) expect(t).not.toMatch(/[—–]/);
     }
   });
 });

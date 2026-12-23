@@ -27,14 +27,8 @@ import styles from './InscrierePage.module.css';
  * validări, aceeași listă de așteptare, același email de confirmare.
  */
 
-const SUMMARY_ITEMS = [
-  'Stațiile și greutățile se adaptează nivelului tău',
-  'Deschis oricui, indiferent de nivel',
-  'Adu cu tine: apă pentru hidratare și bună dispoziție',
-];
-
 export const InscrierePage = () => {
-  const { showComingSoon: SHOW_COMING_SOON, eventName } = useEventConfig();
+  const { showComingSoon: SHOW_COMING_SOON, eventName, texts } = useEventConfig();
   const { EVENT_META, EVENT_START_TIME } = useEditionStrings();
   const { EVENT_DATE, LAUNCH_DATE } = useEditionDates();
   const cd = useCountdown(EVENT_DATE);
@@ -118,8 +112,8 @@ export const InscrierePage = () => {
               </button>
               {openSummary && (
                 <ul className={styles.rezumat}>
-                  {SUMMARY_ITEMS.map((item) => (
-                    <li key={item}>
+                  {texts.summary.map((item, i) => (
+                    <li key={i}>
                       <span className={styles.sageata}>→</span>
                       {item}
                     </li>

@@ -1,4 +1,20 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+/**
+ * Locul cursei e altul decât al antrenamentelor, orice ar spune instantaneul:
+ * ediția 8 se ține chiar pe terenul de antrenament, iar cu două locuri egale
+ * testele de mai jos n-ar mai deosebi nimic.
+ */
+vi.mock('./edition', async (original) => {
+  const { EDITION } = await original<typeof import('./edition')>();
+  return {
+    EDITION: {
+      ...EDITION,
+      venue: { name: 'Stadionul „Dinamo”', city: 'Chișinău', mapQuery: '47.0264549,28.8185762', zoom: 16 },
+    },
+  };
+});
+
 import { EDITION } from './edition';
 import {
   deriveEventStrings,

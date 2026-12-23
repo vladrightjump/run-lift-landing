@@ -53,7 +53,7 @@ const remindere = (lista: ReminderEntry[]): string => {
  * Documentul, aplatizat în perechi citibile.
  *
  * Ordinea e a formularului („Ediția", „Când", „Unde", „Locuri", „Remindere",
- * „Ce arată pagina", „Instagram"), nu a tipului TypeScript: lista se citește
+ * „Ce arată pagina", „Textele paginii", „Instagram"), nu a tipului TypeScript: lista se citește
  * lângă ecranul pe care s-a editat.
  */
 const aplatizeaza = (
@@ -82,6 +82,11 @@ const aplatizeaza = (
   ['Remindere', remindere(c.reminders)],
   ['Homepage-ul arată', c.showComingSoon ? 'Coming Soon' : 'Landing, cu înscrieri'],
   ['Secțiunile paginii', sectiuni(c.layout, etichete)],
+  ['Titlul mare', c.texts.heroTitle],
+  ['Textul de sub titlu', c.texts.heroDescription],
+  ['Introducerea formatului', c.texts.formatIntro],
+  ...c.texts.steps.map((e, i): [string, string] => [`Etapa ${i + 1}`, [e.name, e.intro, ...e.details].join(' · ')]),
+  ['Pe scurt', c.texts.summary.join(' · ')],
   ['Titlul secțiunii Instagram', c.reels.headline],
   ['Textul de lângă bandă', c.reels.body],
   ['Ordinal scris manual', c.ordinalOverride ? c.ordinalOverride : 'derivat automat'],

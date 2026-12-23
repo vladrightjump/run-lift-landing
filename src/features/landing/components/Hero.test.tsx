@@ -4,9 +4,9 @@ import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 import { EventConfigProvider } from '../../../shared/lib/useEventConfig';
 import { Hero } from './Hero';
 
-const renderHero = () =>
+const renderHero = (heroTitle = SNAPSHOT_CONFIG.texts.heroTitle) =>
   render(
-    <EventConfigProvider override={SNAPSHOT_CONFIG}>
+    <EventConfigProvider override={{ ...SNAPSHOT_CONFIG, texts: { ...SNAPSHOT_CONFIG.texts, heroTitle } }}>
       <Hero trialHref="/despre-noi#prima-vizita" />
     </EventConfigProvider>
   );
@@ -77,4 +77,25 @@ it('păstrează posterul și scoate controlul dacă filmarea nu se încarcă', (
   expect(container.querySelector('video')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Redă videoclipul' })).toBeNull();
   expect(container.querySelector('img')?.getAttribute('src')).toBe('/landing/hero.webp');
+});
+
+const fereastra = () => vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
+
+it('titlul de azi rămâne pe două rânduri, la mărimea întreagă', () => {
+  fereastra();
+  renderHero();
+  const titlu = screen.getByRole('heading', { level: 1 });
+  expect([...titlu.children].map((e) => e.textContent)).toEqual(['Hyrox', 'Trial.']);
+  expect(titlu.getAttribute('style')).toBeNull();
+});
+
+it('un titlu cu un cuvânt lung se micșorează, iar unul dintr-un cuvânt nu lasă un rând gol', () => {
+  fereastra();
+  renderHero('Antrenament special');
+  const titlu = screen.getByRole('heading', { level: 1 });
+  expect([...titlu.children].map((e) => e.textContent)).toEqual(['Antrenament', 'special']);
+  expect(Number(titlu.style.getPropertyValue('--hero-scale'))).toBeCloseTo(5.6 / 11);
+  cleanup();
+  renderHero('Cros');
+  expect(screen.getByRole('heading', { level: 1 }).children).toHaveLength(1);
 });
