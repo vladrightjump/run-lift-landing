@@ -1,9 +1,19 @@
+/* Fereastra de înscriere peste landing. */
+.fundal {
+  position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; align-items: flex-start;
+  overflow-y: auto; padding: clamp(var(--space-12), 4vw, var(--space-40));
+  background: rgba(12,14,10,0.72); backdrop-filter: blur(3px);
+  animation: urca var(--dur) ease-out;
+}
+.cutie { width: 100%; max-width: 560px; display: grid; }
+.antet {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16);
+  padding: var(--space-16) var(--space-20); background: var(--color-bg);
+  border: 1px solid var(--color-border); border-bottom: none;
+}
+.titluri { display: grid; gap: var(--space-4); }
+.titlu { font-family: var(--font-display); font-size: var(--fs-6xl); text-transform: uppercase; letter-spacing: 1px; }
+.detalii { font-size: var(--fs-sm); color: var(--color-muted); }
+.inchide { font-size: var(--fs-xl); font-weight: 400; line-height: 1; }
 
-.layout1.layout1.layout1.layout1 { position: fixed; inset: 0; z-index: 300; background: rgba(12,14,10,0.72); backdrop-filter: blur(3px); overflow-y: auto; padding: clamp(12px, 4vw, 40px); display: flex; justify-content: center; align-items: flex-start; animation: e3-fade-up 0.25s ease-out; }
-.layout2.layout2.layout2.layout2 { width: 100%; max-width: 560px; display: grid; gap: 0; }
-.layout3.layout3.layout3.layout3 { border: 1px solid var(--e3-border); border-bottom: none; background: var(--e3-bg); padding: 16px 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.layout4.layout4.layout4.layout4 { display: grid; gap: 4px; }
-.text5.text5.text5.text5 { font-family: Anton, sans-serif; font-size: var(--fs-6xl); text-transform: uppercase; letter-spacing: 1px; }
-.text6.text6.text6.text6 { font-size: var(--fs-sm); color: var(--e3-muted); }
-.button7.button7.button7.button7 { background: transparent; border: 1px solid var(--e3-border); color: var(--e3-muted); cursor: pointer; font-size: var(--fs-xl); line-height: 1; padding: 9px 13px; }
-@keyframes e3-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes urca { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }

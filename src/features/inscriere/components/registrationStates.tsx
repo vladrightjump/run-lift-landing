@@ -1,18 +1,20 @@
 import shared3 from '../../../shared/ui/PublicControls.module.css';
-import shared1 from './RegistrationStyles.module.css';
 import styles from './registrationStates.module.css';
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { downloadEventIcs, shareSignup } from '../../../shared/lib/calendar';
 import type { EventConfig } from '../../../shared/content/eventConfig';
+import { Button } from '../../../shared/ui/Button';
+import { Card } from '../../../shared/ui/Card';
+import { Checkbox } from '../../../shared/ui/Field';
 
 /**
  * Bucățile pe care le randează AMÂNDOUĂ suprafețele de înscriere: secțiunea 03
  * de pe landing (`RegistrationSection`) și formularul de sine stătător
  * (`RegistrationForm`, folosit de pagina `/inscriere` și de overlay).
  *
- * Ce s-a mutat aici e ce era identic caracter cu caracter: câmpurile, bifa de
- * acord, cele trei ilustrații de stare, textele. Ce ține de CADRUL fiecărei
+ * Aici stau bifa de acord, panoul fiecărei stări și textele. Ce ține
+ * de CADRUL fiecărei
  * suprafețe — grila secțiunii, rezumatul „Pe scurt", numărătoarea inversă spre
  * pagina evenimentului — a rămas la ea acasă.
  *
@@ -58,97 +60,19 @@ export const textInchis = (
   };
 };
 
-/* ---------- Câmpurile formularului ---------- */
+/* ---------- Acordul și trimiterea ---------- */
 
-type CampProps = {
-  nume: string;
-  eticheta: string;
-  tip: string;
-  placeholder: string;
-  autoComplete: string;
-  /** Tastatura de pe telefon; formularul de sine stătător o cere, secțiunea nu. */
-  inputMode?: 'tel' | 'email';
-  eroare?: boolean;
-  mesajEroare: string;
-  /** Primul câmp primește focus la montare, pe pagina `/inscriere`. */
-  campRef?: Ref<HTMLInputElement>;
-};
-
-/** Eticheta, câmpul și mesajul lui de eroare — de opt ori, până acum. */
-export const CampText = ({
-  nume,
-  eticheta,
-  tip,
-  placeholder,
-  autoComplete,
-  inputMode,
-  eroare = false,
-  mesajEroare,
-  campRef,
-}: CampProps) => (
-  <label className={styles.field1}>
-    <span className={styles.text2}>{eticheta}</span>
-    <input
-      ref={campRef}
-      className={shared1['e3-input'] + ' ' + styles.input3 + ' ' + (eroare ? styles.input3On0 : styles.input3Off0)} data-css={"e3-input"}
-      name={nume}
-      type={tip}
-      inputMode={inputMode}
-      placeholder={placeholder}
-      autoComplete={autoComplete}
-
-    />
-    {eroare && <span className={styles.text4}>{mesajEroare}</span>}
-  </label>
-);
-
-/**
- * Bifa de acord. Cele două suprafețe o desenează cu 2px diferență, pentru că
- * formularul de sine stătător stă pe o coloană mai lată.
- */
-export const BifaAcord = ({
-  eroare = false,
-  onClear,
-  className,
-}: {
-  eroare?: boolean;
-  onClear: () => void;
-  className: string;
-}) => (
-  <>
-    <label
-      className={styles.field5}
-      onChange={onClear}
-    >
-      <input
-        name="acord"
-        type="checkbox"
-        className={styles.input6 + ' ' + className + ' ' + (eroare ? styles.acordInvalid : styles.acordValid)}
-      />
-      <span
-        className={styles.text7 + ' ' + (eroare ? styles.text7On0 : styles.text7Off0)}
-      >
-        {TEXT_ACORD}
-      </span>
-    </label>
-    {eroare && <span className={styles.text8}>{TEXT_ACORD_EROARE}</span>}
-  </>
+export const BifaAcord = ({ eroare = false, onClear }: { eroare?: boolean; onClear: () => void }) => (
+  <Checkbox name="acord" className={styles.acord} error={eroare ? TEXT_ACORD_EROARE : undefined} onChange={onClear}>
+    {TEXT_ACORD}
+  </Checkbox>
 );
 
 /** Butonul de trimitere; textul se schimbă când înscrierea intră pe listă. */
-export const ButonTrimite = ({
-  peListaDeAsteptare,
-  className,
-}: {
-  peListaDeAsteptare: boolean;
-  className: string;
-}) => (
-  <button
-    type="submit"
-    className={styles['e3-submit'] + ' ' + shared3['e3-shine'] + ' ' + styles.button9 + ' ' + className} data-css={"e3-submit e3-shine"}
-  >
+export const ButonTrimite = ({ peListaDeAsteptare }: { peListaDeAsteptare: boolean }) => (
+  <Button type="submit" size="large" className={shared3['e3-shine'] + ' ' + styles.trimite} data-css="e3-submit e3-shine">
     {peListaDeAsteptare ? 'Intră pe lista de așteptare' : 'Trimite înscrierea'}
-  </button>
+  </Button>
 );
 
 /* ---------- Ilustrațiile de stare ---------- */
@@ -157,25 +81,21 @@ export const ButonTrimite = ({
  * Cât timp înscrierea e pe drum: o bară care se umple și se golește, nu un
  * cerc care se învârte. Pagina are colțuri drepte peste tot.
  */
-export const BaraIncarcare = () => <div className={styles['e3-progress-bar']} data-css={"e3-progress-bar"} aria-hidden="true" />;
+const BaraIncarcare = () => <div className={styles['bara-incarcare']} data-css={"e3-progress-bar"} aria-hidden="true" />;
 
 /** Bifa de succes: pătratul care pulsează o dată, apoi linia care se desenează. */
-export const BifaSucces = () => (
-  <div className={styles.layout10}>
-    <div
-      className={styles.layout11}
-    />
-    <div
-      className={styles.layout12}
-    >
+const BifaSucces = () => (
+  <div className={styles.bifa}>
+    <div className={styles['bifa-inel']} />
+    <div className={styles['bifa-fundal']}>
       <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
         <path
           d="M10 23 L19 32 L34 13"
-          stroke="var(--e3-bg)"
+          stroke="var(--color-on-accent)"
           strokeWidth="5"
           strokeLinecap="square"
           strokeLinejoin="miter"
-          className={styles.path13}
+          className={styles['bifa-linie']}
         />
       </svg>
     </div>
@@ -183,13 +103,42 @@ export const BifaSucces = () => (
 );
 
 /** Pătratul roșu cu „✕", pentru starea de eroare. */
-export const IconEroare = () => (
-  <div
-    className={styles.layout14}
-  >
-    <span className={styles.text15}>✕</span>
-  </div>
-);
+const IconEroare = () => <div className={styles['semn-eroare']}><span>✕</span></div>;
+
+/* ---------- Panoul care ia locul formularului ---------- */
+
+type Stare = 'inchis' | 'asteapta' | 'reusit' | 'esuat';
+
+const PANOU: Record<Stare, { clasa?: string; css: string; semn?: ReactNode }> = {
+  inchis: { css: '' },
+  asteapta: { clasa: styles.asteapta, css: ' e3-reg-panel-loading', semn: <BaraIncarcare /> },
+  reusit: { css: ' e3-reg-panel-ok', semn: <BifaSucces /> },
+  esuat: { clasa: styles.esuat, css: ' e3-reg-panel-err', semn: <IconEroare /> },
+};
+
+/** Semnul, titlul și explicația unei stări; acțiunile ei vin ca `children`. */
+export const PanouStare = ({ stare, titlu, mesaj, compact = false, children }: {
+  stare: Stare;
+  titlu: ReactNode;
+  mesaj?: ReactNode;
+  /** Mai strâns, pe pagina `/inscriere` și în fereastra ei. */
+  compact?: boolean;
+  children?: ReactNode;
+}) => {
+  const { clasa, css, semn } = PANOU[stare];
+  return (
+    <Card
+      highlighted={stare === 'reusit'}
+      className={[styles.panou, compact && styles.compact, clasa].filter(Boolean).join(' ')}
+      data-css={`e3-reg-panel${compact ? ' e3-reg-panel-compact' : ''}${css}`}
+    >
+      {semn}
+      <div className={styles.titlu} data-css={`e3-reg-panel-title${stare === 'asteapta' ? ' e3-reg-panel-wait' : ''}`}>{titlu}</div>
+      {mesaj && <p className={styles.mesaj} data-css="e3-reg-panel-msg">{mesaj}</p>}
+      {children}
+    </Card>
+  );
+};
 
 /* ---------- Acțiunile de după succes ---------- */
 
@@ -198,98 +147,54 @@ export const IconEroare = () => (
  * calendar până nu se eliberează un loc.
  */
 export const ActiuniSucces = ({ config }: { config: EventConfig }) => (
-  <div className={styles.layout16}>
-    <button type="button" onClick={() => downloadEventIcs(config)} className={styles.button17}>
-      Adaugă în calendar
-    </button>
-    <button
-      type="button"
-      onClick={() => void shareSignup(config)}
-      className={styles.button18}
-    >
-      Distribuie
-    </button>
+  <div className={styles.actiuni}>
+    <Button size="small" onClick={() => downloadEventIcs(config)}>Adaugă în calendar</Button>
+    <Button size="small" onClick={() => void shareSignup(config)}>Distribuie</Button>
   </div>
 );
 
 /** „Înscrie altă persoană" — readuce formularul gol. */
-export const ButonReset = ({
-  peListaDeAsteptare,
-  onClick,
-  className,
-}: {
+export const ButonReset = ({ peListaDeAsteptare, onClick, className }: {
   peListaDeAsteptare: boolean;
-  onClick: () => void;
-  className: string;
-}) => (
-  <button
-    type="button"
-    className={shared1['e3-ghost'] + ' ' + styles.button19 + ' ' + className} data-css={"e3-ghost"}
-    onClick={onClick}
-  >
-    {peListaDeAsteptare ? 'Adaugă altă persoană' : 'Înscrie altă persoană'}
-  </button>
-);
-
-/**
- * „Încearcă din nou" — curăță erorile și readuce formularul.
- *
- * Clasele locale păstrează diferențele dintre suprafețe: cele două suprafețe chiar desenează butonul
- * altfel (secțiunea răsfiră literele la 1.5, formularul la 1, moștenit din
- * butonul mic). Un singur stil impus aici ar fi fost o schimbare vizuală
- * strecurată într-un refactor.
- */
-export const ButonReincearca = ({
-  onClick,
-  className,
-}: {
   onClick: () => void;
   className?: string;
 }) => (
-  <button
-    type="button"
-    className={styles['e3-retry'] + ' ' + styles.button20 + ' ' + (className ?? '')} data-css={"e3-retry"}
-    onClick={onClick}
-  >
-    Încearcă din nou
-  </button>
+  <Button variant="ghost" className={[styles.reset, className].filter(Boolean).join(' ')} data-css="e3-ghost" onClick={onClick}>
+    {peListaDeAsteptare ? 'Adaugă altă persoană' : 'Înscrie altă persoană'}
+  </Button>
+);
+
+/** „Încearcă din nou" — curăță erorile și readuce formularul. */
+export const ButonReincearca = ({ onClick, className }: { onClick: () => void; className?: string }) => (
+  <Button size="small" className={className} data-css="e3-retry" onClick={onClick}>Încearcă din nou</Button>
 );
 
 /** Linkul spre Instagram de pe ecranul „închis". */
-export const LinkContact = ({ className }: { className: string }) => (
-  <a
-    href={INSTAGRAM_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    className={shared3['e3-cta'] + ' ' + styles.link21 + ' ' + className} data-css={"e3-cta"}
-  >
+export const LinkContact = ({ size }: { size?: 'small' }) => (
+  <Button href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" size={size} data-css="e3-cta">
     {TEXT_CONTACT}
-  </a>
+  </Button>
 );
 
 /** Bara de segmente care arată cât s-a ocupat din ediție. */
-export const BaraLocuri = ({
-  total,
-  ocupate,
-  className,
-  animat,
-}: {
+export const BaraLocuri = ({ total, ocupate, animat }: {
   total: number;
   ocupate: number;
-  className: string;
   /** Pe landing segmentele se umplu în lanț; în formular apar dintr-o dată. */
   animat: boolean;
 }) => (
-  <div className={styles.layout22 + ' ' + className} aria-hidden="true">
+  <div className={styles.locuri} aria-hidden="true">
     {Array.from({ length: total }, (_, i) => {
-      const pline = i < ocupate;
+      const ocupat = i < ocupate;
+      // Doar segmentele ocupate se umplu în lanț; cele goale sunt fundal, n-au ce
+      // anunța. `--i` dă decalajul din CSS.
+      const inLant = ocupat && animat;
       return (
         <div
           key={i}
-          // Doar segmentele ocupate se umplu în lanț; cele goale sunt fundal,
-          // n-au ce anunța. `--i` dă decalajul din CSS.
-          className={(pline && animat ? styles['e3-slot-fill'] : undefined) + ' ' + styles.layout23 + ' ' + (pline ? styles.layout23On0 : styles.layout23Off0)} data-css={(pline && animat ? "e3-slot-fill" : undefined)}
-          style={{ ...(pline && animat ? ({ '--i': i } as CSSProperties) : null) }}
+          className={[styles.loc, ocupat && styles.ocupat, inLant && styles['in-lant']].filter(Boolean).join(' ')}
+          data-css={inLant ? 'e3-slot-fill' : undefined}
+          style={inLant ? ({ '--i': i } as CSSProperties) : undefined}
         />
       );
     })}
@@ -298,14 +203,8 @@ export const BaraLocuri = ({
 
 /** Antetul barei de locuri: eticheta și contorul. */
 export const AntetLocuri = ({ children }: { children: ReactNode }) => (
-  <div
-    className={styles.layout24}
-  >
-    <span
-      className={styles.text25}
-    >
-      Locuri rămase
-    </span>
+  <div className={styles['antet-locuri']}>
+    <span className={styles['eticheta-locuri']}>Locuri rămase</span>
     {children}
   </div>
 );

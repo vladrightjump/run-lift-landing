@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { googleMembers } from '../lib/memberAccess';
-import { MemberLogin } from './MemberLogin';
 import { sendCode, verifyCode } from '../lib/member';
+import { Button } from './Button';
+import { Field, FormError } from './Field';
+import { MemberLogin } from './MemberLogin';
 import styles from './EmailLogin.module.css';
 
 export function EmailLogin({ address = '', sent = false, onVerified }: {
@@ -45,23 +47,19 @@ export function EmailLogin({ address = '', sent = false, onVerified }: {
     <input type="text" {...hpProps} />
     {codeSent ? <>
       <p>Am trimis un cod la <strong>{email}</strong>. Verifică și dosarul Spam.</p>
-      <label>Cod din email
-        <input key="code" name="code" inputMode="numeric" autoComplete="one-time-code" required
-          pattern="[0-9]{6,10}" maxLength={10} placeholder="Introdu codul" />
-      </label>
+      <Field compact key="code" label="Cod din email" name="code" inputMode="numeric" autoComplete="one-time-code" required
+        pattern="[0-9]{6,10}" maxLength={10} placeholder="Introdu codul" />
     </> : <>
       <p>Primești un cod pe email. Dacă e prima ta vizită, îți creăm contul când confirmi adresa.</p>
-      <label>Adresa de email
-        <input key="email" type="email" autoComplete="email" required value={email} readOnly={!!address}
-          onChange={event => setEmail(event.target.value)} placeholder="nume@exemplu.md" />
-      </label>
+      <Field compact key="email" label="Adresa de email" type="email" autoComplete="email" required value={email} readOnly={!!address}
+        onChange={event => setEmail(event.target.value)} placeholder="nume@exemplu.md" />
     </>}
-    <button className={styles.submit} disabled={busy}>{busy ? 'Se verifică…' : codeSent ? 'Confirmă codul' : 'Trimite codul'} <span aria-hidden="true">→</span></button>
-    {codeSent && <div>
-      <button disabled={busy} type="button" onClick={() => void run()}>Retrimite codul</button>
-      {!address && <button disabled={busy} type="button" onClick={() => { setCodeSent(false); setError(''); setResent(false); }}>Schimbă emailul</button>}
+    <Button compact type="submit" className={styles.submit} disabled={busy}>{busy ? 'Se verifică…' : codeSent ? 'Confirmă codul' : 'Trimite codul'} <span aria-hidden="true">→</span></Button>
+    {codeSent && <div className={styles.line}>
+      <Button variant="link" disabled={busy} onClick={() => void run()}>Retrimite codul</Button>
+      {!address && <Button variant="link" disabled={busy} onClick={() => { setCodeSent(false); setError(''); setResent(false); }}>Schimbă emailul</Button>}
     </div>}
     {resent && <p role="status">Am trimis un cod nou.</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && <FormError>{error}</FormError>}
   </form>;
 }

@@ -161,7 +161,7 @@ const Giveaway = ({ giveaway, continut }: { giveaway: GiveawayPublic; continut: 
     >
       <header className={styles['gw-rules-header']}>
         <h2 id="titlu-regulament">Regulament</h2>
-        <Button variant="ghost" onClick={() => regulament.current?.close()}>
+        <Button variant="ghost" className={styles['gw-close']} onClick={() => regulament.current?.close()}>
           Închide
         </Button>
       </header>

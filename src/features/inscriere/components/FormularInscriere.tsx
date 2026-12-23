@@ -2,7 +2,8 @@ import type { ReactNode, Ref } from 'react';
 import type { FieldName } from '../../../shared/lib/validation';
 import type { useRegistration } from '../hooks/useRegistration';
 import { BirthDateField } from './BirthDateField';
-import { CampText } from './registrationStates';
+import { Field } from '../../../shared/ui/Field';
+import styles from './registrationStates.module.css';
 
 /**
  * Partea de formular pe care o au amândouă suprafețele de înscriere: capcana
@@ -25,7 +26,7 @@ export const FormularInscriere = ({ reg, className, dataCss, children }: PropsFo
         const name = (e.target as HTMLElement).getAttribute('name') as FieldName | null;
         if (name && name !== 'acord') clearErrorFor(name);
       }}
-      className={className} data-css={dataCss}
+      className={`${styles.formular} ${className}`} data-css={dataCss}
     >
       {/* Capcană anti-bot: invizibilă pentru oameni, tentantă pentru scripturile
           care completează orice câmp. Verificată pe server. */}
@@ -37,32 +38,32 @@ export const FormularInscriere = ({ reg, className, dataCss, children }: PropsFo
 
 const CAMPURI = {
   nume: {
-    eticheta: 'Nume *',
-    tip: 'text',
+    label: 'Nume *',
+    type: 'text',
     placeholder: 'Popescu',
     autoComplete: 'family-name',
-    mesajEroare: 'Completează numele de familie.',
+    mesaj: 'Completează numele de familie.',
   },
   prenume: {
-    eticheta: 'Prenume *',
-    tip: 'text',
+    label: 'Prenume *',
+    type: 'text',
     placeholder: 'Ana',
     autoComplete: 'given-name',
-    mesajEroare: 'Completează prenumele.',
+    mesaj: 'Completează prenumele.',
   },
   telefon: {
-    eticheta: 'Telefon *',
-    tip: 'tel',
+    label: 'Telefon *',
+    type: 'tel',
     placeholder: '07xx xxx xxx',
     autoComplete: 'tel',
-    mesajEroare: 'Numărul de telefon nu e valid.',
+    mesaj: 'Numărul de telefon nu e valid.',
   },
   email: {
-    eticheta: 'Email *',
-    tip: 'email',
+    label: 'Email *',
+    type: 'email',
     placeholder: 'ana@email.ro',
     autoComplete: 'email',
-    mesajEroare: 'Adresa de email nu e validă.',
+    mesaj: 'Adresa de email nu e validă.',
   },
 } as const;
 
@@ -74,9 +75,19 @@ type PropsCamp = {
   campRef?: Ref<HTMLInputElement>;
 };
 
-export const CampInscriere = ({ reg, nume, inputMode, campRef }: PropsCamp) => (
-  <CampText {...CAMPURI[nume]} nume={nume} inputMode={inputMode} eroare={reg.errors[nume]} campRef={campRef} />
-);
+export const CampInscriere = ({ reg, nume, inputMode, campRef }: PropsCamp) => {
+  const { mesaj, ...camp } = CAMPURI[nume];
+  return (
+    <Field
+      {...camp}
+      ref={campRef}
+      name={nume}
+      inputMode={inputMode}
+      inputCss="e3-input"
+      error={reg.errors[nume] ? mesaj : undefined}
+    />
+  );
+};
 
 export const CampDataNasterii = ({ reg, hint }: { reg: Reg; hint?: string }) => (
   <BirthDateField

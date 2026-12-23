@@ -1,7 +1,6 @@
 import shared3 from '../../../shared/ui/PublicControls.module.css';
 import shared1 from '../../../shared/ui/PublicSurface.module.css';
-import styles from './InscrierePage.module.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   useEventConfig,
   useEditionStrings,
@@ -13,9 +12,10 @@ import { usePagePhase } from '../../../shared/lib/usePagePhase';
 import { useStats } from '../hooks/useStats';
 import { useNow } from '../../../shared/lib/useNow';
 import { useRegistration } from '../hooks/useRegistration';
-import type { ToastKind } from '../../../shared/lib/useToast';
-
+import { useToast } from '../../../shared/lib/useToast';
+import { Toast } from '../../../shared/ui/Toast';
 import { RegistrationForm } from '../components/RegistrationForm';
+import styles from './InscrierePage.module.css';
 
 /**
  * `/inscriere` — pagina „un singur link": doar formularul, cu strictul necesar de
@@ -66,15 +66,7 @@ export const InscrierePage = () => {
     if (redirect) window.location.replace('/');
   }, [redirect]);
 
-  const [toast, setToast] = useState<{ kind: ToastKind; msg: string } | null>(null);
-  const toastTimerRef = useRef<number | undefined>(undefined);
-  const showToast = (kind: ToastKind, msg: string) => {
-    window.clearTimeout(toastTimerRef.current);
-    setToast({ kind, msg });
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 3500);
-  };
-  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
-
+  const { toast, hiding, showToast } = useToast();
   const reg = useRegistration({ stats, now, showToast });
 
   // Ieșirea stă DUPĂ toate hookurile, ca ordinea lor să nu se schimbe între
@@ -84,42 +76,26 @@ export const InscrierePage = () => {
 
   return (
     <div className={shared1['e3-root']} data-css={"e3-root"}>
-      {toast && (
-        <div
-          role="status"
-          className={styles.layout1 + ' ' + (toast.kind === 'error' ? styles.layout1On0 : styles.layout1Off0) + ' ' + (toast.kind === 'error' ? styles.layout1On1 : styles.layout1Off1)}
-        >
-          <span className={styles.text2}>{toast.kind === 'error' ? '!' : '✓'}</span>
-          {toast.msg}
-        </div>
-      )}
+      <Toast toast={toast} hiding={hiding} />
 
       {/* Antet compact: brand + countdown pe un rând. Fără nav, fără CTA — ești deja aici. */}
-      <header
-        className={styles.header3}
-      >
-        <a href="/" className={styles.link4}>
-          <div
-            className={styles.layout5}
-          >
-            RL
-          </div>
-          <span className={styles.text6}>
-            Run + Lift
-          </span>
+      <header className={styles.antet}>
+        <a href="/" className={styles.marca}>
+          <div className={styles.sigla}>RL</div>
+          <span className={styles.nume}>Run + Lift</span>
         </a>
-        <div className={styles.layout7} role="timer" aria-label="Timp rămas până la start">
-          <span className={styles.text8}>Start în</span>
-          <span className={styles.text9}>
+        <div className={styles.ramas} role="timer" aria-label="Timp rămas până la start">
+          <span className={styles['ramas-eticheta']}>Start în</span>
+          <span className={styles['ramas-timp']}>
             {cd.zile}z {cd.ore}h {cd.minute}m
           </span>
         </div>
       </header>
 
-      <main className={styles.main10}>
-        <div className={styles.layout11}>
+      <main className={styles.continut}>
+        <div className={styles.introducere}>
           <h1 className={styles['e3-page-title']} data-css={"e3-page-title"}>Înscrie-te</h1>
-          <p className={styles.copy12}>
+          <p className={styles.detalii}>
             {EVENT_META} · ora {EVENT_START_TIME}. Completezi 5 câmpuri și primești confirmarea pe email.
           </p>
         </div>
@@ -130,27 +106,27 @@ export const InscrierePage = () => {
           redirect
           autoFocus
           footerSlot={
-            <div className={styles.layout13}>
+            <div className={styles.subsol}>
               <button
                 type="button"
                 onClick={() => setOpenSummary((v) => !v)}
                 aria-expanded={openSummary}
-                className={styles.button14}
+                className={styles.comutator}
               >
                 Pe scurt: {eventName}
-                <span className={styles.text15}>{openSummary ? '–' : '+'}</span>
+                <span className={styles.semn}>{openSummary ? '–' : '+'}</span>
               </button>
               {openSummary && (
-                <ul className={styles.list16}>
+                <ul className={styles.rezumat}>
                   {SUMMARY_ITEMS.map((item) => (
-                    <li key={item} className={styles.item17}>
-                      <span className={styles.text18}>→</span>
+                    <li key={item}>
+                      <span className={styles.sageata}>→</span>
                       {item}
                     </li>
                   ))}
                 </ul>
               )}
-              <a href="/" className={shared3['e3-link'] + ' ' + styles.link19} data-css={"e3-link"} >
+              <a href="/" className={shared3['e3-link'] + ' ' + styles.inapoi} data-css={"e3-link"} >
                 Vezi tot despre eveniment →
               </a>
             </div>

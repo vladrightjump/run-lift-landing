@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Checkbox, Field, FormError } from './Field';
+import { Checkbox, Field, FormError, PasswordField } from './Field';
 
 /** Câmpurile comune: eticheta legată, starea greșită spusă și în ARIA, focusul și tastatura. */
 
@@ -37,6 +37,42 @@ describe('Field', () => {
   });
 });
 
+describe('Field, textul de sub câmp', () => {
+  it('arată indiciul, apoi eroarea în locul lui, cu câmpul marcat', () => {
+    const { rerender } = render(<Field label="Email" hint="Îl folosim doar pentru confirmare." />);
+    expect(screen.getByText('Îl folosim doar pentru confirmare.')).toBeTruthy();
+    expect(screen.getByRole('textbox').hasAttribute('aria-invalid')).toBe(false);
+    rerender(<Field label="Email" hint="Îl folosim doar pentru confirmare." error="Adresa nu e validă." />);
+    expect(screen.queryByText('Îl folosim doar pentru confirmare.')).toBeNull();
+    expect(screen.getByText('Adresa nu e validă.')).toBeTruthy();
+    expect(screen.getByRole('textbox').getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('PasswordField', () => {
+  it('arată și ascunde parola fără să trimită formularul', () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(<form onSubmit={onSubmit}><PasswordField id="parola" label="Parolă" /></form>);
+    const camp = screen.getByLabelText('Parolă');
+    expect(camp.getAttribute('type')).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Arată parola' }));
+    expect(camp.getAttribute('type')).toBe('text');
+    const ascunde = screen.getByRole('button', { name: 'Ascunde parola' });
+    expect(ascunde.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(ascunde);
+    expect(camp.getAttribute('type')).toBe('password');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('leagă de câmp și indiciul, și eroarea formularului', () => {
+    render(<PasswordField id="parola" label="Parolă nouă" hint="Cel puțin 12 caractere." invalid aria-describedby="eroare" />);
+    const camp = screen.getByLabelText('Parolă nouă');
+    expect(camp.getAttribute('aria-describedby')).toBe('parola-hint eroare');
+    expect(document.getElementById('parola-hint')?.textContent).toBe('Cel puțin 12 caractere.');
+    expect(camp.getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
 describe('Checkbox', () => {
   it('se bifează și din text, iar linkul din text nu o schimbă', () => {
     const onChange = vi.fn();
@@ -57,6 +93,14 @@ describe('Checkbox', () => {
     bifa.current?.focus();
     expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Accept' }));
     expect(bifa.current?.getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('Checkbox, eroarea ei', () => {
+  it('stă sub rând și marchează bifa', () => {
+    render(<Checkbox error="Trebuie să fii de acord.">Accept</Checkbox>);
+    expect(screen.getByRole('checkbox', { name: 'Accept' }).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('Trebuie să fii de acord.').closest('label')).toBeNull();
   });
 });
 
