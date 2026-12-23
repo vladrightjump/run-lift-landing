@@ -109,6 +109,7 @@ describe('niciun formular din src/ nu scapă fără capcană', () => {
     'src/features/cont/components/AdaugaEmail.tsx',
     'src/features/admin/pages/AdminLogin.tsx',
     'src/features/admin/zones/antrenamente/EcranPrezente.tsx',
+    'src/features/admin/zones/antrenamente/prezente/MarcheazaDeMana.tsx', // Desprins din EcranPrezente.
     'src/features/admin/zones/antrenamente/DialogMembru.tsx',
     'src/features/admin/zones/antrenamente/DialogZiNastere.tsx',
     'src/features/admin/zones/antrenamente/EcranBot.tsx',
