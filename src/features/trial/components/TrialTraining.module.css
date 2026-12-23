@@ -22,7 +22,7 @@
 .trial-training :is(h2, h3) { margin: 0 0 var(--space-16); font: inherit; font-size: clamp(28px, 3vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; }
 .trial-training-copy > p:not(.trial-training-label) { margin: 0; color: var(--color-text-soft); font-size: var(--fs-xl); line-height: 1.65; max-width: 58ch; }
 .trial-training-actions { min-width: 0; }
-.trial-training-button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); padding: var(--space-16) var(--space-20); background: var(--proba-verde); color: var(--color-on-accent); text-decoration: none; font-weight: 700; line-height: 1.4; }
+.trial-training-button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); padding: var(--space-20) var(--space-24); background: var(--proba-verde); color: var(--color-on-accent); text-decoration: none; font-weight: 700; line-height: 1.4; }
 .trial-training-button:hover { background: var(--proba-verde-hover); }
 .trial-training a:focus-visible { outline: 3px solid var(--proba-verde-focus); outline-offset: 5px; }
 .trial-training-actions p { font-size: var(--fs-xs); line-height: 1.6; color: var(--color-text-soft); margin: var(--space-12) 0 0; }

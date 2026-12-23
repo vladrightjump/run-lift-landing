@@ -112,7 +112,7 @@
   font-size: clamp(24px, 4vw, 32px); letter-spacing: 0.5px; text-transform: uppercase;
 }
 .gw-how ol {
-  margin: 0; padding-left: var(--space-20); display: grid; gap: var(--space-12);
+  margin: 0; padding-left: var(--space-24); display: grid; gap: var(--space-12);
   font-size: var(--fs-xl); line-height: 1.5; color: var(--color-text-soft);
 }
 .gw-how li::marker { color: var(--color-accent); font-weight: 700; }
