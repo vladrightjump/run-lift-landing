@@ -31,12 +31,12 @@
 
 /* `line`: un cuvânt pe tab. Aceeași linie alunecă de la unul la altul; pe cea de sub toate o trage pagina. */
 .line .tab {
-  min-height: 44px; padding: var(--space-8) var(--space-4);
+  min-height: 44px; padding: var(--space-8) var(--tab-px, var(--space-4));
   font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700;
   transition: color var(--dur-fast) var(--ease-out);
 }
 .line .tab[aria-selected='true'] { color: var(--color-text); }
 .marker {
-  position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--color-accent);
+  position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--color-action);
   transition: transform var(--dur) var(--ease-out);
 }

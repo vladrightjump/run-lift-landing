@@ -5,6 +5,7 @@ import type { Fila } from './configurare';
 import { Tendinta, virgula } from './Grafice';
 import { Cifra } from './parti';
 import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 
 /** Numele primului, sau „n oameni" când mai mulți au același scor. */
 const cuEgali = <T,>(lista: T[], nume: (x: T) => string, scor: (x: T) => number) => {
@@ -41,7 +42,7 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
   return (
     <>
       <div className={styles.doua}>
-        <section className={styles.card} aria-labelledby="rez-parc">
+        <Card as="section" className={styles.card} aria-labelledby="rez-parc">
           <header className={styles.antetSectiune}>
             <div>
               <h3 id="rez-parc">Grupul din parc</h3>
@@ -59,9 +60,9 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
             <span className={styles.nota}>Organizatorii nu intră în cifre.</span>
             <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => onDeschide('parc')}>Detalii despre parc<Icon nume="dreapta" marime={18} /></Button>
           </div>
-        </section>
+        </Card>
 
-        <section className={styles.card} aria-labelledby="rez-ev">
+        <Card as="section" className={styles.card} aria-labelledby="rez-ev">
           <header className={styles.antetSectiune}>
             <div>
               <h3 id="rez-ev">Evenimente</h3>
@@ -79,10 +80,10 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
             <span className={styles.nota}>Aceeași persoană = același email.</span>
             <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => onDeschide('evenimente')}>Detalii despre ediții<Icon nume="dreapta" marime={18} /></Button>
           </div>
-        </section>
+        </Card>
       </div>
 
-      <section className={styles.card} aria-labelledby="rez-recorduri">
+      <Card as="section" className={styles.card} aria-labelledby="rez-recorduri">
         <header className={styles.antetSectiune}>
           <div>
             <h3 id="rez-recorduri">Recordurile</h3>
@@ -97,7 +98,7 @@ export const FilaRezumat = ({ grup, ev, eroareEv, onDeschide }: {
             </div>
           ))}
         </dl>
-      </section>
+      </Card>
     </>
   );
 };

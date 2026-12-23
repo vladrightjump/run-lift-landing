@@ -1,7 +1,7 @@
 import adminStyles from '../../components/AdminStyles.module.css';
 import sharedSala from '../antrenamente/SalaStyles.module.css';
 import styles from './EcranStatistici.module.css';
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSala } from '../antrenamente/useSala';
 import { useAdminResource } from '../../data/useAdminResource';
 import { listEditions, listRegistrations, type AdminRegistration } from '../evenimente/api';
@@ -14,6 +14,7 @@ import { FilaParc } from './FilaParc';
 import { FilaRezumat } from './FilaRezumat';
 import { comuta } from './parti';
 import { Button } from '../../../../shared/ui/Button';
+import { Tabs } from '../../../../shared/ui/Tabs';
 
 /** Toate edițiile, cu înscrișii lor: o cerere pentru listă, apoi câte una pe ediție. */
 const incarcaToateEditiile = async (token: string, signal: AbortSignal): Promise<AdminRegistration[]> => {
@@ -22,10 +23,10 @@ const incarcaToateEditiile = async (token: string, signal: AbortSignal): Promise
   return liste.flat();
 };
 
-const FILE: [Fila, string][] = [
-  ['rezumat', 'Rezumat'],
-  ['parc', 'Grupul din parc'],
-  ['evenimente', 'Evenimente'],
+const FILE: { id: Fila; content: string }[] = [
+  { id: 'rezumat', content: 'Rezumat' },
+  { id: 'parc', content: 'Grupul din parc' },
+  { id: 'evenimente', content: 'Evenimente' },
 ];
 
 /** Ce secțiuni de personalizare țin de fiecare filă. */
@@ -63,27 +64,13 @@ export const EcranStatistici = () => {
     schimba({ fila });
     setPersonalizare(false);
   };
-  const sageti = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = FILE.findIndex(([f]) => f === config.fila);
-    const urm = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
-    if (urm === null) return;
-    e.preventDefault();
-    const [fila] = FILE[(urm + FILE.length) % FILE.length];
-    deschide(fila);
-    document.getElementById(`stat-fila-${fila}`)?.focus();
-  };
   const dePersonalizat = SECTIUNI.filter(([s]) => SECTIUNI_PE_FILA[config.fila].includes(s));
 
   return (
     <div className={sharedSala['admin-sala'] + ' ' + styles.ecran}>
       <div className={styles.bara}>
-        <div className={styles.file} role="tablist" aria-label="Secțiunile statisticilor">
-          {FILE.map(([f, eticheta]) => (
-            <button key={f} id={`stat-fila-${f}`} type="button" role="tab" aria-selected={config.fila === f}
-              aria-controls="stat-panou" tabIndex={config.fila === f ? 0 : -1}
-              onClick={() => deschide(f)} onKeyDown={sageti}>{eticheta}</button>
-          ))}
-        </div>
+        <Tabs label="Secțiunile statisticilor" variant="line" selected={config.fila} onSelect={deschide}
+          tabs={FILE} tabId={(f) => `stat-fila-${f}`} panelId={() => 'stat-panou'} />
         {dePersonalizat.length > 0 && (
           <Button compact variant="ghost" data-css="admin-btn-ghost" aria-expanded={personalizare}
             onClick={() => setPersonalizare((v) => !v)}>Personalizează</Button>

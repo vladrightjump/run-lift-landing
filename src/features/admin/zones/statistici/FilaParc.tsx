@@ -7,6 +7,7 @@ import { MASURI, PERIOADE, ZILE_FILTRU, filtreActive, filtruGrup, interval, type
 import { Clasament, GraficPerioade, Tendinta, virgula } from './Grafice';
 import { Antet, Cifra, comuta, descarca } from './parti';
 import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 
 const UNITATE: Record<Masura, string> = {
   medie: 'oameni în medie',
@@ -18,7 +19,7 @@ const UNITATE: Record<Masura, string> = {
 
 /** Pe telefon filtrele pornesc strânse, ca cifrele să se vadă fără derulare. */
 const filtreDeschiseLaStart = () =>
-  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 720px)').matches;
+  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 760px)').matches;
 
 /** Grupul din parc, în filtrul ales: filtre, cifre, graficul pe perioade, clasamente și cei constanți. */
 export const FilaParc = ({ date, config, schimba, vede }: {
@@ -145,7 +146,7 @@ export const FilaParc = ({ date, config, schimba, vede }: {
       )}
 
       {vede('grafic') && grup.perioade.length > 0 && (
-        <section className={styles.card} aria-labelledby="stat-perioade">
+        <Card as="section" className={styles.card} aria-labelledby="stat-perioade">
           <Antet id="stat-perioade" titlu={`${config.grupare === 'luna' ? 'Lună de lună' : 'Săptămână de săptămână'}, în parc`}
             sub={`Apasă pe o coloană ca să vezi antrenamentele din ${unitate === 'lună' ? 'luna' : 'săptămâna'} aceea.`}>
             <label className={styles.campInline}>
@@ -201,20 +202,20 @@ export const FilaParc = ({ date, config, schimba, vede }: {
             <span className={styles.nota}>Linia punctată e media perioadelor cu antrenamente.</span>
             <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={csvPerioade}><Icon nume="descarca" marime={18} />Export CSV</Button>
           </div>
-        </section>
+        </Card>
       )}
 
       {(vede('top') || vede('zile') || vede('retentie')) && grup.antrenamente > 0 && (
         <div className={styles.doua}>
           {vede('top') && (
-            <section className={styles.card} aria-labelledby="stat-top">
+            <Card as="section" className={styles.card} aria-labelledby="stat-top">
               <Antet id="stat-top" titlu="Cele mai pline antrenamente" sub="Câți oameni au venit." />
               <Clasament eticheta="Cele mai pline antrenamente"
                 randuri={grup.topAntrenamente.slice(0, config.top).map((a) => ({ cheie: a.id, nume: dataScurtaAn(a.data), valoare: a.oameni }))} />
-            </section>
+            </Card>
           )}
           {(vede('zile') || vede('retentie')) && (
-            <section className={styles.card} aria-label="Zile și retenție">
+            <Card as="section" className={styles.card} aria-label="Zile și retenție">
               {vede('zile') && (
                 <>
                   <Antet id="stat-zile-titlu" titlu="Pe zile" sub="Câți oameni vin în medie, după ziua antrenamentului." />
@@ -232,13 +233,13 @@ export const FilaParc = ({ date, config, schimba, vede }: {
                   ]} />
                 </div>
               )}
-            </section>
+            </Card>
           )}
         </div>
       )}
 
       {vede('loiali') && grup.loiali.length > 0 && (
-        <section className={styles.card} aria-labelledby="stat-loiali">
+        <Card as="section" className={styles.card} aria-labelledby="stat-loiali">
           <Antet id="stat-loiali" titlu="Cei mai constanți în parc"
             sub="Seria: săptămâni la rând cu cel puțin un antrenament. O săptămână fără antrenament ținut nu o rupe.">
             <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => descarca('run-lift-membri-constanti.csv', [
@@ -262,7 +263,7 @@ export const FilaParc = ({ date, config, schimba, vede }: {
               </tbody>
             </table>
           </div>
-        </section>
+        </Card>
       )}
     </>
   );

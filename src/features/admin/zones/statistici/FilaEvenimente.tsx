@@ -6,6 +6,7 @@ import type { Configurare, Sectiune } from './configurare';
 import { Clasament, GraficEditii, virgula } from './Grafice';
 import { Antet, Cifra, comuta, descarca } from './parti';
 import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 
 /** Edițiile evenimentului: filtrul de ediții, cifrele, graficul pe ediții și cei mai fideli. */
 export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
@@ -62,7 +63,7 @@ export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
       )}
 
       {vede('editii') && ev.editii.length > 0 && (
-        <section className={styles.card} aria-labelledby="stat-editii">
+        <Card as="section" className={styles.card} aria-labelledby="stat-editii">
           <Antet id="stat-editii" titlu="Evenimentele, ediție cu ediție" sub="Aceeași persoană = același email, la oricare ediție.">
             <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => descarca('run-lift-editii.csv', [
               ['Ediția', 'Înscriși', 'Au venit', 'Noi', 'Reveniți'],
@@ -94,15 +95,15 @@ export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
               „Au venit” rămâne gol până când bifați prezența la check-in (Evenimente → Participanți). Fără ea știm doar cine s-a înscris.
             </p>
           )}
-        </section>
+        </Card>
       )}
 
       {vede('fideli') && ev.fideli.length > 0 && (
-        <section className={styles.card} aria-labelledby="stat-fideli">
+        <Card as="section" className={styles.card} aria-labelledby="stat-fideli">
           <Antet id="stat-fideli" titlu="Cei mai fideli" sub="La câte ediții alese au fost." />
           <Clasament eticheta="Cei mai fideli"
             randuri={ev.fideli.slice(0, config.top).map((p) => ({ cheie: p.nume + p.editii, nume: p.nume, valoare: p.editii, text: `${p.editii} ediții` }))} />
-        </section>
+        </Card>
       )}
     </>
   );
