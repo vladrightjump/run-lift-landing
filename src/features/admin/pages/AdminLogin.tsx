@@ -1,5 +1,3 @@
-import shared1 from '../components/AdminStyles.module.css';
-import publicForm from '../../../shared/ui/PublicForm.module.css';
 import styles from './AdminLogin.module.css';
 import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -7,6 +5,7 @@ import { GoogleLogin } from '../../../shared/ui/GoogleLogin';
 import { googleClientId } from '../../../shared/lib/memberAccess';
 import { adminLogin, manageGoogle } from '../data/api';
 import { AccessLayout } from '../../../shared/ui/AccessLayout';
+import { Button } from '../../../shared/ui/Button';
 
 type Props = {
   onLogin: (token: string) => void;
@@ -71,8 +70,8 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
               : <p>Confirmă utilizatorul și parola de organizator pentru a asocia <strong>{link.email}</strong> acestui cont.</p>}
           </div>
 
-          <label className={`${publicForm['field']}${error ? ' invalid' : ''}`} data-css={`field${error ? ' invalid' : ''}`}>
-            <span className={publicForm['label']} data-css="label">Utilizator</span>
+          <label className={styles.field} data-css={`field${error ? ' invalid' : ''}`}>
+            <span className={styles.label} data-css="label">Utilizator</span>
             <input
               name="utilizator"
               type="text"
@@ -85,8 +84,8 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
             />
           </label>
 
-          <div className={publicForm.field} data-css={`field${error ? ' invalid' : ''}`}>
-            <label htmlFor="admin-password" className={publicForm.label} data-css="label">Parolă</label>
+          <div className={styles.field} data-css={`field${error ? ' invalid' : ''}`}>
+            <label htmlFor="admin-password" className={styles.label} data-css="label">Parolă</label>
             <div className={styles['admin-password-wrap']} data-css={"admin-password-wrap"}>
               <input
                 id="admin-password" name="parola"
@@ -115,9 +114,9 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
             </p>
           )}
 
-          <button type="submit" className={`${shared1['admin-btn-accent']} ${styles['admin-auth-submit']}`} data-css="admin-btn-accent admin-auth-submit" disabled={checking}>
+          <Button compact type="submit" className={styles['admin-auth-submit']} data-css="admin-btn-accent admin-auth-submit" disabled={checking}>
             {checking ? 'Se verifică…' : link === 'unlink' ? 'Elimină asocierea și intră' : link ? 'Asociază și intră' : 'Intră în cont'}
-          </button>
+          </Button>
           {googleClientId && <>
             {!link && <div className={styles.alt} inert={checking}><GoogleLogin kind="admin" onSuccess={google} /></div>}
             <button type="button" disabled={checking} className={styles.manage} onClick={() => {

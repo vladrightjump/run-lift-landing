@@ -29,6 +29,11 @@
   --color-accent-dim: #3A4230;
   --color-accent-soft: #262C1B;
   --color-on-accent: #121410;
+  /* Butonul principal și conturul unuia secundar sub mouse. În admin sunt cerneală, nu lime. */
+  --color-action: var(--color-accent);
+  --color-action-hover: var(--color-accent-hover);
+  --color-on-action: var(--color-on-accent);
+  --color-outline-hover: var(--color-accent);
 
   /* Stări. Chihlimbarul e pentru „atenție": valoarea trece, dar consecința ei nu e
      cea așteptată. Coralul înseamnă „reparat înainte de publicare" și nu poate
@@ -39,6 +44,7 @@
   /* Textul unei erori pe fundal închis, în ecranele de cont. */
   --color-danger-text: #FFA79F;
   --color-danger-soft: #3A1A1A;
+  --color-on-danger: #FFFFFF;
 }
 
 /*
@@ -100,8 +106,23 @@
   --shadow-accent: 0 6px 18px rgba(201, 242, 75, 0.28);
   --shadow-focus: 0 0 0 3px rgba(201, 242, 75, 0.18);
 
+  /* Câmpuri și butoane: normal, apoi mic. */
   --control-h: 48px;
+  --control-h-sm: 44px;
   --control-px: 14px;
+  --control-font: var(--fs-xl);
+  --control-font-sm: var(--fs-lg);
+  --control-radius: var(--radius-lg);
+  --button-px: 16px;
+  --button-px-sm: 16px;
+  --button-weight: 700;
+  --button-wrap: normal;
+  --button-text: var(--color-text);
+  --button-fill-hover: transparent;
+
+  /* Cutia: dreaptă și aerisită pe site, rotunjită și strânsă în admin. */
+  --card-radius: 0;
+  --card-padding: clamp(var(--space-24), 5vw, var(--space-40));
 }
 
 /* Mișcare: o curbă care pleacă repede și se așază lung, una cu arc, patru durate. */

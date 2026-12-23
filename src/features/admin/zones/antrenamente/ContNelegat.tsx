@@ -1,11 +1,11 @@
 import sharedSala from './SalaStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranMembri.module.css';
 import { useCallback, useState } from 'react';
 import { useAdminResource } from '../../data/useAdminResource';
 import type { SalaMembru } from './api';
 import { incarcaProfilTelegram } from './feedbackApi';
 import { dataScurta } from './sondaj';
+import { Button } from '../../../../shared/ui/Button';
 
 type PropsCont = {
   telegramId: number;
@@ -43,10 +43,10 @@ export const ContNelegat = ({ telegramId, nume, utilizator, membri, ocupat, onLe
         <span id={idDetaliu} className={sharedSala['admin-sala-detaliu']} data-css="admin-sala-detaliu"> ID Telegram {telegramId}</span>
       </span>
       <span className={sharedSala['admin-sala-actiuni']} data-css="admin-sala-actiuni">
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+        <Button compact variant="ghost" data-css="admin-btn-ghost"
           aria-expanded={deschis} aria-controls={idProfil} onClick={() => setDeschis((curent) => !curent)}>
           Profil Telegram
-        </button>
+        </Button>
         <select
           aria-label={`Membrul de care se leagă contul lui ${numeConfirmat || nume}`}
           aria-describedby={idDetaliu}
@@ -60,18 +60,16 @@ export const ContNelegat = ({ telegramId, nume, utilizator, membri, ocupat, onLe
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+        <Button compact variant="ghost" data-css="admin-btn-ghost"
           disabled={ocupat || !membru}
           onClick={() => membru && onLeaga(membru)}
         >
           Leagă
-        </button>
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat}
+        </Button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat}
           onClick={() => onMembruNou(numeConfirmat || nume)}>
           Membru nou
-        </button>
+        </Button>
       </span>
       <div id={idProfil} className={styles['admin-sala-profil-telegram']} hidden={!deschis}>
         {profil ? (
@@ -81,10 +79,10 @@ export const ContNelegat = ({ telegramId, nume, utilizator, membri, ocupat, onLe
             <p>Data nașterii {profil.birth_date
               ? <time dateTime={profil.birth_date}>{dataScurta(profil.birth_date)} {profil.birth_date.slice(0, 4)}</time> : '—'}</p>
             {sugestii.length === 1 && (
-              <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 onClick={() => setAles(sugestii[0].id)}>
                 Selectează fișa lui {sugestii[0].full_name}
-              </button>
+              </Button>
             )}
           </>
         ) : (
@@ -93,8 +91,8 @@ export const ContNelegat = ({ telegramId, nume, utilizator, membri, ocupat, onLe
               : 'Membrul nu a completat încă profilul în Telegram.'}</p>
         )}
         {eroare && (
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
-            onClick={() => void reincarca()}>Încearcă din nou</button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
+            onClick={() => void reincarca()}>Încearcă din nou</Button>
         )}
       </div>
     </li>

@@ -1,5 +1,4 @@
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranGiveaway.module.css';
 import { useCallback, useRef, useState } from 'react';
 import { toCsv } from '../../data/csv';
@@ -22,6 +21,8 @@ import {
   type ParticipareGiveaway,
   type StareGiveaway,
 } from './giveawayApi';
+import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 
 /**
  * Giveaway-ul de pe Instagram, în admin: câți s-au înscris și cine, ștergerea,
@@ -120,9 +121,9 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
       <p role="status">
         {eroare ? 'Nu s-a putut încărca giveaway-ul.' : 'Se încarcă…'}{' '}
         {eroare && (
-          <button className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => void reincarca()}>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => void reincarca()}>
             Reîncearcă
-          </button>
+          </Button>
         )}
       </p>
     );
@@ -135,9 +136,9 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
         {ales ? (
           <>
             <p>Campania selectată nu mai este disponibilă.</p>
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => alegeCampania(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => alegeCampania(null)}>
               Deschide campania curentă
-            </button>
+            </Button>
           </>
         ) : <p>Niciun giveaway încă. Apare aici după ce e lansat primul.</p>}
       </div>
@@ -231,7 +232,7 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
         </div>
       </div>
 
-      <section className={styles['admin-giveaway-panou']} data-css="admin-giveaway-panou" aria-label="Extragere">
+      <Card as="section" className={styles['admin-giveaway-panou']} data-css="admin-giveaway-panou" aria-label="Extragere">
         <PanouExtragere
           giveaway={giveaway}
           extrasa={extrasa}
@@ -242,15 +243,15 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
           onConfirma={() => void fa((t) => confirmaGiveaway(t, giveaway.id), 'Câștigătorul a fost confirmat.')}
           onIncheie={() => setConfirmare({ fel: 'incheiere', faraAcord: participari.length - cuAcord, cuAcord })}
         />
-      </section>
+      </Card>
 
       <section className={adminStyles['admin-table-section']} data-css="admin-table-section">
         <div className={adminStyles['admin-table-head']} data-css="admin-table-head">
           <h2>Lista participărilor</h2>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={exportCsv}>
+            <Button compact data-css="admin-btn-accent" onClick={exportCsv}>
               Export CSV
-            </button>
+            </Button>
           </div>
         </div>
         <div className={adminStyles['admin-table-wrap']} data-css="admin-table-wrap">
@@ -282,16 +283,14 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
                   <span className={p.inlocuita_la ? styles['admin-giveaway-semn-vechi'] : styles['admin-giveaway-semn']} data-css="admin-giveaway-semn">
                     {semn}
                   </span>
-                  <button
-                    type="button"
-                    className={adminStyles['admin-btn-delete']}
+                  <Button compact variant="danger-outline" size="small"
                     data-css="admin-btn-delete admin-giveaway-sterge"
                     disabled={ocupat}
                     aria-label={`Șterge participarea lui ${p.nume}`}
                     onClick={() => setConfirmare({ fel: 'stergere', participare: p })}
                   >
                     Șterge
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -350,9 +349,9 @@ const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onDeschi
         <>
           <p>Înscrierile sunt deschise până când le închizi. După aceea poți extrage câștigătorul.</p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onOpreste}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={onOpreste}>
               Închide înscrierile
-            </button>
+            </Button>
           </div>
         </>
       );
@@ -368,9 +367,9 @@ const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onDeschi
       <>
         <p>Înscrierile s-au închis pe {momentComplet(giveaway.ends_at)}. Șterge întâi participările nevalide, apoi extrage.</p>
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onDeschideScena}>
+          <Button compact data-css="admin-btn-accent" disabled={ocupat} onClick={onDeschideScena}>
             Deschide extragerea
-          </button>
+          </Button>
         </div>
       </>
     );
@@ -382,12 +381,12 @@ const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onDeschi
         <Persoana nume={extrasa.nume} instagram={extrasa.instagram} telefon={extrasa.telefon} email={extrasa.email} />
         <p>Extrasă pe {momentComplet(extrasa.extrasa_la ?? '')}. Verifică pe Instagram condițiile și contacteaz-o înainte să confirmi.</p>
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onConfirma}>
+          <Button compact data-css="admin-btn-accent" disabled={ocupat} onClick={onConfirma}>
             Confirmă câștigătorul
-          </button>
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onDeschideScena}>
+          </Button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={onDeschideScena}>
             Deschide extragerea
-          </button>
+          </Button>
         </div>
       </>
     );
@@ -399,12 +398,12 @@ const PanouExtragere = ({ giveaway, extrasa, ramase, ocupat, onOpreste, onDeschi
         <Persoana nume={castigator.nume} instagram={castigator.instagram} telefon={extrasa?.telefon} email={extrasa?.email} />
         <p>Extras pe {momentComplet(castigator.extras_la)}. Încheie giveaway-ul după ce ai predat premiul.</p>
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onIncheie}>
+          <Button compact data-css="admin-btn-accent" disabled={ocupat} onClick={onIncheie}>
             Încheie giveaway-ul
-          </button>
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onDeschideScena}>
+          </Button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={onDeschideScena}>
             Deschide extragerea
-          </button>
+          </Button>
         </div>
       </>
     );
@@ -465,12 +464,12 @@ const DialogConfirmare = ({ confirmare: c, onRenunta, onConfirma }: { confirmare
         </p>
       )}
       <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onRenunta}>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={onRenunta}>
           {TEXTE[c.fel].renunta}
-        </button>
-        <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={onConfirma}>
+        </Button>
+        <Button compact data-css="admin-btn-accent" onClick={onConfirma}>
           {TEXTE[c.fel].confirma}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

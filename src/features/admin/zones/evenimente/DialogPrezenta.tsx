@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { AdminRegistration, Prezenta } from './api';
 import { GrupRadio } from '../../../../shared/ui/GrupRadio';
 import { Dialog } from '../../../../shared/ui/Dialog';
+import { Button } from '../../../../shared/ui/Button';
 
 /**
  * Prezența, numărul și timpul final ale unui rând.
@@ -71,7 +72,7 @@ export const DialogPrezenta = ({ rand, ocupat, onSalveaza, onInchide }: Props) =
   };
 
   return (
-    <Dialog titlu={rand.nume} clasa={`${styles['admin-prezenta']} ${adminStyles['admin-confirm--neutru']}`} onInchide={onInchide}>
+    <Dialog titlu={rand.nume} clasa={styles['admin-prezenta']} onInchide={onInchide}>
       {/*
         Trei stări, nu o bifă. O bifă are doar „da" și „nu", iar „nu" ar fi
         scris din prima clipă pe toată lista — adică ar afirma absența
@@ -126,12 +127,12 @@ export const DialogPrezenta = ({ rand, ocupat, onSalveaza, onInchide }: Props) =
       )}
 
       <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-        <button type="button" className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel" onClick={onInchide} disabled={ocupat}>
+        <Button compact variant="secondary" data-css="admin-confirm-cancel" onClick={onInchide} disabled={ocupat}>
           Renunță
-        </button>
-        <button type="button" className={shared1['admin-confirm-delete']} data-css="admin-confirm-delete" onClick={salveaza} disabled={ocupat}>
+        </Button>
+        <Button compact data-css="admin-confirm-delete" onClick={salveaza} disabled={ocupat}>
           Salvează
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

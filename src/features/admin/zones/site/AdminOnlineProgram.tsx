@@ -4,11 +4,11 @@ import { onlineProgramHasGaps, parseOnlineProgram, type OnlineProgram } from '..
 import { rpc } from '../../../../shared/lib/rpc';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { OnlineProgramReader } from '../../../antrenament';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
-import adminStyles from '../../components/AdminStyles.module.css';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
+import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 import styles from './AdminOnlineProgram.module.css';
 
 type Guard = (() => boolean) | null;
@@ -22,8 +22,6 @@ type ProgramDocument = {
 const LEAVE = 'Ai modificări nesalvate în program. Continui fără să le salvezi?';
 const CONFLICT = 'Programul a fost modificat în altă sesiune. Reîncarcă documentul înainte de a salva.';
 const MAX_IMPORT_BYTES = 1_500_000;
-const ghost = adminRoot['admin-btn-ghost'];
-const accent = adminStyles['admin-btn-accent'];
 const messages: Record<Action, string> = {
   draft: 'Ciorna programului a fost salvată.',
   publish: 'Programul a fost publicat.',
@@ -168,7 +166,7 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
   };
 
   return (
-    <section className={styles.program} aria-labelledby="online-program-heading">
+    <Card as="section" className={styles.program} aria-labelledby="online-program-heading">
       <header className={styles.heading}>
         <div>
           <h3 id="online-program-heading">Conținutul programului</h3>
@@ -184,8 +182,8 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
         <div className={styles.notice}>
           <p role="alert">{error || (conflict ? CONFLICT : 'Programul nu a putut fi încărcat.')}</p>
           {(conflict || eroare) && (
-            <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={busy}
-              onClick={() => void reload()}>Reîncarcă programul</button>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={busy}
+              onClick={() => void reload()}>Reîncarcă programul</Button>
           )}
         </div>
       )}
@@ -213,25 +211,25 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
       </div>
 
       <div className={styles.actions}>
-        {doc?.published && <a className={ghost} data-css="admin-btn-ghost" href="/antrenamente-online" target="_blank" rel="noopener">{profilesEnabled ? 'Vezi pagina sportivilor' : 'Vezi programul public'} ↗</a>}
-        <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={!program || busy}
-          onClick={() => setPreview(true)}>Previzualizează programul</button>
-        <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={!program || !canChange || !dirty || conflict}
-          onClick={() => void persist('draft')}>Salvează ciorna</button>
+        {doc?.published && <Button compact variant="ghost" data-css="admin-btn-ghost" href="/antrenamente-online" target="_blank" rel="noopener">{profilesEnabled ? 'Vezi pagina sportivilor' : 'Vezi programul public'} ↗</Button>}
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!program || busy}
+          onClick={() => setPreview(true)}>Previzualizează programul</Button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!program || !canChange || !dirty || conflict}
+          onClick={() => void persist('draft')}>Salvează ciorna</Button>
         {doc?.published && (
-          <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={!canChange || conflict}
-            onClick={() => setConfirmation('withdraw')}>Retrage programul</button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!canChange || conflict}
+            onClick={() => setConfirmation('withdraw')}>Retrage programul</Button>
         )}
-        <button type="button" className={accent} data-css="admin-btn-accent" disabled={!program || !canChange || incomplete || conflict || programJson === publishedJson}
-          onClick={() => setConfirmation('publish')}>Publică programul</button>
+        <Button compact data-css="admin-btn-accent" disabled={!program || !canChange || incomplete || conflict || programJson === publishedJson}
+          onClick={() => setConfirmation('publish')}>Publică programul</Button>
       </div>
 
       {preview && program && (
         <Dialog titlu="Previzualizare program" clasa={styles.preview} onInchide={() => setPreview(false)}>
           <OnlineProgramReader program={program} preview />
           <div className={styles.confirmActions}>
-            <button type="button" className={ghost} data-css="admin-btn-ghost"
-              onClick={() => setPreview(false)}>Închide previzualizarea</button>
+            <Button compact variant="ghost" data-css="admin-btn-ghost"
+              onClick={() => setPreview(false)}>Închide previzualizarea</Button>
           </div>
         </Dialog>
       )}
@@ -245,15 +243,15 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
               : 'Programul complet va fi disponibil oricărui vizitator, prin pagina Antrenamente online.'
             : 'Programul va dispărea de pe site. Ciorna rămâne disponibilă în editor.'}</p>
           <div className={styles.confirmActions}>
-            <button type="button" className={ghost} data-css="admin-btn-ghost" disabled={busy}
-              onClick={() => setConfirmation(null)}>Renunță</button>
-            <button type="button" className={accent} data-css="admin-btn-accent" disabled={busy}
+            <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={busy}
+              onClick={() => setConfirmation(null)}>Renunță</Button>
+            <Button compact data-css="admin-btn-accent" disabled={busy}
               onClick={() => void persist(confirmation)}>
               {confirmation === 'publish' ? 'Confirmă publicarea' : 'Confirmă retragerea'}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
-    </section>
+    </Card>
   );
 }

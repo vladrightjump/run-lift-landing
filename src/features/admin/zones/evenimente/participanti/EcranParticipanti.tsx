@@ -14,6 +14,7 @@ import type { StareCelula } from '../deliveryLog';
 import { rezumaAcoperire } from '../dashboardRezumate';
 import { ziSiLuna } from '../../../../../shared/lib/formatare';
 import type { Participanti } from './useParticipanti';
+import { Button } from '../../../../../shared/ui/Button';
 
 type Props = {
   participanti: Participanti;
@@ -93,17 +94,15 @@ export const EcranParticipanti = ({
               </span>
             )}
             {!arhiva && (
-              <button
-                type="button"
-                className={shared1['admin-btn-outline']} data-css="admin-btn-outline"
+              <Button compact variant="secondary" data-css="admin-btn-outline"
                 onClick={p.comutaAdaugare}
               >
                 + Adaugă
-              </button>
+              </Button>
             )}
-            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={() => p.exportCsv(editie)}>
+            <Button compact data-css="admin-btn-accent" onClick={() => p.exportCsv(editie)}>
               Export CSV
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -150,33 +149,27 @@ export const EcranParticipanti = ({
                 </span>
                 {!arhiva && (
                   <div className={shared1['admin-cell-actions']} data-css="admin-cell-actions">
-                    <button
-                      type="button"
-                      className={shared1['admin-btn-promote']} data-css="admin-btn-promote"
+                    <Button compact variant="secondary" size="small" data-css="admin-btn-promote"
                       title="Editează înscrierea"
                       disabled={p.randuriOcupate.has(r.id)}
                       onClick={() => p.startEdit(r)}
                     >
                       Editează
-                    </button>
-                    <button
-                      type="button"
-                      className={shared1['admin-btn-promote']} data-css="admin-btn-promote"
+                    </Button>
+                    <Button compact variant="secondary" size="small" data-css="admin-btn-promote"
                       title="Prezență, număr și timp final"
                       disabled={p.randuriOcupate.has(r.id)}
                       onClick={() => p.setPrezentaRow(r)}
                     >
                       Prezență
-                    </button>
-                    <button
-                      type="button"
-                      className={adminStyles['admin-btn-delete']} data-css="admin-btn-delete"
+                    </Button>
+                    <Button compact variant="danger-outline" size="small" data-css="admin-btn-delete"
                       title="Șterge înscrierea"
                       disabled={p.randuriOcupate.has(r.id)}
                       onClick={() => p.setConfirmRow(r)}
                     >
                       Șterge
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>

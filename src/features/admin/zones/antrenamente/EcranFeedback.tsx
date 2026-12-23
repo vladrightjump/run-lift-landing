@@ -7,13 +7,13 @@ import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import sharedSala from './SalaStyles.module.css';
 import styles from './EcranFeedback.module.css';
 import type { SalaMembru } from './api';
 import { cereFeedback, destinatarFeedbackSchimbat, incarcaFeedback, LIMITA_MESAJ_INVITATIE, mesajRefuzInvitatie, type FeedbackAdmin, type InvitatieFeedback, type PerioadaFeedback } from './feedbackApi';
 import { dataScurta } from './sondaj';
 import { useSala } from './useSala';
+import { Button } from '../../../../shared/ui/Button';
 
 const TEME = Object.values(TEME_FEEDBACK);
 const DESTINATAR_GRUP = 'Grupul din parc';
@@ -56,10 +56,10 @@ export const EcranFeedback = () => {
     <section className={styles['admin-feedback']} aria-labelledby="admin-feedback-titlu">
       <div className={styles['admin-feedback-antet']}>
         <h2 id="admin-feedback-titlu">Feedback</h2>
-        <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+        <Button compact data-css="admin-btn-accent"
           disabled={!date || date === 'migrare_lipsa'} onClick={() => setInvita(true)}>
           Cere feedback
-        </button>
+        </Button>
       </div>
 
       <div className={styles['admin-feedback-antet']}>
@@ -86,7 +86,7 @@ export const EcranFeedback = () => {
           <p role="status">{date === 'migrare_lipsa'
             ? 'Feedbackul va fi disponibil după aplicarea migrării bazei de date.'
             : eroare ? 'Feedbackul nu a putut fi încărcat.' : 'Se încarcă feedbackul…'}</p>
-          {eroare && <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => void reincarca()}>Reîncearcă</button>}
+          {eroare && <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => void reincarca()}>Reîncearcă</Button>}
         </div>
       )}
     </section>
@@ -265,10 +265,10 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis, onDestinatarSchimbat }: 
           </blockquote>
           {mesaj && <p role="alert">{mesaj}</p>}
           <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-            <button ref={inapoi} type="button" className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel" disabled={ocupat}
-              onClick={() => { revine.current = true; setMesaj(''); setConfirmare(null); }}>Înapoi</button>
-            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat || destinatarSchimbat}
-              onClick={() => void confirma()}>{ocupat ? 'Se adaugă în coadă…' : 'Trimite invitația'}</button>
+            <Button compact variant="secondary" ref={inapoi} data-css="admin-confirm-cancel" disabled={ocupat}
+              onClick={() => { revine.current = true; setMesaj(''); setConfirmare(null); }}>Înapoi</Button>
+            <Button compact data-css="admin-btn-accent" disabled={ocupat || destinatarSchimbat}
+              onClick={() => void confirma()}>{ocupat ? 'Se adaugă în coadă…' : 'Trimite invitația'}</Button>
           </div>
         </>
       ) : (
@@ -304,9 +304,9 @@ const DialogInvitatie = ({ membri, onInchide, onTrimis, onDestinatarSchimbat }: 
             </>
           )}
           <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-            <button type="button" className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel" onClick={onInchide}>Renunță</button>
-            <button ref={previzualizare} type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
-              disabled={!sePoatePrevizualiza} onClick={pregateste}>Previzualizează</button>
+            <Button compact variant="secondary" data-css="admin-confirm-cancel" onClick={onInchide}>Renunță</Button>
+            <Button compact ref={previzualizare} data-css="admin-btn-accent"
+              disabled={!sePoatePrevizualiza} onClick={pregateste}>Previzualizează</Button>
           </div>
         </>
       )}

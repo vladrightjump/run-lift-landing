@@ -1,10 +1,10 @@
 import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranMembri.module.css';
 import { useState } from 'react';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import type { SalaDate, SalaMembru } from './api';
+import { Button } from '../../../../shared/ui/Button';
 
 type PropsAlege = {
   id: string;
@@ -63,17 +63,15 @@ export const DialogUnire = ({ date, ocupat, onInchide, onUneste }: PropsUnire) =
         )}
       </div>
       <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onInchide}>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={onInchide}>
           Renunță
-        </button>
-        <button
-          type="button"
-          className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+        </Button>
+        <Button compact data-css="admin-btn-accent"
           disabled={ocupat || !pastrat || !eliminat || acelasi}
           onClick={() => pastrat && eliminat && onUneste(pastrat, eliminat)}
         >
           Unește
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

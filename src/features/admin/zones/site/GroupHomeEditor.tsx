@@ -9,6 +9,7 @@ import { useAdminResource } from '../../data/useAdminResource';
 import admin from '../../components/AdminStyles.module.css';
 import { GroupPhotoPicker } from './GroupPhotoPicker';
 import { saveGroupHomeSettings } from './sitePagesApi';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './GroupHomeEditor.module.css';
 
 const labels = {
@@ -108,7 +109,7 @@ export function GroupHomeEditor({ register }: { register: (guard: (() => boolean
       </div>
     </fieldset>
     <div className={styles.actions}>
-      <button className={admin['admin-btn-accent']} type="submit" disabled={busy || !dirty || !validUrl || !settings.heading.trim()}>Salvează și publică</button>
+      <Button compact type="submit" disabled={busy || !dirty || !validUrl || !settings.heading.trim()}>Salvează și publică</Button>
       <a href="/?preview=group" target="_blank" rel="noreferrer">Vezi pagina grupului</a>
     </div>
   </form>;

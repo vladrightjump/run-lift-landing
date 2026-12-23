@@ -1,1 +1,1 @@
-  .admin-cs-presetari { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .admin-cs-presetari { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-top: var(--space-8); }

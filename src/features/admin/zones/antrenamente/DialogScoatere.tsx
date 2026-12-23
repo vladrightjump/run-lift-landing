@@ -1,9 +1,9 @@
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import sharedSala from './SalaStyles.module.css';
 import { useState } from 'react';
 import { scoateDinGrup, type SalaComanda, type SalaMembru } from './api';
 import { Dialog } from '../../../../shared/ui/Dialog';
+import { Button } from '../../../../shared/ui/Button';
 
 /**
  * Scoaterea cuiva din grupul de Telegram, cu confirmare (R9, F2).
@@ -29,12 +29,12 @@ const DialogScoatere = ({ membru, ocupat, onConfirma, onInchide }: PropsDialog) 
       Persoana va putea fi invitată din nou.
     </p>
     <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-      <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onInchide}>
+      <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={onInchide}>
         Nu-l scoate
-      </button>
-      <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat} onClick={onConfirma}>
+      </Button>
+      <Button compact data-css="admin-btn-accent" disabled={ocupat} onClick={onConfirma}>
         Scoate din grup
-      </button>
+      </Button>
     </div>
   </Dialog>
 );
@@ -83,9 +83,7 @@ export const ScoateDinGrup = ({ membru: m, ultimaScoatere, ocupat, fa }: Props) 
   const reincercare = ultimaScoatere?.status === 'failed' && motiv === null;
   return (
     <>
-      <button
-        type="button"
-        className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+      <Button compact variant="ghost" data-css="admin-btn-ghost"
         disabled={ocupat || motiv !== null}
         title={motiv ?? undefined}
         aria-label={
@@ -96,7 +94,7 @@ export const ScoateDinGrup = ({ membru: m, ultimaScoatere, ocupat, fa }: Props) 
         onClick={() => setDeschis(true)}
       >
         {reincercare ? 'Reîncearcă scoaterea' : 'Scoate din grup'}
-      </button>
+      </Button>
       {deschis && (
         <DialogScoatere
           membru={m}

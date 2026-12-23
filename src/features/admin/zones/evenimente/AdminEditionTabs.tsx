@@ -1,9 +1,9 @@
-import shared1 from './EvenimenteStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
 import styles from './AdminEditionTabs.module.css';
 import { useId, useState } from 'react';
 import type { AdminEdition } from './api';
 import { Dialog } from '../../../../shared/ui/Dialog';
+import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
   editions: AdminEdition[] | null;
@@ -87,18 +87,16 @@ export const AdminEditionTabs = ({ editions, selected, onSelect, onCreate, creat
             <span className={styles['admin-edition-stare']} data-css="admin-edition-stare">Arhivă · doar citire</span>
           )}
         </div>
-        <button
-          type="button"
-          className={shared1['admin-btn-outline'] + " " + styles['admin-edition-new']} data-css="admin-btn-outline admin-edition-new"
+        <Button compact variant="secondary" className={styles['admin-edition-new']} data-css="admin-btn-outline admin-edition-new"
           onClick={() => setConfirmOpen(true)}
           disabled={creating || editions === null}
         >
           {creating ? 'Se deschide…' : '+ Ediție nouă'}
-        </button>
+        </Button>
       </div>
 
       {confirmOpen && (
-        <Dialog titlu={`Deschizi ediția ${urmatoarea ?? 'următoare'}?`} rol="alertdialog" clasa={adminStyles['admin-confirm--neutru']} onInchide={() => setConfirmOpen(false)}>
+        <Dialog titlu={`Deschizi ediția ${urmatoarea ?? 'următoare'}?`} rol="alertdialog" onInchide={() => setConfirmOpen(false)}>
           <p>
             Ediția {curenta} se închide și rămâne în arhivă — nimic nu se șterge. Înscrierile
             noi vor intra pe ediția {urmatoarea ?? 'următoare'}, iar ediția nouă pornește goală.
@@ -111,23 +109,19 @@ export const AdminEditionTabs = ({ editions, selected, onSelect, onCreate, creat
             acolo. Fără editări în cod, fără deploy.
           </p>
           <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-            <button
-              type="button"
-              className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+            <Button compact data-css="admin-btn-accent"
               onClick={() => {
                 setConfirmOpen(false);
                 onCreate();
               }}
             >
               Da, deschide ediția {urmatoarea ?? ''}
-            </button>
-            <button
-              type="button"
-              className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel"
+            </Button>
+            <Button compact variant="secondary" data-css="admin-confirm-cancel"
               onClick={() => setConfirmOpen(false)}
             >
               Anulează
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

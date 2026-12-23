@@ -1,5 +1,5 @@
   /* Inelul ocupării. */
   .admin-inel { display: block; flex: none; }
-  .admin-inel-fond { fill: none; stroke: var(--pa-surface-3); }
-  .admin-inel-plin { fill: none; stroke: var(--pa-graph); transition: stroke-dashoffset 700ms var(--pa-ease); }
-  .admin-inel-text { font-family: var(--pa-font-display); font-size: var(--fs-4xl); fill: var(--pa-text); }
+  .admin-inel-fond { fill: none; stroke: var(--color-surface-strong); }
+  .admin-inel-plin { fill: none; stroke: var(--color-graph); transition: stroke-dashoffset 700ms var(--ease-out); }
+  .admin-inel-text { font-family: var(--font-display); font-size: var(--fs-4xl); fill: var(--color-text); }

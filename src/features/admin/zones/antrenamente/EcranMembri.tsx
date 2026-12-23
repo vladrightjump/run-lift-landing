@@ -1,6 +1,5 @@
 import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranMembri.module.css';
 import { useMemo, useState } from 'react';
 import {
@@ -26,6 +25,7 @@ import { DialogMembru } from './DialogMembru';
 import { DialogUnire } from './DialogUnire';
 import { DialogZiNastere } from './DialogZiNastere';
 import { DialogProfilMembru } from './DialogProfilMembru';
+import { Button } from '../../../../shared/ui/Button';
 
 /**
  * Membrii grupului — lista ținută la zi (R8, R9, F2).
@@ -213,10 +213,10 @@ export const EcranMembri = () => {
           Conturile fără verificare apar la „Neverificați”. Persoanele ieșite sau blocate sunt în „Arhivă”, cu istoricul păstrat.
         </p>
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat}
+          <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat}
             onClick={() => void fa(verificaMembri, 'Verificarea este programată. Botul verifică până la 10 conturi pe minut.')}>
             Verifică apartenența
-          </button>
+          </Button>
         </div>
         <div className={adminStyles['admin-cs-comutator']} data-css="admin-cs-comutator" role="group" aria-label="Apartenență Telegram">
           {FILTRE_TELEGRAM.map(([cheie, eticheta]) => (
@@ -303,27 +303,23 @@ export const EcranMembri = () => {
                     )}
                   </span>
                   <span className={sharedSala['admin-sala-actiuni']} data-css="admin-sala-actiuni">
-                    <button
-                      type="button"
-                      className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                    <Button compact variant="ghost" data-css="admin-btn-ghost"
                       aria-label={`Profil pentru ${m.full_name}`}
                       aria-haspopup="dialog"
                       onClick={() => setProfilId(m.id)}
                     >
                       Profil
-                    </button>
-                    <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setDeEditat(m)}>
+                    </Button>
+                    <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setDeEditat(m)}>
                       Editează
-                    </button>
+                    </Button>
                     {telegramId !== null && (
-                      <button
-                        type="button"
-                        className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                      <Button compact variant="ghost" data-css="admin-btn-ghost"
                         disabled={ocupat}
                         onClick={() => setAniversare({ id: m.id, nume: m.full_name, telegramId })}
                       >
                         Zi de naștere
-                      </button>
+                      </Button>
                     )}
                     <ScoateDinGrup membru={m} ultimaScoatere={k} ocupat={ocupat} fa={fa} />
                   </span>
@@ -335,14 +331,12 @@ export const EcranMembri = () => {
         )}
 
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button
-            type="button"
-            className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
             disabled={date.membri.length < 2}
             onClick={() => setUnire(true)}
           >
             Unește doi membri (duplicat)
-          </button>
+          </Button>
         </div>
       </section>
 

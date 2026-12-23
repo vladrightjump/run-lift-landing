@@ -1,5 +1,14 @@
 .scena {
-  --accent-scena: var(--pa-accent);
+  /* Butoanele și focusul comune, pe fundalul închis al scenei. */
+  --color-action: var(--color-accent);
+  --color-action-hover: var(--color-accent-hover);
+  --color-on-action: #171a12;
+  --button-text: var(--text-scena);
+  --button-fill-hover: #333a2a;
+  --color-border-control: #69705e;
+  --color-outline-hover: var(--text-scena);
+  --color-focus: var(--accent-scena);
+  --accent-scena: var(--color-accent);
   --text-scena: #f4f4ed;
   --muted-scena: #b6bab0;
   --linie-scena: #353930;
@@ -7,10 +16,10 @@
   min-inline-size: 0;
   overflow: clip;
   border: 1px solid var(--linie-scena);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   color: var(--text-scena);
   background: #171a15;
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-body);
 }
 
 .antet,
@@ -18,8 +27,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 16px clamp(16px, 3vw, 36px);
+  gap: var(--space-16);
+  padding: var(--space-16) clamp(var(--space-16), 3vw, 36px);
 }
 
 .antet { border-bottom: 1px solid var(--linie-scena); }
@@ -27,54 +36,15 @@
 
 .marca {
   flex: none;
-  font: 400 var(--fs-4xl)/1 Anton, sans-serif;
+  font: 400 var(--fs-4xl)/1 var(--font-display);
   letter-spacing: 0.07em;
 }
 
 .marca span { color: var(--accent-scena); }
 
-.inapoi,
-.principal,
-.secundar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-block-size: var(--pa-control-h);
-  padding: 8px var(--pa-control-px);
-  border: 1px solid transparent;
-  border-radius: var(--pa-r);
-  color: inherit;
-  background: transparent;
-  font: 600 var(--pa-control-font)/1.2 var(--pa-font);
-  cursor: pointer;
-}
-
-.inapoi {
-  justify-content: flex-start;
-  padding-inline: 0;
-  color: var(--muted-scena);
-}
-
-.inapoi:hover:not(:disabled) { color: var(--text-scena); }
-.principal { background: var(--accent-scena); color: #171a12; }
-.principal:hover:not(:disabled) { background: var(--pa-accent-hover); }
-.secundar { border-color: #69705e; }
-.secundar:hover:not(:disabled) { background: #333a2a; }
-
-:is(.principal, .secundar, .inapoi):disabled {
-  background: #252921;
-  border-color: #464b40;
-  color: var(--muted-scena);
-  cursor: not-allowed;
-}
-
-.inapoi:focus-visible,
-.principal:focus-visible,
-.secundar:focus-visible {
-  outline: 2px solid var(--accent-scena);
-  outline-offset: 2px;
-}
+.inapoi { --button-color: var(--muted-scena); padding-inline: 0; border-color: transparent; box-shadow: none; }
+.inapoi, .inapoi:hover:not(:disabled) { background: none; }
+.inapoi:hover:not(:disabled) { --button-color: var(--text-scena); border-color: transparent; }
 
 .continut {
   display: grid;
@@ -85,11 +55,11 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(25px, 4vw, 50px) clamp(16px, 3vw, 36px);
+  padding: clamp(var(--space-24), 4vw, var(--space-48)) clamp(var(--space-16), 3vw, 36px);
 }
 
 .campanie {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-14);
   color: var(--accent-scena);
   font-size: var(--fs-sm);
   font-weight: 800;
@@ -100,7 +70,7 @@
 
 .titlu {
   margin: 0;
-  font: 400 clamp(30px, 3.9vw, 64px)/1.03 Anton, sans-serif;
+  font: 400 clamp(30px, 3.9vw, 64px)/1.03 var(--font-display);
   letter-spacing: -0.015em;
   text-transform: uppercase;
 }
@@ -113,7 +83,7 @@
   place-items: center;
   min-block-size: 330px;
   overflow: hidden;
-  padding: 36px 22px;
+  padding: 36px var(--space-24);
   border-inline-start: 1px solid var(--linie-scena);
   background: #21271a;
 }
@@ -164,7 +134,7 @@
   justify-items: center;
   align-content: center;
   align-self: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-block-size: 145px;
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -186,7 +156,7 @@
 .etichetaRezultat {
   margin: 0;
   color: var(--text-scena);
-  font: 400 clamp(23px, 2.6vw, 40px)/1.12 Anton, sans-serif;
+  font: 400 clamp(23px, 2.6vw, 40px)/1.12 var(--font-display);
   letter-spacing: 0.015em;
   text-transform: uppercase;
 }
@@ -204,7 +174,7 @@
 .mesaje { color: var(--muted-scena); font-size: var(--fs-md); }
 .mesaje p { margin: 0; max-inline-size: 48ch; line-height: 1.45; }
 .mesaje .eroare { color: #ffb9aa; }
-.actiuni { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+.actiuni { display: flex; flex: none; flex-wrap: wrap; gap: var(--space-8); }
 
 .platou[data-rezultat='true'] .rezultat { animation: dezvaluie 440ms ease-out both; }
 .platou[data-extrage='true'] .pista i::after { animation: cursa 760ms ease-in-out infinite; }
@@ -225,13 +195,13 @@
 
 @container (max-width: 640px) {
   .continut { grid-template-columns: 1fr; }
-  .antet, .subsol { padding-block: 12px; }
-  .context { padding-block: 18px; }
-  .campanie { margin-block-end: 10px; }
+  .antet, .subsol { padding-block: var(--space-12); }
+  .context { padding-block: var(--space-20); }
+  .campanie { margin-block-end: var(--space-10); }
   .titlu { font-size: clamp(32px, 10cqi, 56px); }
   .platou {
     min-block-size: 168px;
-    padding-block: 16px;
+    padding-block: var(--space-16);
     border-inline-start: 0;
     border-top: 1px solid var(--linie-scena);
   }

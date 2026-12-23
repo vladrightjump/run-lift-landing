@@ -1,6 +1,5 @@
 import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranBot.module.css';
 import { TrialSettings } from './TrialSettings';
 import { useEffect, useState } from 'react';
@@ -29,6 +28,7 @@ import { dataLunga, numeZi, plusZile, urmatorulSondaj } from './sondaj';
 import { zileAnulate } from './model';
 import { stareBot } from './stareBot';
 import { useSala } from './useSala';
+import { Button } from '../../../../shared/ui/Button';
 
 const CLASA_STARE_BOT = {
   normal: styles['admin-sala-stare-bot'] + ' ' + styles['admin-sala-stare-bot--normal'],
@@ -141,16 +141,14 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
             Dacă ai nevoie de o dovadă că botul rulează acum, trimite rezumatul: pleacă doar la admini.
           </p>
         )}
-        <button
-          type="button"
-          className={salvat.enabled ? `${adminRoot['admin-btn-ghost']}` : `${adminStyles['admin-btn-accent']}`} data-css={salvat.enabled ? 'admin-btn-ghost' : 'admin-btn-accent'}
+        <Button compact variant={salvat.enabled ? 'ghost' : 'primary'} data-css={salvat.enabled ? 'admin-btn-ghost' : 'admin-btn-accent'}
           disabled={ocupat}
           onClick={() =>
             void fa((t) => pornesteBot(t, !salvat.enabled), salvat.enabled ? 'Botul e oprit.' : 'Botul e pornit.')
           }
         >
           {salvat.enabled ? 'Oprește botul' : 'Pornește botul'}
-        </button>
+        </Button>
       </section>
 
       <form
@@ -287,17 +285,15 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
 
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
           {nesalvat && <span className={styles['admin-sala-nesalvat']} data-css="admin-sala-nesalvat">Nesalvat</span>}
-          <button
-            type="button"
-            className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
             disabled={!nesalvat || ocupat}
             onClick={() => setCiorna(null)}
           >
             Renunță la modificări
-          </button>
-          <button type="submit" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={!nesalvat || probleme.length > 0 || ocupat}>
+          </Button>
+          <Button compact type="submit" data-css="admin-btn-accent" disabled={!nesalvat || probleme.length > 0 || ocupat}>
             Salvează setările
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -308,30 +304,24 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
           Botul execută comanda în cel mult un minut. Cât una așteaptă, butonul ei stă blocat.
         </p>
         <div className={`${adminStyles['admin-table-actions']} ` + styles['admin-sala-comenzi']} data-css="admin-table-actions admin-sala-comenzi">
-          <button
-            type="button"
-            className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
             disabled={ocupat || inAsteptare.has('send_poll')}
             onClick={() => setDeConfirmat('send_poll')}
           >
             {inAsteptare.has('send_poll') ? 'Sondajul e în așteptare…' : 'Trimite sondajul acum'}
-          </button>
-          <button
-            type="button"
-            className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          </Button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
             disabled={ocupat || inAsteptare.has('send_reminder')}
             onClick={() => setDeConfirmat('send_reminder')}
           >
             {inAsteptare.has('send_reminder') ? 'Reminderul e în așteptare…' : 'Trimite reminderul acum'}
-          </button>
-          <button
-            type="button"
-            className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          </Button>
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
             disabled={ocupat || inAsteptare.has('send_summary')}
             onClick={() => void fa((t) => trimiteComanda(t, 'send_summary'), 'Rezumatul pleacă la admini în cel mult un minut.')}
           >
             {inAsteptare.has('send_summary') ? 'Rezumatul e în așteptare…' : 'Trimite rezumatul acum'}
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -377,12 +367,10 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
               : 'Botul scrie în grup și îi pomenește pe membrii activi care n-au răspuns încă la sondajul de mâine.'}
           </p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setDeConfirmat(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setDeConfirmat(null)}>
               Nu trimite
-            </button>
-            <button
-              type="button"
-              className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+            </Button>
+            <Button compact data-css="admin-btn-accent"
               onClick={() => {
                 const c = deConfirmat;
                 setDeConfirmat(null);
@@ -393,7 +381,7 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
               }}
             >
               Trimite
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -506,14 +494,12 @@ const MesajGrup = ({ membri, ocupat, onTrimite }: PropsMesaj) => {
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+        <Button compact data-css="admin-btn-accent"
           disabled={ocupat || text.trim() === '' || preaLung}
           onClick={() => setConfirmare(true)}
         >
           Trimite în grup
-        </button>
+        </Button>
       </div>
       {preaLung && <p className={sharedSala['admin-sala-motiv']} data-css="admin-sala-motiv">Mesajul trece de limita Telegram. Scurtează-l sau scoate câteva mențiuni.</p>}
 
@@ -521,12 +507,10 @@ const MesajGrup = ({ membri, ocupat, onTrimite }: PropsMesaj) => {
         <Dialog titlu="Trimiți mesajul în grup?" rol="alertdialog" onInchide={() => setConfirmare(false)}>
           <p className={styles['admin-sala-citat']} data-css="admin-sala-citat">{text.trim()}</p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setConfirmare(false)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setConfirmare(false)}>
               Nu trimite
-            </button>
-            <button
-              type="button"
-              className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+            </Button>
+            <Button compact data-css="admin-btn-accent"
               onClick={() => {
                 setConfirmare(false);
                 void onTrimite(html).then((ok) => {
@@ -538,7 +522,7 @@ const MesajGrup = ({ membri, ocupat, onTrimite }: PropsMesaj) => {
               }}
             >
               Trimite
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

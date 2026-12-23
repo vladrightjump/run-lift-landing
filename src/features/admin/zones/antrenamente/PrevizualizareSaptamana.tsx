@@ -2,7 +2,7 @@ import { useState, type MouseEventHandler } from 'react';
 import { DesktopIcon, DeviceMobileIcon, XIcon } from '@phosphor-icons/react';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { CardSaptamana } from '../../../antrenament/index';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './AdminAntrenamentTab.module.css';
 
 type Saptamana = { numar: number | string; titlu: string; corp: string };
@@ -43,9 +43,9 @@ export const DialogPrevizualizareSaptamana = ({ saptamana, onInchide }: { saptam
             <DesktopIcon size={17} aria-hidden="true" /> Desktop
           </button>
         </div>
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onInchide}>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={onInchide}>
           <XIcon size={17} aria-hidden="true" /> Închide
-        </button>
+        </Button>
       </div>
       <div className={styles['scena-previz']}>
         <div className={styles['ecran-previz']} data-dispozitiv={latime} aria-label="Cardul din previzualizare">

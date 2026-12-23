@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import type { AdminWaitlistEntry } from './api';
 import { AdminSkeleton } from './AdminSkeleton';
 import { ziSiLuna } from '../../../../shared/lib/formatare';
+import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
   waitAll: AdminWaitlistEntry[];
@@ -69,24 +70,20 @@ export const AdminAsteptare = ({
               <span className={adminStyles['admin-cell-date']} data-css="admin-cell-date">{ziSiLuna(w.created_at)}</span>
               {!arhiva && (
                 <div className={shared1['admin-cell-actions']} data-css="admin-cell-actions">
-                  <button
-                    type="button"
-                    className={shared1['admin-btn-promote']} data-css="admin-btn-promote"
+                  <Button compact variant="secondary" size="small" data-css="admin-btn-promote"
                     title="Mută la participanți"
                     disabled={ocupate.has(w.id)}
                     onClick={() => onPromote(w)}
                   >
                     Promovează
-                  </button>
-                  <button
-                    type="button"
-                    className={adminStyles['admin-btn-delete']} data-css="admin-btn-delete"
+                  </Button>
+                  <Button compact variant="danger-outline" size="small" data-css="admin-btn-delete"
                     title="Șterge din lista de așteptare"
                     disabled={ocupate.has(w.id)}
                     onClick={() => onDelete(w)}
                   >
                     Șterge
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

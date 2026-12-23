@@ -1,7 +1,7 @@
 import shared1 from './AdminStyles.module.css';
-import adminRoot from './RadacinaAdmin.module.css';
 import styles from './InvelisEditare.module.css';
 import type { ReactNode } from 'react';
+import { Button } from '../../../shared/ui/Button';
 
 /**
  * Starea și verbele barei lipite jos.
@@ -136,48 +136,41 @@ export const InvelisEditare = ({
           {bara.onPreviz &&
             bara.urlPreviz &&
             (bara.nesalvat ? (
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 onClick={bara.onPreviz}
                 // Aceeași gardă ca „Salvează": previzualizarea unui document pe
                 // care serverul l-ar refuza n-are ce arăta.
                 disabled={bara.ocupat || !bara.poatePublica}
               >
                 {bara.seSalveaza ? 'Se salvează…' : 'Salvează și previzualizează'}
-              </button>
+              </Button>
             ) : (
-              <a
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 href={bara.urlPreviz}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Previzualizează
-              </a>
+              </Button>
             ))}
 
           {bara.onSalveaza && (
-            <button
-              type="button"
-              className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+            <Button compact variant="ghost" data-css="admin-btn-ghost"
               onClick={bara.onSalveaza}
               // `sePublica` la fel de mult ca `seSalveaza`: publicarea salvează
               // ea însăși, deci un al doilea „Salvează" din zbor ar scrie peste.
               disabled={bara.ocupat || !bara.poatePublica}
             >
               {bara.seSalveaza ? 'Se salvează…' : 'Salvează'}
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
-            className={shared1['admin-btn-accent']} data-css="admin-btn-accent"
+          <Button compact data-css="admin-btn-accent"
             onClick={bara.onPublica}
             disabled={bara.ocupat || !bara.poatePublica}
           >
             {bara.sePublica ? 'Se publică…' : 'Publică'}
-          </button>
+          </Button>
         </div>
       </div>
     )}

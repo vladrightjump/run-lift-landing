@@ -3,9 +3,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
 import { extrageGiveaway, mesajRefuzGiveaway, type GiveawayAdmin, type StareExtragere } from './giveawayApi';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './ScenaGiveaway.module.css';
 
 type Props = {
@@ -90,9 +90,9 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reinca
   return (
     <section className={styles.scena} aria-labelledby={titluId}>
       <header className={styles.antet}>
-        <button type="button" className={styles.inapoi} onClick={onInapoi} disabled={ocupat}>
+        <Button compact variant="ghost" className={styles.inapoi} onClick={onInapoi} disabled={ocupat}>
           <ArrowLeft size={17} aria-hidden="true" /> Înapoi la giveaway
-        </button>
+        </Button>
         <span className={styles.marca}>RUN <span>+</span> LIFT</span>
       </header>
 
@@ -134,23 +134,23 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reinca
         </div>
         <div className={styles.actiuni}>
           {etapa === 'neverificat' ? (
-            <button className={styles.principal} type="button" onClick={() => void verifica()}>Verifică rezultatul</button>
+            <Button compact onClick={() => void verifica()}>Verifică rezultatul</Button>
           ) : areRezultat && !ocupat ? (
             <>
               {poateExtrage && (
-                <button className={styles.secundar} type="button" onClick={() => setReextragere(vazut)}>
+                <Button compact variant="secondary" onClick={() => setReextragere(vazut)}>
                   <Shuffle {...ICON_ACTIUNE} /> Reextrage
-                </button>
+                </Button>
               )}
-              <button className={styles.principal} type="button" onClick={onInapoi}>
+              <Button compact onClick={onInapoi}>
                 {confirmat ? 'Vezi campania' : 'Verifică participarea'} <ArrowRight {...ICON_ACTIUNE} />
-              </button>
+              </Button>
             </>
           ) : (
-            <button className={styles.principal} type="button" disabled={ocupat || !poateExtrage}
+            <Button compact disabled={ocupat || !poateExtrage}
               onClick={() => void porneste(vazut)}>
               <Shuffle {...ICON_ACTIUNE} /> {extrage ? 'Se extrage…' : 'Extrage câștigătorul'}
-            </button>
+            </Button>
           )}
         </div>
       </footer>
@@ -160,12 +160,12 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reinca
           {reextragere.confirmat && <p>Reextragerea anulează confirmarea câștigătorului.</p>}
           <p>Se alege o altă persoană dintre participările care nu au mai fost extrase.</p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => setReextragere(null)}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => setReextragere(null)}>
               Renunță
-            </button>
-            <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={() => void porneste(reextragere)}>
+            </Button>
+            <Button compact data-css="admin-btn-accent" onClick={() => void porneste(reextragere)}>
               Reextrage acum
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

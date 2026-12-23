@@ -1,6 +1,5 @@
 import shared1 from './EvenimenteStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './AdminLaunchTab.module.css';
 import { useState } from 'react';
 import { toCsv } from '../../data/csv';
@@ -8,6 +7,7 @@ import { listLaunchNotifications } from './api';
 import { useEventConfig } from '../../../../shared/lib/useEventConfig';
 import { useAdminResource } from '../../data/useAdminResource';
 import { ziSiLuna } from '../../../../shared/lib/formatare';
+import { Button } from '../../../../shared/ui/Button';
 
 export const AdminLaunchTab = () => {
   // Din configul publicat, nu din bundle — vezi nota din AdminDashboard.
@@ -117,15 +117,13 @@ export const AdminLaunchTab = () => {
         <h2>Anunță-mă la lansare</h2>
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
           {previous > 0 && (
-            <button
-              type="button"
-              className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+            <Button compact variant="ghost" data-css="admin-btn-ghost"
               onClick={() => setShowAllEditions((v) => !v)}
             >
               {showAllEditions
                 ? `Doar ediția ${CURRENT_LAUNCH_EDITION}`
                 : 'Arată toate edițiile'}
-            </button>
+            </Button>
           )}
           <input
             type="text"
@@ -134,9 +132,9 @@ export const AdminLaunchTab = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button type="button" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" onClick={exportCsv}>
+          <Button compact data-css="admin-btn-accent" onClick={exportCsv}>
             Export CSV
-          </button>
+          </Button>
         </div>
       </div>
 

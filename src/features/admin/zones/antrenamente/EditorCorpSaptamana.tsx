@@ -1,10 +1,10 @@
 import { useId, useRef, useState } from 'react';
 import { BarbellIcon, CaretDownIcon, CheckIcon, HeartbeatIcon, NotePencilIcon, PersonSimpleRunIcon, PlusIcon, WindIcon } from '@phosphor-icons/react';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './AdminAntrenamentTab.module.css';
 import { continutSaptamana, FAZE_SAPTAMANA, textSaptamana, type CheieFaza, type ContinutSaptamana } from '../../../antrenament/index';
 import { InserareBlocAntrenament } from './InserareBlocAntrenament';
+import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
   continut: ContinutSaptamana;
@@ -110,9 +110,9 @@ export const EditorCorpSaptamana = ({ continut, onSchimba }: Props) => {
                       <textarea aria-label={eticheta} id={idCamp} rows={3} placeholder={exemplu} value={valoare} onChange={(e) => schimba(e.target.value)} />
                       {cheie === 'notite' && <span className={styles['nota-publica']}>Notițele apar pe pagina publică.</span>}
                       {bloc && (
-                        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" aria-expanded={blocDeschis} onClick={() => setBlocDeschis(!blocDeschis)}>
+                        <Button compact variant="ghost" data-css="admin-btn-ghost" aria-expanded={blocDeschis} onClick={() => setBlocDeschis(!blocDeschis)}>
                           <PlusIcon size={16} aria-hidden="true" /> {cheie === 'alergare' ? 'Adaugă intervale' : 'Adaugă exercițiu'}
-                        </button>
+                        </Button>
                       )}
                       {bloc && blocDeschis && (
                         <InserareBlocAntrenament faza={cheie} onAdauga={(instructiune) => {

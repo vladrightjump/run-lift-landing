@@ -1,30 +1,30 @@
-.admin-control { display: grid; gap: 6px; }
+.admin-control { display: grid; gap: var(--space-6); }
 .admin-control-eticheta {
-    font-size: var(--pa-control-label); font-weight: 600; color: var(--pa-text-2); padding: 0;
+    font-size: var(--control-label); font-weight: 600; color: var(--color-text-soft); padding: 0;
   }
 .admin-buton-icon {
-    width: var(--pa-control-h); height: var(--pa-control-h); flex: none; display: inline-grid; place-items: center;
-    padding: 0; border: 0; background: transparent; color: var(--pa-muted); cursor: pointer;
+    width: var(--control-h); height: var(--control-h); flex: none; display: inline-grid; place-items: center;
+    padding: 0; border: 0; background: transparent; color: var(--color-muted); cursor: pointer;
   }
-.admin-buton-icon:hover:not(:disabled) { background: var(--pa-surface-2); color: var(--pa-text); }
-.admin-buton-icon[aria-expanded="true"] { background: var(--pa-surface-3); color: var(--pa-text); }
+.admin-buton-icon:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text); }
+.admin-buton-icon[aria-expanded="true"] { background: var(--color-surface-strong); color: var(--color-text); }
 
 .admin-buton-compact {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: var(--pa-control-h-sm); padding: 0 12px;
-    background: transparent; border: 1px solid var(--pa-line-control); color: var(--pa-text-2);
-    font-family: var(--pa-font); font-size: var(--pa-control-font-sm); font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-6);
+    min-height: var(--control-h-sm); padding: 0 var(--space-12);
+    background: transparent; border: 1px solid var(--color-border-control); color: var(--color-text-soft);
+    font-family: var(--font-body); font-size: var(--control-font-sm); font-weight: 600;
 }
 .admin-buton-compact:hover:not(:disabled) {
-    background: var(--pa-surface-2); border-color: var(--pa-text-2); color: var(--pa-text);
+    background: var(--color-surface-hover); border-color: var(--color-text-soft); color: var(--color-text);
 }
 .admin-buton-compact:where([aria-pressed="true"], :global(.activ)),
 .admin-buton-compact:where([aria-pressed="true"], :global(.activ)):hover:not(:disabled) {
-    background: var(--pa-accent); border-color: var(--pa-accent-text); color: var(--pa-accent-ink);
+    background: var(--color-accent); border-color: var(--color-accent-text); color: var(--color-on-accent);
 }
 .admin-buton-compact:disabled:not([aria-pressed="true"], :global(.activ)) {
-    background: var(--pa-surface-3); border-color: var(--pa-line); color: var(--pa-muted-2);
+    background: var(--color-surface-strong); border-color: var(--color-border); color: var(--color-muted-soft);
 }
 @media (pointer: coarse) {
-    .admin-buton-compact { min-height: var(--pa-control-h); }
+    .admin-buton-compact { min-height: var(--control-h); }
 }

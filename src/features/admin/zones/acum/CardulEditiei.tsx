@@ -1,5 +1,7 @@
 import styles from './EcranAcum.module.css';
 import { useId } from 'react';
+import { Card } from '../../../../shared/ui/Card';
+import { Button } from '../../../../shared/ui/Button';
 import type { EventConfig } from '../../../../shared/content/eventConfig';
 import { Icon } from '../../../../shared/ui/Icon';
 import type { FazaSite } from '../../data/stareCurenta';
@@ -29,19 +31,19 @@ export const CardulEditiei = ({
   const ziStart = config.start.slice(0, 10);
   if (faza === 'dupa-cursa' && !reper) {
     return (
-      <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
+      <Card as="section" className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
         <h2 className={styles['admin-acum-titlu']} data-css={"admin-acum-titlu"} id={idTitlu}>
           Ediția {config.number} s-a încheiat
         </h2>
         <p className={styles['admin-acum-card-text']} data-css={"admin-acum-card-text"}>Nicio ediție nouă anunțată. Pornește-o când știi data.</p>
-        <button type="button" className={styles['admin-buton']} data-css={"admin-buton"} onClick={onEditieNoua}>
+        <Button compact variant="ghost" data-css="admin-buton" onClick={onEditieNoua}>
           Pornește ediția următoare
-        </button>
-      </section>
+        </Button>
+      </Card>
     );
   }
   return (
-    <section className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
+    <Card as="section" className={styles['admin-acum-card']} data-css={"admin-acum-card"} aria-labelledby={idTitlu}>
       <div className={styles['admin-acum-editie']} data-css={"admin-acum-editie"}>
         {inscrisi === null ? (
           <div className={styles['admin-schelet'] + ' ' + styles['admin-schelet--inel']} data-css={"admin-schelet admin-schelet--inel"} />
@@ -66,6 +68,6 @@ export const CardulEditiei = ({
       <button type="button" className={styles['admin-link']} data-css={"admin-link"} onClick={onParticipanti}>
         Participanți <Icon nume="dreapta" marime={16} />
       </button>
-    </section>
+    </Card>
   );
 };

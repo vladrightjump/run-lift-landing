@@ -1,4 +1,3 @@
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
 import styles from './AdminClipuriTab.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,6 +7,7 @@ import { idYouTube, esteIdYouTube, sursaIncorporare } from '../../../../shared/l
 import { InvelisEditare } from '../../components/InvelisEditare';
 import { CampEditare } from './campuri';
 import { ListaOrdonabila } from './ListaOrdonabila';
+import { Button } from '../../../../shared/ui/Button';
 
 /**
  * Banda cu clipuri de antrenament — ordinea, legendele și ce se vede.
@@ -285,9 +285,9 @@ export const AdminClipuriTab = ({ inregistreazaGardaIesire }: Props) => {
       descriere={'Banda de pe pagina principală și de pe „Despre noi” — aceeași listă în amândouă. Încarcă clipul pe YouTube ca nelistat, lipește linkul aici. Nimic din ecranul ăsta nu cere deploy.'}
       actiuni={
         deschis.fel === 'existent' && (
-          <button className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" type="button" onClick={deschideNou} disabled={ocupat}>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={deschideNou} disabled={ocupat}>
             Renunță la editare
-          </button>
+          </Button>
         )
       }
       bara={{

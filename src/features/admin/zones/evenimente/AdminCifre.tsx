@@ -1,5 +1,4 @@
 import adminStyles from '../../components/AdminStyles.module.css';
-import publicForm from '../../../../shared/ui/PublicForm.module.css';
 import styles from './AdminCifre.module.css';
 type Props = {
   /** Câți sunt înscriși în ediția deschisă. */
@@ -75,15 +74,15 @@ export const AdminCifre = ({
 
     {!arhiva && (
       <section className={styles['admin-occupancy']} data-css="admin-occupancy">
-        <div className={publicForm['slots-head']} data-css="slots-head">
-          <span className={publicForm['slots-label']} data-css="slots-label">Ocupare locuri</span>
+        <div className={styles['slots-head']} data-css="slots-head">
+          <span className={styles['slots-label']} data-css="slots-label">Ocupare locuri</span>
           <span className={styles['admin-occupancy-count']} data-css="admin-occupancy-count">
             {inscrisi} din {TOTAL_SLOTS} locuri ocupate
           </span>
         </div>
-        <div className={publicForm['slots-grid']} data-css="slots-grid">
+        <div className={styles['slots-grid']} data-css="slots-grid">
           {Array.from({ length: TOTAL_SLOTS }, (_, i) => (
-            <div key={i} className={`${publicForm['slot']} ${styles['admin-slot']}${i < inscrisi ? ' filled' : ''}`} data-css={`slot admin-slot${i < inscrisi ? ' filled' : ''}`} />
+            <div key={i} className={`${styles['admin-slot']}${i < inscrisi ? ` ${styles.filled}` : ''}`} data-css={`slot admin-slot${i < inscrisi ? ' filled' : ''}`} />
           ))}
         </div>
       </section>

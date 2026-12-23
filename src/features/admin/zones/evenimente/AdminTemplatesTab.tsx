@@ -1,6 +1,4 @@
 import shared1 from './EvenimenteStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
-import adminStyles from '../../components/AdminStyles.module.css';
 import styles from './AdminTemplatesTab.module.css';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAdminMutation } from '../../data/useAdminMutation';
@@ -11,6 +9,7 @@ import { InvelisEditare } from '../../components/InvelisEditare';
 import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { REMINDER_TEMPLATE_KEYS, type ReminderTemplateKey } from '../../../../shared/content/eventConfig';
+import { Button } from '../../../../shared/ui/Button';
 
 /** Eticheta prietenoasă pentru fiecare șablon cunoscut. */
 const ETICHETE: Record<string, { titlu: string; descriere: string }> = {
@@ -302,9 +301,7 @@ export const AdminTemplatesTab = () => {
 
             <div className={styles['admin-tpl-actions']} data-css="admin-tpl-actions">
               {modificat(t) && <span className={styles['admin-tpl-dirty']} data-css="admin-tpl-dirty">Modificări nepublicate</span>}
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 // Cu modificări nepublicate randează ciorna, nu șablonul din DB:
                 // asta e ce va pleca după „Publică".
                 disabled={!d.subiect.trim() || !d.text.trim()}
@@ -316,23 +313,19 @@ export const AdminTemplatesTab = () => {
                 onClick={() => previzualizeaza(t)}
               >
                 Previzualizează
-              </button>
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              </Button>
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 disabled={!modificat(t) || saving === t.cheie}
                 onClick={() => scrieCiorna(t.cheie, { subiect: t.subiect, text: t.text_email })}
               >
                 Anulează
-              </button>
-              <button
-                type="button"
-                className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+              </Button>
+              <Button compact data-css="admin-btn-accent"
                 disabled={!modificat(t) || saving === t.cheie}
                 onClick={() => salveaza(t.cheie)}
               >
                 {saving === t.cheie ? 'Se publică…' : 'Publică'}
-              </button>
+              </Button>
             </div>
 
             {previzualizare?.cheie === t.cheie && (
@@ -355,13 +348,11 @@ export const AdminTemplatesTab = () => {
                       ))}
                     </select>
                   </label>
-                  <button
-                    type="button"
-                    className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                  <Button compact variant="ghost" data-css="admin-btn-ghost"
                     onClick={() => setPrevizualizare(null)}
                   >
                     Închide
-                  </button>
+                  </Button>
                 </div>
 
                 {previzualizare.eroare && (

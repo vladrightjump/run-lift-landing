@@ -1,5 +1,4 @@
 import shared1 from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './AdminComingSoonTab.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listEventConfig } from '../evenimente/api';
@@ -13,6 +12,7 @@ import { fazaSite } from '../../data/stareCurenta';
 import { laDatetimeLocal, dinDatetimeLocal, descrieMoment } from '../evenimente/eventConfigFields';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { AdminOrdineHomepage } from './AdminOrdineHomepage';
+import { Button } from '../../../../shared/ui/Button';
 
 /** „2026-08-19T12:00:00" — local, fără fus. Aceeași formă ca în document. */
 const LOCAL_ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
@@ -204,14 +204,13 @@ export const AdminComingSoonTab = () => {
           </p>
         </div>
         <div className={shared1['admin-table-actions']} data-css="admin-table-actions">
-          <a
-            className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+          <Button compact variant="ghost" data-css="admin-btn-ghost"
             href="/?preview=soon"
             target="_blank"
             rel="noopener noreferrer"
           >
             Vezi ecranul ↗
-          </a>
+          </Button>
         </div>
       </div>
 
@@ -263,14 +262,12 @@ export const AdminComingSoonTab = () => {
             </span>
             <div className={styles['admin-cs-presetari']} data-css={"admin-cs-presetari"}>
               {PRESETARI.map((p) => (
-                <button
-                  key={p.eticheta}
-                  type="button"
-                  className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                <Button compact variant="ghost"
+                  key={p.eticheta} data-css="admin-btn-ghost"
                   onClick={() => setLaunchAt(caIsoLocal(p.calc(new Date(acum))))}
                 >
                   {p.eticheta}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -296,18 +293,14 @@ export const AdminComingSoonTab = () => {
         </fieldset>
 
         <div className={shared1['admin-table-actions']} data-css="admin-table-actions">
-          <button
-            type="button"
-            className={shared1['admin-btn-accent']} data-css="admin-btn-accent"
+          <Button compact data-css="admin-btn-accent"
             disabled={!schimbat || !formatOk || aplica}
             onClick={() => setConfirma(true)}
           >
             {aplica ? 'Se aplică…' : 'Aplică acum'}
-          </button>
+          </Button>
           {schimbat && (
-            <button
-              type="button"
-              className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+            <Button compact variant="ghost" data-css="admin-btn-ghost"
               disabled={aplica}
               onClick={() => {
                 setShow(publicat.showComingSoon);
@@ -316,7 +309,7 @@ export const AdminComingSoonTab = () => {
               }}
             >
               Anulează modificările
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -326,7 +319,7 @@ export const AdminComingSoonTab = () => {
       <AdminOrdineHomepage />
 
       {confirma && (
-        <Dialog titlu="Aplici schimbarea acum?" rol="alertdialog" clasa={shared1['admin-confirm--neutru']} onInchide={() => setConfirma(false)}>
+        <Dialog titlu="Aplici schimbarea acum?" rol="alertdialog" onInchide={() => setConfirma(false)}>
           <p>
             Site-ul public trece <strong>imediat</strong> pe{' '}
             <strong>{show ? 'Coming Soon' : 'landing-ul cu înscrieri'}</strong>, cu numărătoarea
@@ -337,22 +330,18 @@ export const AdminComingSoonTab = () => {
             „Versiuni anterioare", în tabul „Eveniment".
           </p>
           <div className={shared1['admin-confirm-actions']} data-css="admin-confirm-actions">
-            <button
-              type="button"
-              className={shared1['admin-btn-accent']} data-css="admin-btn-accent"
+            <Button compact data-css="admin-btn-accent"
               disabled={aplica}
               onClick={aplicaAcum}
             >
               {aplica ? 'Se aplică…' : 'Da, aplică'}
-            </button>
-            <button
-              type="button"
-              className={shared1['admin-confirm-cancel']} data-css="admin-confirm-cancel"
+            </Button>
+            <Button compact variant="secondary" data-css="admin-confirm-cancel"
               disabled={aplica}
               onClick={() => setConfirma(false)}
             >
               Anulează
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

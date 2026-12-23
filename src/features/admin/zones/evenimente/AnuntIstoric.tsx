@@ -16,6 +16,7 @@ import { ziLunaOra } from '../../../../shared/lib/formatare';
 import { EMAIL_RE } from '../../../../shared/lib/validation';
 import { SABLON_ANUNT, VARIABILE_ANUNT, caDestinatar, cheieAdresa, destinatariRamasi, motivEroareAnunt, ultimulAnunt, variabileNesuportate } from './anunt';
 import { Dialog } from '../../../../shared/ui/Dialog';
+import { Button } from '../../../../shared/ui/Button';
 
 /**
  * Anunțul unei ediții noi către toți participanții de până acum.
@@ -184,12 +185,12 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
         {eroareLista ? (
           <div className={shared1['admin-empty']} data-css="admin-empty" role="alert">
             {eroareLista}{' '}
-            <button type="button" className={shared1['admin-btn-outline']} data-css="admin-btn-outline" onClick={() => {
+            <Button compact variant="secondary" data-css="admin-btn-outline" onClick={() => {
                 setEroareLista(null);
                 incarca();
               }}>
               Reîncearcă
-            </button>
+            </Button>
           </div>
         ) : destinatari === null ? (
           <div className={shared1['admin-empty']} data-css="admin-empty">Se calculează lista…</div>
@@ -265,14 +266,12 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
               value={adresaTest}
               onChange={(e) => setAdresaTest(e.target.value)}
             />
-            <button
-              type="button"
-              className={shared1['admin-btn-outline']} data-css="admin-btn-outline"
+            <Button compact variant="secondary" data-css="admin-btn-outline"
               onClick={trimiteTest}
               disabled={seTesteaza || !EMAIL_RE.test(adresaTest.trim()) || !continutGata}
             >
               {seTesteaza ? 'Se trimite…' : 'Trimite testul'}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -285,27 +284,23 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
             Un al doilea anunț ajunge la aceiași oameni. Dacă e intenționat — o corectură, o
             schimbare de dată — deblochează-l explicit.
             <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-              <button
-                type="button"
-                className={shared1['admin-btn-outline']} data-css="admin-btn-outline"
+              <Button compact variant="secondary" data-css="admin-btn-outline"
                 onClick={() => setSuprascriere({ cheie: cheieCurenta, jeton: `${Date.now()}` })}
                 disabled={jetonValid !== null}
               >
                 {jetonValid ? 'Deblocat — poți trimite' : 'Trimite oricum'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         <div className={shared1['admin-email-actions']} data-css="admin-email-actions">
-          <button
-            type="button"
-            className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+          <Button compact data-css="admin-btn-accent"
             onClick={() => setConfirmare(true)}
             disabled={seTrimite || readOnly || blocat || ramasi.length === 0 || !continutGata}
           >
             {seTrimite ? 'Se trimite…' : `Trimite anunțul (${ramasi.length})`}
-          </button>
+          </Button>
           <span className={shared1['admin-email-note']} data-css="admin-email-note">
             {readOnly
               ? 'Ediția deschisă e arhivată — trimiterea e blocată. Comută pe ediția curentă.'
@@ -315,23 +310,21 @@ export const AnuntIstoric = ({ editie, emailLog, readOnly, audiente }: Props) =>
       </div>
 
       {confirmare && (
-        <Dialog titlu="Trimiți anunțul?" rol="alertdialog" clasa={adminStyles['admin-confirm--neutru']} onInchide={() => setConfirmare(false)}>
+        <Dialog titlu="Trimiți anunțul?" rol="alertdialog" onInchide={() => setConfirmare(false)}>
           <p>
             Pleacă la <strong>{ramasi.length}</strong>{' '}
             {ramasi.length === 1 ? 'om care a alergat' : 'oameni care au alergat'} cu voi.
             Emailul pleacă acum și nu se poate retrage.
           </p>
           <div className={adminStyles['admin-confirm-actions']} data-css="admin-confirm-actions">
-            <button type="button" className={shared1['admin-confirm-delete']} data-css="admin-confirm-delete" onClick={trimite}>
+            <Button compact data-css="admin-confirm-delete" onClick={trimite}>
               Da, trimite
-            </button>
-            <button
-              type="button"
-              className={adminStyles['admin-confirm-cancel']} data-css="admin-confirm-cancel"
+            </Button>
+            <Button compact variant="secondary" data-css="admin-confirm-cancel"
               onClick={() => setConfirmare(false)}
             >
               Anulează
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

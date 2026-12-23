@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import { useAdminResource } from '../../data/useAdminResource';
 import { incarcaAniversare, type PreferinteAniversare } from './api';
+import { Button } from '../../../../shared/ui/Button';
 import sharedSala from './SalaStyles.module.css';
 import styles from './EcranMembri.module.css';
 
@@ -73,18 +73,18 @@ const FormularAniversare = ({
         <span className={sharedSala['admin-sala-motiv']} data-css="admin-sala-motiv">Alege o combinație validă de zi și lună.</span>
       )}
       <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-        <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat} onClick={onInchide}>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={onInchide}>
           Renunță
-        </button>
+        </Button>
         {date.day !== null && (
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" disabled={ocupat}
+          <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat}
             onClick={() => onSalveaza(null, null)}>
             Elimină data
-          </button>
+          </Button>
         )}
-        <button type="submit" className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent" disabled={ocupat || !valida || !modificata}>
+        <Button compact type="submit" data-css="admin-btn-accent" disabled={ocupat || !valida || !modificata}>
           Salvează
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -108,13 +108,13 @@ export const DialogZiNastere = ({
               : eroare ? 'Data de naștere nu s-a putut încărca.' : 'Se încarcă data de naștere…'}
           </p>
           <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-            <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={actiuni.onInchide}>
+            <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={actiuni.onInchide}>
               Închide
-            </button>
+            </Button>
             {eroare && (
-              <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={() => void reincarca()}>
+              <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => void reincarca()}>
                 Încearcă din nou
-              </button>
+              </Button>
             )}
           </div>
         </>

@@ -1,6 +1,5 @@
 import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranAnaliza.module.css';
 import { useMemo, useState } from 'react';
 import {
@@ -16,6 +15,7 @@ import { MotivScoatere, ScoateDinGrup, ultimeleScoateri } from './DialogScoatere
 import { dataLunga, dataScurta, ziSiData } from './sondaj';
 import { JurnalVoturi } from './JurnalVoturi';
 import { useSala } from './useSala';
+import { Button } from '../../../../shared/ui/Button';
 
 const PERIOADE: [Period, string][] = [
   ['month', '30 de zile'],
@@ -294,14 +294,12 @@ export const EcranAnaliza = () => {
                     {r.ultima && ` · ultima ${dataScurta(r.ultima)}`}
                   </span>
                   <span className={sharedSala['admin-sala-actiuni']} data-css="admin-sala-actiuni">
-                    <button
-                      type="button"
-                      className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+                    <Button compact variant="ghost" data-css="admin-btn-ghost"
                       aria-expanded={deschis === r.membru.id}
                       onClick={() => setDeschis(deschis === r.membru.id ? null : r.membru.id)}
                     >
                       Istoric
-                    </button>
+                    </Button>
                     <ScoateDinGrup membru={r.membru} ultimaScoatere={k} ocupat={ocupat} fa={fa} />
                   </span>
                   <MotivScoatere membru={r.membru} ultimaScoatere={k} />

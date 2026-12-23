@@ -22,22 +22,28 @@ a.button.button { color: var(--button-color); }
 :where(.large) { font-size: var(--fs-4xl); padding: var(--space-20); }
 :where(.display:hover) { transform: translateY(-2px); }
 
-/* Literele de text și colțurile rotunjite din ecranele de cont, la aceleași trei mărimi. */
+/*
+ * Litere de text și colțuri rotunjite, în ecranele de cont și în admin. Mărimile și culorile
+ * acțiunii vin din temă: `--control-*`, `--button-*`, `--color-action`.
+ */
 :where(.compact) {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8);
-  min-height: var(--control-h); padding: var(--space-10) var(--space-16); border-radius: var(--radius-lg);
-  font-family: var(--font-body); font-size: var(--fs-xl); font-weight: 700; line-height: 1.2;
+  min-height: var(--control-h); padding: var(--space-6) var(--button-px); border-radius: var(--control-radius);
+  font-family: var(--font-body); font-size: var(--control-font); font-weight: var(--button-weight); line-height: 1.2;
+  white-space: var(--button-wrap);
 }
-:where(.compact.small) { min-height: 44px; font-size: var(--fs-lg); }
-:where(.compact.large) { min-height: 52px; font-size: var(--fs-2xl); }
+:where(.compact.small) { min-height: var(--control-h-sm); padding: var(--space-6) var(--button-px-sm); font-size: var(--control-font-sm); }
+:where(.compact.large) { min-height: 52px; padding: var(--space-6) var(--button-px); font-size: var(--fs-2xl); }
 
-:where(.primary) { --button-color: var(--color-on-accent); background: var(--color-accent); }
-:where(.primary:hover) { background: var(--color-accent-hover); }
+:where(.primary) { --button-color: var(--color-on-action); background: var(--color-action); }
+:where(.primary:hover:not(:disabled)) { background: var(--color-action-hover); }
 :where(.display.primary:hover) { box-shadow: var(--shadow-accent); }
 
 :where(.secondary) { --button-color: var(--color-text); background: transparent; border: 1px solid var(--color-border); }
-:where(.compact.secondary) { border-color: var(--color-border-control); }
-:where(.secondary:hover) { --button-color: var(--color-accent); border-color: var(--color-accent); }
+:where(.compact.secondary) { --button-color: var(--button-text); border-color: var(--color-border-control); }
+:where(.secondary:hover:not(:disabled)) {
+  --button-color: var(--color-outline-hover); border-color: var(--color-outline-hover); background: var(--button-fill-hover);
+}
 
 /* Acțiunea discretă, cu litere de text: închide, ia de la capăt. */
 :where(.ghost) {
@@ -45,7 +51,20 @@ a.button.button { color: var(--button-color); }
   padding: var(--space-10) var(--space-14); background: transparent; border: 1px solid var(--color-border);
   font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 600;
 }
-:where(.ghost:hover) { --button-color: var(--color-accent); border-color: var(--color-accent); }
+:where(.ghost:hover:not(:disabled)) { --button-color: var(--color-outline-hover); border-color: var(--color-outline-hover); }
+/* În admin stă pe un fundal ridicat, ca să se vadă lângă multe altele. */
+:where(.compact.ghost) {
+  --button-color: var(--button-text);
+  padding: var(--space-6) var(--button-px); background: var(--color-surface); box-shadow: var(--shadow-raised);
+  font-size: var(--control-font); font-weight: var(--button-weight);
+}
+:where(.compact.ghost.small) { padding: var(--space-6) var(--button-px-sm); font-size: var(--control-font-sm); }
+:where(.compact.ghost:hover:not(:disabled)) { border-color: var(--color-border-control); background: var(--button-fill-hover); }
+
+:where(.danger) { --button-color: var(--color-on-danger); background: var(--color-danger-strong); }
+:where(.danger:hover:not(:disabled)) { background: var(--color-danger); }
+:where(.dangerOutline) { --button-color: var(--color-danger); background: transparent; border: 1px solid var(--color-danger); }
+:where(.dangerOutline:hover:not(:disabled)) { background: var(--color-danger-soft); }
 
 /* Acțiunea dintr-un rând de text, cu ținta de atins de 44px. */
 :where(.link) {

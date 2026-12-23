@@ -1,10 +1,10 @@
 import sharedSala from './SalaStyles.module.css';
 import adminStyles from '../../components/AdminStyles.module.css';
-import adminRoot from '../../components/RadacinaAdmin.module.css';
 import styles from './EcranMembri.module.css';
 import { useState } from 'react';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import type { DateMembru, SalaMembru } from './api';
+import { Button } from '../../../../shared/ui/Button';
 
 type PropsMembru = {
   membru: SalaMembru;
@@ -85,16 +85,15 @@ export const DialogMembru = ({ membru: m, ocupat, onInchide, onSalveaza }: Props
         </label>
 
         <div className={adminStyles['admin-table-actions']} data-css="admin-table-actions">
-          <button type="button" className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost" onClick={onInchide}>
+          <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={onInchide}>
             Renunță
-          </button>
-          <button
-            type="submit"
-            className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+          </Button>
+          <Button compact
+            type="submit" data-css="admin-btn-accent"
             disabled={ocupat || !valid}
           >
             Salvează
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

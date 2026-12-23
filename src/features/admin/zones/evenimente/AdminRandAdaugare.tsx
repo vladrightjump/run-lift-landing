@@ -1,4 +1,4 @@
-import adminStyles from '../../components/AdminStyles.module.css';
+import { Button } from '../../../../shared/ui/Button';
 import styles from './AdminRandAdaugare.module.css';
 type Ciorna = { nume: string; telefon: string; email: string };
 
@@ -61,14 +61,12 @@ export const AdminRandAdaugare = ({
             onChange={(e) => setCiorna((d) => ({ ...d, email: e.target.value }))}
           />
         </label>
-        <button
-          type="button"
-          className={adminStyles['admin-btn-accent']} data-css="admin-btn-accent"
+        <Button compact data-css="admin-btn-accent"
           onClick={onSalveaza}
           disabled={saving}
         >
           {saving ? 'Se salvează…' : editId ? 'Salvează modificările' : 'Salvează'}
-        </button>
+        </Button>
         <button
           type="button"
           className={styles['admin-add-cancel']} data-css="admin-add-cancel"

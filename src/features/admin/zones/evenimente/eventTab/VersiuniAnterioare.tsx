@@ -1,6 +1,6 @@
 import adminStyles from '../../../components/AdminStyles.module.css';
-import adminRoot from '../../../components/RadacinaAdmin.module.css';
 import type { AdminEventConfigRow } from '../api';
+import { Button } from '../../../../../shared/ui/Button';
 
 type Props = {
   versiuni: AdminEventConfigRow[];
@@ -21,16 +21,14 @@ export const VersiuniAnterioare = ({ versiuni, ocupat, onRevino }: Props) =>
               <span className={adminStyles['admin-cell-date']} data-css="admin-cell-date">
                 {v.published_at ? new Date(v.published_at).toLocaleString('ro-RO') : ''}
               </span>
-              <button
-                type="button"
-                className={adminRoot['admin-btn-ghost']} data-css="admin-btn-ghost"
+              <Button compact variant="ghost" data-css="admin-btn-ghost"
                 // Republicare imediată — n-are ce căuta în paralel cu o
                 // salvare sau o publicare pe același rând.
                 disabled={ocupat}
                 onClick={() => onRevino(v.id, v.editie)}
               >
                 Revino la asta
-              </button>
+              </Button>
             </div>
           ))}
         </div>

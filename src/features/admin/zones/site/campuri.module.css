@@ -1,15 +1,15 @@
   /* Un cimp: eticheta legata, ajutor vizibil, problema in cuvinte.
      Formularul de clipuri cerea un link de Instagram obligatoriu sub eticheta
      „Linkul postarii", iar DE CE aflai abia cind validarea refuza salvarea. */
-  .admin-camp { display: grid; gap: 6px; }
+  .admin-camp { display: grid; gap: var(--space-6); }
   .admin-camp-eticheta {
-    display: flex; align-items: baseline; gap: 8px;
-    font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted-2);
+    display: flex; align-items: baseline; gap: var(--space-8);
+    font-size: var(--fs-2xs); font-weight: 700; color: var(--color-muted-soft);
   }
   .admin-camp-obligatoriu {
     font-size: var(--fs-3xs); font-weight: 600; letter-spacing: 0.5px;
-    text-transform: none; color: var(--pa-text-2);
-    border: 1px solid var(--pa-line); padding: 1px 6px;
+    text-transform: none; color: var(--color-text-soft);
+    border: 1px solid var(--color-border); padding: 1px var(--space-6);
   }
-  .admin-camp-ajutor { font-size: var(--fs-xs); line-height: 1.45; color: var(--pa-muted-2); }
-  .admin-camp-problema { font-size: var(--fs-xs); line-height: 1.45; color: var(--pa-danger); }
+  .admin-camp-ajutor { font-size: var(--fs-xs); line-height: 1.45; color: var(--color-muted-soft); }
+  .admin-camp-problema { font-size: var(--fs-xs); line-height: 1.45; color: var(--color-danger); }
