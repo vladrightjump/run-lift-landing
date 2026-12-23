@@ -14,9 +14,8 @@ import { UrmatorulAntrenament } from './UrmatorulAntrenament';
 import kit from './Kit.module.css';
 import styles from './TabAcum.module.css';
 
-export function TabAcum({ member, sursa, acum, cifre, update, editeaza, alege, cereGrup }: {
-  member: Portal; sursa: Panou; acum: number; cifre?: Progres; update: (value: Portal) => void; editeaza: () => void;
-  alege: (tab: Tab) => void; cereGrup: () => void;
+export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
+  member: Portal; sursa: Panou; acum: number; cifre?: Progres; alege: (tab: Tab) => void; cereGrup: () => void;
 }) {
   const { panou } = sursa;
   const inGrup = member.group_status === 'approved' || member.schedule_access || panou?.left_group;
@@ -30,7 +29,7 @@ export function TabAcum({ member, sursa, acum, cifre, update, editeaza, alege, c
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
       {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} conectare={!inGrup || !urmator} />}
       <div className={styles.pereche}>
-        <ObiectiveleMele member={member} update={update} editeaza={editeaza} />
+        {panou ? <ObiectiveleMele sursa={sursa} lista={panou.goals} acum={acum} /> : !inGrup && <StareaPanoului sursa={sursa} />}
         {(member.group_status === 'approved' || member.schedule_access) && <Feedback sursa={sursa} />}
       </div>
     </div>

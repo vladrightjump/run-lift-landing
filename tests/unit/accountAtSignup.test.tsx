@@ -97,7 +97,7 @@ describe.each([['formular', RegistrationForm], ['secțiunea de pe landing', Regi
     expect(cereri.map(c => c.action)).toEqual(['register', 'confirm']);
     expect(cereri[1]).toMatchObject({ email:'ana@example.com', otp:'123456', password:'o parola lunga' });
     expect(cereri[0].password).toBeUndefined();
-    expect(salvari).toEqual([{ first_name:'Ana', last_name:'Popescu', goal:'' }]);
+    expect(salvari).toEqual([{ first_name:'Ana', last_name:'Popescu' }]);
     expect(JSON.parse(localStorage.getItem('runlift-google-member')!)).toEqual({ token:'sesiune', user_id:'ana' });
     expect(JSON.stringify(inscrieri.bodies)).not.toMatch(/parola|password|account/);
   });

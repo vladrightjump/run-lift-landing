@@ -48,6 +48,7 @@ export type EcranAdmin =
   | 'conturi'
   | 'grup-membri'
   | 'grup-donatii'
+  | 'grup-obiective'
   | 'grup-feedback'
   | 'grup-probe'
   | 'grup-analiza'

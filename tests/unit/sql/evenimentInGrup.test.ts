@@ -171,6 +171,9 @@ it('a doua rulare a migrării nu schimbă nimic', async () => {
   const corpuri = async () => (await db.query(`select p.proname, md5(p.prosrc) h from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='runlift' order by 1,2`)).rows;
   const inainte = await corpuri();
-  await db.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-eveniment-in-grup.sql'), 'utf8'));
+  // Migrarea obiectivelor scoate din `member_entry` un rând pus de aceasta, deci se rulează în ordine.
+  for (const nume of ['eveniment-in-grup', 'obiective-raspunsuri']) {
+    await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${nume}.sql`), 'utf8'));
+  }
   expect(await corpuri()).toEqual(inainte);
 });

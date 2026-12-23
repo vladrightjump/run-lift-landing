@@ -404,6 +404,7 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     admin_trial_attendance: null,
     admin_trial_config: null,
     admin_trial_data: null,
+    admin_goals: [],
     admin_trial_reply: null,
     admin_trial_retry: null,
     admin_undelete_registration: null,

@@ -1,5 +1,5 @@
-// Tells people without an email about the organizers' access decisions. People
-// with an email get the same news from the send-email function.
+// Tells people without an email about the organizers' access decisions (people
+// with an email get those from send-email), and anyone on Telegram about a reply to a goal.
 import { withinDeadline } from '../lib/deadline.js';
 import { botFailure } from '../lib/log.js';
 import { createAdminClient } from '../lib/supabase.js';
@@ -13,6 +13,7 @@ const TEXT: Record<string, string> = {
   disable: 'Accesul la programul online a fost oprit. Istoricul tău rămâne salvat.',
   decline_online: 'Cererea ta pentru programul online nu a fost aprobată. Poți cere din nou din cont.',
   enable_events: 'Evenimentele sunt din nou active în contul tău de pe site.',
+  goal_reply: 'Un organizator ți-a răspuns la un obiectiv. Scrie /cont ca să deschizi contul și să citești răspunsul.',
   disable_events: 'Secțiunea de evenimente a fost oprită în contul tău de pe site.',
 };
 

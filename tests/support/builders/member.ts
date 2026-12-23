@@ -1,4 +1,5 @@
-import type { Dashboard } from '../../../src/shared/lib/member';
+import type { OmCuObiective } from '../../../src/features/admin/zones/antrenamente/obiectiveApi';
+import type { Dashboard, Goal } from '../../../src/shared/lib/member';
 
 export const session = {
   user: {id:'member-a',email:'ana@example.com'}, access_token:'example-access', refresh_token:'example-refresh',
@@ -14,7 +15,14 @@ export const antrenament = (peste: number, rest: Partial<Dashboard['upcoming'][n
   const at = new Date(Date.now() + peste * 86_400_000).toISOString();
   return { date: at.slice(0, 10), at, starts_at: '06:10', location: 'Strada Vadul lui Vodă 21/3, Chișinău', status: 'scheduled', mine: null, coming: [], ...rest };
 };
+export const obiectiv = (id: string, text: string, rest: Partial<Goal> = {}): Goal => ({
+  id, text, achieved_at: null, reply: null, reply_by: null, replied_at: null, reply_to: null, ...rest,
+});
+export const omCuObiective = (goals: Goal[], rest: Partial<OmCuObiective> = {}): OmCuObiective => ({
+  person: 'ana', name: 'Ana Popescu', username: null, member_id: null, came: null,
+  goals: goals.map((g) => ({ created_at: '2026-10-01T09:00:00Z', ...g })), ...rest,
+});
 export const panou = (rest: Partial<Dashboard> = {}): Dashboard => ({
   user_id: session.user.id, linked: false, left_group: false, telegram_name: null, member_status: null, messages: null, member_since: '2026-07-21',
-  goal: 8, upcoming: [], trainings: [], event: null, results: [], link: null, ...rest,
+  goals: [], goal: 8, upcoming: [], trainings: [], event: null, results: [], link: null, ...rest,
 });

@@ -34,14 +34,21 @@ export type Training = {
   mine: 'yes' | 'no' | null; coming: string[];
 };
 export type ResultRow = { id: string; kind: string; seconds: number; done_on: string };
+/** Un obiectiv al membrului și răspunsul organizatorilor. */
+export type Goal = {
+  id: string; text: string; achieved_at: string | null;
+  reply: string | null; reply_by: string | null; replied_at: string | null;
+  /** Obiectivul așa cum era când s-a scris răspunsul. */
+  reply_to: string | null;
+};
 export type Dashboard = {
   user_id: string; linked: boolean; left_group: boolean; telegram_name: string | null; member_status: string | null; messages: boolean | null;
-  member_since: string; goal: number; upcoming: Training[]; trainings: { date: string; came: boolean }[];
+  member_since: string; goals: Goal[]; goal: number; upcoming: Training[]; trainings: { date: string; came: boolean }[];
   event: { number: number; starts_at: string } | null; results: ResultRow[];
   link: { code: string; bot_username: string | null } | null;
 };
 export type DashAction = 'dashboard' | 'dash_answer' | 'dash_goal' | 'dash_result_add' | 'dash_result_delete'
-  | 'dash_link' | 'dash_unlink' | 'dash_messages' | 'dash_feedback';
+  | 'dash_link' | 'dash_unlink' | 'dash_messages' | 'dash_feedback' | 'dash_goals';
 
 let client: InstanceType<typeof AuthClient> | undefined;
 export const memberAuth = () => client ??= new AuthClient({

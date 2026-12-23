@@ -10,7 +10,7 @@
 | Cine vine | Prenumele celor cu răspunsul „Vin”, vizibile numai celor din grup |
 | Luna, totalul, seria, insignele, calendarul | Confirmările cu „Vin” din grup sau de pe site. Nu sunt o prezență verificată |
 | De cât timp e în grup | Data la care a apărut în listă; fără legătură cu Telegram, data contului |
-| Lista de obiective | Câmpul `goal` din profilul contului, câte un obiectiv pe rând, 400 de caractere cu totul; contul nou îl preia din `/profil`. Organizatorii o văd |
+| Lista de obiective | `runlift.member_goals`, câte un rând pentru fiecare; cele active au 400 de caractere cu totul. Organizatorii le văd și răspund la ele |
 | Obiectivul lunar și recordurile | Tabele private ale contului. Organizatorii nu le văd în admin |
 
 ## Legătura cu Telegram
@@ -25,6 +25,16 @@ Fără legătură se văd programul și cine vine, dar nu se poate răspunde și
 - Pagina arată al cui e contul și intră abia după **Da, intră în cont**. Codul dispare din adresă imediat ce e citit. Sesiunea altui cont deschis pe același dispozitiv se închide.
 - La prima intrare se creează contul, cu numele din grup și fără email. Contul nou cere ca omul să fie în grup; unul deja legat se deschide și după plecare.
 - Organizatorul publică postarea în grup cu `/cont_grup`, după previzualizare.
+
+## Obiectivele și răspunsul organizatorilor
+
+- Un obiectiv se scrie în **Acum → Obiectivele mele** sau în bot, cu `/profil`. Toate ajung în aceeași listă. Cine nu are cont își găsește obiectivul acolo când îl deschide.
+- Organizatorii le văd în admin, la **Antrenamente → Obiective**, câte un om, cu numărul de „Vin” din ultimele 30 de zile. Ecranul **Acum** spune câte așteaptă răspuns.
+- Fiecare obiectiv are cel mult un răspuns, de 600 de caractere, semnat cu prenumele organizatorului. Îl văd doar membrul și organizatorii. Cine are Telegram primește un mesaj de la bot; o corectură nu mai trimite unul.
+- Un obiectiv schimbat își păstrează răspunsul, cu textul la care se referea, și revine la „De răspuns”. Un obiectiv șters își șterge și răspunsul.
+- **L-am atins** mută obiectivul la „Obiective atinse”. De acolo poate fi redeschis sau șters.
+- `member_accounts.goal` rămâne lista celor active, câte unul pe rând. Triggerele țin cele două la zi, oricare s-ar schimba.
+- Dacă un obiectiv din bot nu mai încape în cele 400 de caractere ale contului, îl văd doar organizatorii.
 
 ## Feedbackul
 

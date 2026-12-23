@@ -51,6 +51,12 @@ Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/featur
 - [ ] **Gestionarea înscrierii la eveniment** din cont.
 - [ ] **Unirea conturilor de către un organizator** și **anularea unei uniri**.
 
+## Obiectivele, ce a rămas
+Livrat: lista din cont, răspunsul organizatorilor și „L-am atins” (vezi `docs/features/panou-membru.md`).
+- [ ] **Întrebare lunară de la bot**: „cum merge cu obiectivul?”.
+- [ ] **Obiective măsurate singure**, din prezențe și recorduri.
+- [ ] **Obiectiv arătat grupului**, doar dacă alege membrul.
+
 ## Evenimentul în grup, ce a rămas
 Livrat: postarea, „Vin / Nu pot” și înscrierea legată de cont (vezi `docs/features/eveniment-in-grup.md`).
 - [ ] **Reminder privat** pentru cine a apăsat „Vin” și nu a trimis formularul.

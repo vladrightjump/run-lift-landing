@@ -7,6 +7,7 @@ import { adminControlsData } from '../support/builders/admin';
 import { configRow } from '../support/builders/config';
 import { dateFeedback } from '../support/builders/feedback';
 import { dateGiveaway, participareGiveaway } from '../support/builders/giveaway';
+import { obiectiv, omCuObiective } from '../support/builders/member';
 import { logEntry } from '../support/builders/registrations';
 import { comandaSala } from '../support/builders/sala';
 import { salaBrowser, salaBrowserResponses } from '../support/builders/salaBrowser';
@@ -44,6 +45,7 @@ const raspunsuri = {
   }],
   admin_giveaway_date: dateGiveaway({ participari: [participareGiveaway({ nume: 'Andrei Dima' })] }),
   admin_trial_data: trialBrowserData(false),
+  admin_goals: [omCuObiective([obiectiv('g1', 'Primii 5 km fără pauză')])],
   admin_sala_feedback_dashboard: dateFeedback({
     total: 1, feelings: [1, 0, 0, 0], topics: [0, 0, 1, 0, 0, 0], comment_count: 1,
     comments: [{ comment: sugestie, submitted_on: '2026-10-06' }],
@@ -62,6 +64,7 @@ const continut: Record<EcranRegistru['cheie'], (ecran: Locator) => Locator> = {
   conturi: textVizibil('Niciun cont găsit.'),
   'grup-membri': textVizibil('@alergator_nou'),
   'grup-donatii': textVizibil('Maria Ionescu · 1234'),
+  'grup-obiective': textVizibil('Primii 5 km fără pauză'),
   'grup-feedback': textVizibil(sugestie),
   'grup-probe': (ecran) => ecran.getByRole('button', { name: /Ana Rusu/ }),
   'grup-bot': (ecran) => ecran.getByRole('heading', { name: 'Ultimele comenzi' }),

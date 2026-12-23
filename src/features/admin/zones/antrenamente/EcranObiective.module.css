@@ -1,0 +1,19 @@
+.pagina { display: grid; gap: 14px; min-width: 0; }
+.pagina :is(h2, h3, p, ul, blockquote) { margin: 0; }
+.pagina h2 { font: 400 clamp(27px, 4vw, 38px)/1.12 var(--pa-font-display); text-transform: uppercase; }
+.pagina small, .pagina > p, .om > p { color: var(--pa-muted); font-size: var(--fs-sm); }
+.filtre, .actiuni { display: flex; flex-wrap: wrap; gap: 6px; }
+.om {
+  display: grid; gap: 4px; min-width: 0; padding: 14px;
+  border: 1px solid var(--pa-line); border-radius: var(--pa-r); background: var(--pa-surface);
+}
+.om h3 { font-size: var(--fs-2xl); line-height: 1.3; overflow-wrap: anywhere; }
+.om h3 small { font-weight: 400; }
+.om ul { padding: 0; list-style: none; }
+.om li { display: grid; justify-items: start; gap: 6px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--pa-line); }
+.obiectiv { color: var(--pa-text); font-size: var(--fs-xl); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.om blockquote { max-width: 68ch; padding: 8px 12px; border-left: 3px solid var(--pa-graph); background: var(--pa-surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.om form { display: grid; gap: 8px; width: min(100%, 68ch); }
+.om label { display: grid; gap: 6px; font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.om textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--pa-line-control); border-radius: var(--pa-r); background: var(--pa-surface); color: var(--pa-text); font: inherit; font-size: var(--fs-xl); font-weight: 400; resize: vertical; }
+.om [role=alert] { color: var(--pa-danger); font-size: var(--fs-sm); }

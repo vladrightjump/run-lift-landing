@@ -2,6 +2,7 @@ import { HttpResponse } from 'msw';
 import { test, expect } from '../support/playwright';
 import { installAdminResponses } from '../support/admin';
 import { dateFeedback } from '../support/builders/feedback';
+import { obiectiv, omCuObiective } from '../support/builders/member';
 import { dateSala, membruSala } from '../support/builders/sala';
 import { rpcHandler } from '../support/handlers';
 import type { InvitatieFeedback } from '../../src/features/admin/zones/antrenamente/feedbackApi';
@@ -195,13 +196,15 @@ test('cere confirmarea noului cont Telegram dacă legătura s-a schimbat după p
 
 test('profilul separă obiectivul și participarea de sugestiile anonime', async ({ page, network }) => {
   installAdminResponses(network, {
-    admin_sala_feedback_profile: { display_name: 'Maria', training_goal: 'Primii 5 km fără pauză' },
+    admin_sala_feedback_profile: { display_name: 'Maria', training_goal: null },
+    admin_goals: [omCuObiective([obiectiv('g1', 'Primii 5 km fără pauză', { reply: 'Începe cu 3 km', reply_by: 'Vlad', reply_to: 'Primii 5 km fără pauză', replied_at: '2026-10-06T09:00:00Z' })], { member_id: 'maria' })],
     admin_sala_feedback_dashboard: dateFeedback({ comments: [{ comment: sugestie, submitted_on: '2026-10-06' }] }),
   });
   await page.goto('/admin#grup-membri');
   await page.getByRole('button', { name: 'Profil pentru Maria' }).click();
   const profil = page.getByRole('dialog', { name: 'Profil membru' });
   await expect(profil.getByText('Primii 5 km fără pauză')).toBeVisible();
+  await expect(profil.getByText('Vlad: Începe cu 3 km')).toBeVisible();
   await expect(profil.getByText('Răspunsuri înregistrate')).toBeVisible();
   await expect(profil.getByRole('table').getByRole('row', { name: /6 oct.*Vine/ })).toBeVisible();
   await expect(profil.getByText(sugestie)).toHaveCount(0);

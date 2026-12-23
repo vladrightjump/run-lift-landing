@@ -1,3 +1,4 @@
+import { obiectiv, omCuObiective } from '../support/builders/member';
 import { test, expect } from '../support/playwright';
 import { HttpResponse } from 'msw';
 import { rpcHandler } from '../support/handlers';
@@ -44,6 +45,7 @@ test('profilul unui nou venit ajută la asociere și rămâne accesibil după le
       expect(await request.json()).toEqual({ p_token: 'token-e2e', p_member_id: membruId });
       return HttpResponse.json({ display_name: 'Dan', ...profil });
     }),
+    rpcHandler('admin_goals', () => HttpResponse.json([omCuObiective([obiectiv('g', profil.training_goal)], { member_id: membruId })])),
   );
   await page.reload();
   const nelegate = page.getByRole('region', { name: /Conturi de Telegram nelegate/ });

@@ -3,7 +3,7 @@
 Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
 (gym-app + botul de Telegram) care împarte același proiect Supabase.
 
-Ultima actualizare: 22 decembrie 2026.
+Ultima actualizare: 23 decembrie 2026.
 
 ---
 
@@ -30,6 +30,20 @@ Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET)
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## Obiectivele și răspunsul organizatorilor — pregătită pe 23 decembrie 2026, neaplicată
+
+[Migrarea supabase-migration-obiective-raspunsuri](supabase/sql/supabase-migration-obiective-raspunsuri.sql) dă fiecărui obiectiv rândul lui în `runlift.member_goals`, adună obiectivele din bot și din cont într-o singură listă și adaugă răspunsul organizatorilor (`admin_goals`, `admin_goal_reply`). Pune triggere pe `member_accounts`, `member_dashboards` și `public.telegram_member_profiles`. Schimbă punctual `account_dashboard`, `account_portal`, `member_email_exchange` și `member_entry`, peste corpul live; dacă textul căutat nu apare exact o dată, se oprește fără să schimbe nimic. Cum funcționează: [docs/features/panou-membru.md](docs/features/panou-membru.md).
+
+**Ordinea:** migrarea, apoi merge-ul (site și bot). Site-ul și botul vechi merg peste baza nouă. Site-ul nou nu merge fără migrare: pagina contului are nevoie de `goals`.
+
+**Verificare după aplicare:**
+
+- `select count(*) from runlift.member_goals;` acoperă obiectivele din `member_accounts.goal` și din `telegram_member_profiles.training_goal`.
+- `select user_id, goal from runlift.member_accounts where goal<>'';` păstrează tot ce era înainte; conturile legate pot avea în plus obiectivul spus botului.
+- `select has_function_privilege('anon','runlift.change_goal(uuid,jsonb)','execute'), has_table_privilege('anon','runlift.member_goals','select');` întoarce `false, false`.
+
+**Întoarcere:** întâi site-ul vechi, apoi se șterg cele trei triggere și se repun corpurile vechi ale celor patru funcții. Tabelul poate rămâne; `member_accounts.goal` are mereu lista la zi.
 
 ## Evenimentul în grupul Telegram — 23 decembrie 2026 (aplicată pe 23 decembrie 2026)
 

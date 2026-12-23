@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { antrenament, member, panou, session } from '../../../tests/support/builders/member';
+import { antrenament, member, obiectiv, panou, session } from '../../../tests/support/builders/member';
 import { server } from '../../../tests/support/vitest.setup';
 import { rpcHandler } from '../../../tests/support/handlers';
 import { SUPABASE } from '../../shared/lib/backend';
@@ -130,6 +130,11 @@ function serverPanou(contul: object, start = panou()) {
     if (p_action === 'dash_answer') stare = { ...stare, upcoming: stare.upcoming.map((z) =>
       z.date === p_data.date ? { ...z, mine: p_data.response as 'yes' } : z) };
     if (p_action === 'dash_goal') stare = { ...stare, goal: Number(p_data.goal) };
+    if (p_action === 'dash_goals') {
+      const { op, id, text } = p_data as { op: string; id: string; text: string };
+      stare = { ...stare, goals: op === 'add' ? [...stare.goals, obiectiv('nou', text)] : op === 'delete' ? stare.goals.filter((o) => o.id !== id)
+        : stare.goals.map((o) => o.id !== id ? o : op === 'edit' ? { ...o, text } : { ...o, achieved_at: op === 'achieve' ? '2026-12-01T10:00:00Z' : null }) };
+    }
     if (p_action === 'dash_result_add') stare = { ...stare, results: [...stare.results, { id: String(stare.results.length), ...p_data } as never] };
     if (p_action === 'dash_result_delete') stare = { ...stare, results: stare.results.filter((r) => r.id !== p_data.id) };
     return HttpResponse.json({ ...stare, link: p_action === 'dash_link' ? { code: 'a'.repeat(32), bot_username: 'RunLiftBot' } : null });
@@ -213,30 +218,38 @@ it('salvează obiectivul și rezultatele', async () => {
   await screen.findByText(/Trece un timp/);
 });
 
-it('obiectivele se adaugă, se schimbă și se șterg din „Acum” și ajung și în datele profilului', async () => {
-  const { cereri, control } = serverPanou({ goal: 'Vechi' });
+it('obiectivele se adaugă, se schimbă, se ating și se șterg din „Acum”', async () => {
+  const { cereri, control } = serverPanou({}, panou({ goals: [obiectiv('v', 'Vechi')] }));
   const scrie = (camp: string, v: string) => { fireEvent.change(screen.getByLabelText(camp), { target: { value: v } }); apasa('Salvează'); };
   fireEvent.click(await screen.findByRole('button', { name: 'Adaugă un obiectiv' }));
   control.pica = true;
   scrie('La ce lucrezi acum?', '10 tracțiuni');
   await screen.findByText(/Lista nu a fost salvată/);
   control.pica = false;
-  scrie('La ce lucrezi acum?', '10 tracțiuni');
+  apasa('Salvează');
   await screen.findByText('Obiectiv salvat.');
-  expect(cereri.at(-1)).toEqual(['profile', { first_name: 'Ana', last_name: 'Popescu', goal: 'Vechi\n10 tracțiuni' }]);
+  expect(cereri.at(-1)).toEqual(['dash_goals', { op: 'add', text: '10 tracțiuni' }]);
   apasa('Schimbă: Vechi');
   scrie('Schimbă obiectivul', 'Primii 5 km');
-  await screen.findByRole('button', { name: 'Schimbă: Primii 5 km' });
-  expect(cereri.at(-1)![1].goal).toBe('Primii 5 km\n10 tracțiuni');
-  apasa('Schimbă: 10 tracțiuni');
+  fireEvent.click(await screen.findByRole('button', { name: 'L-am atins: Primii 5 km' }));
+  await screen.findByText('Obiective atinse (1)');
+  fireEvent.click(screen.getByText('Obiective atinse (1)'));
+  apasa('Încă lucrez la el: Primii 5 km');
+  fireEvent.click(await screen.findByRole('button', { name: 'Schimbă: Primii 5 km' }));
   apasa('Șterge');
   await screen.findByText('Obiectiv șters.');
-  fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
-  expect(screen.getByLabelText<HTMLTextAreaElement>(/câte unul pe rând/).value).toBe('Primii 5 km');
+  expect(cereri.filter(([a]) => a === 'dash_goals').map(([, d]) => d.op)).toEqual(['add', 'add', 'edit', 'achieve', 'reopen', 'delete']);
+});
+
+it('răspunsul organizatorilor stă sub obiectiv, cu numele lui și textul la care se referă', async () => {
+  serverPanou({}, panou({ goals: [obiectiv('a', 'HYROX la dublu', { reply: 'Începe cu perechile de marți.', reply_by: 'Vlad', reply_to: 'HYROX', replied_at: new Date().toISOString() })] }));
+  await screen.findByText('Începe cu perechile de marți.');
+  expect(screen.getByText('Nou')).toBeTruthy();
+  expect(screen.getByText(/^Vlad · .*pentru „HYROX”$/)).toBeTruthy();
 });
 
 it('lista plină nu mai primește obiective, dar se poate schimba', async () => {
-  serverPanou({ goal: 'a'.repeat(400) });
+  serverPanou({}, panou({ goals: [obiectiv('a', 'a'.repeat(400))] }));
   await screen.findByText(/Lista e plină/);
   expect(screen.queryByRole('button', { name: 'Adaugă un obiectiv' })).toBeNull();
   apasa(/^Schimbă: /);

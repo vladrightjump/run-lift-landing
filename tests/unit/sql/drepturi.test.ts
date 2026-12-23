@@ -151,7 +151,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     // pe care site-ul le arată oricum public.
     'public_homepage',
     'public_group_home_settings',
-    'admin_accounts', 'admin_organizer',
+    'admin_accounts', 'admin_organizer', 'admin_goals', 'admin_goal_reply',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).
     'public_giveaway',
@@ -213,6 +213,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'account_dashboard', 'upcoming_trainings', 'save_site_answer', 'copy_site_answers', 'left_group', 'lock_training_day',
     'telegram_state', 'group_access', 'member_email_exchange', 'claim_access_notice', 'finish_access_notice',
     'link_event_signup', 'event_group_state', 'claim_event_post', 'finish_event_post', 'event_group_answer', 'save_site_feedback',
+    'goal_line', 'sync_goals', 'account_goals_changed', 'write_goals', 'adopt_telegram_goals', 'telegram_linked', 'telegram_goal_changed', 'account_goals', 'change_goal',
     'google_exchange', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
     'anunt_recipients',
     'admin_replay_anunt_lookup',
