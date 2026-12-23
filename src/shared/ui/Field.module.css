@@ -1,0 +1,27 @@
+/* Câmpurile comune: text cu etichetă deasupra, bifă cu textul lângă ea, eroarea formularului. */
+:where(.field) { display: grid; gap: var(--space-8); }
+:where(.label) {
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--color-muted);
+}
+.input {
+  width: 100%; min-width: 0; min-height: var(--control-h); box-sizing: border-box;
+  padding: var(--space-12) var(--control-px);
+  background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border);
+  font-family: var(--font-body); font-size: var(--fs-xl);
+  transition: border-color var(--dur) ease;
+}
+/* Conturul devine lime, deci inelul global de focus ar fi al doilea semn. */
+.input:focus { outline: none; border-color: var(--color-accent); }
+.input[aria-invalid='true'] { border-color: var(--color-danger-strong); }
+
+/* Ținta de atins e tot rândul, nu doar pătratul. */
+:where(.checkbox) {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--space-12); align-items: start;
+  min-height: 44px; box-sizing: border-box; padding-block: var(--space-8);
+  font-size: var(--fs-lg); line-height: 1.5; color: var(--color-text-soft); cursor: pointer;
+}
+.checkbox input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+:where(.checkbox.invalid) { color: var(--color-danger-strong); }
+
+:where(.error) { margin: 0; font-size: var(--fs-md); color: var(--color-danger-strong); }

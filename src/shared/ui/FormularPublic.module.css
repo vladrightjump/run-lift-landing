@@ -1,7 +1,6 @@
 /*
- * Formularul scurt de pe paginile publice: câmp, eroare, buton și răspunsul care îl
- * înlocuiește. Îl folosesc „Despre noi" și giveaway-ul. Un formular așezat direct pe
- * fundalul paginii își schimbă fundalul câmpurilor cu `--camp-fundal`.
+ * Formularul din „Despre noi": câmp, eroare, buton și răspunsul care îl înlocuiește.
+ * Celelalte pagini folosesc `Field`, `Button` și `FormResult`.
  */
 .camp { display: grid; gap: 8px; }
 .camp > span {
@@ -9,7 +8,7 @@
   text-transform: uppercase; color: var(--e3-muted);
 }
 .camp input {
-  background: var(--camp-fundal, var(--e3-bg)); border: 1px solid var(--e3-border); color: var(--e3-text);
+  background: var(--e3-bg); border: 1px solid var(--e3-border); color: var(--e3-text);
   font-family: Archivo, sans-serif; font-size: var(--fs-xl); padding: 13px 14px;
   outline: none; transition: border-color 0.2s ease;
   min-height: 48px; min-width: 0; width: 100%; box-sizing: border-box;

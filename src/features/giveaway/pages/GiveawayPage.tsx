@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { momentComplet } from '../../../shared/lib/formatare';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
+import { Button } from '../../../shared/ui/Button';
+import { Card } from '../../../shared/ui/Card';
 import { GiveawayForm } from '../components/GiveawayForm';
 import { continutGiveaway, type ContinutGiveaway } from '../content';
 import { loadPublicGiveaway, type GiveawayPublic } from '../data/api';
@@ -42,9 +44,9 @@ export const GiveawayPage = () => {
           <div className={styles['gw-empty']} data-css="gw-empty" role="alert">
             <h1>Nu am putut încărca giveaway-ul</h1>
             <p>Verifică conexiunea și încearcă din nou.</p>
-            <button type="button" className={styles['gw-retry']} onClick={() => void cerere.refresh()}>
+            <Button size="small" onClick={() => void cerere.refresh()}>
               Încearcă din nou
-            </button>
+            </Button>
           </div>
         ) : giveaway && continut ? (
           <Giveaway giveaway={giveaway} continut={continut} />
@@ -159,9 +161,9 @@ const Giveaway = ({ giveaway, continut }: { giveaway: GiveawayPublic; continut: 
     >
       <header className={styles['gw-rules-header']}>
         <h2 id="titlu-regulament">Regulament</h2>
-        <button type="button" className={styles['gw-close']} onClick={() => regulament.current?.close()}>
+        <Button variant="ghost" onClick={() => regulament.current?.close()}>
           Închide
-        </button>
+        </Button>
       </header>
       <div className={styles['gw-rules-content']}>
         {continut.regulament.map((sectiune) => (
@@ -214,16 +216,16 @@ const Giveaway = ({ giveaway, continut }: { giveaway: GiveawayPublic; continut: 
 
         <section className={styles['gw-entry']} data-css="gw-entry" id="inscriere">
           {stare === 'programat' && (
-            <div className={styles['gw-notice']} data-css="gw-notice">
+            <Card className={styles['gw-notice']} data-css="gw-notice">
               <h2>Încă puțin</h2>
               <p>Înscrierile încep pe {momentComplet(giveaway.starts_at)}.</p>
-            </div>
+            </Card>
           )}
           {stare === 'inchis' && (
-            <div className={styles['gw-notice']} data-css="gw-notice">
+            <Card className={styles['gw-notice']} data-css="gw-notice">
               <h2>Înscrierile s-au încheiat</h2>
               <p>Câștigătorul e anunțat pe pagina noastră de Instagram.</p>
-            </div>
+            </Card>
           )}
         </section>
       </div>

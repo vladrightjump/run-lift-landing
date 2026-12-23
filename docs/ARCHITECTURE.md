@@ -104,8 +104,10 @@ care le cer, cu numele și valorile existente.
 Un modul nu scrie din nou ce există în `tokens.css`. Mărimea unui text se alege din
 scara `--fs-*`, iar o culoare care are jeton se ia prin el. Titlurile mari folosesc
 `clamp()` sau o mărime proprie de cel puțin 24px.
-Formularele scurte publice pornesc de la `FormularPublic.module.css`, iar textul pentru
-cititoare de ecran folosește `Ascuns.module.css`. Garda
+Un buton nou e `Button`, un câmp e `Field` sau `Checkbox`, o cutie e `Card`, iar răspunsul
+care înlocuiește un formular e `FormResult`, toate din `shared/ui/`. `FormularPublic.module.css`
+a rămas doar pentru „Despre noi”. Textul pentru cititoare de ecran folosește
+`Ascuns.module.css`. Garda
 [`jetoaneCss`](../tests/unit/jetoaneCss.test.ts) pică la o mărime sau o culoare scrisă
 de mână și la o variabilă care nu există.
 
