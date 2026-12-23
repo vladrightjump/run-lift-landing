@@ -2,11 +2,11 @@
     .admin-participanti-head {
       position: sticky; top: 56px; z-index: 3;
       /* Opac, nu translucid: rândurile trebuie să treacă PE SUB, nu prin el. */
-      background: var(--pa-surface);
+      background: var(--color-surface);
     }
   }
   .admin-table-rezultate {
-    font-size: var(--fs-sm); color: var(--pa-muted); font-variant-numeric: tabular-nums;
+    font-size: var(--fs-sm); color: var(--color-muted); font-variant-numeric: tabular-nums;
   }
   .admin-participanti:global([data-css~="admin-table"]) { min-width: 1000px; }
   .admin-participanti:global([data-css~="admin-table"]) :global([data-css~="admin-row"]) {

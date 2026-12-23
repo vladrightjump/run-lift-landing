@@ -1,0 +1,62 @@
+  .admin-livrare-panou { grid-template-columns: minmax(0, 1fr); }
+  .admin-livrare:global([data-css~="admin-table"]) { min-width: 940px; }
+  .admin-livrare :global([data-css~="admin-row-head"]) {
+    display: grid; grid-template-columns: 110px 1.4fr 1fr 1.6fr 130px;
+    gap: var(--space-12); padding: var(--space-12) var(--space-24);
+  }
+  .admin-livrare-row { display: block; padding: 0; }
+  .admin-livrare-row:hover { background: transparent; }
+  .admin-livrare-main {
+    display: grid; grid-template-columns: 110px 1.4fr 1fr 1.6fr 130px;
+    gap: var(--space-12); align-items: center; width: 100%; text-align: left;
+    background: transparent; border: none; cursor: pointer;
+    padding: var(--space-12) var(--space-24); font-family: inherit; color: inherit;
+    transition: background var(--dur-fast) ease;
+  }
+  .admin-livrare-main:hover { background: var(--color-surface-hover); }
+  .admin-livrare-main :global(.right) { text-align: right; }
+  .admin-livrare-row:global(.esuat) { border-left: 3px solid var(--color-danger); }
+  .admin-livrare-row:global(.deschis) .admin-livrare-main { background: var(--color-surface-hover); }
+  .admin-livrare-email { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--color-muted-soft); }
+  .admin-cell-subject { font-size: var(--fs-md); color: var(--color-text-soft); }
+  .admin-livrare-detaliu {
+    padding: 0 var(--space-24) var(--space-16); display: grid; gap: var(--space-10);
+    animation: row-in var(--dur) ease-out;
+  }
+  .admin-livrare-eroare {
+    margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--color-danger);
+    overflow-wrap: anywhere;
+  }
+  .admin-livrare-eroare strong { color: var(--color-danger); }
+  .admin-livrare-rejucare {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-10);
+  }
+  .admin-livrare-nota {
+    margin: 0; flex: 1 1 220px; font-size: var(--fs-xs); line-height: 1.5;
+    color: var(--color-muted-soft); overflow-wrap: anywhere;
+  }
+  .admin-livrare-text {
+    margin: 0; padding: var(--space-12) var(--space-14); max-height: 260px; overflow: auto;
+    background: var(--color-input); border: 1px solid var(--color-border-soft);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-xs);
+    line-height: 1.6; color: var(--color-muted); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .admin-acoperire { margin-bottom: var(--space-28); }
+  .admin-acoperire .admin-hint {
+    font-size: var(--fs-xs); color: var(--color-muted-soft); margin: var(--space-4) 0 0; max-width: 68ch;
+  }
+  .admin-acoperire-table :global([data-css~="admin-row"]) {
+    display: grid; grid-template-columns: minmax(0, 2fr) repeat(auto-fit, minmax(90px, 1fr));
+    align-items: center; gap: var(--space-8);
+  }
+  .admin-celula {
+    text-align: center; font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .admin-celula:global(.trimis) { color: var(--color-accent-text); }
+  .admin-celula:global(.esuat) { color: var(--color-danger); }
+  .admin-celula:global(.lipsa) { color: var(--color-muted-soft); }
+
+@keyframes row-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }

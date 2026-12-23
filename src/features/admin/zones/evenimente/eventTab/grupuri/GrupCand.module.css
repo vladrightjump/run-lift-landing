@@ -2,16 +2,16 @@
   .admin-config-mutare {
     grid-column: 1 / -1;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px 18px; flex-wrap: wrap;
-    padding: 12px 16px; font-size: var(--fs-sm); line-height: 1.5;
-    color: var(--pa-text); background: var(--pa-accent-soft);
-    border-left: 3px solid var(--pa-accent-text);
-    animation: row-in 0.25s ease both;
+    gap: var(--space-12) var(--space-20); flex-wrap: wrap;
+    padding: var(--space-12) var(--space-16); font-size: var(--fs-sm); line-height: 1.5;
+    color: var(--color-text); background: var(--color-accent-soft);
+    border-left: 3px solid var(--color-accent-text);
+    animation: row-in var(--dur) ease both;
   }
-  .admin-config-mutare strong { color: var(--pa-accent-text); }
-  .admin-config-mutare-butoane { display: flex; gap: 8px; flex-wrap: wrap; flex: none; }
+  .admin-config-mutare strong { color: var(--color-accent-text); }
+  .admin-config-mutare-butoane { display: flex; gap: var(--space-8); flex-wrap: wrap; flex: none; }
 
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     .admin-config-mutare-butoane { width: 100%; }
   }
 
