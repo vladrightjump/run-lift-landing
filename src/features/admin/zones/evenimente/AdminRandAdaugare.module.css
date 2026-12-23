@@ -1,21 +1,21 @@
 
   .admin-add-row {
-    border: 1px solid var(--pa-line-strong); border-bottom: none; background: var(--pa-surface-2);
-    padding: 16px 24px; display: flex; gap: 10px; flex-wrap: wrap;
-    align-items: flex-end; animation: row-in 0.3s ease-out;
+    border: 1px solid var(--color-border-strong); border-bottom: none; background: var(--color-surface-hover);
+    padding: var(--space-16) var(--space-24); display: flex; gap: var(--space-10); flex-wrap: wrap;
+    align-items: flex-end; animation: row-in var(--dur-slow) ease-out;
   }
-  .admin-add-field { display: grid; gap: 6px; flex: 1; min-width: 130px; }
+  .admin-add-field { display: grid; gap: var(--space-6); flex: 1; min-width: 130px; }
   .admin-add-field:global(.grow) { flex: 1.4; min-width: 160px; }
   .admin-add-field span {
-    font-size: var(--pa-control-label); font-weight: 600; color: var(--pa-text-2);
+    font-size: var(--control-label); font-weight: 600; color: var(--color-text-soft);
   }
   .admin-add-field input { width: 100%; }
   .admin-add-cancel {
-    min-height: var(--pa-control-h); padding: 0 var(--pa-control-px);
-    background: transparent; border: 1px solid transparent; color: var(--pa-muted);
-    font-size: var(--pa-control-font); font-weight: 600;
+    min-height: var(--control-h); padding: 0 var(--control-px);
+    background: transparent; border: 1px solid transparent; color: var(--color-muted);
+    font-size: var(--control-font); font-weight: 600;
   }
-  .admin-add-cancel:hover { background: var(--pa-surface); color: var(--pa-text); }
+  .admin-add-cancel:hover { background: var(--color-surface); color: var(--color-text); }
 
 @keyframes row-in {
     from { opacity: 0; transform: translateY(-6px); }

@@ -1,7 +1,7 @@
 
   .admin-skel {
     height: 12px; border-radius: 2px;
-    background: linear-gradient(90deg, var(--pa-line) 0%, var(--pa-surface-2) 50%, var(--pa-line) 100%);
+    background: linear-gradient(90deg, var(--color-border) 0%, var(--color-surface-hover) 50%, var(--color-border) 100%);
     background-size: 200% 100%;
     animation: admin-shimmer 1.4s ease-in-out infinite;
   }
