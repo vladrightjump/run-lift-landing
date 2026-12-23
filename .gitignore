@@ -13,6 +13,7 @@ participants-emails.txt
 test-results/
 playwright-report/
 /playwright/.cache/
+.capturi/
 
 # Unelte locale / artefacte de sesiune
 .claude/
