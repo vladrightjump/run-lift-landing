@@ -149,9 +149,7 @@ export const PanouStare = ({ stare, titlu, mesaj, compact = false, children }: {
 export const ActiuniSucces = ({ config }: { config: EventConfig }) => (
   <div className={styles.actiuni}>
     <Button size="small" onClick={() => downloadEventIcs(config)}>Adaugă în calendar</Button>
-    <Button variant="secondary" size="small" className={styles.distribuie} onClick={() => void shareSignup(config)}>
-      Distribuie
-    </Button>
+    <Button size="small" onClick={() => void shareSignup(config)}>Distribuie</Button>
   </div>
 );
 
@@ -168,7 +166,7 @@ export const ButonReset = ({ peListaDeAsteptare, onClick, className }: {
 
 /** „Încearcă din nou" — curăță erorile și readuce formularul. */
 export const ButonReincearca = ({ onClick, className }: { onClick: () => void; className?: string }) => (
-  <Button className={className} data-css="e3-retry" onClick={onClick}>Încearcă din nou</Button>
+  <Button size="small" className={className} data-css="e3-retry" onClick={onClick}>Încearcă din nou</Button>
 );
 
 /** Linkul spre Instagram de pe ecranul „închis". */

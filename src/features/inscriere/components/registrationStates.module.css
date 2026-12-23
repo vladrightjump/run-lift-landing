@@ -10,7 +10,7 @@
   min-height: 0; padding-block: 0;
   font-size: var(--fs-md); color: var(--color-muted);
 }
-.acord input { width: 20px; height: 20px; margin-top: 1px; }
+.acord input { width: 18px; height: 18px; margin-top: 2px; }
 .acord input[aria-invalid='true'] { outline: 2px solid var(--color-danger); outline-offset: 2px; }
 
 .trimite { margin-top: var(--space-4); }
@@ -52,7 +52,8 @@
 .semn-eroare { background: var(--color-danger-soft); color: var(--color-danger); font-size: 38px; font-weight: 700; }
 
 .actiuni { display: flex; gap: var(--space-12); flex-wrap: wrap; justify-content: center; }
-.distribuie { --button-color: var(--color-accent); border-color: var(--color-accent); }
+/* Mai strânse decât butonul mic, ca cele două să încapă pe un rând la 390px. */
+.actiuni button { padding: var(--space-12) var(--space-20); font-size: var(--fs-lg); }
 .reset {
   padding: var(--space-12) var(--space-24);
   font-size: var(--fs-sm); letter-spacing: 2px; text-transform: uppercase;

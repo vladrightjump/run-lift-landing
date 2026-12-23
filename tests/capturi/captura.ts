@@ -61,7 +61,7 @@ export function captureaza(cadru: Cadru) {
         await cadru.pregateste?.(page);
         await expect(cadru.gata(page)).toBeVisible();
         if (cadru.mesaj) {
-          await expect(page.getByText(cadru.mesaj)).toBeVisible();
+          await expect(page.getByRole('status').getByText(cadru.mesaj)).toBeVisible();
           await opresteTemporizatoarele(page);
         }
         await asteaptaResursele(page, !cadru.fereastra);
