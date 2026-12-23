@@ -90,9 +90,9 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reinca
   return (
     <section className={styles.scena} aria-labelledby={titluId}>
       <header className={styles.antet}>
-        <button type="button" className={styles.inapoi} onClick={onInapoi} disabled={ocupat}>
+        <Button compact variant="ghost" className={styles.inapoi} onClick={onInapoi} disabled={ocupat}>
           <ArrowLeft size={17} aria-hidden="true" /> Înapoi la giveaway
-        </button>
+        </Button>
         <span className={styles.marca}>RUN <span>+</span> LIFT</span>
       </header>
 
@@ -134,23 +134,23 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reinca
         </div>
         <div className={styles.actiuni}>
           {etapa === 'neverificat' ? (
-            <button className={styles.principal} type="button" onClick={() => void verifica()}>Verifică rezultatul</button>
+            <Button compact onClick={() => void verifica()}>Verifică rezultatul</Button>
           ) : areRezultat && !ocupat ? (
             <>
               {poateExtrage && (
-                <button className={styles.secundar} type="button" onClick={() => setReextragere(vazut)}>
+                <Button compact variant="secondary" onClick={() => setReextragere(vazut)}>
                   <Shuffle {...ICON_ACTIUNE} /> Reextrage
-                </button>
+                </Button>
               )}
-              <button className={styles.principal} type="button" onClick={onInapoi}>
+              <Button compact onClick={onInapoi}>
                 {confirmat ? 'Vezi campania' : 'Verifică participarea'} <ArrowRight {...ICON_ACTIUNE} />
-              </button>
+              </Button>
             </>
           ) : (
-            <button className={styles.principal} type="button" disabled={ocupat || !poateExtrage}
+            <Button compact disabled={ocupat || !poateExtrage}
               onClick={() => void porneste(vazut)}>
               <Shuffle {...ICON_ACTIUNE} /> {extrage ? 'Se extrage…' : 'Extrage câștigătorul'}
-            </button>
+            </Button>
           )}
         </div>
       </footer>

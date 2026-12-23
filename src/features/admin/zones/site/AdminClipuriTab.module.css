@@ -1,11 +1,11 @@
   .admin-previz-card {
-    display: grid; gap: 8px; max-width: 280px;
-    border: 1px solid var(--pa-line); background: var(--pa-surface); padding: 10px;
+    display: grid; gap: var(--space-8); max-width: 280px;
+    border: 1px solid var(--color-border); background: var(--color-surface); padding: var(--space-10);
   }
   .admin-previz-card iframe {
-    width: 100%; aspect-ratio: 9 / 16; border: 0; display: block; background: var(--pa-input);
+    width: 100%; aspect-ratio: 9 / 16; border: 0; display: block; background: var(--color-input);
   }
-  .admin-previz-legenda { font-size: var(--fs-sm); color: var(--pa-text); }
+  .admin-previz-legenda { font-size: var(--fs-sm); color: var(--color-text); }
   .admin-clip-rand:global([data-css~="admin-row"]) {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 0;

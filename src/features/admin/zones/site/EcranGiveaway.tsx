@@ -22,6 +22,7 @@ import {
   type StareGiveaway,
 } from './giveawayApi';
 import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 
 /**
  * Giveaway-ul de pe Instagram, în admin: câți s-au înscris și cine, ștergerea,
@@ -231,7 +232,7 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
         </div>
       </div>
 
-      <section className={styles['admin-giveaway-panou']} data-css="admin-giveaway-panou" aria-label="Extragere">
+      <Card as="section" className={styles['admin-giveaway-panou']} data-css="admin-giveaway-panou" aria-label="Extragere">
         <PanouExtragere
           giveaway={giveaway}
           extrasa={extrasa}
@@ -242,7 +243,7 @@ const CampanieGiveaway = ({ scena, onEcran }: Props) => {
           onConfirma={() => void fa((t) => confirmaGiveaway(t, giveaway.id), 'Câștigătorul a fost confirmat.')}
           onIncheie={() => setConfirmare({ fel: 'incheiere', faraAcord: participari.length - cuAcord, cuAcord })}
         />
-      </section>
+      </Card>
 
       <section className={adminStyles['admin-table-section']} data-css="admin-table-section">
         <div className={adminStyles['admin-table-head']} data-css="admin-table-head">

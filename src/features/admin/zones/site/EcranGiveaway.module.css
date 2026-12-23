@@ -1,23 +1,21 @@
 /* Ecranul Giveaway. Tabelul, statisticile și butoanele vin din stilurile comune
    ale adminului; aici stau doar piesele proprii. */
 
-.admin-giveaway { display: grid; gap: 20px; }
+.admin-giveaway { display: grid; gap: var(--space-20); }
 
-.admin-giveaway-stare { font-size: var(--fs-3xl); font-weight: 700; line-height: 1.3; color: var(--pa-text); }
+.admin-giveaway-stare { font-size: var(--fs-3xl); font-weight: 700; line-height: 1.3; color: var(--color-text); }
 
 .admin-giveaway-panou {
-  border: 1px solid var(--pa-line); border-radius: var(--pa-r-lg);
-  background: var(--pa-surface); padding: 20px 24px;
-  display: grid; gap: 12px;
+  display: grid; gap: var(--space-12);
 }
-.admin-giveaway-panou h3 { margin: 0; font-family: var(--pa-font); font-weight: 700; font-size: var(--fs-4xl); }
-.admin-giveaway-panou p { margin: 0; font-size: var(--fs-md); line-height: 1.6; color: var(--pa-text-2); max-width: 70ch; }
+.admin-giveaway-panou h3 { margin: 0; font-family: var(--font-body); font-weight: 700; font-size: var(--fs-4xl); }
+.admin-giveaway-panou p { margin: 0; font-size: var(--fs-md); line-height: 1.6; color: var(--color-text-soft); max-width: 70ch; }
 
 .admin-giveaway-persoana {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px;
-  padding: 12px 0; border-top: 1px solid var(--pa-line-soft); border-bottom: 1px solid var(--pa-line-soft);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-6) var(--space-20);
+  padding: var(--space-12) 0; border-top: 1px solid var(--color-border-soft); border-bottom: 1px solid var(--color-border-soft);
 }
-.admin-giveaway-persoana strong { font-size: var(--fs-4xl); color: var(--pa-text); }
+.admin-giveaway-persoana strong { font-size: var(--fs-4xl); color: var(--color-text); }
 
 /* Nouă coloane: tabelul comun are șase. Telefonul are lățime fixă, ca să nu
    fie tăiat cu „…" nici pe telefon, unde tabelul se derulează pe orizontală ca
@@ -27,19 +25,19 @@
   grid-template-columns: 40px 1.4fr 100px 1.6fr 1.1fr 100px 56px 108px 84px;
 }
 .admin-giveaway-row-head {
-  padding: 12px 24px; border-bottom: 1px solid var(--pa-line);
-  font-size: var(--fs-2xs); font-weight: 700; color: var(--pa-muted-2); animation: none;
+  padding: var(--space-12) var(--space-24); border-bottom: 1px solid var(--color-border);
+  font-size: var(--fs-2xs); font-weight: 700; color: var(--color-muted-soft); animation: none;
 }
 .admin-giveaway-row-head:hover { background: transparent; }
 
 .admin-giveaway-link {
-  font-size: var(--fs-md); color: var(--pa-text-2); font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md); color: var(--color-text-soft); font-variant-numeric: tabular-nums;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  transition: color 0.2s ease;
+  transition: color var(--dur) ease;
 }
-.admin-giveaway-link:hover { color: var(--pa-accent-text); }
+.admin-giveaway-link:hover { color: var(--color-accent-text); }
 
-.admin-giveaway-semn { font-size: var(--fs-sm); font-weight: 700; color: var(--pa-accent-text); }
-.admin-giveaway-semn-vechi { font-size: var(--fs-sm); color: var(--pa-muted); }
+.admin-giveaway-semn { font-size: var(--fs-sm); font-weight: 700; color: var(--color-accent-text); }
+.admin-giveaway-semn-vechi { font-size: var(--fs-sm); color: var(--color-muted); }
 
-.admin-giveaway-gol { padding: 36px 24px; text-align: center; font-size: var(--fs-lg); color: var(--pa-muted); }
+.admin-giveaway-gol { padding: 36px var(--space-24); text-align: center; font-size: var(--fs-lg); color: var(--color-muted); }

@@ -8,6 +8,7 @@ import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
 import { Button } from '../../../../shared/ui/Button';
+import { Card } from '../../../../shared/ui/Card';
 import styles from './AdminOnlineProgram.module.css';
 
 type Guard = (() => boolean) | null;
@@ -165,7 +166,7 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
   };
 
   return (
-    <section className={styles.program} aria-labelledby="online-program-heading">
+    <Card as="section" className={styles.program} aria-labelledby="online-program-heading">
       <header className={styles.heading}>
         <div>
           <h3 id="online-program-heading">Conținutul programului</h3>
@@ -251,6 +252,6 @@ export function AdminOnlineProgram({ register }: { register: (guard: Guard) => v
           </div>
         </Dialog>
       )}
-    </section>
+    </Card>
   );
 }

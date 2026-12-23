@@ -154,7 +154,7 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
   const select = (id: string) => {
     setSelectedId(id);
     setView('inspector');
-    if (window.matchMedia?.('(max-width: 800px)').matches) requestAnimationFrame(() => inspector.current?.focus());
+    if (window.matchMedia?.('(max-width: 760px)').matches) requestAnimationFrame(() => inspector.current?.focus());
   };
   const insert = (block: PageBlock) => {
     if (full || !canEdit) return;
