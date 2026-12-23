@@ -104,9 +104,9 @@ care le cer, cu numele și valorile existente.
 Un modul nu scrie din nou ce există în `tokens.css`. Mărimea unui text se alege din
 scara `--fs-*`, iar o culoare care are jeton se ia prin el. Titlurile mari folosesc
 `clamp()` sau o mărime proprie de cel puțin 24px.
-Un buton nou e `Button`, un câmp e `Field` sau `Checkbox`, o cutie e `Card`, iar răspunsul
-care înlocuiește un formular e `FormResult`, toate din `shared/ui/`. `FormularPublic.module.css`
-a rămas doar pentru „Despre noi”. Textul pentru cititoare de ecran folosește
+Un buton nou e `Button`, un câmp e `Field` sau `Checkbox`, o cutie e `Card`, taburile sunt
+`Tabs`, titlul numerotat al unei secțiuni e `SectionHead`, iar răspunsul care înlocuiește un
+formular e `FormResult`, toate din `shared/ui/`. Textul pentru cititoare de ecran folosește
 `Ascuns.module.css`. Garda
 [`jetoaneCss`](../tests/unit/jetoaneCss.test.ts) pică la o mărime sau o culoare scrisă
 de mână și la o variabilă care nu există.
@@ -117,6 +117,10 @@ Site-ul și adminul folosesc aceleași nume: `--color-*`, `--space-*`, `--radius
 nu pe `<html>`. Numele vechi, `--e3-*` pentru site și `--pa-*` pentru admin, doar trimit la
 cele comune și dispar pe măsură ce ecranele trec pe ele; codul nou nu le folosește. Până
 atunci, un stil din admin nu citește `--e3-*`.
+
+Un bloc al site-ului care apare și în previzualizările din admin (`EditorialPageBlock`,
+`OnlineTrainingSection`, `CardSaptamana`) poartă `data-tema="public"`: ia culorile publice
+oriunde e pus.
 
 Modulele comune se importă înaintea modulului propriu, legat ca `styles`, pentru
 ca suprascrierile cu specificitate egală să păstreze ordinea. Piesele comune ale

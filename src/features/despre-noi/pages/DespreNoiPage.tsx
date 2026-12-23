@@ -2,10 +2,13 @@ import shared5 from '../../../shared/ui/PublicControls.module.css';
 import shared4 from '../../../shared/ui/PublicSurface.module.css';
 import shared3 from '../../../shared/ui/PublicLayout.module.css';
 import shared2 from '../../../shared/ui/PublicMotion.module.css';
-import formular from '../../../shared/ui/FormularPublic.module.css';
 import styles from './DespreNoiPage.module.css';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ABOUT_STORY, initialPageBlocks, isEditorialBlock, type SystemPageBlock } from '../../../shared/content/sitePages';
+import { Button } from '../../../shared/ui/Button';
+import { Field, FormError } from '../../../shared/ui/Field';
+import { FormResult } from '../../../shared/ui/FormResult';
+import { SectionHead } from '../../../shared/ui/SectionHead';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { CardAntrenament } from '../../antrenament';
 import { TrialTraining, usePublicTrialStare } from '../../trial';
@@ -149,12 +152,9 @@ export const DespreNoi = () => {
       case 'about-story': return (
         <section id="poveste" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
-              <h2 className={shared3['e3-title']} data-css={"e3-title"}>{block.title?.trim() || ABOUT_STORY.title}</h2>
-            </div>
+            <SectionHead num={nr(block.kind)} hook="dn-section">{block.title?.trim() || ABOUT_STORY.title}</SectionHead>
             <div className={styles['dn-story']} data-css={"dn-story"}>
-              <div className={styles.layout3}>
+              <div className={styles.poveste}>
                 {(block.body?.trim() || ABOUT_STORY.body).split(/\n{2,}/).map((text, index) => (
                   <p key={index} className={styles['dn-story-text']} data-css={"dn-story-text"}>
                     {text}
@@ -163,7 +163,7 @@ export const DespreNoi = () => {
               </div>
               <div className={styles['dn-values']} data-css={"dn-values"}>
                 {VALORI.map((v) => (
-                  <div key={v.titlu} className={styles['dn-value-card'] + ' ' + shared4['e3-spot']} data-css={"dn-value-card e3-spot"} data-reveal>
+                  <div key={v.titlu} className={`${shared4['e3-card']} ${shared4['e3-spot']} ${styles['dn-value-card']}`} data-css={"dn-value-card e3-spot"} data-reveal>
                     <div className={styles['dn-value-title']} data-css={"dn-value-title"}>{v.titlu}</div>
                     <p>{v.text}</p>
                   </div>
@@ -176,10 +176,7 @@ export const DespreNoi = () => {
       case 'about-values': return (
         <section id="comunitate" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
-              <h2 className={shared3['e3-title']} data-css={"e3-title"}>Comunitatea</h2>
-            </div>
+            <SectionHead num={nr(block.kind)} hook="dn-section">Comunitatea</SectionHead>
             <ul className={styles.activitati}>
               {ACTIVITATI.filter(item => !item.href.startsWith('#') || hasSection(item.href.slice(1))).map((activitate) => (
                 <li key={activitate.href}>
@@ -195,15 +192,10 @@ export const DespreNoi = () => {
       case 'about-session': return (
         <section id="antrenament" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
-              <h2 className={shared3['e3-title']} data-css={"e3-title"}>Cum arată un antrenament</h2>
-            </div>
-            <div className={styles.layout4}>
+            <SectionHead num={nr(block.kind)} hook="dn-section">Cum arată un antrenament</SectionHead>
+            <div className={styles.etape}>
               {ETAPE.map((e) => (
-                // Stilurile stau în `.dn-step` (DespreNoiPage.module.css), NU inline: inline ar
-                // bate `:hover` la specificitate și tenta lime n-ar mai apărea.
-                <div key={e.nr} className={styles['dn-step'] + ' ' + shared4['e3-spot']} data-css={"dn-step e3-spot"} data-reveal>
+                <div key={e.nr} className={`${shared4['e3-card']} ${shared4['e3-spot']} ${styles['dn-step']}`} data-css={"dn-step e3-spot"} data-reveal>
                   <span className={styles['dn-step-nr']} data-css={"dn-step-nr"}>{e.nr}</span>
                   <div className={styles['dn-step-titlu']} data-css={"dn-step-titlu"}>{e.titlu}</div>
                   <p>{e.text}</p>
@@ -224,10 +216,7 @@ export const DespreNoi = () => {
       case 'about-visit': return (
         <section id="prima-vizita" className={styles['dn-section']} data-css="dn-section">
           <div className={styles['dn-container']}>
-            <div className={styles['dn-section-head']} data-css="dn-section-head">
-              <span className={styles['dn-section-num']} data-css="dn-section-num">{nr(block.kind)}</span>
-              <h2 className={shared3['e3-title']}>Prima vizită</h2>
-            </div>
+            <SectionHead num={nr(block.kind)} hook="dn-section">Prima vizită</SectionHead>
             <div className={styles.intrebari}>
               <details open>
                 <summary>Cum rezerv o probă?</summary>
@@ -251,47 +240,38 @@ export const DespreNoi = () => {
       case 'about-schedule': return (
         <section id="program" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-              <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
-              <h2 className={shared3['e3-title']} data-css={"e3-title"}>Unde ne antrenăm</h2>
-            </div>
-            <div
-              className={styles.layout5}
-            >
+            <SectionHead num={nr(block.kind)} hook="dn-section">Unde ne antrenăm</SectionHead>
+            <div className={styles.loc}>
               <div>
-                <div data-reveal className={styles.layout6}>
-                  {orar(loc?.where ?? null).map((row, i, arr) => (
+                <div data-reveal className={styles.orar}>
+                  {orar(loc?.where ?? null).map((row) => (
                     <div
                       key={row.k}
-                      className={styles['dn-orar-row'] + ' ' + styles.layout7 + ' ' + (i < arr.length - 1 ? styles.layout7On0 : styles.layout7Off0)} data-css={"dn-orar-row"}
-
+                      className={styles['dn-orar-row']} data-css="dn-orar-row"
                     >
-                      <span className={styles.text8}>
+                      <span className={styles.orarEticheta}>
                         {row.k}
                       </span>
-                      <span className={styles.text9 + ' ' + (row.accent ? styles.text9On0 : '')}>
+                      <span className={row.accent ? `${styles.orarValoare} ${styles['dn-accent']}` : styles.orarValoare}>
                         {row.v}
                       </span>
                     </div>
                   ))}
                 </div>
                 {loc && (
-                  <a
+                  <Button
+                    size="small"
                     href={loc.directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={shared5['e3-cta'] + ' ' + shared5['e3-shine'] + ' ' + shared5['e3-mag'] + ' ' + styles.link10} data-css={"e3-cta e3-shine e3-mag"}
-
+                    className={`${shared5['e3-shine']} ${shared5['e3-mag']} ${styles.directii}`} data-css="e3-cta e3-shine e3-mag"
                   >
                     Deschide în Google Maps →
-                  </a>
+                  </Button>
                 )}
               </div>
               {/* `position: relative` ancorează butonul de direcții peste hartă. */}
-              <div
-                data-reveal
-                className={styles.layout11}
-              >
+              <div data-reveal className={styles.harta}>
                 {/* Cutia își păstrează mărimea; harta intră când locul e știut. */}
                 {loc && (
                   <>
@@ -301,16 +281,17 @@ export const DespreNoi = () => {
                       referrerPolicy="no-referrer-when-downgrade"
                       allowFullScreen
                       src={loc.embedSrc}
-                      className={styles.map12}
+                      className={styles.hartaCadru}
                     />
-                    <a
+                    <Button
+                      size="small"
                       className={styles['dn-map-link']} data-css={"dn-map-link"}
                       href={loc.directionsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       Direcții ↗
-                    </a>
+                    </Button>
                   </>
                 )}
               </div>
@@ -322,26 +303,19 @@ export const DespreNoi = () => {
         <section className={styles['dn-section'] + ' ' + styles['dn-section-form']} data-css={"dn-section dn-section-form"} id="informatii">
           <div className={styles['dn-form-grid']} data-css={"dn-form-grid"}>
             <div>
-              <div className={styles['dn-section-head']} data-css={"dn-section-head"}>
-                <span className={styles['dn-section-num'] + ' ' + shared3['e3-title-num']} data-css={"dn-section-num e3-title-num"}>{nr(block.kind)}</span>
-                <h2 className={shared3['e3-title']} data-css={"e3-title"}>Vrei mai multe informații?</h2>
-              </div>
+              <SectionHead num={nr(block.kind)} hook="dn-section">Vrei mai multe informații?</SectionHead>
               <p className={styles['dn-form-intro']} data-css={"dn-form-intro"} data-reveal>
                 Lasă-ne datele tale și îți scriem când organizăm următorul antrenament deschis.
               </p>
             </div>
 
             {state === 'success' ? (
-              <div className={formular.raspuns} data-css={"dn-success"}>
-                <div className={formular.semn + ' ' + styles['dn-success-check']} data-css={"dn-success-check"} aria-hidden="true">
-                  ✓
-                </div>
-                <h3>Te-am notat!</h3>
+              <FormResult title="Te-am notat!" titleLevel="h3" data-css="dn-success">
                 <p>
                   Ți-am trimis un email pe <strong>{emailTrimis}</strong>. Apasă pe linkul din el ca
                   să confirmi înscrierea. Ne vedem la antrenament!
                 </p>
-              </div>
+              </FormResult>
             ) : (
               <form
                 className={styles['dn-form']} data-css={"dn-form"}
@@ -354,57 +328,53 @@ export const DespreNoi = () => {
                 {/* Capcană anti-bot — invizibilă; verificată pe server. */}
                 <input type="text" {...hpProps} />
                 <div className={styles['dn-form-row']} data-css={"dn-form-row"}>
-                  <label className={formular.camp + ' ' + (errors.nume ? formular.invalid : '')} data-css={`dn-field${errors.nume ? ' invalid' : ''}`}>
-                    <span>Nume</span>
-                    <input
-                      type="text"
-                      placeholder="Nume"
-                      autoComplete="family-name"
-                      value={draft.nume}
-                      onChange={(e) => setField('nume', e.target.value)}
-                    />
-                  </label>
-                  <label className={formular.camp + ' ' + (errors.prenume ? formular.invalid : '')} data-css={`dn-field${errors.prenume ? ' invalid' : ''}`}>
-                    <span>Prenume</span>
-                    <input
-                      type="text"
-                      placeholder="Prenume"
-                      autoComplete="given-name"
-                      value={draft.prenume}
-                      onChange={(e) => setField('prenume', e.target.value)}
-                    />
-                  </label>
+                  <Field
+                    label="Nume"
+                    type="text"
+                    placeholder="Nume"
+                    autoComplete="family-name"
+                    value={draft.nume}
+                    onChange={(e) => setField('nume', e.target.value)}
+                    invalid={errors.nume}
+                    data-css={`dn-field${errors.nume ? ' invalid' : ''}`}
+                  />
+                  <Field
+                    label="Prenume"
+                    type="text"
+                    placeholder="Prenume"
+                    autoComplete="given-name"
+                    value={draft.prenume}
+                    onChange={(e) => setField('prenume', e.target.value)}
+                    invalid={errors.prenume}
+                    data-css={`dn-field${errors.prenume ? ' invalid' : ''}`}
+                  />
                 </div>
-                <label className={formular.camp + ' ' + (errors.email ? formular.invalid : '')} data-css={`dn-field${errors.email ? ' invalid' : ''}`}>
-                  <span>Email</span>
-                  <input
-                    type="email"
-                    placeholder="email@exemplu.md"
-                    autoComplete="email"
-                    value={draft.email}
-                    onChange={(e) => setField('email', e.target.value)}
-                  />
-                </label>
-                <label className={formular.camp + ' ' + (errors.telefon ? formular.invalid : '')} data-css={`dn-field${errors.telefon ? ' invalid' : ''}`}>
-                  <span>Telefon</span>
-                  <input
-                    type="tel"
-                    placeholder="069 123 456"
-                    autoComplete="tel"
-                    value={draft.telefon}
-                    onChange={(e) => setField('telefon', e.target.value)}
-                  />
-                </label>
+                <Field
+                  label="Email"
+                  type="email"
+                  placeholder="email@exemplu.md"
+                  autoComplete="email"
+                  value={draft.email}
+                  onChange={(e) => setField('email', e.target.value)}
+                  invalid={errors.email}
+                  data-css={`dn-field${errors.email ? ' invalid' : ''}`}
+                />
+                <Field
+                  label="Telefon"
+                  type="tel"
+                  placeholder="069 123 456"
+                  autoComplete="tel"
+                  value={draft.telefon}
+                  onChange={(e) => setField('telefon', e.target.value)}
+                  invalid={errors.telefon}
+                  data-css={`dn-field${errors.telefon ? ' invalid' : ''}`}
+                />
 
-                {eroare && (
-                  <p className={formular.eroare} data-css={"dn-error"} role="alert">
-                    {eroare}
-                  </p>
-                )}
+                {eroare && <FormError data-css="dn-error">{eroare}</FormError>}
 
-                <button type="submit" className={formular.trimite + ' ' + shared5['e3-shine']} data-css={"dn-submit e3-shine"} disabled={state === 'loading'}>
+                <Button type="submit" fullWidth className={shared5['e3-shine']} data-css="dn-submit e3-shine" disabled={state === 'loading'}>
                   {state === 'loading' ? 'Se trimite…' : 'Ține-mă la curent'}
-                </button>
+                </Button>
               </form>
             )}
           </div>
@@ -416,7 +386,7 @@ export const DespreNoi = () => {
   };
 
   return (
-    <div className={styles['dn-root'] + ' ' + styles['e3-grain']} data-css={"dn-root e3-grain"}>
+    <div className={`${styles['dn-root']} ${shared4['e3-grain']}`} data-css={"dn-root e3-grain"}>
       {/* Firul de progres al paginii, ca pe landing. Decorativ — dublează bara
           nativă de scroll, în culoarea brandului. */}
       <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
@@ -440,11 +410,11 @@ export const DespreNoi = () => {
           <p className={styles['dn-kicker']} data-css={"dn-kicker"}>Cine suntem</p>
           <h1 className={styles['dn-hero-title']} data-css={"dn-hero-title"}>
             {/* Cuvintele cresc din linia de bază prin mască, ca pe landing. */}
-            <span className={shared2['e3-word'] + ' ' + styles.text1} data-css={"e3-word"} >
+            <span className={shared2['e3-word'] + ' ' + styles.cuvant1} data-css={"e3-word"} >
               Comunitatea
             </span>
             <br />
-            <span className={shared2['e3-word'] + ' ' + styles['dn-accent'] + ' ' + styles.text2} data-css={"e3-word dn-accent"} >
+            <span className={shared2['e3-word'] + ' ' + styles['dn-accent'] + ' ' + styles.cuvant2} data-css={"e3-word dn-accent"} >
               Run + Lift
             </span>
           </h1>
