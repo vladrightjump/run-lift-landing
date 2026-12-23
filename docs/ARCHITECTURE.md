@@ -46,6 +46,7 @@ src/
 tests/
 ├── support/                     # un singur set MSW, builder-e și adaptoare de test
 ├── e2e/                         # parcursuri Playwright pe aplicația construită
+├── capturi/                     # fiecare pagină fotografiată, pentru `npm run capturi`
 ├── unit/                        # guard-uri între straturi, SQL și Edge
 └── integration/                 # verificări opt-in pe backendul real
 ```
@@ -145,6 +146,7 @@ Fiecare comportament este verificat în stratul care îl deține. O aserțiune e
 | Logică pură, validare și transformări | Vitest unit, `.test.ts` lângă cod | [`validation.test.ts`](../src/shared/lib/validation.test.ts) |
 | Interacțiuni, focus și stări ale unei componente | Testing Library + jsdom, `.test.tsx` lângă componentă | [`Dialog.test.tsx`](../src/shared/ui/Dialog.test.tsx), [`AntrenamentPage.test.tsx`](../src/features/antrenament/pages/AntrenamentPage.test.tsx) |
 | Parcursuri critice între pagini | Playwright, `tests/e2e/` | [`inscriere.spec.ts`](../tests/e2e/inscriere.spec.ts) |
+| O pagină sau o stare vizuală nouă | un rând în `tests/capturi/` | [`pagini.spec.ts`](../tests/capturi/pagini.spec.ts) |
 | Rutare directă, rewrites, CSP, CSS și cardul de share livrate de build | Playwright pe build | [`rute.spec.ts`](../tests/e2e/rute.spec.ts), [`antrenament.spec.ts`](../tests/e2e/antrenament.spec.ts) |
 | Reguli SQL și RPC | Vitest + PGlite, `tests/unit/sql/` | [`business.test.ts`](../tests/unit/sql/business.test.ts) |
 | Contracte între straturi și infrastructura de verificare | Guard-uri în `tests/unit/` | [`backend-contract.test.ts`](../tests/unit/backend-contract.test.ts), [`rute.test.ts`](../tests/unit/rute.test.ts), [`deploy-config.test.ts`](../tests/unit/deploy-config.test.ts) |

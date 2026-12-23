@@ -1,0 +1,76 @@
+import type { Locator, Page } from '@playwright/test';
+import { SUPABASE } from '../../src/shared/lib/backend';
+import { installAdminResponses } from '../support/admin';
+import { member } from '../support/builders/member';
+import { expect, test } from '../support/playwright';
+
+export type Cadru = {
+  /** Numele fișierului, fără lățime. */
+  nume: string;
+  url: string;
+  /** Elementul care arată că pagina e gata de fotografiat. */
+  gata: (page: Page) => Locator;
+  /** Pașii de după încărcare: deschide un dialog, trimite un formular. */
+  pregateste?: (page: Page) => Promise<void>;
+  raspunsuri?: Record<string, unknown>;
+  /** Ora paginii. Implicit, ora datelor din `tests/support/adminEcrane.ts`. */
+  moment?: number;
+  /** Doar partea vizibilă, pentru dialoguri. Implicit, pagina întreagă. */
+  fereastra?: boolean;
+  admin?: boolean;
+  cont?: boolean;
+};
+
+const MOMENT = Date.parse('2026-10-07T09:00:00Z');
+const DIMENSIUNI = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
+const FONTURI = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+/** Butonul Google real vine de la Google și nu poate fi fotografiat stabil. */
+const GOOGLE = `window.google={accounts:{id:{initialize(){},renderButton(c){
+  const b=document.createElement('button');b.type='button';b.textContent='Google';c.append(b)}}}}`;
+
+/** Câte o captură pe telefon și pe desktop, cu ceasul oprit și fără mișcare. */
+export function captureaza(cadru: Cadru) {
+  for (const viewport of DIMENSIUNI) {
+    test.describe(`${viewport.width}px`, () => {
+      test.use({ viewport });
+      test(cadru.nume, async ({ page, network, baseURL }) => {
+        installAdminResponses(network, cadru.raspunsuri ?? {});
+        // Hărți, clipuri și postere: conținut din afara site-ului, diferit de la o rulare la alta.
+        await page.route(
+          ({ origin }) => ![baseURL, SUPABASE.url, ...FONTURI].includes(origin),
+          (ruta) => ruta.request().url().startsWith('https://accounts.google.com/gsi/client')
+            ? ruta.fulfill({ contentType: 'text/javascript', body: GOOGLE })
+            : ruta.abort(),
+        );
+        await page.clock.setFixedTime(cadru.moment ?? MOMENT);
+        await page.addInitScript(({ admin, cont, id }) => {
+          if (admin) localStorage.setItem('runlift_admin_token', 'token-e2e');
+          if (cont) localStorage.setItem('runlift-google-member', JSON.stringify({ token: 'token-e2e', user_id: id }));
+        }, { admin: cadru.admin, cont: cadru.cont, id: member.user_id });
+
+        await page.goto(cadru.url);
+        await page.waitForLoadState('networkidle');
+        await cadru.pregateste?.(page);
+        await expect(cadru.gata(page)).toBeVisible();
+        await asteaptaResursele(page, !cadru.fereastra);
+
+        await expect(page).toHaveScreenshot(`${cadru.nume}-${viewport.width}.png`, { fullPage: !cadru.fereastra });
+      });
+    });
+  }
+}
+
+/** Fonturile și imaginile amânate; fără ele, prima captură diferă de a doua. */
+async function asteaptaResursele(page: Page, sus: boolean) {
+  await page.evaluate(async (sus) => {
+    for (const img of document.querySelectorAll('img')) img.loading = 'eager';
+    await Promise.all([...document.images].map((img) => img.complete || new Promise((gata) => {
+      img.onload = img.onerror = gata;
+    })));
+    await document.fonts.ready;
+    // Fundalul și mesajele fixe se așază după derulare, iar trimiterea unui formular derulează singură.
+    if (sus) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, sus);
+  const fonturi = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family));
+  expect(fonturi.length, 'Fonturile Google nu s-au încărcat, deci captura ar arăta alt text').toBeGreaterThan(0);
+}

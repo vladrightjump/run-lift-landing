@@ -1,0 +1,107 @@
+import type { Page } from '@playwright/test';
+import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
+import { deriveEditionDates } from '../../src/shared/lib/config';
+import { publicGiveaway, publicReel, publicStats, publicTrialConfig } from '../support/builders/public';
+import { member, obiectiv, panou } from '../support/builders/member';
+import { program } from '../support/builders/onlineProgram';
+import { saptamanaPublica } from '../support/builders/workouts';
+import { captureaza, type Cadru } from './captura';
+
+const { LAUNCH_DATE, LEADERBOARD_DATE, EVENT_DATE, REGISTRATION_DEADLINE } = deriveEditionDates(SNAPSHOT_CONFIG);
+const MINUT = 60_000;
+const INAINTE_DE_LANSARE = LAUNCH_DATE.getTime() - 90 * MINUT;
+const INSCRIERI_DESCHISE = LEADERBOARD_DATE.getTime() - 90 * MINUT;
+const INSCRIERI_INCHISE = Math.min(REGISTRATION_DEADLINE.getTime() + 10 * MINUT, EVENT_DATE.getTime() - MINUT);
+const TOKEN = '123e4567-e89b-42d3-a456-426614174000';
+const { slots } = SNAPSHOT_CONFIG;
+
+const participants = ['Andrei P.', 'Maria C.', 'Ion V.'].map((nume) => ({ nume }));
+const saptamana = [saptamanaPublica(1, { titlu: 'Intervale 1', corp: 'ÎNCĂLZIRE\n5 min alergare ușoară' })];
+const proba = publicTrialConfig({ enabled: true, bot_username: 'ParkTrialBot', contact_text: 'Scrie-ne.' });
+const deschis = { public_stats: publicStats({ count: 3, participants }) };
+const asteptare = { public_stats: publicStats({ count: slots.total, participants }) };
+const plin = { public_stats: publicStats({ count: slots.total, participants, waitlist: slots.waitlist }) };
+
+const completeaza = async (page: Page) => {
+  await page.getByPlaceholder('Popescu').fill('Filip');
+  await page.getByPlaceholder('Ana', { exact: true }).fill('Vladislav');
+  await page.getByPlaceholder('07xx xxx xxx').fill('069509949');
+  await page.getByPlaceholder('ana@email.ro').fill('pw@example.com');
+  await page.getByPlaceholder('zz.ll.aaaa').fill('15.05.1994');
+  await page.locator('input[name="acord"]').check();
+};
+const trimite = (page: Page) => page.getByRole('button', { name: /trimite înscrierea/i }).click();
+
+/** Antrenament cu date fixe: cele din `antrenament()` se mută odată cu ziua rulării. */
+const peData = (date: string, mine: 'yes' | null, coming: string[]) => ({
+  date, at: `${date}T03:10:00.000Z`, starts_at: '06:10', location: 'Strada Vadul lui Vodă 21/3, Chișinău',
+  status: 'scheduled' as const, mine, coming,
+});
+const membru = {
+  ...member, group_status: 'approved', schedule_access: true, events_access: true, online_request: 'none',
+  online: true, program, program_key: 'program',
+};
+const contActiv = {
+  google_member: ({ p_action }: { p_action: string }) => p_action.startsWith('dash')
+    ? panou({
+      user_id: member.user_id, linked: true,
+      trainings: [{ date: '2026-09-15', came: true }, { date: '2026-09-17', came: true }, { date: '2026-09-10', came: false }],
+      upcoming: [peData('2026-10-08', 'yes', ['Maria', 'Ion']), peData('2026-10-13', null, [])],
+      goals: [obiectiv('g1', 'Primii 5 km fără pauză', { reply: 'Bravo!', reply_to: 'Primii 5 km fără pauză', reply_by: 'Vlad', replied_at: '2026-10-05T09:00:00Z' })],
+    })
+    : membru,
+};
+const fila = (name: string) => (page: Page) => page.getByRole('tab', { name }).click();
+
+const CADRE: Cadru[] = [
+  { nume: 'acasa-grup', url: '/?preview=group', gata: (p) => p.getByRole('navigation', { name: 'Navigare principală' }), raspunsuri: { public_trial_config: proba, public_weekly_workouts: saptamana } },
+  { nume: 'coming-soon', url: '/?preview=soon', moment: INAINTE_DE_LANSARE, gata: (p) => p.locator('[data-css~="cs-title"]') },
+  {
+    nume: 'coming-soon-dialog', url: '/?preview=soon', moment: INAINTE_DE_LANSARE, fereastra: true,
+    pregateste: (p) => p.getByRole('button', { name: /anunță-mă la lansare/i }).click(),
+    gata: (p) => p.getByRole('dialog'),
+  },
+  { nume: 'landing', url: '/?preview=landing', moment: INSCRIERI_DESCHISE, raspunsuri: { ...deschis, public_training_reels: [publicReel()] }, gata: (p) => p.locator('#inscriere') },
+  { nume: 'landing-lista-de-asteptare', url: '/?preview=landing', moment: INSCRIERI_DESCHISE, raspunsuri: asteptare, gata: (p) => p.getByRole('button', { name: /lista de așteptare/i }) },
+  { nume: 'landing-plin', url: '/?preview=landing', moment: INSCRIERI_DESCHISE, raspunsuri: plin, gata: (p) => p.locator('#inscriere [data-css~="e3-reg-panel-title"]') },
+  {
+    nume: 'landing-inscriere-peste-pagina', url: '/?preview=landing', moment: INSCRIERI_DESCHISE, raspunsuri: deschis, fereastra: true,
+    pregateste: (p) => p.getByRole('link', { name: /înscrie-te|rezervă-ți locul/i }).filter({ visible: true }).first().click(),
+    gata: (p) => p.getByRole('dialog', { name: /înscriere/i }),
+  },
+  { nume: 'cine-vine', url: '/?preview=leaderboard', moment: LEADERBOARD_DATE.getTime() + MINUT, raspunsuri: deschis, gata: (p) => p.locator('#participanti') },
+  { nume: 'intre-editii', url: '/?preview=next', raspunsuri: { public_trial_config: proba, public_weekly_workouts: saptamana }, gata: (p) => p.getByRole('region', { name: 'Primul tău antrenament cu noi.' }) },
+  { nume: 'inscriere', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: deschis, gata: (p) => p.getByRole('button', { name: /trimite înscrierea/i }) },
+  { nume: 'inscriere-erori', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: deschis, pregateste: trimite, gata: (p) => p.getByText('Completează numele de familie.') },
+  {
+    nume: 'inscriere-reusita', url: '/?preview=landing', moment: INSCRIERI_DESCHISE, raspunsuri: deschis,
+    pregateste: async (p) => { await completeaza(p); await trimite(p); },
+    gata: (p) => p.getByText(/verifică.*email|email.*confirm/i).first(),
+  },
+  { nume: 'inscriere-lista-de-asteptare', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: asteptare, gata: (p) => p.getByRole('button', { name: /lista de așteptare/i }) },
+  { nume: 'inscriere-plin', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: plin, gata: (p) => p.locator('[data-css~="e3-reg-panel-title"]') },
+  { nume: 'inscriere-inchisa', url: '/inscriere', moment: INSCRIERI_INCHISE, raspunsuri: deschis, gata: (p) => p.locator('[data-css~="e3-reg-panel-title"]') },
+  { nume: 'despre-noi', url: '/despre-noi', raspunsuri: { public_trial_config: proba, public_training_reels: [publicReel()] }, gata: (p) => p.locator('[data-css~="dn-footer"]') },
+  { nume: 'antrenament', url: '/antrenament', raspunsuri: { public_weekly_workouts: saptamana }, gata: (p) => p.getByRole('heading', { name: 'Intervale 1' }) },
+  { nume: 'antrenament-gol', url: '/antrenament', gata: (p) => p.locator('h1') },
+  { nume: 'online-autentificare', url: '/antrenamente-online', gata: (p) => p.getByRole('heading', { name: 'Intră în cont' }) },
+  { nume: 'online-program', url: '/antrenamente-online', cont: true, raspunsuri: contActiv, pregateste: (p) => p.getByRole('button', { name: /^Ziua 1/ }).click(), gata: (p) => p.getByLabel('Am terminat antrenamentul') },
+  { nume: 'giveaway-inactiv', url: '/giveaway', gata: (p) => p.getByRole('heading', { name: /niciun giveaway activ/i }) },
+  { nume: 'giveaway-programat', url: '/giveaway', raspunsuri: { public_giveaway: publicGiveaway({ slug: 'bitonic-2026', stare: 'programat', ends_at: 'infinity' }) }, gata: (p) => p.getByRole('heading', { name: 'Run + Lift × BITONIC' }) },
+  { nume: 'giveaway-deschis', url: '/giveaway', raspunsuri: { public_giveaway: publicGiveaway({ slug: 'bitonic-2026', ends_at: 'infinity' }) }, gata: (p) => p.getByLabel('Nume și prenume') },
+  {
+    nume: 'giveaway-regulament', url: '/giveaway#regulament', fereastra: true,
+    raspunsuri: { public_giveaway: publicGiveaway({ slug: 'bitonic-2026', ends_at: 'infinity' }) },
+    gata: (p) => p.getByRole('dialog', { name: 'Regulament' }),
+  },
+  { nume: 'confirmare', url: `/confirmare?token=${TOKEN}`, gata: (p) => p.getByRole('heading', { name: /înscriere confirmată/i }) },
+  { nume: 'dezabonare', url: `/unsubscribe?token=${TOKEN}`, raspunsuri: { unsubscribe: 'dezabonat' }, gata: (p) => p.getByRole('heading', { name: /te-am dezabonat/i }) },
+  { nume: 'renunt', url: `/renunt?token=${TOKEN}`, gata: (p) => p.getByRole('heading', { name: /nu mai poți veni/i }) },
+  { nume: 'cont-autentificare', url: '/cont', gata: (p) => p.getByRole('button', { name: 'Google', exact: true }) },
+  ...['Acum', 'Grup', 'Progres', 'Cont'].map((nume): Cadru => ({
+    nume: `cont-${nume.toLowerCase()}`, url: '/cont', cont: true, raspunsuri: contActiv, pregateste: fila(nume),
+    gata: (p) => p.getByRole('tab', { name: nume, selected: true }),
+  })),
+];
+
+for (const cadru of CADRE) captureaza(cadru);
