@@ -1,20 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { deriveEventStrings, TRAINING_WHERE, TRAINING_MAP_EMBED_SRC, TRAINING_MAP_DIRECTIONS_URL } from './format';
-import { SNAPSHOT_CONFIG } from './eventConfig';
+import { EDITIA_DE_TEST } from '../../../tests/support/builders/editiaDeTest';
 
 /**
  * GARDĂ DE CARACTERIZARE pentru mutarea derivărilor de pe constante de modul pe
  * funcții de configurare (U2).
  *
- * Valorile de mai jos sunt CAPTURATE din codul de dinaintea mutării, rescrise la
- * fiecare aliniere a instantaneului pe ediția publicată (acum ediția 7).
+ * Valorile de mai jos sunt CAPTURATE din codul de dinaintea mutării, pe ediția 7.
  * Nu sunt „valorile corecte" în vreun sens abstract — sunt exact ce randa pagina
  * înainte. Testul are o singură treabă: dacă mutarea schimbă vreun string vizibil,
  * pică aici, nu în producție.
  *
- * Când se schimbă ediția, valorile astea SE SCHIMBĂ — asta e normal. Testul
- * rulează pe instantaneul de build (`SNAPSHOT_CONFIG`), deci se actualizează
- * odată cu el, deliberat, nu din greșeală.
+ * Rulează pe o ediție cu date fixe, nu pe instantaneul de build, ca alinierea
+ * instantaneului pe ediția publicată să nu ceară rescrierea lor.
  */
 
 const CAPTURAT_EDITIA_7 = {
@@ -34,8 +32,8 @@ const CAPTURAT_EDITIA_7 = {
   MAP_DIRECTIONS_URL: 'https://www.google.com/maps/search/?api=1&query=47.0264549,28.8185762',
 } as const;
 
-describe('derivările din instantaneu rămân identice după mutarea pe config', () => {
-  const derivat = deriveEventStrings(SNAPSHOT_CONFIG);
+describe('derivările rămân identice după mutarea pe config', () => {
+  const derivat = deriveEventStrings(EDITIA_DE_TEST);
 
   it.each(Object.entries(CAPTURAT_EDITIA_7))('%s', (cheie, asteptat) => {
     expect(derivat[cheie as keyof typeof CAPTURAT_EDITIA_7]).toBe(asteptat);
@@ -61,7 +59,7 @@ describe('antrenamentele rămân constante de modul — nu țin de ediție', () 
 describe('derivarea urmează configul primit, nu instantaneul', () => {
   it('altă ediție → alte string-uri', () => {
     const altul = deriveEventStrings({
-      ...SNAPSHOT_CONFIG,
+      ...EDITIA_DE_TEST,
       number: 6,
       launchNumber: 6,
       eventName: 'Winter Trial',
@@ -81,7 +79,7 @@ describe('derivarea urmează configul primit, nu instantaneul', () => {
   });
 
   it('ordinalOverride bate tabelul de ordinale', () => {
-    const derivat = deriveEventStrings({ ...SNAPSHOT_CONFIG, ordinalOverride: 'aniversară' });
+    const derivat = deriveEventStrings({ ...EDITIA_DE_TEST, ordinalOverride: 'aniversară' });
     expect(derivat.EDITION_ORDINAL).toBe('aniversară');
   });
 });

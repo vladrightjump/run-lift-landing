@@ -1,19 +1,19 @@
 import type { Page } from '@playwright/test';
-import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 import { deriveEditionDates } from '../../src/shared/lib/config';
+import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { publicGiveaway, publicReel, publicStats, publicTrialConfig } from '../support/builders/public';
 import { member, obiectiv, panou } from '../support/builders/member';
 import { program } from '../support/builders/onlineProgram';
 import { saptamanaPublica } from '../support/builders/workouts';
 import { captureaza, type Cadru } from './captura';
 
-const { LAUNCH_DATE, LEADERBOARD_DATE, EVENT_DATE, REGISTRATION_DEADLINE } = deriveEditionDates(SNAPSHOT_CONFIG);
+const { LAUNCH_DATE, LEADERBOARD_DATE, EVENT_DATE, REGISTRATION_DEADLINE } = deriveEditionDates(EDITIA_DE_TEST);
 const MINUT = 60_000;
 const INAINTE_DE_LANSARE = LAUNCH_DATE.getTime() - 90 * MINUT;
 const INSCRIERI_DESCHISE = LEADERBOARD_DATE.getTime() - 90 * MINUT;
 const INSCRIERI_INCHISE = Math.min(REGISTRATION_DEADLINE.getTime() + 10 * MINUT, EVENT_DATE.getTime() - MINUT);
 const TOKEN = '123e4567-e89b-42d3-a456-426614174000';
-const { slots } = SNAPSHOT_CONFIG;
+const { slots } = EDITIA_DE_TEST;
 
 const participants = ['Andrei P.', 'Maria C.', 'Ion V.'].map((nume) => ({ nume }));
 const saptamana = [saptamanaPublica(1, { titlu: 'Intervale 1', corp: 'ÎNCĂLZIRE\n5 min alergare ușoară' })];

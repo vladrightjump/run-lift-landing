@@ -35,6 +35,9 @@ Pornește de la ediția publicată, cu numărul incrementat. Editează ce se sch
 - **Locuri**, **Lista de așteptare** și **Ocupate (valoare de rezervă)** — capacitatea, plus
   numărul pe care pagina îl arată dacă statisticile nu răspund (zero e răspunsul normal; o ciornă
   de ediție nouă pornește de la zero).
+- **Textele paginii** — titlul mare, textul de sub el, introducerea și etapele formatului, plus
+  rândurile „Pe scurt". Ciorna le copiază din ediția publicată, deci **citește-le înainte să
+  publici**; vezi mai jos.
 - **Homepage-ul arată** — Landing (înscrieri) sau Coming Soon.
 - **Secțiunile paginii** — ordinea și ce se ascunde. Numerele (01, 02…) se recalculează singure.
 
@@ -71,6 +74,19 @@ Sub titlu sunt **locurile folosite până acum**, dintr-un click — coordonatel
 citindu-le, iar cursele se întorc în aceleași două-trei parcuri. Câmpurile rămân editabile după.
 Pentru un loc nou: Google Maps → click dreapta pe punct → prima linie din meniu copiază `lat,lng`,
 apoi verifică-l cu linkul de sub câmp.
+
+#### Grupul „Textele paginii"
+
+*Numele evenimentului* apare în emailuri, în calendar și în descrierea scurtă, dar **nu** schimbă
+titlul mare al paginii. Titlul și descrierea formatului se scriu aici, ca să se potrivească mereu
+cu evenimentul anunțat:
+
+- *Titlul mare* are cel mult 40 de caractere. Ultimul cuvânt apare colorat, pe rândul lui, iar un
+  cuvânt lung micșorează singur titlul cât să încapă pe telefon.
+- Etapele rămân trei. Fotografiile lor țin de poziție, nu de nume.
+- La liste, fiecare rând din câmp e un rând pe pagină.
+- Un text gol oprește publicarea. O ediție publicată înainte ca grupul să existe arată textele
+  implicite din `src/shared/content/eventTexts.ts`.
 
 ### 2. Previzualizează
 Butonul „**Previzualizează**" deschide `/?config=draft` — pagina reală, randată din ciornă. Doar tu
@@ -246,7 +262,7 @@ avertizează dacă o faci, dar nu te oprește — sunt situații în care e inte
 ## Ce prind testele
 
 - `eventConfig.test.ts` — instantaneul transcrie `EDITION`; documentele nerandabile sunt respinse.
-- `formatCharacterization.test.ts` — string-urile derivate nu s-au schimbat la mutarea pe config.
+- `format.test.ts` — string-urile derivate nu s-au schimbat la mutarea pe config.
 - `eventConfigForm.test.ts` — regulile formularului (aceleași ca pe server).
 - `reperele.test.ts` — cronologia ediției, semnalele chihlimbar și mutarea în bloc a reperelor.
 - `sectionLayout.test.tsx` — ordinea, vizibilitatea și renumerotarea secțiunilor.

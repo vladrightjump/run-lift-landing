@@ -86,6 +86,8 @@ describe('fazele homepage-ului', () => {
   });
 
   it('o pagină de grup publicată goală păstrează meniul fără blocurile implicite', async () => {
+    // După eveniment: cât urmează, homepage-ul de grup îi arată cardul, cu titlul lui.
+    vi.useFakeTimers({ toFake: ['Date'], now: deriveEditionDates(SNAPSHOT_CONFIG).EVENT_END_DATE.getTime() + 1000 });
     raspunde('public_homepage', { body: { homepage_mode: 'race', pages: { group: [] } } });
     page('group');
     expect(await screen.findByRole('heading', { level: 1 })).toHaveProperty('textContent', 'Antrenamente în grup în Chișinău');

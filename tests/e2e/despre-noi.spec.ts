@@ -1,15 +1,13 @@
 import { test, expect, type NetworkFixture } from '../support/playwright';
 import { rpcResponse, functionReply, submitFormResponse } from '../support/responses';
+import { publicConfig } from '../support/builders/config';
+import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { publicHomepage, publicReel } from '../support/builders/public';
 import {
-  deriveEventStrings,
   TRAINING_WHERE,
   TRAINING_MAP_EMBED_SRC,
   TRAINING_MAP_DIRECTIONS_URL,
 } from '../../src/shared/content/format';
-import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
-
-const { EVENT_WHERE } = deriveEventStrings(SNAPSHOT_CONFIG);
 
 /**
  * Pagina /despre-noi — prezentare + formular de noutăți.
@@ -238,12 +236,15 @@ test.describe('Despre noi — conținut', () => {
    * mută de la o ediție la alta. Pe ediția 5 pagina a trimis oameni la Scările
    * de Granit pentru un antrenament de marți din Parcul Râșcani.
    */
-  test('„Unde ne antrenăm" arată locul antrenamentelor, nu al cursei', async ({ page }) => {
+  test('„Unde ne antrenăm" arată locul antrenamentelor, nu al cursei', async ({ page, network }) => {
+    // Cursa e pusă anume în alt loc: o ediție se poate ține și chiar pe terenul de antrenament.
+    const { venue } = EDITIA_DE_TEST;
+    network.use(rpcResponse('public_config', publicConfig({ venue })));
     await page.goto('/despre-noi');
     const orar = page.locator("[data-css~=\"dn-section\"]", { hasText: 'Unde ne antrenăm' });
 
     await expect(orar).toContainText(TRAINING_WHERE);
-    await expect(orar).not.toContainText(EVENT_WHERE);
+    await expect(orar).not.toContainText(venue.name);
 
     // Harta și direcțiile trebuie să ducă tot pe teren, nu la locul cursei.
     await expect(orar.locator('iframe')).toHaveAttribute('src', TRAINING_MAP_EMBED_SRC);

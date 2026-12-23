@@ -20,17 +20,17 @@ export function adminNavigationData(): Record<string, unknown> {
   };
 }
 
-export function adminControlsData(): Record<string, unknown> {
+export function adminControlsData(editie = SNAPSHOT_CONFIG.number): Record<string, unknown> {
   return {
     ...adminNavigationData(),
     admin_list_registrations: [
-      participant({ id: 'p1', nume: 'Ana Rusu', email: 'ana@exemplu.md', editie: SNAPSHOT_CONFIG.number }),
+      participant({ id: 'p1', nume: 'Ana Rusu', email: 'ana@exemplu.md', editie }),
     ],
     admin_list_waitlist: [
-      { id: 'w1', created_at: '2026-08-20T10:00:00Z', nume: 'Ion Ceban', telefon: '069000001', email: 'ion@exemplu.md', editie: SNAPSHOT_CONFIG.number },
+      { id: 'w1', created_at: '2026-08-20T10:00:00Z', nume: 'Ion Ceban', telefon: '069000001', email: 'ion@exemplu.md', editie },
     ],
     admin_list_editions: [
-      { editie: SNAPSHOT_CONFIG.number, participanti: 1, asteptare: 1, lansare: 0, prima: null, ultima: null, este_curenta: true },
+      { editie, participanti: 1, asteptare: 1, lansare: 0, prima: null, ultima: null, este_curenta: true },
     ],
     // Două clipuri: lista ordonabilă arată selectorul de poziție doar de la două.
     admin_list_training_reels: [

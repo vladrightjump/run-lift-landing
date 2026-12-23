@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { SUPABASE } from '../../src/shared/lib/backend';
 import { installAdminResponses } from '../support/admin';
+import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { member } from '../support/builders/member';
 import { functionReply, type ResponseOptions } from '../support/responses';
 import { expect, test } from '../support/playwright';
@@ -40,7 +41,8 @@ export function captureaza(cadru: Cadru) {
     test.describe(`${viewport.width}px`, () => {
       test.use({ viewport });
       test(cadru.nume, async ({ page, network, baseURL }) => {
-        installAdminResponses(network, cadru.raspunsuri ?? {});
+        // Aceeași ediție în ambele versiuni, chiar dacă una și-a aliniat instantaneul din cod.
+        installAdminResponses(network, { public_config: EDITIA_DE_TEST, ...cadru.raspunsuri });
         if (cadru.functie) network.use(functionReply(...cadru.functie));
         // Hărți, clipuri și postere: conținut din afara site-ului, diferit de la o rulare la alta.
         await page.route(

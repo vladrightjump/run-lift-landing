@@ -1,8 +1,8 @@
 import type { Locator } from '@playwright/test';
-import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 import type { EcranRegistru } from '../../src/features/admin/navigatie/adminNavigatie';
 import { adminControlsData } from './builders/admin';
 import { configRow } from './builders/config';
+import { EDITIA_DE_TEST } from './builders/editiaDeTest';
 import { dateFeedback } from './builders/feedback';
 import { dateGiveaway, participareGiveaway } from './builders/giveaway';
 import { obiectiv, omCuObiective } from './builders/member';
@@ -23,13 +23,14 @@ const sala = {
   }],
   comenzi: [comandaSala()],
 };
-const editie = SNAPSHOT_CONFIG.number;
+const editie = EDITIA_DE_TEST.number;
 export const raspunsuriEcrane = {
   ...salaBrowserResponses(sala),
-  ...adminControlsData(),
+  ...adminControlsData(editie),
+  public_config: EDITIA_DE_TEST,
   admin_sala_date: sala,
   admin_list_weekly_workout: [workout({ titlu: 'Forță și tempo' })],
-  admin_get_event_config: [configRow({ editie })],
+  admin_get_event_config: [configRow({ editie, config: EDITIA_DE_TEST })],
   admin_list_email_log: [logEntry({
     id: 'trimis', subiect: 'Confirmare înscriere Run + Lift', email: 'ana@exemplu.md', editie,
   })],

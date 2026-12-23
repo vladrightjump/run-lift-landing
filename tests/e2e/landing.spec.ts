@@ -14,7 +14,7 @@ const { LAUNCH_DATE } = deriveEditionDates(SNAPSHOT_CONFIG);
 const TOTAL_SLOTS = SNAPSHOT_CONFIG.slots.total;
 
 /**
- * Landing-ul ediției curente („Hyrox Trial") — conținut + logica de reveal.
+ * Landing-ul ediției curente — conținut + logica de reveal.
  * public_stats e mock-uit (fără DB reală). Ceasul e fixat înainte de eveniment
  * (dar avansează), ca să fie și după ora lansării (deci „/" arată landing-ul),
  * și înainte de eveniment (deci countdown-ul de start e activ).

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { SNAPSHOT_CONFIG } from '../../../../../shared/content/eventConfig';
+import { EDITIA_DE_TEST } from '../../../../../../tests/support/builders/editiaDeTest';
 
 import { rand, randeaza, deschideCiorna, deschideDialogEditieNoua, creeazaPrinDialog, deschideGrupurile, camp, listEventConfig, saveEventConfigDraft, publishEventConfig } from './test-support';
 
@@ -20,10 +21,11 @@ describe('dialogul de ediție nouă', () => {
   });
 
   it('anunțul ediției nu mai rămâne în urmă', async () => {
+    listEventConfig.mockResolvedValue([rand({ config: { ...EDITIA_DE_TEST, number: SNAPSHOT_CONFIG.number } })]);
     await creeazaPrinDialog('2026-10-03', '09:00');
     deschideGrupurile();
-    // Copiat, ar fi rămas pe 2026-09-03T12:00 — un moment deja consumat.
-    expect(camp('Se anunță ediția').value).not.toBe(SNAPSHOT_CONFIG.launchAt.slice(0, 16));
+    // Copiat, ar fi rămas pe 2026-09-17T12:00 — un moment deja consumat.
+    expect(camp('Se anunță ediția').value).not.toBe(EDITIA_DE_TEST.launchAt.slice(0, 16));
     expect(camp('Se anunță ediția').value.startsWith('2026-10-01')).toBe(true);
   });
 
