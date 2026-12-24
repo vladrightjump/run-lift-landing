@@ -79,6 +79,26 @@ describe('diferenteFataDePublicat', () => {
     expect(lista[0].acum).toBe('Cum arată la noi');
   });
 
+  it('textele paginii apar cu eticheta lor, fiecare etapă separat', () => {
+    const { texts } = publicat;
+    const lista = dif({
+      ...publicat,
+      texts: {
+        heroTitle: 'Titlu nou',
+        heroDescription: 'Descriere nouă',
+        formatIntro: 'Introducere nouă',
+        steps: [texts.steps[0], { ...texts.steps[1], details: ['Un detaliu nou'] }, texts.steps[2]],
+        summary: ['Primul punct', 'Al doilea punct'],
+      },
+    });
+    expect(etichete(lista)).toEqual([
+      'Titlul mare', 'Textul de sub titlu', 'Introducerea formatului', 'Etapa 2', 'Pe scurt',
+    ]);
+    expect(lista[0]).toMatchObject({ inainte: texts.heroTitle, acum: 'Titlu nou' });
+    expect(lista[3].acum).toContain('Un detaliu nou');
+    expect(lista[4].acum).toBe('Primul punct · Al doilea punct');
+  });
+
   it('reminderele se scriu în ordinea plecării, cu cele oprite în paranteze', () => {
     const lista = dif({
       ...publicat,

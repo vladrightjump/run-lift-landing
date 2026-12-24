@@ -53,9 +53,9 @@ export function AdaugaEmail({ member, update, sectiune }: {
     </> : <>
       {pas === 'adresa' && <p>Acum intri în cont doar din Telegram. Cu un email poți intra și fără bot, iar înscrierile făcute cu el apar aici.</p>}
       <form className={kit.form} onSubmit={submit}>
-        {pas === 'adresa' ? <Field compact key="adresa" label="Adresa de email" type="email" autoComplete="email" autoCapitalize="none" required maxLength={254}
+        {pas === 'adresa' ? <Field compact label="Adresa de email" type="email" autoComplete="email" autoCapitalize="none" required maxLength={254}
           placeholder="nume@exemplu.md" value={email} readOnly={ocupat} onChange={(e) => setEmail(e.target.value)} />
-          : <Field compact key="cod" label="Cod din email" type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
+          : <Field compact label="Cod din email" type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
             placeholder="000000" required value={cod} readOnly={ocupat} onChange={(e) => setCod(e.target.value)} />}
         <div className={kit.actiuni}>
           <Button compact size="large" type="submit" disabled={ocupat}>{ocupat ? 'Se verifică…' : pas === 'adresa' ? 'Trimite codul' : 'Confirmă emailul'}</Button>

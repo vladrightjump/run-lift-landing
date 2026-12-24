@@ -89,6 +89,28 @@ test.describe('Landing — conținut', () => {
     expect(depasire).toBeLessThanOrEqual(0);
   });
 
+  test('formatul și „Pe scurt” vin din documentul publicat', async ({ page, network }) => {
+    const [prima, ...restul] = DEFAULT_TEXTS.steps;
+    network.use(rpcResponse('public_config', publicConfig({
+      texts: {
+        ...DEFAULT_TEXTS,
+        formatIntro: 'O introducere nouă',
+        steps: [{ name: 'START', intro: 'O etapă nouă', details: ['Un detaliu nou'] }, ...restul],
+        summary: ['Un punct nou'],
+      },
+    })));
+    await page.goto('/?preview=landing');
+    await expect(page.getByText('O introducere nouă')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'START' })).toBeVisible();
+    await expect(page.getByRole('tabpanel')).toContainText('O etapă nouă');
+    await expect(page.getByRole('tabpanel')).toContainText('Un detaliu nou');
+    await expect(page.getByText(prima.intro)).toHaveCount(0);
+
+    await page.goto('/inscriere');
+    await page.getByRole('button', { name: /pe scurt/i }).click();
+    await expect(page.getByText('Un punct nou')).toBeVisible();
+  });
+
   test('format: etapele RUN / LIFT / REPEAT', async ({ page }) => {
     await page.goto('/?preview=landing');
     for (const t of ['RUN', 'LIFT', 'REPEAT']) {

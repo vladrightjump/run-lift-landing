@@ -84,6 +84,7 @@
     color: var(--color-text-soft);
     animation: fade-up var(--dur-reveal) ease-out var(--dur) both;
   }
+  .cs-sub a { color: var(--color-accent); }
   /* Butonul comun (`Button`), așezat într-o pagină scurtă. Cel principal intră odată cu
      textul și pulsează încet. */
   .actiune { margin-top: var(--space-6); }
