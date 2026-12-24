@@ -3,8 +3,8 @@
  * într-un singur loc. Componentele și testele importă de aici, ca să nu mai
  * existe „8 august"/„a patra"/„06:30" scrise de mână prin cod.
  *
- * Proza statică (descrieri RUN/LIFT/REPEAT, valori) NU stă aici — rămâne în
- * componente. Aici e doar ce se schimbă de la o ediție la alta.
+ * Textele paginii (titlul, etapele RUN/LIFT/REPEAT, „Pe scurt”) NU stau aici:
+ * vin din documentul ediției, iar valorile lor implicite sunt în `eventTexts.ts`.
  *
  * Datele se derivă din componentele calendaristice ale string-ului local
  * (`EDITION.start` etc.), NU din `Date` + fusul mașinii — ca ziua/ziua-săptămânii
