@@ -2,7 +2,7 @@ import { TOATE_ECRANELE } from '../../src/features/admin/navigatie/adminNavigati
 import { trialBrowserConfig, trialBrowserData } from '../support/builders/trialBrowser';
 import { continutEcran, raspunsuriEcrane } from '../support/adminEcrane';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
-import { member } from '../support/builders/member';
+import { antrenamenteRegulate, member } from '../support/builders/member';
 import { captureaza, type Cadru } from './captura';
 
 const raspunsuri = {
@@ -16,6 +16,14 @@ const invitatii = {
   admin_organizer: ({ p_action }: { p_action: string }) => p_action === 'invites'
     ? [{ email: 'invitat@gmail.com', expires_at: '2026-10-21T09:00:00Z' }]
     : [{ username: 'organizator', self: true, google: true }],
+};
+const cuRealizari = {
+  ...raspunsuri,
+  admin_sala_date: {
+    ...raspunsuriEcrane.admin_sala_date,
+    antrenamente: antrenamenteRegulate.map(({ date }) => ({ id: date, session_date: date, starts_at: '06:30', location: 'Parc', status: 'done', poll_sent: true })).reverse(),
+    raspunsuri: antrenamenteRegulate.filter((z) => z.came).map(({ date }) => ({ session_id: date, member_id: 'm0', response: 'yes', is_first_training: false, responded_at: `${date}T03:00:00Z` })),
+  },
 };
 const editieNoua = EDITIA_DE_TEST.number + 1;
 
@@ -77,6 +85,20 @@ const CADRE: Cadru[] = [
     nume: 'admin-ceas', url: '/admin#grup-bot', admin: true, raspunsuri, fereastra: true,
     pregateste: (p) => p.getByLabel('Ora sondajului').press('F4'),
     gata: (p) => p.getByRole('dialog', { name: 'Alege ora' }),
+  },
+  {
+    nume: 'admin-regula-realizare', url: '/admin#grup-realizari', admin: true, raspunsuri: cuRealizari,
+    // Pragul de 10 mutat la 15: bara de jos spune ce dispare din conturi.
+    pregateste: async (p) => {
+      await p.getByRole('button', { name: 'Schimbă: 10 antrenamente' }).click();
+      await p.getByLabel('La câte antrenamente').fill('15');
+    },
+    gata: (p) => p.getByRole('group', { name: 'Cum arată felicitarea' }),
+  },
+  {
+    nume: 'admin-dialog-profil-membru', url: '/admin#grup-membri', admin: true, raspunsuri: cuRealizari, fereastra: true,
+    pregateste: (p) => p.getByRole('button', { name: 'Profil pentru Ana Rusu' }).click(),
+    gata: (p) => p.getByRole('dialog', { name: 'Profil membru' }),
   },
 ];
 

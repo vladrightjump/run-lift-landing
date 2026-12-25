@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { animate } from 'motion/mini';
 import { useCountUp } from '../../../shared/lib/useCountUp';
 import type { Panou } from '../data/usePanou';
-import type { Progres } from '../lib/progres';
+import type { Progres } from '../../../shared/lib/prezente';
 import { ConectareTelegram } from './ConectareTelegram';
 import ascuns from '../../../shared/ui/Ascuns.module.css';
 import kit from './Kit.module.css';
@@ -41,7 +41,7 @@ function Cifra({ valoare, text }: { valoare: number; text: string }) {
 export function CardProgres({ sursa, cifre, conectare = true }: { sursa: Panou; cifre?: Progres; conectare?: boolean }) {
   const panou = sursa.panou!;
   return <section className={kit.sectiune} aria-label="Progresul meu"><h2>Progresul meu</h2>
-    {!cifre ? <div className={styles.gol}><p>Antrenamentele tale sunt numărate în grupul de Telegram. Conectează-l și vezi aici luna, seria și insignele.</p>
+    {!cifre ? <div className={styles.gol}><p>Antrenamentele tale sunt numărate în grupul de Telegram. Conectează-l și vezi aici luna, seria și realizările.</p>
         {conectare && <ConectareTelegram sursa={sursa} text="Conectează Telegram" />}</div>
       : !cifre.total ? <p>Primul antrenament confirmat pornește numărătoarea. Apasă „Vin” și ne vedem acolo.</p>
       : <div className={styles.randuri}>

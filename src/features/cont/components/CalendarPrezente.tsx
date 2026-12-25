@@ -1,7 +1,6 @@
 import type { Dashboard } from '../../../shared/lib/member';
-import { ziScurta } from '../../../shared/lib/formatare';
-import { lunaCuAn } from '../lib/date';
-import { peLuni } from '../lib/progres';
+import { lunaCuAn, ziScurta } from '../../../shared/lib/formatare';
+import { peLuni } from '../../../shared/lib/prezente';
 import kit from './Kit.module.css';
 import styles from './CalendarPrezente.module.css';
 

@@ -1,3 +1,5 @@
+import { aziLaChisinau, oraLaChisinau } from '../../../../shared/lib/formatare';
+import type { Zi } from '../../../../shared/lib/prezente';
 import type { SalaAntrenament, SalaDate, SalaMembru } from './api';
 import { urmatorulSondaj } from './sondaj';
 import type { StatSession } from './statistici';
@@ -37,6 +39,19 @@ export const sesiuniPentruStatistici = (d: SalaDate) => {
     }
     return { ...a, attendance, eligibleIds };
   });
+};
+
+/** Antrenamentele începute până `acum`, cu prezența unui om: aceleași zile pe care le vede și el în cont. */
+export const zileleMembrului = (d: SalaDate, membru: string, acum: number): Zi[] => {
+  const venit = new Set(d.raspunsuri.filter((r) => r.member_id === membru && r.response === 'yes').map((r) => r.session_id));
+  const azi = aziLaChisinau(acum);
+  const inceput = (a: SalaAntrenament) => {
+    const [h, m] = a.starts_at.split(':').map(Number);
+    return a.session_date < azi || (a.session_date === azi && h + m / 60 <= oraLaChisinau(acum));
+  };
+  return d.antrenamente.filter((a) => a.status !== 'cancelled' && inceput(a))
+    .map((a) => ({ date: a.session_date, came: venit.has(a.id) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
 };
 
 /** Zilele de antrenament anulate (`YYYY-MM-DD`), pentru `urmatorulSondaj`. */

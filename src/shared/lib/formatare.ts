@@ -17,6 +17,9 @@
  * numărătoarea inversă.
  */
 
+/** „19 antrenamente", „20 de antrenamente", „101 antrenamente". De la doi în sus. */
+export const cuDe = (n: number, multi: string): string => `${n} ${n % 100 === 0 || n % 100 >= 20 ? 'de ' : ''}${multi}`;
+
 const caData = (valoare: Date | string): Date =>
   valoare instanceof Date ? valoare : new Date(valoare);
 
@@ -97,3 +100,7 @@ export const dinCalendar = (optiuni: Intl.DateTimeFormatOptions) => {
 export const ziuaSaptamanii = dinCalendar({ weekday: 'long' });
 /** „29 dec" */
 export const ziScurta = dinCalendar({ day: 'numeric', month: 'short' });
+/** „29 dec. 2026" */
+export const ziCuAn = dinCalendar({ day: 'numeric', month: 'short', year: 'numeric' });
+/** „decembrie 2026" */
+export const lunaCuAn = dinCalendar({ month: 'long', year: 'numeric' });

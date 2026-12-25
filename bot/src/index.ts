@@ -171,7 +171,7 @@ if (schedulerEnabled()) cron.schedule(
         const birthdayStarted = performance.now();
         void scheduleBirthdayGreetings(process.env.TELEGRAM_GROUP_CHAT_ID, localToday, hhmm)
           .catch((error) => unreportedFailure("birthday.schedule", birthdayStarted, error));
-        // Milestone shout-outs and, on the 1st, last month's recap (from 10:00).
+        // On the 1st, last month's recap (from 10:00).
         const postsStarted = performance.now();
         void scheduleGroupPosts(process.env.TELEGRAM_GROUP_CHAT_ID, localToday, hhmm)
           .catch((error) => unreportedFailure("stats.schedule", postsStarted, error));

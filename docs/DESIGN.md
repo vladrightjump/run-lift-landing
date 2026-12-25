@@ -62,7 +62,7 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `Card` | o cutie | `highlighted`; `as`: `div`, `section`, `article` |
 | `DateField`, `CampTimp` | o dată, o oră sau amândouă; `DateField` vine cu eticheta lui | `type`: `date`, `time`, `datetime-local` |
 | `CampNumar` | un număr, cu minus și plus | |
-| `Comutator` | ceva pornit sau oprit, care se aplică pe loc | |
+| `Comutator` | ceva pornit sau oprit, care se aplică pe loc; într-un ecran cu bară de salvare, odată cu restul | |
 | `Segmente` | câteva vederi sau formate lipite; cu `multe`, se pot aprinde mai multe | `multe` |
 | `Calendar`, `Ceas` | piesele din care e făcut `CampTimp`, când stau direct în pagină | |
 | `Tabs` | taburi după modelul WAI-ARIA | `variant`: `large`, `line`, `plutitor` |
@@ -71,6 +71,8 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `MeniuActiuni`, `GrupRadio` | acțiunile unui rând și o alegere din câteva, în admin | |
 | `Icon` | pictogramele | `marime` |
 | `Notificare`, `NotificariZona` | ce s-a întâmplat fără tine: un card cu semn, titlu, detaliu și cel mult o acțiune; stă în pagină sau apare de la sine în zona din dreapta sus (sus, pe telefon) și pleacă după 8 secunde | `ton`: `accent`, `simplu`; `insigna` înlocuiește semnul rotund |
+| `Insigna` | semnul unei realizări: un tur de pistă în jurul cifrei. Se pune și în `Notificare`, prin `insigna` | `obtinuta`; `noua` aleargă turul o dată; mărimea din `--insigna` |
+| `Realizari` | lista realizărilor unui om, obținute și următoare, aceeași în cont și în admin | `subtitlu`: `h3`, `h4` |
 | `Toast`, `ToastAdmin` | mesajul scurt de pe site; cel din admin poate avea „Anulează” | |
 | `AccessLayout`, `CadruScurt` | cadrul paginilor de autentificare; cel al paginilor scurte deschise din email | |
 | `Pagina`, `Bara` | fondul unei pagini publice, cu turnanta din colț, și bara ei de sus | |
@@ -78,8 +80,8 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 `compact` pe `Button`, câmpuri și `Card` dă litere de text și colțuri rotunjite: ecranele de
 cont și adminul. Fără el, butonul are litere de afiș, ca pe site.
 
-Nu există componente pentru tabele sau insigne: fiecare tabel din admin are altă structură, iar
-o componentă comună ar fi ascuns-o. Dacă apar două la fel, atunci se scoate una.
+Nu există o componentă pentru tabele: fiecare tabel din admin are altă structură, iar o componentă
+comună ar fi ascuns-o. Dacă apar două la fel, atunci se scoate una.
 
 ### Tema „linii"
 

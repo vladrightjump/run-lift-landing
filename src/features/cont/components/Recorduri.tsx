@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Panou } from '../data/usePanou';
-import { ziCuAn } from '../lib/date';
+import { ziCuAn } from '../../../shared/lib/formatare';
 import { citesteTimp, PROBE, recorduri, scrieTimp } from '../lib/progres';
 import { Field, SelectField } from '../../../shared/ui/Field';
 import { Button } from '../../../shared/ui/Button';

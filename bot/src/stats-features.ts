@@ -1,21 +1,22 @@
-// /eu, the milestone shout-outs and the monthly recap.
+// /eu and the monthly recap.
 //
 // The numbers are computed in `lib/stats.ts`; this file reads the data, claims
-// each group post once and sends it. The claims live in
+// the recap once and sends it. The claims live in
 // `public.bot_announcements` (supabase-migration-bot-anunturi.sql). Until that
-// migration is applied the two group posts are simply skipped: without a
-// durable claim a restart could post the same message twice. /eu needs no
-// migration.
+// migration is applied the recap is simply skipped: without a durable claim a
+// restart could post it twice. /eu needs no migration.
+//
+// Personal milestones are not posted anywhere (Vlad, 25 Dec 2026): each member
+// sees their own in their account on the site, and the organizers in the admin.
 
 import { ACCOUNT_BUTTON } from './account-entry.js';
 import { botFailure } from './lib/log.js';
 import { createAdminClient } from './lib/supabase.js';
 import { sendMessage, type InlineKeyboard } from './lib/telegram.js';
 import {
-  memberStats, milestonesOn, milestoneText, monthRecap, myStatsText, previousMonth, recapText,
+  memberStats, monthRecap, myStatsText, previousMonth, recapText,
   visits, monthOf, type HeldSession, type Visit, type YesRow,
 } from './lib/stats.js';
-import { shiftLocalDate } from './lib/tz.js';
 
 const PAGE = 1000;
 
@@ -77,7 +78,7 @@ export const myStatsPorts = (today: string): MyStatsPorts => ({
   send: (chatId, html, keyboard) => sendMessage(chatId, html, { parse_mode: 'HTML', ...(keyboard && { reply_markup: { inline_keyboard: keyboard } }) }),
 });
 
-// ── Group posts: milestones and the monthly recap ──────────────────────────
+// ── Group post: the monthly recap ──────────────────────────────────────────
 
 type Claim = 'claimed' | 'taken' | 'unavailable';
 
@@ -85,36 +86,10 @@ export interface GroupPostPorts {
   group: string;
   today: string;
   stats(): Promise<StatsData>;
-  names(ids: string[]): Promise<Map<string, string>>;
   /** Inserts the key; `taken` when it exists, `unavailable` when the table is missing. */
-  claim(key: string, kind: 'milestone' | 'monthly_recap'): Promise<Claim>;
+  claim(key: string): Promise<Claim>;
   finish(keys: string[], outcome: 'sent' | 'failed'): Promise<void>;
   post(html: string): Promise<boolean>;
-}
-
-/**
- * Milestones reached on the trainings of the last three days, before today.
- * Three days so that a day the bot was down still gets its post; the claim
- * keeps a milestone from being announced twice.
- */
-export async function runMilestones(ports: GroupPostPorts): Promise<boolean> {
-  const { held, all } = await ports.stats();
-  const days = [1, 2, 3].map((n) => shiftLocalDate(ports.today, -n));
-  const dates = held.map((s) => s.session_date).filter((d) => days.includes(d));
-  const reached = milestonesOn(all, dates);
-  if (!reached.length) return true;
-  const claimed: typeof reached = [];
-  for (const m of reached) {
-    const result = await ports.claim(`milestone:${m.member_id}:${m.count}`, 'milestone');
-    if (result === 'unavailable') return true;
-    if (result === 'claimed') claimed.push(m);
-  }
-  if (!claimed.length) return true;
-  const names = await ports.names(claimed.map((m) => m.member_id));
-  const items = claimed.map((m) => ({ name: names.get(m.member_id) ?? 'Un membru', count: m.count }));
-  const ok = await ports.post(milestoneText(items));
-  await ports.finish(claimed.map((m) => `milestone:${m.member_id}:${m.count}`), ok ? 'sent' : 'failed');
-  return true;
 }
 
 /** On the 1st of the month: last month's recap, once. */
@@ -125,7 +100,7 @@ export async function runMonthlyRecap(ports: GroupPostPorts): Promise<boolean> {
   const recap = monthRecap(all, held, month);
   if (recap.trainings === 0) return true;
   const key = `recap:${month}`;
-  if (await ports.claim(key, 'monthly_recap') !== 'claimed') return true;
+  if (await ports.claim(key) !== 'claimed') return true;
   const ok = await ports.post(recapText(recap));
   await ports.finish([key], ok ? 'sent' : 'failed');
   return true;
@@ -138,13 +113,8 @@ const groupPostPorts = (group: string, today: string): GroupPostPorts => ({
   group,
   today,
   stats: () => readStats(today),
-  async names(ids) {
-    const { data, error } = await createAdminClient().from('members').select('id, full_name').in('id', ids);
-    if (error) throw error;
-    return new Map((data ?? []).map((m: { id: string; full_name: string }) => [m.id, m.full_name]));
-  },
-  async claim(key, kind) {
-    const { error } = await createAdminClient().from('bot_announcements').insert({ key, kind });
+  async claim(key) {
+    const { error } = await createAdminClient().from('bot_announcements').insert({ key, kind: 'monthly_recap' });
     if (!error) return 'claimed';
     if (error.code === '23505') return 'taken';
     if (missingTable(error)) return 'unavailable';
@@ -168,15 +138,11 @@ const groupPostPorts = (group: string, today: string): GroupPostPorts => ({
 });
 
 /**
- * Once a day from 10:00: the milestones of the last days and, on the 1st, the
- * monthly recap. A failed read retries every 15 minutes the same day.
+ * Once a day from 10:00: on the 1st, the monthly recap. A failed read retries
+ * every 15 minutes the same day.
  */
 export function createGroupPostScheduler({
-  run = async (group: string, today: string) => {
-    const ports = groupPostPorts(group, today);
-    await runMonthlyRecap(ports);
-    await runMilestones(ports);
-  },
+  run = async (group: string, today: string) => { await runMonthlyRecap(groupPostPorts(group, today)); },
   now = () => Date.now(),
 }: { run?: (group: string, today: string) => Promise<void>; now?: () => number } = {}) {
   let done: string | undefined;

@@ -3,7 +3,7 @@ import { deriveEditionDates } from '../../src/shared/lib/config';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { publicGiveaway, publicReel, publicStats, publicTrialConfig } from '../support/builders/public';
 import { dateCeas } from '../support/builders/ceas';
-import { member, obiectiv, panou } from '../support/builders/member';
+import { antrenamenteRegulate, member, obiectiv, panou } from '../support/builders/member';
 import { program } from '../support/builders/onlineProgram';
 import { saptamanaPublica } from '../support/builders/workouts';
 import { captureaza, type Cadru } from './captura';
@@ -58,6 +58,10 @@ const contActiv = {
 const ceas = dateCeas('2026-10-07');
 const faraNopti = {
   ...ceas, days: ceas.days.map((z) => ({ ...z, sleep: null, resting: null, hrv: null })), workouts: ceas.workouts.slice(-2),
+};
+const cuRealizari = {
+  google_member: (cerere: { p_action: string }) => cerere.p_action.startsWith('dash')
+    ? panou({ user_id: member.user_id, linked: true, trainings: antrenamenteRegulate }) : membru,
 };
 const cuCeas = (member_watch: object) => ({ ...contActiv, member_watch });
 const fila = (name: string) => (page: Page) => page.getByRole('tab', { name }).click();
@@ -159,6 +163,10 @@ const CADRE: Cadru[] = [
     nume: `cont-${nume.toLowerCase()}`, url: '/cont', cont: true, raspunsuri: contActiv, pregateste: fila(nume),
     gata: (p) => p.getByRole('tab', { name: nume, selected: true }),
   })),
+  {
+    nume: 'cont-realizari', url: '/cont', cont: true, raspunsuri: cuRealizari, pregateste: fila('Progres'),
+    gata: (p) => p.getByRole('tab', { name: 'Progres', selected: true }),
+  },
   {
     nume: 'cont-formulare', url: '/cont', cont: true, raspunsuri: contActiv,
     pregateste: async (p) => {

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  memberStats, milestonesOn, milestoneText, monthRecap, myStatsText, previousMonth, recapText, visits, weekStart, weekStreaks,
+  countMilestones, memberStats, monthRecap, myStatsText, previousMonth, recapText, visits, weekStart, weekStreaks,
   type HeldSession, type Visit,
 } from '../src/lib/stats.js';
-import { createGroupPostScheduler, readAll, runMilestones, runMonthlyRecap, handleMyStats, type GroupPostPorts } from '../src/stats-features.js';
+import { createGroupPostScheduler, readAll, runMonthlyRecap, handleMyStats, type GroupPostPorts } from '../src/stats-features.js';
 
 const held = (dates: string[]): HeldSession[] => dates.map((d) => ({ id: 's' + d, session_date: d }));
 const v = (member: string, dates: string[]): Visit[] => dates.map((d) => ({ member_id: member, session_date: d }));
@@ -61,12 +61,11 @@ test('myStatsText escapes the name and explains an empty history', () => {
   assert.match(text, /mai ai 9/);
 });
 
-test('milestonesOn finds the exact training where a running count hits a milestone', () => {
+test('countMilestones counts the exact training where a running count hits a milestone', () => {
   const dates = Array.from({ length: 12 }, (_, i) => `2026-10-${String(i + 1).padStart(2, '0')}`);
   const all = [...v('a', dates), ...v('b', dates.slice(0, 9))];
-  assert.deepEqual(milestonesOn(all, ['2026-10-10']), [{ member_id: 'a', count: 10, session_date: '2026-10-10' }]);
-  assert.deepEqual(milestonesOn(all, ['2026-10-11']), []);
-  assert.match(milestoneText([{ name: 'A & B', count: 10 }]), /A &amp; B<\/b> — 10 antrenamente/);
+  assert.equal(countMilestones(all, ['2026-10-10']), 1);
+  assert.equal(countMilestones(all, ['2026-10-11']), 0);
 });
 
 test('monthRecap compares with the previous month and counts new people', () => {
@@ -106,7 +105,6 @@ function ports(over: Partial<GroupPostPorts> = {}) {
     group: '-1',
     today: '2026-12-11',
     stats: async () => ({ held: held(dates), all: v('a', dates) }),
-    names: async (ids) => new Map(ids.map((id) => [id, 'Ana'])),
     claim: async (key) => (claims.has(key) ? 'taken' : (claims.add(key), 'claimed')),
     finish: async (keys, outcome) => { finished.push([keys, outcome]); },
     post: async (html) => { posts.push(html); return true; },
@@ -114,21 +112,6 @@ function ports(over: Partial<GroupPostPorts> = {}) {
   };
   return { p, claims, posts, finished };
 }
-
-test('milestones post once, even when the job runs again', async () => {
-  const f = ports();
-  await runMilestones(f.p);
-  await runMilestones(f.p);
-  assert.equal(f.posts.length, 1);
-  assert.match(f.posts[0], /Ana<\/b> — 10 antrenamente/);
-  assert.deepEqual(f.finished, [[['milestone:a:10'], 'sent']]);
-});
-
-test('milestones are skipped while the claims table is missing', async () => {
-  const f = ports({ claim: async () => 'unavailable' });
-  await runMilestones(f.p);
-  assert.equal(f.posts.length, 0);
-});
 
 test('the monthly recap goes only on the 1st, for the month before, once', async () => {
   const f = ports();
@@ -140,6 +123,13 @@ test('the monthly recap goes only on the 1st, for the month before, once', async
   assert.equal(g.posts.length, 1);
   assert.match(g.posts[0], /decembrie 2026/);
   assert.ok(g.claims.has('recap:2026-12'));
+  assert.deepEqual(g.finished, [[['recap:2026-12'], 'sent']]);
+});
+
+test('the recap is skipped while the claims table is missing', async () => {
+  const f = ports({ today: '2027-01-01', claim: async () => 'unavailable' });
+  await runMonthlyRecap(f.p);
+  assert.equal(f.posts.length, 0);
 });
 
 test('the scheduler waits for 10:00, runs once a day and retries after 15 minutes', async () => {

@@ -261,11 +261,13 @@ locul, ziua) și arată la sfârșit ce se va întâmpla.
 | `/eu` | Statisticile tale; îl au și membrii, în privat |
 | `/ajutor` | Lista comenzilor |
 
-**Anunțurile automate din grup.** De la 10:00, botul felicită în grup pe cine a atins 10, 25,
-50, 75, 100… antrenamente (cu antrenamentele din ultimele trei zile), iar pe 1 ale lunii postează
-rezumatul lunii trecute: câte antrenamente, câți oameni diferiți, media, cel mai plin antrenament
-și câți au venit prima dată. Fiecare anunț pleacă o singură dată; au nevoie de migrarea
-`supabase-migration-bot-anunturi.sql` (până atunci, botul sare peste ele).
+**Rezumatul lunar din grup.** Pe 1 ale lunii, de la 10:00, botul postează rezumatul lunii trecute:
+câte antrenamente, câți oameni diferiți, media, cel mai plin antrenament, câți au venit prima dată
+și câte praguri (10, 25, 50… antrenamente) s-au atins, fără nume. Pleacă o singură dată.
+
+**Realizările nu se anunță în grup.** Fiecare și le vede pe ale lui în cont, la **Progres**, iar
+organizatorii pe ale oricui, în **Membrii grupului → Profil**. Regulile sunt în
+[`docs/features/panou-membru.md`](docs/features/panou-membru.md#realizările).
 
 Zilele se scriu `azi`, `mâine`, numele zilei (cu sau fără diacritice) sau `15.10` / `15 oct`; ora
 `7:30` sau `07.30`.

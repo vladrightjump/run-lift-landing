@@ -66,6 +66,7 @@ export const continutEcran: Record<EcranRegistru['cheie'], (ecran: Locator) => L
   'grup-membri': textVizibil('@alergator_nou'),
   'grup-donatii': textVizibil('Maria Ionescu · 1234'),
   'grup-obiective': textVizibil('Primii 5 km fără pauză'),
+  'grup-realizari': (ecran) => ecran.getByRole('heading', { name: 'Săptămâni la rând' }),
   'grup-feedback': textVizibil(sugestie),
   'grup-probe': (ecran) => ecran.getByRole('button', { name: /Ana Rusu/ }),
   'grup-bot': (ecran) => ecran.getByRole('heading', { name: 'Ultimele comenzi' }),

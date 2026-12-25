@@ -1,16 +1,18 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { antrenament, member, obiectiv, panou, session } from '../../../tests/support/builders/member';
 import { server } from '../../../tests/support/vitest.setup';
 import { rpcHandler } from '../../../tests/support/handlers';
 import { SUPABASE } from '../../shared/lib/backend';
+import { aziLaChisinau } from '../../shared/lib/formatare';
 import { memberRequest } from '../../shared/lib/member';
+import { mutaZile } from '../../shared/lib/zile';
 import { ContPage } from './ContPage';
 
 // jsdom n-are `matchMedia`; cu mișcarea redusă, cifrele apar direct.
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })); });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.removeItem('runlift-member'); sessionStorage.clear(); window.history.replaceState(null, '', '/'); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); window.history.replaceState(null, '', '/'); });
 
 it('verifică emailul, păstrează datele private și permite cererea de grup doar după conectare', async ()=>{
   const actions:string[] = [];
@@ -197,6 +199,79 @@ it('când panoul nu răspunde, restul contului rămâne folosibil', async () => 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Reîncarcă' })).toBeTruthy(), { timeout: 5000 });
   fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
   expect(screen.getByRole('button', { name: 'Salvează profilul' })).toBeTruthy();
+});
+
+/** Lista din tabul Progres apare abia după ce sosesc regulile: fără ea, „nu e nicio felicitare” ar trece prea devreme. */
+const realizarileAuAjuns = () => screen.findByRole('list', { name: 'Obținute', hidden: true });
+
+it('felicită o singură dată pentru realizările noi și duce la ele', async () => {
+  const azi = aziLaChisinau();
+  const nou = { linked: true, trainings: [{ date: mutaZile(azi, -1), came: true }] };
+  serverPanou(inGrup, panou(nou));
+  const card = within(await screen.findByRole('region', { name: 'Felicitări' }));
+  expect(card.getByText('Felicitări, Ana!')).toBeTruthy();
+  expect(card.getByText('Ai venit la primul tău antrenament.')).toBeTruthy();
+  fireEvent.click(card.getByRole('button', { name: 'Vezi realizările' }));
+  expect(screen.getByRole('tab', { name: 'Progres' }).getAttribute('aria-selected')).toBe('true');
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Realizări' })));
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+  cleanup();
+  serverPanou(inGrup, panou(nou));
+  await realizarileAuAjuns();
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+});
+
+it('felicitarea închisă lasă focusul pe tab, iar realizările vechi nu au una', async () => {
+  const azi = aziLaChisinau();
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: mutaZile(azi, -1), came: true }] }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Închide notificarea' }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Acum' })));
+  cleanup();
+  localStorage.clear();
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: mutaZile(azi, -40), came: true }] }));
+  await realizarileAuAjuns();
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+});
+
+it('arată realizările, cu ziua lor, și ce urmează', async () => {
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: '2026-07-21', came: true }, { date: '2026-07-23', came: false }] }));
+  await screen.findAllByText('Progresul meu');
+  fireEvent.click(screen.getByRole('tab', { name: 'Progres' }));
+  expect(within(await screen.findByRole('list', { name: 'Obținute' })).getByText('Primul antrenament').textContent).toMatch(/21 iul/);
+  expect(within(screen.getByRole('list', { name: 'Urmează' })).getByText('10 antrenamente').textContent).toMatch(/1 din 10/);
+});
+
+it('urmează regulile din admin: textele lor, și nimic cât timp realizările sunt ascunse', async () => {
+  const date = panou({ linked: true, trainings: [{ date: mutaZile(aziLaChisinau(), -1), came: true }] });
+  const reguli = { active: true, lista: [{ fel: 'total', prag: 1, nume: 'Bun venit', urare: 'Prima tură e gata!', activa: true }] };
+  const cuReguli = (settings: object) => rpcHandler('public_achievement_settings', () => HttpResponse.json({ revision: 1, settings }));
+  server.use(cuReguli(reguli));
+  serverPanou(inGrup, date);
+  expect(await screen.findByText('Prima tură e gata!')).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: 'Progres' }));
+  expect(screen.getByText('Bun venit')).toBeTruthy();
+  cleanup();
+  const citite = vi.fn();
+  server.use(rpcHandler('public_achievement_settings', () => { citite(); return HttpResponse.json({ revision: 2, settings: { ...reguli, active: false } }); }));
+  serverPanou(inGrup, date);
+  await screen.findAllByText('Progresul meu');
+  await waitFor(() => expect(citite).toHaveBeenCalled());
+  await act(() => delay(50));
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Realizări', hidden: true })).toBeNull();
+});
+
+it('fără reguli de la server, panoul merge și nu arată nicio realizare', async () => {
+  const cerute = vi.fn();
+  server.use(rpcHandler('public_achievement_settings', () => { cerute(); return HttpResponse.json({ code: 'PGRST202' }, { status: 404 }); }));
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: mutaZile(aziLaChisinau(), -1), came: true }] }));
+  await screen.findAllByText('Progresul meu');
+  await waitFor(() => expect(cerute).toHaveBeenCalled());
+  await act(() => delay(50));
+  fireEvent.click(screen.getByRole('tab', { name: 'Progres' }));
+  expect(screen.getByRole('button', { name: 'Crește obiectivul' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Realizări' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
 });
 
 it('salvează obiectivul și rezultatele', async () => {

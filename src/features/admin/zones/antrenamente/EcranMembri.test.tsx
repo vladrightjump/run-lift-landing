@@ -99,6 +99,25 @@ describe('Activitatea din profilul unui membru', () => {
     expect(document.activeElement).toBe(buton);
   });
 
+  it('arată realizările, pe aceleași zile ca în contul membrului', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-07T05:00:00+03:00') });
+    const zile = ['01', '03', '08', '10', '15', '17', '22', '24', '29'].map((z) => `2026-09-${z}`);
+    const antrenamente = [...zile.map((z) => sesiune(z, z)), sesiune('anulat', '2026-09-30', { status: 'cancelled' }), sesiune('azi', '2026-10-07')];
+    api.incarcaSala.mockResolvedValue(dateSala({
+      antrenamente: antrenamente.reverse(),
+      raspunsuri: [...zile, 'azi'].map((session_id) => ({ session_id, member_id: 'ion', response: 'yes' as const, is_first_training: false, responded_at: '2026-09-01T08:00:00Z' })),
+    }));
+    incarcaProfilFeedback.mockResolvedValue({ display_name: 'Ion', training_goal: null });
+    randeaza();
+    const { dialog } = await deschide();
+    await dialog.findByRole('list', { name: 'Obținute' });
+    const lista = (name: string) => within(dialog.getByRole('list', { name })).getAllByRole('listitem').map((li) => li.querySelector('span')!.textContent);
+    expect(lista('Obținute')).toEqual(['Toată luna septembrie1 oct 2026', '4 săptămâni la rând22 sept 2026', 'Primul antrenament1 sept 2026']);
+    // Antrenamentul de azi, de la 06:30, încă n-a început.
+    expect(lista('Urmează')[0]).toBe('10 antrenamente9 din 10');
+    vi.useRealTimers();
+  });
+
   it('păstrează răspunsurile disponibile când lipsește migrarea pentru profil', async () => {
     api.incarcaSala.mockResolvedValue(dateSala());
     incarcaProfilFeedback.mockResolvedValue('migrare_lipsa');

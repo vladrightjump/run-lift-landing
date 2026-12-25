@@ -1,11 +1,15 @@
 import { useCallback, useMemo } from 'react';
-import { ziLunaOra } from '../../../../shared/lib/formatare';
+import { aziLaChisinau, ziLunaOra } from '../../../../shared/lib/formatare';
+import { realizari } from '../../../../shared/lib/realizari';
+import { useReguliRealizari } from '../../../../shared/lib/reguliRealizari';
+import { useNow } from '../../../../shared/lib/useNow';
 import { Dialog } from '../../../../shared/ui/Dialog';
+import { Realizari } from '../../../../shared/ui/Realizari';
 import { useAdminResource } from '../../data/useAdminResource';
 import type { SalaDate, SalaMembru } from './api';
 import { incarcaProfilFeedback } from './feedbackApi';
 import { useObiective } from './obiectiveApi';
-import { sesiuniPentruStatistici } from './model';
+import { sesiuniPentruStatistici, zileleMembrului } from './model';
 import { dataLunga, dataScurta, plusZile } from './sondaj';
 import { Button } from '../../../../shared/ui/Button';
 import styles from './DialogProfilMembru.module.css';
@@ -58,6 +62,12 @@ export const DialogProfilMembru = ({
     () => activitateMembru(dateSala, membru.id),
     [dateSala, membru.id],
   );
+  const acum = useNow(60_000);
+  const { reguli, eroare: faraReguli } = useReguliRealizari();
+  const reusite = useMemo(
+    () => reguli && realizari(zileleMembrului(dateSala, membru.id, acum), aziLaChisinau(acum), reguli),
+    [dateSala, membru.id, acum, reguli],
+  );
   const profil = date?.profil;
   const profilSalvat = profil === 'migrare_lipsa' ? null : profil;
   const nume = profilSalvat?.full_name?.trim() || profilSalvat?.display_name.trim() || membru.full_name;
@@ -99,6 +109,14 @@ export const DialogProfilMembru = ({
           </Button>
         )}
       </div>
+      <section>
+        <div className={styles.titluActivitate}>
+          <h3>Realizări</h3>
+          <span>{reguli?.active === false ? 'Ascunse în conturile membrilor' : 'Le mai vede doar membrul, în contul lui'}</span>
+        </div>
+        {!reusite ? <p role="status">{faraReguli ? 'Realizările nu s-au putut încărca.' : 'Se încarcă realizările…'}</p>
+          : reusite.obtinute.length ? <Realizari {...reusite} subtitlu="h4" /> : <p>Încă nicio realizare.</p>}
+      </section>
       <section>
         <div className={styles.titluActivitate}>
           <h3>Activitate</h3>

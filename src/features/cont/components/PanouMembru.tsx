@@ -4,11 +4,14 @@ import { TabSanatate, raspunsulMarcii, useSanatate } from '../../sanatate';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePanou } from '../data/usePanou';
 import { aziLaChisinau } from '../../../shared/lib/formatare';
-import { progres } from '../lib/progres';
+import { progres } from '../../../shared/lib/prezente';
+import { realizari } from '../../../shared/lib/realizari';
+import { useReguliRealizari } from '../../../shared/lib/reguliRealizari';
 import { Antet } from './Antet';
-import { Taburi, type Tab } from './Taburi';
+import { Felicitare } from './Felicitare';
+import { Taburi, tabId, type Tab } from './Taburi';
 import { TabAcum } from './TabAcum';
-import { TabProgres } from './TabProgres';
+import { ID_REALIZARI, TabProgres } from './TabProgres';
 import { TabGrup } from './TabGrup';
 import { TabCont } from './TabCont';
 
@@ -30,6 +33,8 @@ export function PanouMembru({ member, update, join, logout }: {
   const acum = useNow(30_000);
   const azi = aziLaChisinau(acum);
   const cifre = useMemo(() => panou?.linked ? progres(panou.trainings, azi) : undefined, [panou, azi]);
+  const { reguli } = useReguliRealizari();
+  const reusite = useMemo(() => panou?.linked && reguli?.active ? realizari(panou.trainings, azi, reguli) : undefined, [panou, azi, reguli]);
 
   const alege = (nou: Tab) => {
     setTab(nou);
@@ -42,12 +47,17 @@ export function PanouMembru({ member, update, join, logout }: {
     window.setTimeout(() => prenume.current?.focus());
   };
 
+  // Ținta apare abia după randare: panoul e ascuns, iar felicitarea pleacă.
+  const focus = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus());
+
   const comun = { member, sursa, acum, cifre };
   return <main>
     <Antet member={member} panou={panou} azi={azi} editeaza={() => editeaza()} />
+    {reusite && <Felicitare key={member.user_id} cont={member.user_id} prenume={member.first_name} obtinute={reusite.obtinute} azi={azi}
+      vezi={() => { alege('progres'); focus(ID_REALIZARI); }} inchisa={() => focus(tabId(activ))} />}
     <Taburi activ={activ} alege={alege} panouri={{
       acum: <TabAcum {...comun} alege={alege} cereGrup={() => editeaza(true)} />,
-      progres: <TabProgres {...comun} azi={azi} />,
+      progres: <TabProgres {...comun} reusite={reusite} azi={azi} />,
       sanatate: sanatate.acces && <TabSanatate sursa={sanatate} acum={acum} azi={azi} urmatoarele={panou?.upcoming ?? []} />,
       grup: <TabGrup {...comun} cereGrup={() => editeaza(true)} />,
       cont: <TabCont member={member} sursa={sursa} update={update} cere={cere} setCere={setCere} prenume={prenume} logout={logout} />,

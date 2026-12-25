@@ -398,6 +398,7 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     admin_sala_verifica_membri: null,
     admin_save_email_template: null,
     admin_save_event_config_draft: null,
+    admin_set_achievement_settings: null,
     admin_save_training_reel: null,
     admin_save_weekly_workout: null,
     admin_set_coming_soon: null,
