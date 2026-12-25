@@ -8,9 +8,18 @@ Ultima actualizare: 4 august 2026.
 ## Securitate / legal (înainte de creștere)
 - [x] **Politică de confidențialitate** — pe site la `/confidentialitate`, cu link din subsoluri și din
       acordul pentru ceas. Textul stă în `src/features/confidentialitate`.
-- [ ] **Ștergerea la termen** — politica promite că înscrierile și listele pleacă la 2 ani după
-      eveniment, iar `email_log` la 1 an. Azi nu le șterge nimic, inclusiv din `registrations_backup`.
-      Primele rânduri ating termenul în august 2027.
+- [ ] **Ștergerea la termen, armarea** — funcția e scrisă (`supabase-migration-termene-pastrare.sql`), dar
+      nu șterge nimic până la aplicare și armare (vezi `MIGRATIONS.md`). Primele emailuri ating termenul
+      în august 2027, primele înscrieri în iulie 2028.
+- [ ] **Prezențele și profilul din grup, la 1 an după ieșire** — politica o promite, dar nimic nu ține
+      minte când a ieșit cineva din grup.
+- [ ] **Cererile „Anunță-mă” după dezabonare** — politica spune „până te dezabonezi”, dar rândul e și
+      dovada că omul nu mai vrea emailuri. De ales: ștergem rândul sau schimbăm textul politicii.
+- [ ] **Copiile vechi din bază** — `runlift_vechi_copie_20261130`, `sala_copie_20261003`,
+      `launch_notifications_backup_20260718` și `member_access_backup_20261219` țin date personale în afara
+      ștergerii la termen. De șters după confirmarea organizatorului.
+- [ ] **gym-app verifică doar dacă ești logat** — ecranele și acțiunile lui care folosesc cheia de service
+      ocolesc `gym_staff`. Până la oprirea lui, îi trebuie o verificare cu `is_gym_staff()`, în repo-ul lui.
 - [ ] **Contracte de prelucrare** — Railway și ImprovMX cer semnătura operatorului; planul Hobby de la
       Vercel nu include unul.
 - [ ] **Link spre politică lângă formulare** — textul bifelor nu o amintește.
@@ -18,7 +27,7 @@ Ultima actualizare: 4 august 2026.
 - [x] **Turnstile (captcha invizibil)** pe formularele de înscriere + „Anunță-mă" — făcut.
       Nu era suficient widgetul: insert-ul direct din browser a fost închis (RLS) și mutat în
       funcția Edge `submit-form`, care verifică token-ul la Cloudflare. Vezi **`ANTI-BOT.md`**.
-- [ ] **`npm audit`** periodic — confirmă că vulnerabilitățile rămân doar în devDependencies.
+- [x] **`npm audit`** periodic — Dependabot propune actualizările săptămânal (`.github/dependabot.yml`).
 
 ## Conversie (înainte de eveniment)
 - [ ] **FAQ scurt pe pagină** (durată, nivel, preț, vreme, spectatori, parcare) — acordeon, ~30 min.

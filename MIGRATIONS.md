@@ -23,13 +23,38 @@ Proiectul Supabase **`ironworks-gym`** (`whyndrjcezmtajbykeil`, eu-central-1) e 
 > citește și le scrie prin funcțiile `runlift.admin_sala_*`, iar botul de Telegram a intrat în
 > repo, în `bot/` (planul `docs/plans/2026-10-03-1107-feat-botul-si-prezentele-in-admin-plan.md`).
 > Până la oprirea gym-app (U11), gym-app le citește și le scrie în paralel. **Restul schemei
-> `public` nu se atinge**, iar `payments` rămâne neatins, fără ecran și fără export (R21).
+> `public` nu se atinge**, iar `payments` rămâne fără ecran și fără export (R21);
+> singura schimbare e cine are voie la el (`gym_staff`, mai jos).
 
 Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET) /
 `Content-Profile` (scriere). Schema trebuie **expusă** în Supabase → Project Settings → API →
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## Accesul la membri și plăți, numai pentru conturile numite — 25 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-gym-staff](supabase/sql/supabase-migration-gym-staff.sql) creează `public.gym_staff` și înlocuiește politicile prin care orice cont Supabase Auth citea și schimba `members` și `payments`. Cheia publică pierde și drepturile directe pe cele două tabele și pe `monthly_summary`. Botul și `/admin` nu se schimbă.
+
+**Înainte:** `select id, email, created_at, last_sign_in_at from auth.users;` — toate conturile din listă primesc acces. Pe cele pe care nu le recunoști, șterge-le din Supabase → Authentication înainte de aplicare.
+
+**Verificare după aplicare:** `select count(*) from public.gym_staff;` dă numărul conturilor, `select has_table_privilege('anon','public.members','select');` dă `false`, iar în gym-app se văd membrii și plățile. Apoi `get_advisors`.
+
+**Un cont nou:** `insert into public.gym_staff (user_id) select id from auth.users where email = '…';`. Scoaterea: `delete` din același tabel.
+
+**Întoarcere:** `create policy "Authenticated write members" on public.members for all to authenticated using (true) with check (true);`, la fel pentru `payments`, apoi ștergerea politicilor `Gym staff …`.
+
+**Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
+
+## Ștergerea la termen — 25 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-termene-pastrare](supabase/sql/supabase-migration-termene-pastrare.sql) creează `runlift.sterge_la_termen()`: înscrierile, copia lor și lista de așteptare la 2 ani după eveniment, `email_log` la 1 an. Nu șterge nimic până la [armare](supabase/sql/supabase-cron-termene-ARM.sql).
+
+**Ordinea:** o [copie a bazei](GHID-COPIE-BAZA.md), migrarea, proba, armarea. Site-ul nu se schimbă.
+
+**Proba, înainte de armare:** `begin; select runlift.sterge_la_termen(); rollback;`. În decembrie 2026 toate valorile trebuie să fie 0.
+
+**Întoarcere:** `select cron.unschedule('runlift_termene');`, apoi `drop function runlift.sterge_la_termen();`. Ce s-a șters se recuperează numai din copie.
 
 ## Parola uitată a organizatorilor — aplicată pe 25 decembrie 2026
 
@@ -582,7 +607,9 @@ repo-ul nu deține ciclul de viață al bazei partajate. Unele au fost scrise pe
 Doar ultimul reflectă schema `runlift` curentă și e menținut la zi (seed pentru start curat de
 ediție); restul sunt păstrate ca referință.
 
-### `supabase/sql/supabase-cron-reminder-ARM.sql` — NEAPLICAT
+### `supabase/sql/supabase-cron-reminder-ARM.sql` — ARMAT
+
+Constatat live pe 25 decembrie 2026: `pg_cron` e instalat, iar job-ul `runlift_reminder` e activ. Data armării nu e consemnată. Textul de mai jos e situația din septembrie.
 
 **`pg_cron` nu e instalat în proiect** (`pg_available_extensions` → `installed_version: null`;
 `cron.job` nu există). Verificat pe 4 septembrie 2026, cu ocazia migrării
@@ -809,7 +836,9 @@ cu forma veche și grant-urile lor; `create table if not exists` nu atinge tabel
 regenerează instantaneul. **Inversul e valid doar cât timp tabelul e gol** — un rând cu identificator
 YouTube n-ar trece constrângerea de cale.
 
-### `supabase/sql/supabase-migration-anunt-istoric.sql` — NEAPLICAT
+### `supabase/sql/supabase-migration-anunt-istoric.sql` — APLICAT
+
+Constatat live pe 25 decembrie 2026: `runlift.anunt_recipients(text[])` există, iar instantaneul îl conține. Data aplicării nu e consemnată. Textul de mai jos e cel de dinainte.
 
 Anunțul de ediție nouă către toți participanții de până acum. Trei piese: `unsubscribe()` se
 aplică persoanei (toate rândurile aceleiași adrese, în ambele tabele), `anunt_recipients()`
@@ -828,7 +857,9 @@ aplicare, compară `select count(*) from runlift.anunt_recipients()` cu ea și n
 dezabonarea pe o adresă de test înainte să consideri migrarea aplicată (pașii sunt în coada
 fișierului).
 
-### `supabase/sql/supabase-migration-anunt-rejucare.sql` — NEAPLICAT
+### `supabase/sql/supabase-migration-anunt-rejucare.sql` — APLICAT
+
+Constatat live pe 25 decembrie 2026. Data aplicării nu e consemnată.
 
 `admin_replay_anunt_lookup()` — rejucarea unui anunț eșuat, reluând subiectul și textul din
 jurnal (operatorul își editează anunțul, deci șablonul ar retrimite alt mesaj).
