@@ -17,8 +17,8 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Cererile „Anunță-mă” după dezabonare** — politica spune „până te dezabonezi”, dar rândul e și
       dovada că omul nu mai vrea emailuri. De ales: ștergem rândul sau schimbăm textul politicii.
 - [ ] **Copiile vechi din bază** — `runlift_vechi_copie_20261130`, `sala_copie_20261003`,
-      `launch_notifications_backup_20260718` și `member_access_backup_20261219` țin date personale în afara
-      ștergerii la termen. De șters după confirmarea organizatorului.
+      `gym_staff_copie_20261225`, `launch_notifications_backup_20260718` și `member_access_backup_20261219`
+      țin date personale în afara ștergerii la termen. De șters după confirmarea organizatorului.
 - [ ] **gym-app verifică doar dacă ești logat** — ecranele și acțiunile lui care folosesc cheia de service
       ocolesc `gym_staff`. Până la oprirea lui, îi trebuie o verificare cu `is_gym_staff()`, în repo-ul lui.
 - [ ] **Contracte de prelucrare** — Railway și ImprovMX cer semnătura operatorului; planul Hobby de la
