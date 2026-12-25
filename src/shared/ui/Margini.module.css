@@ -1,0 +1,5 @@
+/*
+ * Taie ce iese din lateralele paginii. Stă pe un element de deasupra paginii, nu pe ea: în Safari,
+ * `overflow-x: clip` și `isolation: isolate` pe același element fac bara lipită de sus să tremure la derulare.
+ */
+.margini { overflow-x: clip; }

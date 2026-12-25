@@ -18,6 +18,7 @@ import { SiteNav } from './SiteNav';
 import { TrackFooter } from './TrackFooter';
 import { useEveniment } from './useEveniment';
 import comun from '../../../shared/ui/Ascuns.module.css';
+import marginile from '../../../shared/ui/Margini.module.css';
 import styles from './CommunityHome.module.css';
 
 function ModularFirstVisit() {
@@ -58,14 +59,16 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
 
   const online = homepage.pages?.online?.filter(block => block.visible) ?? [];
 
-  return <div id="home" data-forma="linii" className={styles.pagina}>
-    <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
-      aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
-    <main className={styles.continut}>
-      {blocks ? <div className={styles.blocuri}><ModularHome blocks={blocks} /></div>
-        : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
-      {online.length > 0 && <OnlineTrainingSection blocks={online} />}
-    </main>
-    <TrackFooter programUrl={settings.programUrl} schedule={settings.schedule} trainingLocation={homepage.trainingLocation} />
+  return <div className={marginile.margini}>
+    <div id="home" data-forma="linii" className={styles.pagina}>
+      <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
+        aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
+      <main className={styles.continut}>
+        {blocks ? <div className={styles.blocuri}><ModularHome blocks={blocks} /></div>
+          : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
+        {online.length > 0 && <OnlineTrainingSection blocks={online} />}
+      </main>
+      <TrackFooter programUrl={settings.programUrl} schedule={settings.schedule} trainingLocation={homepage.trainingLocation} />
+    </div>
   </div>;
 }
