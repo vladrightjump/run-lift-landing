@@ -29,6 +29,8 @@
   --color-accent-dim: #3A4230;
   --color-accent-soft: #262C1B;
   --color-on-accent: #121410;
+  /* Limele lichid: butonul de sticlă ales și cardul important. */
+  --fill-accent: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent) 55%, #b4db3c);
   /* Butonul principal și conturul unuia secundar sub mouse. În admin sunt cerneală, nu lime. */
   --color-action: var(--color-accent);
   --color-action-hover: var(--color-accent-hover);
@@ -99,7 +101,7 @@
   --radius-md: 6px;
   --radius-lg: 10px;
   --radius-xl: 16px;
-  /* Panourile mari de sticlă din Sănătate. */
+  /* Panourile mari de sticlă. */
   --radius-2xl: 28px;
   --radius-pill: 999px;
 

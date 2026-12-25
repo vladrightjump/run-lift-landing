@@ -1,0 +1,47 @@
+.gallery { padding-block-end: clamp(var(--space-48), 7vw, 6rem); }
+.slats { display: flex; gap: var(--space-8); height: clamp(26rem, 46vw, 37.5rem); margin: 0; padding: 0; list-style: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.slats li { flex: .8 1 0; min-width: 0; opacity: .62; transition: flex-grow 650ms var(--ease-spring), opacity 400ms, margin 650ms var(--ease-spring); }
+.slats [data-distance='2'] { flex-grow: 1.5; opacity: .75; }
+.slats [data-distance='1'] { flex-grow: 2.4; opacity: .85; }
+.slats [data-distance='0'] { flex-grow: 9; opacity: 1; }
+.slats li:hover, .slats li:focus-within { opacity: 1; }
+.slat { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; padding: 0; border: 0; border-radius: var(--radius-xl); background: var(--color-surface); cursor: pointer; }
+.slats [data-distance='0'] .slat { border-radius: var(--radius-2xl); cursor: zoom-in; }
+/* Numele stă pe fotografia aleasă și apare după ce fâșia s-a lărgit. */
+.nume { composes: sticla mata from '../../../shared/ui/Sticla.module.css'; position: absolute; left: var(--space-14); bottom: var(--space-14); display: flex; flex-wrap: wrap; gap: 0 var(--space-10); box-sizing: border-box; max-width: calc(100% - 2 * var(--space-14)); padding: var(--space-10) var(--space-16); border-radius: var(--radius-xl); color: var(--color-text); font: 400 var(--fs-lg)/1.4 var(--font-body); text-align: start; animation: apare 300ms 250ms backwards; }
+.nume strong { font-weight: 700; }
+.nume span { font-variant-numeric: tabular-nums; }
+@keyframes apare { from { opacity: 0; } }
+
+/* Rigla e inelul cadranului, întins: câte o liniuță mare de fotografie și o lupă care o mărește pe cea aleasă. */
+.rigla { --lupa: 4rem; container-type: inline-size; position: relative; height: var(--lupa); margin-block-start: var(--space-16); }
+.liniute { --mare: var(--color-text); position: absolute; inset: 0 calc(var(--lupa) / 2 - 1px); background:
+  linear-gradient(90deg, var(--mare) 2px, transparent 2px) 0 50% / calc((100% - 2px) / var(--pasi)) 26px repeat-x,
+  linear-gradient(90deg, #f1efe66b 2px, transparent 2px) 0 50% / calc((100% - 2px) / var(--pasi) / 4) 10px repeat-x; }
+.lupa { position: absolute; inset: 0 auto 0 0; box-sizing: border-box; width: var(--lupa); overflow: hidden; border: 3px solid transparent; border-radius: 50%; background: linear-gradient(var(--color-accent-soft), var(--color-accent-soft)) padding-box, linear-gradient(180deg, #fffffff2, #ffffff2e 45%, var(--color-accent-hover)) border-box; box-shadow: var(--shadow-overlay); pointer-events: none; translate: calc(var(--loc) * (100cqw - var(--lupa))); transition: translate 450ms var(--ease-spring); }
+.lupa .liniute { --mare: var(--color-accent); inset: 0 auto 0 50%; width: calc(100cqw - var(--lupa) + 2px); margin-inline-start: -1px; translate: calc(var(--loc) * -100%); scale: 1.9; transform-origin: calc(var(--loc) * 100%) 50%; transition: translate 450ms var(--ease-spring), transform-origin 450ms var(--ease-spring); }
+.lupa::after { position: absolute; inset: 5px; content: ''; border-radius: 50%; background: radial-gradient(60% 34% at 40% 12%, #ffffff8c, transparent); }
+/* Butonul nevăzut are mărimea lupei doar fără `appearance`; altfel lupa sare când o apuci. */
+.glisor { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; opacity: 0; cursor: grab; }
+.glisor:active { cursor: grabbing; }
+.glisor::-webkit-slider-thumb { appearance: none; width: 4rem; height: 4rem; }
+.glisor::-moz-range-thumb { width: 4rem; height: 4rem; }
+.glisor:focus-visible + .lupa { outline: 2px solid var(--color-text); outline-offset: 3px; }
+
+.circle { composes: picatura from '../../../shared/ui/Sticla.module.css'; display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; font-size: var(--fs-4xl); }
+.photoDialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--color-bg); color: var(--color-text); }
+.photoDialog::backdrop { background: var(--color-bg); }
+.photoDialog img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.viewerControls { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: var(--space-8); padding: var(--space-12); pointer-events: none; }
+.viewerControls button { pointer-events: auto; background-color: #121410a6; }
+.closePhoto { margin-inline-start: auto; }
+
+/* Pe telefon încap cinci fâșii: cea aleasă și câte două vecine. */
+@media (max-width: 760px) {
+  .slats { gap: 0; }
+  .slats li { flex: 0 1 0; opacity: 0; }
+  .slats [data-distance='2'] { flex-grow: 1; margin-inline: var(--space-2); }
+  .slats [data-distance='1'] { flex-grow: 2.2; margin-inline: var(--space-2); }
+  .slats [data-distance='0'] { flex-grow: 13; margin-inline: var(--space-2); }
+}
+@media (prefers-reduced-motion: reduce) { .slats li, .lupa, .lupa .liniute { transition: none; } .nume { animation: none; } }

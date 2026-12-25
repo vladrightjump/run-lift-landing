@@ -74,3 +74,24 @@ export const momentComplet = (valoare: Date | string): string =>
 /** „5 septembrie" — fără an și fără oră, pentru badge. */
 export const ziLunaLunga = (valoare: Date | string): string =>
   ziLunaLungaFmt.format(caData(valoare));
+
+const aziFmt = new Intl.DateTimeFormat('en-CA', { timeZone: FUS });
+/** Ziua de la Chișinău, ca „2026-12-29". */
+export const aziLaChisinau = (acum = Date.now()) => aziFmt.format(acum);
+
+const oraFmt = new Intl.DateTimeFormat('en-GB', { timeZone: FUS, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+/** Ora de la Chișinău, cu zecimale: 16:30 e 16,5. */
+export const oraLaChisinau = (ms: number) => {
+  const [h, m] = oraFmt.format(ms).split(':').map(Number);
+  return h + m / 60;
+};
+
+/** Zilele de calendar vin ca `YYYY-MM-DD`; amiaza UTC le ține în aceeași zi oriunde. */
+export const dinCalendar = (optiuni: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', ...optiuni });
+  return (iso: string) => f.format(new Date(iso + 'T12:00:00Z')).replace('.', '');
+};
+/** „marți" */
+export const ziuaSaptamanii = dinCalendar({ weekday: 'long' });
+/** „29 dec" */
+export const ziScurta = dinCalendar({ day: 'numeric', month: 'short' });

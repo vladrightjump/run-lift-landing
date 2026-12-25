@@ -1,5 +1,6 @@
 import { useMemo, useRef, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
-import { cadran, LATURA, LINIUTE, LINIUTE_MARI, opresteLa, oraDinPunct, punct, razaPuls } from '../lib/cadran';
+import { LATURA, oraDinPunct, peCadran, punct } from '../../../shared/lib/inel';
+import { cadran, LINIUTE, LINIUTE_MARI, opresteLa, razaPuls } from '../lib/cadran';
 import { ceas } from '../lib/text';
 import { clipa, oraDePornire, type Zi } from '../lib/zile';
 import sticla from './Sticla.module.css';
@@ -21,7 +22,6 @@ export function Cadran({ zi, acum }: { zi: Zi; acum: number | null }) {
   const h = Math.min(ora, 23.99), { bpm, ce } = clipa(zi, h);
   const [lx, ly] = punct(160, h);
   const [px, py] = punct(razaPuls(bpm ?? 0), h);
-  const lupa = { left: `${(lx + LATURA / 2) / LATURA * 100}%`, top: `${(ly + LATURA / 2) / LATURA * 100}%` };
 
   const laPunct = (e: MouseEvent) => {
     const c = fata.current!.getBoundingClientRect();
@@ -72,7 +72,7 @@ export function Cadran({ zi, acum }: { zi: Zi; acum: number | null }) {
       <input className={styles.tasta} type="range" min="0" max={PASI - 1} step="1" value={Math.min(PASI - 1, Math.floor(h * PASI / 24))}
         aria-label="Ora de pe cadran" aria-valuetext={`${ceas(h)}, ${bpm === null ? '' : `puls ${bpm}, `}${ce}`}
         onChange={(e) => muta(Math.min(Number(e.target.value) * 24 / PASI, acum ?? 24))} />
-      <div aria-hidden="true" className={styles.maner} style={lupa} data-css="cadran-lupa" onPointerDown={(e) => { e.stopPropagation(); prinde(e); }} />
+      <div aria-hidden="true" className={styles.maner} style={peCadran([lx, ly])} data-css="cadran-lupa" onPointerDown={(e) => { e.stopPropagation(); prinde(e); }} />
     </div>
     {!!legenda.length && <div className={`${sticla.legenda} ${styles.legenda}`}>
       {legenda.map(([nume, culoare], i) => <span key={i}><i style={{ '--culoare': `var(${culoare})` } as CSSProperties} />{nume}</span>)}
