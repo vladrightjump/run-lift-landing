@@ -49,7 +49,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .e3-marquee-track { transform: none !important; translate: none !important; }
+  /* Oprim animațiile, nu `transform` și `translate` una câte una: minificatorul
+     (LightningCSS) le topește în `transform`, iar banda s-ar mișca la scroll. */
+  .e3-marquee-track { animation: none !important; }
 }
 @keyframes e3-marquee { to { transform: translateX(-50%); } }
   @keyframes e3-marquee-push { to { translate: -8% 0; } }

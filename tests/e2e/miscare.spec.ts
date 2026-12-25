@@ -195,6 +195,12 @@ test.describe('Mișcare — efecte legate de scroll', () => {
   });
 });
 
+test('bara de sus își păstrează estomparea după minificare', async ({ page }) => {
+  // Prefixul scris de mână DUPĂ proprietatea standard o ștergea din build (LightningCSS).
+  await page.goto('/?preview=landing');
+  await expect(page.locator('[data-css~="e3-topbar"]')).toHaveCSS('backdrop-filter', 'blur(8px)');
+});
+
 test.describe('Mișcare — reduced motion', () => {
   // `test.use({ reducedMotion })` nu ajunge la pagină aici (matchMedia raportează
   // false), deci emulăm explicit per pagină — API-ul de runtime funcționează.
@@ -263,6 +269,9 @@ test.describe('Mișcare — reduced motion', () => {
     // Mesajul e text, nu mișcare — banda rămâne vizibilă, doar înghețată.
     await expect(track).toBeVisible();
     await expect(track).toHaveCSS('transform', 'none');
+    // Împinsul din scroll merge pe `translate`, separat de bucla de pe `transform`.
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect(track).toHaveCSS('translate', 'none');
   });
 });
 
