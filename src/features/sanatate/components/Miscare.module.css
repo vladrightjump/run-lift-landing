@@ -27,11 +27,7 @@
 .plus { margin-top: auto; padding-top: var(--space-24); }
 .plus label { display: flex; justify-content: space-between; gap: var(--space-12); font-weight: 700; }
 .plus p { margin: 0; font-size: var(--fs-lg); }
-.glisor { width: 100%; height: 44px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
-.glisor::-webkit-slider-runnable-track { height: 10px; border-radius: var(--radius-pill); background: #f1efe629; box-shadow: inset 0 1px 3px #00000099; }
-.glisor::-moz-range-track { height: 10px; border-radius: var(--radius-pill); background: #f1efe629; }
-.glisor::-webkit-slider-thumb { appearance: none; width: 44px; height: 30px; margin-top: -10px; border: 1px solid #ffffffb3; border-radius: var(--radius-pill); background: linear-gradient(180deg, #ffffffeb, #ddff66bf); box-shadow: inset 0 -4px 8px #7a943080, var(--shadow-overlay); }
-.glisor::-moz-range-thumb { width: 44px; height: 30px; border: 1px solid #ffffffb3; border-radius: var(--radius-pill); background: var(--color-accent-hover); }
+.glisor { composes: glisor from '../../../shared/ui/Sticla.module.css'; }
 
 /* Run + Lift, atunci și acum. */
 .alegeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: var(--space-8); }
