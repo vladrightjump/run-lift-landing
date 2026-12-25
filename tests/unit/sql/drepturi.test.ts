@@ -217,7 +217,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'link_event_signup', 'event_group_state', 'claim_event_post', 'finish_event_post', 'event_group_answer', 'save_site_feedback',
     'goal_line', 'sync_goals', 'account_goals_changed', 'write_goals', 'adopt_telegram_goals', 'telegram_linked', 'telegram_goal_changed', 'account_goals', 'change_goal',
     'watch_exchange', 'watch_today', 'watch_access', 'watch_user', 'watch_pending', 'watch_key', 'watch_consent', 'watch_brands', 'watch_store', 'watch_push',
-    'google_exchange', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
+    'google_exchange', 'google_profile', 'google_delegate', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
     'anunt_recipients',
     'admin_replay_anunt_lookup',
     'log_emails',
@@ -295,7 +295,7 @@ describe('citirea directă a tabelelor', () => {
     const permissions = await db.query(`select table_name from information_schema.table_privileges
       where grantee in ($1, 'PUBLIC') and table_schema='runlift' and table_name in
       ('admin_users','admin_sessions','admin_login_attempts','admin_events','google_admin_links',
-       'organizer_google_access','google_proofs','google_member_sessions','member_passwords','member_challenges')`,[role]);
+       'admin_invites','organizer_google_access','google_proofs','google_member_sessions','member_passwords','member_challenges')`,[role]);
     expect(permissions.rows).toEqual([]);
   });
 
