@@ -98,6 +98,7 @@ const CADRE: Cadru[] = [
   { nume: 'inscriere-plin', url: '/inscriere', moment: INSCRIERI_DESCHISE, raspunsuri: plin, gata: (p) => p.locator('[data-css~="e3-reg-panel-title"]') },
   { nume: 'inscriere-inchisa', url: '/inscriere', moment: INSCRIERI_INCHISE, raspunsuri: deschis, gata: (p) => p.locator('[data-css~="e3-reg-panel-title"]') },
   { nume: 'despre-noi', url: '/despre-noi', raspunsuri: { public_trial_config: proba, public_training_reels: [publicReel()] }, gata: (p) => p.locator('[data-css~="dn-footer"]') },
+  { nume: 'confidentialitate', url: '/confidentialitate', gata: (p) => p.getByRole('heading', { name: 'Schimbări' }) },
   { nume: 'antrenament', url: '/antrenament', raspunsuri: { public_weekly_workouts: saptamana }, gata: (p) => p.getByRole('heading', { name: 'Intervale 1' }) },
   { nume: 'antrenament-gol', url: '/antrenament', gata: (p) => p.locator('h1') },
   { nume: 'online-autentificare', url: '/antrenamente-online', gata: (p) => p.getByRole('heading', { name: 'Intră în cont' }) },

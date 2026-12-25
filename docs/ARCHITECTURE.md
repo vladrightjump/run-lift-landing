@@ -17,6 +17,7 @@ src/
 │   └── vite-env.d.ts            # tipurile ambientale Vite și __VERCEL_ENV__
 ├── features/
 │   ├── antrenament/             # programul săptămânal și programul online
+│   ├── confidentialitate/       # politica de confidențialitate
 │   ├── confirmare/              # confirmarea din linkul de email
 │   ├── sanatate/                # datele de la ceas, în tabul Sănătate al contului
 │   ├── cont/                    # contul membrului: taburi, răspunsuri, obiective, feedback

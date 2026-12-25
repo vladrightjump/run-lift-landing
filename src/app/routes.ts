@@ -4,6 +4,7 @@ import { rutaLanding } from '../features/landing';
 import { rutaDespreNoi } from '../features/despre-noi';
 import { rutaAntrenament, rutaAntrenamenteOnline } from '../features/antrenament/index';
 import { rutaGiveaway } from '../features/giveaway';
+import { rutaConfidentialitate } from '../features/confidentialitate';
 import { rutaConfirmare } from '../features/confirmare/index';
 import { rutaInscriere } from '../features/inscriere/index';
 import { rutaRenunt } from '../features/renunt/index';
@@ -24,6 +25,7 @@ export const independentPages = [
   rutaAntrenament,
   rutaAntrenamenteOnline,
   rutaGiveaway,
+  rutaConfidentialitate,
 ] as const;
 
 /** Același registru compune arborele și păzește paritatea cu rewrites explicite. */

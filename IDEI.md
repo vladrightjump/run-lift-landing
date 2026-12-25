@@ -107,8 +107,7 @@ rezolvă corectarea emailului, care e jumătate din motiv.
 ## 4. Regulamentul, politica de confidențialitate și faptele pe care pagina nu le spune
 
 - [ ] **`/regulament`** — pentru că oamenii bifează azi că îl acceptă.
-- [ ] **Politică de confidențialitate** — se colectează nume, telefon și dată de naștere, de la
-      participanți care pot avea 14 ani.
+- [x] **Politică de confidențialitate** — livrată la `/confidentialitate`.
 - [ ] **Fișa cu fapte:** preț, ce primești, cât durează, unde parchezi, dacă pot veni spectatori,
       ce se întâmplă dacă plouă. Niciunul nu apare azi nicăieri pe pagină.
 - [ ] **Rata de finalizare publicată.** Modelul din camerele de evadare: felul în care vinzi o

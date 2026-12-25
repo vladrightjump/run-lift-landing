@@ -219,6 +219,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
         <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
           Instagram {INSTAGRAM_HANDLE}
         </a>
+        <a href="/confidentialitate">Confidențialitate</a>
       </footer>
 
       <div className={styles['cs-marquee']} data-css={"cs-marquee"} aria-hidden="true">
