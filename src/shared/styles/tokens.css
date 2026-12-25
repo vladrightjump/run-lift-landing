@@ -218,6 +218,8 @@
   --field-border: var(--color-border-control);
   --field-bg: var(--color-surface);
   --field-focus: var(--color-text);
+  --field-off: var(--color-bg-deep);
+  --field-off-text: var(--color-muted);
   /* Aceeași linie portocalie trece pe sub câmpul în care scrii. */
   --field-run: linear-gradient(var(--color-accent), var(--color-accent));
   --select-semn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2314171a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -262,6 +264,8 @@
   --color-accent-text: var(--color-text);
   --color-outline-hover: var(--color-text);
   --color-focus: var(--color-text);
+  --color-danger: #FF8FA6;
+  --color-danger-soft: #4A1524;
   --lane-line: #ffffff40;
   --button-text: var(--color-text);
   --button-ghost-fill: #ffffff24;

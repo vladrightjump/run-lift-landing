@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#C9F24B"/>
-  <text x="16" y="23" font-family="Impact, Arial Black, sans-serif" font-size="18" font-weight="900" text-anchor="middle" fill="#121410">RL</text>
+  <rect width="32" height="32" rx="8" fill="#14171a"/>
+  <g transform="translate(2.48 21.13) scale(0.01436)"><path fill="#fff" d="M206 0H71V-715H361.4Q437.9 -715 495.6 -687.6Q553.3 -660.1 585.5 -611.1Q617.8 -562.2 617.8 -496.7Q617.8 -431.8 585.5 -382.5Q553.3 -333.3 495.6 -305.8Q437.9 -278.4 361.4 -278.4H196V-392.2H361.4Q416.7 -392.2 448.7 -420.1Q480.8 -448.1 480.8 -496.7Q480.8 -545.3 448.7 -573.2Q416.7 -601.2 361.4 -601.2H206ZM691.4 0H525.9L272.9 -333H427.6ZM1811.9 0H1339V-715H1474V-116.6H1811.9Z"/><path fill="#ff4e17" d="M1211.9 -304.6H764.1V-410.6H1211.9ZM1041 -133.7H935V-581.5H1041Z"/></g>
 </svg>

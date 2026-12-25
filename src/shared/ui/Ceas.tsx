@@ -60,18 +60,21 @@ export const Ceas = ({ value, onSchimba }: Props) => {
 
   const culoar = (nume: Culoar) => {
     const raza = RAZE[nume];
-    const semne = nume === 'ora' ? 24 : 12;
+    const [pas, aproape] = nume === 'ora' ? [1, 1] : [5, 3];
+    const acum = ales[nume];
+    // Alergătorul poartă mereu cifra lui; cele pe care le-ar acoperi pe jumătate se dau la o parte.
+    const semne = [...new Set([...Array.from({ length: PE_TUR[nume] / pas }, (_, i) => i * pas), acum])];
+    const departe = (v: number) => Math.min(Math.abs(v - acum), PE_TUR[nume] - Math.abs(v - acum));
     return (
       <g data-culoar={nume} style={{ '--tur': `${tururi[nume]}turn` } as CSSProperties}>
         <circle className={styles.pista} cx="140" cy="140" r={raza} />
         <circle className={styles.drum} cx="140" cy="140" r={raza + 17} pathLength="1" transform="rotate(-90 140 140)" strokeDasharray={`${ales[nume] / PE_TUR[nume]} 1`} />
         <g className={styles.brat}><circle className={styles.alergator} cx="140" cy={140 - raza} r="16" /></g>
-        {Array.from({ length: semne }, (_, i) => {
-          const [x, y] = punct(i / semne, raza);
-          const v = nume === 'ora' ? i : i * 5;
-          return nume === 'ora' && i % 2
-            ? <circle key={i} className={styles.punct} data-ales={v === ales[nume]} cx={x} cy={y} r="1.5" />
-            : <text key={i} className={styles.cifra} data-ales={v === ales[nume]} x={x} y={y}>{doua(v)}</text>;
+        {semne.map((v) => {
+          const [x, y] = punct(v / PE_TUR[nume], raza);
+          return nume === 'ora' && v % 2 && v !== acum
+            ? <circle key={v} className={styles.punct} cx={x} cy={y} r="1.5" />
+            : <text key={v} className={styles.cifra} data-ales={v === acum} data-acoperit={v !== acum && departe(v) <= aproape} x={x} y={y}>{doua(v)}</text>;
         })}
       </g>
     );

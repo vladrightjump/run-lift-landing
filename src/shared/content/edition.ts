@@ -145,6 +145,6 @@ export const EDITION = {
   },
 
   /** Bump când se schimbă `og.png`, ca share preview-ul să nu vină din cache. */
-  ogImageVersion: 8,
+  ogImageVersion: 9,
 } as const;
 

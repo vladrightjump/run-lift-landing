@@ -22,6 +22,8 @@
 /* Săgeata listei și linia care trece pe sub câmpul în care scrii vin din temă (`controale.css`). */
 :where(select.input) { --semn: var(--select-semn, none); padding-inline-end: 38px; }
 :where(.input:focus) { --alearga: 100%; }
+/* Ce nu se poate scrie nu mai arată ca un câmp gol. */
+:where(.input):where(:disabled, [readonly]) { background-color: var(--field-off, var(--field-bg, var(--color-surface))); color: var(--field-off-text, var(--color-text)); }
 
 /* Ecranele de cont: litere de text, colțuri rotunjite, contur mai vizibil. */
 :where(.compact) .label {
