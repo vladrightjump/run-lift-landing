@@ -7,7 +7,7 @@ import { aziLaChisinau, dinCalendar, oraLaChisinau, ziScurta, ziuaSaptamanii } f
  */
 const ZILE_IN_TEXT = /\b(?:(dumini)c[aă]|(lun)(?:i|ea)|(mart)(?:i|ea)|(miercur)(?:i|ea)|(joi)a?|(viner)(?:i|ea)|(samb)ata)\b/g;
 /** Ora de început; cea de sfârșit („06:10–07:30") e citită odată cu ea și lăsată deoparte. */
-const ORE_IN_TEXT = /\b([01]?\d|2[0-3]):([0-5]\d)\b(?:\s*(?:[-–—]|pana(?: la)?)\s*\d{1,2}:\d{2}\b)?/g;
+const ORE_IN_TEXT = /\b([01]?\d|2[0-3]):([0-5]\d)\b(?:\s*(?:[-–\u2014]|pana(?: la)?)\s*\d{1,2}:\d{2}\b)?/g;
 const minutul = (ms: number) => Math.round(oraLaChisinau(ms) * 60);
 
 /** Ziua săptămânii (0 = duminică) și minutul la care începe antrenamentul ei. */
@@ -23,7 +23,7 @@ export function programul(text: string): Map<number, number> {
     const minut = (inaintea ? ore.filter((o) => o.loc < loc).pop()! : ore.find((o) => o.loc > loc) ?? ore[ore.length - 1]).minut;
     const inainte = zile[i - 1];
     // „luni–vineri" și „de luni până vineri" cuprind și zilele dintre ele.
-    if (inainte && /^\s*(?:[-–—]|pana(?: la)?)\s*$/.test(simplu.slice(inainte.sfarsit, loc))) {
+    if (inainte && /^\s*(?:[-–\u2014]|pana(?: la)?)\s*$/.test(simplu.slice(inainte.sfarsit, loc))) {
       for (let z = inainte.w; z !== w; z = (z + 1) % 7) program.set(z, minut);
     }
     program.set(w, minut);
