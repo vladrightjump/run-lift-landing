@@ -86,6 +86,8 @@ Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/featur
       nu cea aleasă în admin la Realizări.
 - [ ] **Cine a obținut ceva luna asta** — o listă pentru organizatori, ca să poată felicita omul la antrenament.
 - [ ] **Insigne pentru evenimente și recorduri**, din înscrierile și rezultatele legate de cont.
+- [ ] **Istoricul mai vechi de 800 de zile** — adminul primește doar ultimele 800 de zile de antrenamente
+      (`admin_sala_date`), contul le primește pe toate. Când grupul trece de ele, cifrele din profil rămân în urmă.
 - [ ] **O imagine de distribuit** pentru o realizare, făcută la cererea omului.
 
 ## Obiectivele, ce a rămas

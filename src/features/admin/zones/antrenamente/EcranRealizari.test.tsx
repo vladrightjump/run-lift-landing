@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 import { afterEach, expect, it, vi } from 'vitest';
+import { InvalidTokenError } from '../../../../shared/lib/rpc';
 import { antrenamenteRegulate } from '../../../../../tests/support/builders/member';
 import { dateSala } from '../../../../../tests/support/builders/sala';
 import { rpcHandler } from '../../../../../tests/support/handlers';
@@ -11,25 +12,26 @@ import { EcranRealizari } from './EcranRealizari';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-function randeaza() {
-  let salvate: { revision: number; settings: Reguli | null } = { revision: 0, settings: null };
+function randeaza(settings: Reguli | null = null) {
+  let salvate = { revision: 0, settings };
   const cereri: { p_revision: number; p_settings: Reguli }[] = [];
-  const control = { refuza: '', garda: null as (() => boolean) | null };
+  const control = { refuza: '', citirea: 200, asteapta: Promise.resolve(), garda: null as (() => boolean) | null, onAuthError: vi.fn<(err: unknown) => boolean>(() => false) };
   server.use(
     rpcHandler('admin_sala_date', () => HttpResponse.json(dateSala({
       antrenamente: antrenamenteRegulate.map(({ date }) => ({ id: date, session_date: date, starts_at: '06:30', location: 'Parc', status: 'done', poll_sent: true })),
       raspunsuri: antrenamenteRegulate.filter((z) => z.came).map(({ date }) => ({ session_id: date, member_id: 'ana', response: 'yes', is_first_training: false, responded_at: `${date}T03:00:00Z` })),
     }))),
-    rpcHandler('public_achievement_settings', () => HttpResponse.json(salvate)),
+    rpcHandler('public_achievement_settings', () => HttpResponse.json(control.citirea === 200 ? salvate : {}, { status: control.citirea })),
     rpcHandler('admin_set_achievement_settings', async ({ request }) => {
       if (control.refuza) return HttpResponse.json({ message: control.refuza }, { status: 400 });
       const cerere = await request.json() as typeof cereri[number];
       cereri.push(cerere);
+      await control.asteapta;
       salvate = { revision: salvate.revision + 1, settings: cerere.p_settings };
       return HttpResponse.json(salvate);
     }),
   );
-  render(<FurnizorSesiuneAdmin token="tok" onAuthError={() => false} showToast={vi.fn()}>
+  render(<FurnizorSesiuneAdmin token="tok" onAuthError={(err) => control.onAuthError(err)} showToast={vi.fn()}>
     <EcranRealizari inregistreazaGardaIesire={(garda) => { control.garda = garda; }} /></FurnizorSesiuneAdmin>);
   return { cereri, control };
 }
@@ -120,4 +122,52 @@ it('păstrează ce ai scris când alt organizator a salvat între timp', async (
   apasa('Salvează regulile');
   expect((await screen.findByRole('alert')).textContent).toContain('Alt organizator a schimbat regulile');
   expect(buton('Schimbă: 350 de antrenamente')).toBeTruthy();
+});
+
+const cuMinimul = (prag: number, activa = true): Reguli => ({ active: true, lista: [{ fel: 'luna', prag, nume: '', urare: '', activa }] });
+
+it('spune și ce ia un minim mai mare la luna întreagă, dar nu ce era deja ascuns', async () => {
+  randeaza(cuMinimul(1));
+  fireEvent.click(await screen.findByRole('button', { name: /^Schimbă: Toată luna/ }));
+  await screen.findAllByText('O are un membru');
+  scrie(/cel puțin atâtea antrenamente$/, '31');
+  expect(screen.getByText('Toată luna: de la un membru')).toBeTruthy();
+  cleanup();
+  randeaza({ ...cuMinimul(1), active: false });
+  await screen.findAllByText('O are un membru');
+  apasa(/^Se dă: Toată luna/);
+  expect(screen.getByText('Nesalvat')).toBeTruthy();
+  expect(screen.queryByText(/dispar din conturi/)).toBeNull();
+});
+
+it('păstrează ce s-a schimbat cât timp se salva și nu mai are nevoie de încă o citire', async () => {
+  const { cereri, control } = randeaza();
+  let gata = () => {};
+  control.asteapta = new Promise((ok) => { gata = ok; });
+  fireEvent.click(await screen.findByRole('button', { name: 'Se dă: 5 antrenamente' }));
+  control.citirea = 500;
+  apasa('Salvează regulile');
+  await waitFor(() => expect(cereri).toHaveLength(1));
+  apasa('Se dă: 250 de antrenamente');
+  gata();
+  await waitFor(() => expect(buton('Salvează regulile').disabled).toBe(false));
+  apasa('Salvează regulile');
+  await waitFor(() => expect(cereri).toHaveLength(2));
+  expect(cereri[1].p_revision).toBe(1);
+  expect(cereri[1].p_settings.lista.filter((r) => r.activa && [5, 250].includes(r.prag))).toHaveLength(2);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Salvează regulile' })).toBeNull());
+  expect(buton('Se dă: 250 de antrenamente').getAttribute('aria-pressed')).toBe('true');
+});
+
+it('la o sesiune expirată cere autentificarea, iar fără reguli de la server spune asta', async () => {
+  const { control } = randeaza();
+  control.refuza = 'invalid_token';
+  control.onAuthError.mockReturnValue(true);
+  fireEvent.click(await screen.findByRole('button', { name: 'Se dă: 5 antrenamente' }));
+  apasa('Salvează regulile');
+  await waitFor(() => expect(control.onAuthError).toHaveBeenCalledWith(expect.any(InvalidTokenError)));
+  cleanup();
+  server.use(rpcHandler('public_achievement_settings', () => HttpResponse.json({ code: 'PGRST202' }, { status: 404 })));
+  render(<FurnizorSesiuneAdmin token="tok" onAuthError={() => false} showToast={vi.fn()}><EcranRealizari inregistreazaGardaIesire={() => {}} /></FurnizorSesiuneAdmin>);
+  expect((await screen.findByRole('alert', {}, { timeout: 5000 })).textContent).toContain('nu au putut fi încărcate');
 });

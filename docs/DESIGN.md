@@ -62,7 +62,7 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `Card` | o cutie | `highlighted`; `as`: `div`, `section`, `article` |
 | `DateField`, `CampTimp` | o dată, o oră sau amândouă; `DateField` vine cu eticheta lui | `type`: `date`, `time`, `datetime-local` |
 | `CampNumar` | un număr, cu minus și plus | |
-| `Comutator` | ceva pornit sau oprit, care se aplică pe loc | |
+| `Comutator` | ceva pornit sau oprit, care se aplică pe loc; într-un ecran cu bară de salvare, odată cu restul | |
 | `Segmente` | câteva vederi sau formate lipite; cu `multe`, se pot aprinde mai multe | `multe` |
 | `Calendar`, `Ceas` | piesele din care e făcut `CampTimp`, când stau direct în pagină | |
 | `Tabs` | taburi după modelul WAI-ARIA | `variant`: `large`, `line`, `plutitor` |

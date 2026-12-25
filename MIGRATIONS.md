@@ -56,6 +56,8 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ordinea:** migrarea, apoi merge-ul. Fără ea, site-ul merge ca înainte, dar nu arată nicio realizare.
 
+**Verificare după aplicare:** `select runlift.public_achievement_settings();` întoarce `{"revision": 0, "settings": null}` până la prima salvare din admin.
+
 **Întoarcere:** `drop function runlift.admin_set_achievement_settings(uuid, integer, jsonb); drop function runlift.public_achievement_settings(); drop table runlift.achievement_settings;`. Se pierd doar regulile schimbate din admin.
 
 ## Noutățile din admin — 25 decembrie 2026 (NEAPLICATĂ)

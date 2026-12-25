@@ -33,7 +33,7 @@ const DIN_LISTA = new Set(REGULI_IMPLICITE.lista.map(cheiaRegulii));
 export const eDinLista = (r: Regula) => r.fel === 'luna' || DIN_LISTA.has(cheiaRegulii(r));
 
 /** Cele gata făcute rămân mereu de ales: dacă lipsesc din ce s-a salvat, apar oprite. */
-export function cuListaGata({ active, lista }: Reguli): Reguli {
+function cuListaGata({ active, lista }: Reguli): Reguli {
   const are = new Set(lista.map(cheiaRegulii));
   const areLuna = lista.some((r) => r.fel === 'luna');
   return { active, lista: [...lista, ...REGULI_IMPLICITE.lista
@@ -43,10 +43,9 @@ export function cuListaGata({ active, lista }: Reguli): Reguli {
 /** `settings` lipsește până la prima salvare din admin. */
 export interface ReguliSalvate { revision: number; settings: Reguli | null }
 
-const incarca = async (signal: AbortSignal) => {
-  const { revision, settings } = await rpcStrict<ReguliSalvate>('public_achievement_settings', {}, signal);
-  return { revizie: revision, reguli: settings ? cuListaGata(settings) : REGULI_IMPLICITE };
-};
+export const dinRaspuns = ({ revision, settings }: ReguliSalvate) =>
+  ({ revizie: revision, reguli: settings ? cuListaGata(settings) : REGULI_IMPLICITE });
+const incarca = async (signal: AbortSignal) => dinRaspuns(await rpcStrict<ReguliSalvate>('public_achievement_settings', {}, signal));
 
 /**
  * Regulile realizărilor, aceleași pentru cont și admin. Fără răspuns de la server `reguli` lipsește:

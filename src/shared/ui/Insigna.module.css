@@ -10,8 +10,8 @@
 
 /* Turul de felicitare: alergătorul pleacă de sus și aprinde pista în urma lui, o singură dată. */
 @media (prefers-reduced-motion: no-preference) {
-  .insigna[data-noua] .linie { animation: aprinde 200ms calc(300ms + var(--i, 0) * 1400ms) backwards; }
-  .insigna[data-noua] .alergator { transform-origin: 32px 32px; animation: tur 1400ms 300ms linear backwards, dispare 200ms 1700ms forwards; }
+  .insigna[data-noua] .linie { animation: aprinde var(--dur) calc(300ms + var(--i, 0) * 1400ms) backwards; }
+  .insigna[data-noua] .alergator { transform-origin: 32px 32px; animation: tur 1400ms 300ms linear backwards, dispare var(--dur) 1700ms forwards; }
 }
 @media (prefers-reduced-motion: reduce) { .insigna[data-noua] .alergator { display: none; } }
 @keyframes aprinde { from { stroke: var(--color-border); } }

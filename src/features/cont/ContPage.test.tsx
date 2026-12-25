@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { antrenament, member, obiectiv, panou, session } from '../../../tests/support/builders/member';
 import { server } from '../../../tests/support/vitest.setup';
@@ -201,6 +201,9 @@ it('când panoul nu răspunde, restul contului rămâne folosibil', async () => 
   expect(screen.getByRole('button', { name: 'Salvează profilul' })).toBeTruthy();
 });
 
+/** Lista din tabul Progres apare abia după ce sosesc regulile: fără ea, „nu e nicio felicitare” ar trece prea devreme. */
+const realizarileAuAjuns = () => screen.findByRole('list', { name: 'Obținute', hidden: true });
+
 it('felicită o singură dată pentru realizările noi și duce la ele', async () => {
   const azi = aziLaChisinau();
   const nou = { linked: true, trainings: [{ date: mutaZile(azi, -1), came: true }] };
@@ -214,7 +217,7 @@ it('felicită o singură dată pentru realizările noi și duce la ele', async (
   expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
   cleanup();
   serverPanou(inGrup, panou(nou));
-  await screen.findAllByText('Progresul meu');
+  await realizarileAuAjuns();
   expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
 });
 
@@ -226,7 +229,7 @@ it('felicitarea închisă lasă focusul pe tab, iar realizările vechi nu au una
   cleanup();
   localStorage.clear();
   serverPanou(inGrup, panou({ linked: true, trainings: [{ date: mutaZile(azi, -40), came: true }] }));
-  await screen.findAllByText('Progresul meu');
+  await realizarileAuAjuns();
   expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
 });
 
@@ -253,8 +256,22 @@ it('urmează regulile din admin: textele lor, și nimic cât timp realizările s
   serverPanou(inGrup, date);
   await screen.findAllByText('Progresul meu');
   await waitFor(() => expect(citite).toHaveBeenCalled());
+  await act(() => delay(50));
   expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Realizări', hidden: true })).toBeNull();
+});
+
+it('fără reguli de la server, panoul merge și nu arată nicio realizare', async () => {
+  const cerute = vi.fn();
+  server.use(rpcHandler('public_achievement_settings', () => { cerute(); return HttpResponse.json({ code: 'PGRST202' }, { status: 404 }); }));
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: mutaZile(aziLaChisinau(), -1), came: true }] }));
+  await screen.findAllByText('Progresul meu');
+  await waitFor(() => expect(cerute).toHaveBeenCalled());
+  await act(() => delay(50));
+  fireEvent.click(screen.getByRole('tab', { name: 'Progres' }));
+  expect(screen.getByRole('button', { name: 'Crește obiectivul' })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Realizări' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
 });
 
 it('salvează obiectivul și rezultatele', async () => {

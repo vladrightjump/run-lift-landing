@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { cheiaRegulii, eDinLista, REGULI_IMPLICITE, useReguliRealizari, type Regula, type Reguli } from '../../../../shared/lib/reguliRealizari';
+import { cheiaRegulii, dinRaspuns, eDinLista, REGULI_IMPLICITE, useReguliRealizari, type Regula, type Reguli } from '../../../../shared/lib/reguliRealizari';
 import { useNow } from '../../../../shared/lib/useNow';
 import { aziLaChisinau } from '../../../../shared/lib/formatare';
 import { Button } from '../../../../shared/ui/Button';
@@ -22,7 +22,10 @@ import styles from './EcranRealizari.module.css';
  */
 export function EcranRealizari({ inregistreazaGardaIesire }: { inregistreazaGardaIesire: (garda: (() => boolean) | null) => void }) {
   const { token, onAuthError, showToast } = useSesiuneAdmin();
-  const { reguli, revizie = 0, eroare, reincarca } = useReguliRealizari();
+  const { eroare, reincarca, ...citite } = useReguliRealizari();
+  /** Ce a răspuns serverul la ultima salvare, ca ecranul să nu depindă de încă o citire. */
+  const [salvat, setSalvat] = useState<ReturnType<typeof dinRaspuns>>();
+  const { reguli, revizie = 0 } = salvat ?? citite;
   const { date: sala } = useSala();
   const trimite = useAdminMutation(salveazaReguli);
   const acum = useNow(60_000);
@@ -36,7 +39,7 @@ export function EcranRealizari({ inregistreazaGardaIesire }: { inregistreazaGard
   const forma = ciorna ?? salvate;
   const nesalvat = !!ciorna && !!salvate && JSON.stringify(inOrdine(ciorna)) !== JSON.stringify(salvate);
   const cate = useMemo(() => sala && forma ? cateAu(sala, forma, acum) : undefined, [sala, forma, acum]);
-  const inainte = useMemo(() => sala && salvate ? cateAu(sala, salvate, acum) : undefined, [sala, salvate, acum]);
+  const deLa = useMemo(() => sala && salvate && ciorna ? pierdute(sala, salvate, ciorna, acum) : [], [sala, salvate, ciorna, acum]);
 
   useEffect(() => {
     inregistreazaGardaIesire(() => !nesalvat || window.confirm('Regulile realizărilor nu sunt salvate. Dacă pleci acum, se pierd. Continui?'));
@@ -57,15 +60,15 @@ export function EcranRealizari({ inregistreazaGardaIesire }: { inregistreazaGard
   const schimba = (nou: Partial<Reguli>) => { setCiorna({ ...forma, ...nou }); setRefuz(''); };
   const schimbaRegula = (i: number, nou: Partial<Regula>) => schimba({ lista: forma.lista.map((r, j) => j === i ? { ...r, ...nou } : r) });
   const probleme = problemeReguli(forma);
-  const deLa = nesalvat && inainte ? pierdute(salvate, forma, inainte, azi) : [];
   const renunta = () => { setCiorna(null); setDeschisa(undefined); setRefuz(''); };
   const salveaza = async () => {
     setOcupat(true);
     setRefuz('');
     try {
-      await trimite(token, revizie, inOrdine(forma));
-      await reincarca();
-      renunta();
+      setSalvat(dinRaspuns(await trimite(token, revizie, inOrdine(forma))));
+      // Ce s-a schimbat cât timp se salva rămâne în ciornă, nesalvat.
+      setCiorna((deAcum) => deAcum === forma ? null : deAcum);
+      setDeschisa(undefined);
       showToast({ kind: 'success', msg: 'Regulile sunt salvate.' });
     } catch (err) {
       if (!onAuthError(err)) setRefuz(String(err).includes('achievement_settings_conflict')

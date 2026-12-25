@@ -1,5 +1,5 @@
-import { dinCalendar } from './formatare';
-import { luni, peLuni, progres, type Zi } from './prezente';
+import { cuDe, dinCalendar } from './formatare';
+import { peLuni, progres, saptamanile, type Zi } from './prezente';
 import { cheiaRegulii, type Fel, type Regula, type Reguli } from './reguliRealizari';
 import { mutaLuni, mutaZile } from './zile';
 
@@ -30,17 +30,16 @@ export interface Realizare {
 /** `data` e ziua în care a fost obținută, iar `regula` cheia regulii care a dat-o. */
 export type Obtinuta = Realizare & { data: string; regula: string };
 
-const deCate = (n: number, ce: string) => `${n}${n < 20 ? '' : ' de'} ${ce}`;
 const numeLuna = dinCalendar({ month: 'long' });
 
 /** Textele scrise singure. `{luna}` și `{an}` se înlocuiesc la fel ca în cele ale organizatorului. */
 const AUTOMAT: Record<Fel, (prag: number) => { nume: string; urare: string }> = {
   total: (n) => n === 1 ? { nume: 'Primul antrenament', urare: 'Ai venit la primul tău antrenament.' }
-    : { nume: deCate(n, 'antrenamente'), urare: `Ai ajuns la ${deCate(n, 'antrenamente')}.` },
-  serie: (n) => ({ nume: deCate(n, 'săptămâni la rând'), urare: `Ai venit ${deCate(n, 'săptămâni la rând')}.` }),
+    : { nume: cuDe(n, 'antrenamente'), urare: `Ai ajuns la ${cuDe(n, 'antrenamente')}.` },
+  serie: (n) => ({ nume: cuDe(n, 'săptămâni la rând'), urare: `Ai venit ${cuDe(n, 'săptămâni la rând')}.` }),
   luna: () => ({ nume: 'Toată luna {luna}', urare: 'Ai venit la toate antrenamentele din {luna}.' }),
-  luni: (n) => ({ nume: deCate(n, 'luni întregi'), urare: `Ai venit la toate antrenamentele în ${deCate(n, 'luni')}.` }),
-  an: (n) => ({ nume: `${deCate(n, 'antrenamente')} în {an}`, urare: `Ai ajuns la ${deCate(n, 'antrenamente')} în {an}.` }),
+  luni: (n) => ({ nume: cuDe(n, 'luni întregi'), urare: `Ai venit la toate antrenamentele în ${cuDe(n, 'luni')}.` }),
+  an: (n) => ({ nume: `${cuDe(n, 'antrenamente')} în {an}`, urare: `Ai ajuns la ${cuDe(n, 'antrenamente')} în {an}.` }),
 };
 
 /** Insigna unei reguli, întreagă. `zi` spune luna și anul; `cate`, câte antrenamente a avut luna. */
@@ -60,11 +59,9 @@ export function insignaRegulii(regula: Regula, zi: string, cate = regula.prag): 
 
 /** Ziua în care seria de săptămâni a ajuns prima dată la fiecare lungime. */
 function zileleSeriei(zile: Zi[]): Map<number, string> {
-  const saptamani = new Map<string, string | undefined>();
-  for (const z of zile) saptamani.set(luni(z.date), saptamani.get(luni(z.date)) ?? (z.came ? z.date : undefined));
   const prima = new Map<number, string>();
   let lungime = 0;
-  for (const [, venit] of [...saptamani].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const { venit } of saptamanile(zile)) {
     lungime = venit ? lungime + 1 : 0;
     if (venit && !prima.has(lungime)) prima.set(lungime, venit);
   }

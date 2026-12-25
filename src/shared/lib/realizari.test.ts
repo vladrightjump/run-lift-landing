@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { insignaRegulii, proaspete, realizari as calculeaza } from './realizari';
-import { cuListaGata, REGULI_IMPLICITE, type Fel, type Regula } from './reguliRealizari';
+import { dinRaspuns, REGULI_IMPLICITE, type Fel, type Regula } from './reguliRealizari';
 
 const realizari = (zile: Parameters<typeof calculeaza>[0], azi: string, lista = REGULI_IMPLICITE.lista) => calculeaza(zile, azi, { active: true, lista });
 const regula = (fel: Fel, prag: number, rest: Partial<Regula> = {}): Regula => ({ fel, prag, nume: '', urare: '', activa: true, ...rest });
@@ -112,8 +112,14 @@ describe('regulile din admin', () => {
   });
 });
 
+it('pune „de” doar unde se spune', () => {
+  const total = (prag: number) => insignaRegulii({ fel: 'total', prag, nume: '', urare: '', activa: true }, '2026-12-25').nume;
+  expect([19, 20, 100, 101, 119, 120, 200].map(total)).toEqual(['19 antrenamente', '20 de antrenamente', '100 de antrenamente',
+    '101 antrenamente', '119 antrenamente', '120 de antrenamente', '200 de antrenamente']);
+});
+
 it('cele gata făcute lipsă din ce s-a salvat apar oprite, iar cele salvate rămân cum sunt', () => {
-  const { lista } = cuListaGata({ active: true, lista: [regula('total', 15), regula('total', 10, { nume: 'Zece' }), regula('luna', 6)] });
+  const { lista } = dinRaspuns({ revision: 1, settings: { active: true, lista: [regula('total', 15), regula('total', 10, { nume: 'Zece' }), regula('luna', 6)] } }).reguli;
   expect(lista.filter((r) => r.activa)).toEqual([regula('total', 15), regula('total', 10, { nume: 'Zece' }), regula('luna', 6)]);
   expect(lista.filter((r) => r.fel === 'luna')).toHaveLength(1);
   expect(lista).toHaveLength(REGULI_IMPLICITE.lista.length + 1);

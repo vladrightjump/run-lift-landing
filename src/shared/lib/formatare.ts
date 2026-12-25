@@ -17,6 +17,9 @@
  * numărătoarea inversă.
  */
 
+/** „19 antrenamente", „20 de antrenamente", „101 antrenamente". De la doi în sus. */
+export const cuDe = (n: number, multi: string): string => `${n} ${n % 100 === 0 || n % 100 >= 20 ? 'de ' : ''}${multi}`;
+
 const caData = (valoare: Date | string): Date =>
   valoare instanceof Date ? valoare : new Date(valoare);
 

@@ -1,13 +1,13 @@
-import { aziLaChisinau } from '../../../../../shared/lib/formatare';
+import { aziLaChisinau, cuDe } from '../../../../../shared/lib/formatare';
 import { insignaRegulii, realizari } from '../../../../../shared/lib/realizari';
 import { cheiaRegulii, type Fel, type Regula, type Reguli, type ReguliSalvate } from '../../../../../shared/lib/reguliRealizari';
-import { rpcStrict } from '../../../../../shared/lib/rpc';
+import { rpc } from '../../../../../shared/lib/rpc';
 import type { SalaDate } from '../api';
 import { zileleMembrului } from '../model';
 
 /** `revizie` e cea citită: serverul refuză dacă alt organizator a salvat între timp. */
 export const salveazaReguli = (token: string, revizie: number, reguli: Reguli) =>
-  rpcStrict<ReguliSalvate>('admin_set_achievement_settings', { p_token: token, p_revision: revizie, p_settings: reguli });
+  rpc<ReguliSalvate>('admin_set_achievement_settings', { p_token: token, p_revision: revizie, p_settings: reguli });
 
 /** Limitele pragului sunt cele de pe server. */
 export const FELURI: Record<Fel, { titlu: string; camp: string; de: number; la: number; pas: number }> = {
@@ -50,30 +50,38 @@ export function problemeReguli({ lista }: Reguli): string[] {
   }))];
 }
 
+const zileleActivilor = (sala: SalaDate, acum: number) =>
+  sala.membri.filter((m) => m.status === 'active').map((m) => zileleMembrului(sala, m.id, acum));
+
 /** Câți membri activi au sau ar avea fiecare realizare, pornită ori oprită, după cheia regulii. */
 export function cateAu(sala: SalaDate, { lista }: Reguli, acum: number): Map<string, number> {
   const cate = new Map<string, number>();
   const azi = aziLaChisinau(acum);
   const toate: Reguli = { active: true, lista: lista.map((r) => ({ ...r, activa: true })) };
-  for (const m of sala.membri.filter((x) => x.status === 'active')) {
-    const { obtinute } = realizari(zileleMembrului(sala, m.id, acum), azi, toate);
+  for (const zile of zileleActivilor(sala, acum)) {
+    const { obtinute } = realizari(zile, azi, toate);
     for (const cheie of new Set(obtinute.map((r) => r.regula))) cate.set(cheie, (cate.get(cheie) ?? 0) + 1);
   }
   return cate;
 }
 
-const membri = (n: number) => n === 1 ? 'un membru' : `${n}${n < 20 ? '' : ' de'} membri`;
+const membri = (n: number) => n === 1 ? 'un membru' : cuDe(n, 'membri');
 export const catiMembri = (n: number, activa: boolean) =>
   n === 0 ? (activa ? 'Nu o are nimeni încă' : 'Oprită') : activa ? `${n === 1 ? 'O are' : 'O au'} ${membri(n)}` : `Oprită. Ar primi-o ${membri(n)}`;
 
-/** Ce pierd membrii dacă se salvează: regulile oprite sau scoase pe care cineva le are deja. */
-export function pierdute(inainte: Reguli, dupa: Reguli, cate: Map<string, number>, azi: string): string[] {
-  if (inainte.active && !dupa.active) return ['toate realizările, cât timp sunt ascunse'];
-  // Luna întreagă e aceeași insignă și cu alt minim.
-  const cheie = (r: Regula) => r.fel === 'luna' ? r.fel : cheiaRegulii(r);
-  const raman = new Set(dupa.lista.filter((r) => r.activa).map(cheie));
-  return inainte.lista.filter((r) => r.activa && !raman.has(cheie(r))).flatMap((r) => {
-    const n = cate.get(cheiaRegulii(r));
+/** Ce pierd membrii dacă se salvează, comparat insignă cu insignă: și un minim mai mare la lună poate lua din ele. */
+export function pierdute(sala: SalaDate, inainte: Reguli, dupa: Reguli, acum: number): string[] {
+  if (!inainte.active) return [];
+  const azi = aziLaChisinau(acum);
+  const cati = new Map<string, number>();
+  for (const zile of zileleActivilor(sala, acum)) {
+    const raman = new Set(dupa.active ? realizari(zile, azi, dupa).obtinute.map((r) => r.id) : []);
+    const pleaca = realizari(zile, azi, inainte).obtinute.filter((r) => !raman.has(r.id)).map((r) => r.regula);
+    for (const cheie of new Set(pleaca)) cati.set(cheie, (cati.get(cheie) ?? 0) + 1);
+  }
+  if (!dupa.active) return cati.size ? ['toate realizările, cât timp sunt ascunse'] : [];
+  return inainte.lista.flatMap((r) => {
+    const n = cati.get(cheiaRegulii(r));
     return n ? [`${r.fel === 'luna' ? FELURI.luna.titlu : insignaRegulii(r, azi).nume}: de la ${membri(n)}`] : [];
   });
 }
