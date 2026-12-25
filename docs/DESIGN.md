@@ -66,6 +66,7 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `Icon` | pictogramele | `marime` |
 | `Toast`, `ToastAdmin` | mesajul scurt de pe site; cel din admin poate avea „Anulează” | |
 | `AccessLayout`, `CadruScurt` | cadrul paginilor de autentificare; cel al paginilor scurte deschise din email | |
+| `PaginaSticla`, `BaraSticla` | fondul cu lumină al unei pagini de sticlă și bara ei de sus | `lunga` pe `PaginaSticla` |
 
 `compact` pe `Button`, câmpuri și `Card` dă litere de text și colțuri rotunjite: ecranele de
 cont și adminul. Fără el, butonul are litere de afiș, ca pe site.
@@ -75,7 +76,7 @@ o componentă comună ar fi ascuns-o. Dacă apar două la fel, atunci se scoate 
 
 ### Sticla
 
-Sănătate și homepage-ul grupului au suprafețe de sticlă, din
+Sănătate și paginile publice, fără eveniment și înscriere, au suprafețe de sticlă, din
 [`Sticla.module.css`](../src/shared/ui/Sticla.module.css). O componentă le compune în clasa ei,
 care dă colțurile și locul: `.panou { composes: sticla from '…/Sticla.module.css'; }`.
 
@@ -84,8 +85,15 @@ care dă colțurile și locul: `.panou { composes: sticla from '…/Sticla.modul
 | `sticla` | panoul translucid, peste o lumină lină |
 | `mata` | neclaritatea din spate, doar peste o fotografie sau un grafic; costă la fiecare cadru |
 | `picatura` | butonul de sticlă; cu `aria-pressed` se umple cu lime |
+| `pastila` | un link sau un buton scurt, scris pe o picătură |
 | `lime` | cardul plin, unul singur pe ecran |
 | `glisor` | `<input type="range">` |
+
+O pagină de sticlă stă în `PaginaSticla`, care pune `data-forma="sticla"`. Atributul schimbă doar
+jetoanele de formă (`--button-*`, `--field-*`, `--label-*`, `--card-*`, `--section-*`), deci
+`Button`, `Field`, `Card` și `SectionHead` devin de sticlă fără vreo variantă nouă. O componentă
+citește jetonul și nu întreabă pe ce pagină e. Lățimea conținutului vine din `cadru`
+([`CadruSticla.module.css`](../src/shared/ui/CadruSticla.module.css)).
 
 Un cadran rotund își ia geometria din [`inel.ts`](../src/shared/lib/inel.ts): un tur are 24 de
 unități, fie că arată orele unei zile, fie săptămâna.
