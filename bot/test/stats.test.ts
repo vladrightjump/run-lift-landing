@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  memberStats, milestonesOn, monthRecap, myStatsText, previousMonth, recapText, visits, weekStart, weekStreaks,
+  countMilestones, memberStats, monthRecap, myStatsText, previousMonth, recapText, visits, weekStart, weekStreaks,
   type HeldSession, type Visit,
 } from '../src/lib/stats.js';
 import { createGroupPostScheduler, readAll, runMonthlyRecap, handleMyStats, type GroupPostPorts } from '../src/stats-features.js';
@@ -61,11 +61,11 @@ test('myStatsText escapes the name and explains an empty history', () => {
   assert.match(text, /mai ai 9/);
 });
 
-test('milestonesOn finds the exact training where a running count hits a milestone', () => {
+test('countMilestones counts the exact training where a running count hits a milestone', () => {
   const dates = Array.from({ length: 12 }, (_, i) => `2026-10-${String(i + 1).padStart(2, '0')}`);
   const all = [...v('a', dates), ...v('b', dates.slice(0, 9))];
-  assert.deepEqual(milestonesOn(all, ['2026-10-10']), [{ member_id: 'a', count: 10, session_date: '2026-10-10' }]);
-  assert.deepEqual(milestonesOn(all, ['2026-10-11']), []);
+  assert.equal(countMilestones(all, ['2026-10-10']), 1);
+  assert.equal(countMilestones(all, ['2026-10-11']), 0);
 });
 
 test('monthRecap compares with the previous month and counts new people', () => {

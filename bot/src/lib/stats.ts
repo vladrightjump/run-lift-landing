@@ -131,30 +131,16 @@ export function myStatsText(name: string, s: MemberStats): string {
   return lines.join('\n');
 }
 
-export interface Milestone { member_id: string; count: number; session_date: string }
-
 /**
- * The milestones reached on the given trainings: a member whose running count,
- * at that training, is exactly a milestone. The recap only says how many there
- * were, never whose.
+ * How many milestones were reached on the given trainings: a member's running
+ * count, at that training, is exactly a milestone. Only the number, never whose.
  */
-export function milestonesOn(all: Visit[], dates: string[]): Milestone[] {
+export function countMilestones(all: Visit[], dates: string[]): number {
   const wanted = new Set(dates);
   const byMember = new Map<string, string[]>();
-  for (const v of all) {
-    const list = byMember.get(v.member_id) ?? [];
-    list.push(v.session_date);
-    byMember.set(v.member_id, list);
-  }
-  const out: Milestone[] = [];
-  for (const [member_id, list] of byMember) {
-    list.sort();
-    list.forEach((date, i) => {
-      const count = i + 1;
-      if (wanted.has(date) && (MILESTONES as readonly number[]).includes(count)) out.push({ member_id, count, session_date: date });
-    });
-  }
-  return out.sort((a, b) => b.count - a.count || a.member_id.localeCompare(b.member_id));
+  for (const v of all) byMember.set(v.member_id, [...(byMember.get(v.member_id) ?? []), v.session_date]);
+  return [...byMember.values()].flatMap((list) => list.sort()
+    .filter((date, i) => wanted.has(date) && (MILESTONES as readonly number[]).includes(i + 1))).length;
 }
 
 export interface MonthRecap {
@@ -199,7 +185,7 @@ export function monthRecap(all: Visit[], held: HeldSession[], month: string): Mo
     average: now.average,
     record,
     newPeople: [...firstSeen.values()].filter((d) => monthOf(d) === month).length,
-    milestones: milestonesOn(all, now.sessions.map((s) => s.session_date)).length,
+    milestones: countMilestones(all, now.sessions.map((s) => s.session_date)),
     previous: before.sessions.length ? { people: before.people, average: before.average } : null,
   };
 }
