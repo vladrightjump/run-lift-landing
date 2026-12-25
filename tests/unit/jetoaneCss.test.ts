@@ -59,7 +59,7 @@ export const tranzitiiFaraJeton = (css: string): string[] =>
 
 /** Umbrele care ridică o cutie. Libere: inelele și liniile `inset`, care desenează un contur. */
 export const umbreFaraJeton = (css: string): string[] =>
-  declaratii(css, 'box-shadow').flatMap((v) => v.split(/,(?![^(]*\))/)).map((v) => v.trim())
+  declaratii(css, 'box-shadow').flatMap((v) => v.split(/,(?![^()]*(?:\([^()]*\)[^()]*)*\))/)).map((v) => v.trim())
     .filter((v) => !/^(?:none|inherit|inset\b.*|var\(.*\)|0 0 0 .*)$/.test(v));
 
 const PRAGURI = [480, 640, 760, 900, 1100];
@@ -84,7 +84,6 @@ const UMBRE_UNICE = {
   'features/antrenament/components/OnlineProgramReader.module.css': ['0 14px 55px #0008'],
   'features/landing/components/TopBar.module.css': ['0 10px 30px rgba(0,0,0,0.5)'],
   'features/reels/components/ReelsRail.module.css': ['0 24px 48px -12px rgba(10, 14, 8, 0.7)'],
-  'shared/ui/CadruScurt.module.css': ['0 0 24px 4px rgba(201,242,75,0.22)'],
 };
 
 /** Lățimea la care un conținut anume nu mai încape; cele sub 420px sunt telefoanele foarte înguste. */
@@ -116,7 +115,7 @@ const CULORI_UNICE = {
   ],
   'features/admin/zones/statistici/Grafice.module.css': ['#a3c24a'],
   'features/antrenament/components/OnlineProgramReader.module.css': [
-    '#151811', '#21271b', '#444b38', '#c4c8b8', '#d4ff3f', '#f2f2e8',
+    '#151811', '#c4c8b8', '#f2f2e8',
   ],
   // Fazele somnului și treptele efortului: culori de date, folosite numai în graficele tabului.
   'features/sanatate/components/TabSanatate.module.css': ['#6f872b', '#98b73a', '#a3a898', '#a5c740', '#e6ff9a'],

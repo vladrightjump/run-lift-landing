@@ -4,6 +4,6 @@
 .card .label { color: var(--color-accent); font-size: var(--fs-md); font-weight: 600; }
 .place { color: var(--color-text); text-decoration: underline; text-decoration-color: var(--color-border-control); text-underline-offset: .25em; }
 .place:hover { color: var(--color-accent); }
-.button { --button-color: var(--color-accent); min-height: 54px; margin-block-start: var(--space-16); padding: var(--space-8) var(--space-24); gap: var(--space-12); border: 1.5px solid var(--color-accent); border-radius: var(--radius-pill); }
+.button { --button-color: var(--color-accent); min-height: 54px; margin-block-start: var(--space-16); padding: var(--space-8) var(--space-24); gap: var(--space-12); border: 1.5px solid var(--color-accent); border-radius: var(--radius-pill); background: none; box-shadow: none; }
 .button:hover { --button-color: var(--color-on-accent); background: var(--color-accent); }
 @media (max-width: 760px) { .card .button { width: 100%; } }

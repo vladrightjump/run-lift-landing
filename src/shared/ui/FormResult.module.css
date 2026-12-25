@@ -7,6 +7,6 @@
 .result p { margin: 0; font-size: var(--fs-lg); line-height: 1.6; color: var(--color-text-soft); }
 .result strong { color: var(--color-text); }
 .mark {
-  width: 56px; height: 56px; background: var(--color-accent); color: var(--color-on-accent);
+  width: 56px; height: 56px; border-radius: var(--button-radius, 0); background: var(--color-accent); color: var(--color-on-accent);
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-7xl);
 }

@@ -6,9 +6,9 @@
   /* `hidden`, altfel cuvântul-fantomă (lat cât toată banda) împinge scroll
      orizontal pe `<body>`. */
   overflow: hidden;
-  padding: clamp(72px, 10vw, 120px) clamp(var(--space-20), 5vw, var(--space-40));
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-deep);
+  padding: clamp(72px, 10vw, 120px) var(--gutter, clamp(var(--space-20), 5vw, var(--space-40)));
+  border-bottom: 1px solid var(--section-fill, var(--color-border));
+  background: var(--section-fill, var(--color-bg-deep));
 }
 .e3-reels-ghost {
   position: absolute;
@@ -32,7 +32,7 @@
 .e3-reels-inner {
   position: relative;
   z-index: 1;
-  max-width: 1200px;
+  max-width: var(--frame, 1200px);
   margin: 0 auto;
   display: grid;
   gap: clamp(var(--space-32), 6vw, 88px);
@@ -81,7 +81,6 @@
   width: 100%;
   aspect-ratio: 9 / 16;
   overflow: hidden;
-  border-radius: 0;
   -webkit-tap-highlight-color: transparent;
   scale: 0.9;
   opacity: 0.5;
@@ -154,8 +153,9 @@
   place-items: center;
   padding-left: var(--space-4); /* triunghiul optic nu e centrat geometric */
   border: 0;
+  border-radius: var(--button-radius, 0);
   cursor: pointer;
-  background: var(--color-accent);
+  background: var(--button-fill, var(--color-accent));
   color: var(--color-bg);
   font-size: var(--fs-lg);
   transition: scale var(--dur) var(--ease-spring), background var(--dur) ease;
@@ -183,8 +183,10 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--color-border);
-  background: transparent;
+  border: 1px solid var(--button-quiet-border, var(--color-border));
+  border-radius: var(--button-radius, 0);
+  background: var(--button-quiet-fill, transparent);
+  box-shadow: var(--button-quiet-shadow, none);
   color: var(--color-text);
   font-size: var(--fs-3xl);
   cursor: pointer;

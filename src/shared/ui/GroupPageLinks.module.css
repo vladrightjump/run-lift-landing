@@ -1,3 +1,2 @@
-.links{display:flex;flex-wrap:wrap;gap:var(--space-12);justify-content:center;margin:var(--space-20) auto;width:min(92%,800px)}
-.links a{align-items:center;border:1px solid currentColor;border-radius:var(--radius-sm);color:var(--color-accent);display:flex;font-weight:700;gap:var(--space-20);min-height:44px;padding:var(--space-8) var(--space-14);text-decoration:none}
-.links a:hover,.links a:focus-visible{background:var(--color-accent);color:var(--color-bg)}
+.links { display: flex; flex-wrap: wrap; gap: var(--space-10); justify-content: center; margin: var(--space-20) auto; }
+.legatura { composes: pastila from './Sticla.module.css'; gap: var(--space-12); }

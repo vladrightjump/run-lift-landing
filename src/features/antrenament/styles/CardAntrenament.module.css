@@ -19,7 +19,8 @@
        exista deloc. Butonul principal rămâne primul, fiindcă ecranul ăsta e
        al formularului de notificare. */
     width: min(520px, 100%); margin: var(--space-24) auto 0; padding: var(--space-20) var(--space-24) var(--space-20);
-    background: var(--color-surface); border: 1px solid var(--color-border);
+    background: var(--card-fill, var(--color-surface)); border: 1px solid var(--card-border, var(--color-border));
+    border-radius: var(--card-radius); box-shadow: var(--card-shadow, none);
     color: var(--color-text);
     transition: border-color var(--dur) ease, transform var(--dur-fast) ease;
     /* Fără întârziere: cardul se montează abia după ce răspunde serverul, deci
