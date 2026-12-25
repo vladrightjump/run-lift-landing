@@ -37,6 +37,22 @@ Ultima actualizare: 4 august 2026.
       coada de comenzi, mesajele de probă și răspunsurile la webhook.
 - [ ] **Ștergerea la termen în tabelele botului** — membri ieșiți, prezențe vechi,
       `telegram_unmatched` și `bot_seen_updates` (update-urile organizatorilor deja văzute).
+- [ ] **Verifică protecțiile botului în producție** — după prima comandă a unui organizator,
+      `select count(*) from public.bot_seen_updates;` trebuie să fie cel puțin 1, iar o comandă din
+      admin trebuie să ajungă `done` cu `claimed_at` completat.
+- [ ] **Anularea și reactivarea nu șterg o comandă preluată** — funcția admin care le împerechează
+      șterge rândul opus din `bot_actions` cu `status = 'pending'`, fără `claimed_at is null`. Un rând
+      deja preluat de bot poate dispărea, iar grupul rămâne cu anunțul vechi. De adăugat condiția
+      într-o migrare nouă.
+- [ ] **Alertele botului** — verificarea webhook-ului la 10 minute alertează o dată pe zi, deci o
+      eroare scurtă dimineața poate ascunde o pană mai târziu; alerta de liniște ține minte sondajul
+      în memorie și se poate repeta după o repornire.
+- [ ] **Curățenie gym-app** — după închiderea completă, `public.is_gym_staff()` rămâne apelabilă de
+      conturile autentificate (fără efect), iar tabelul `gym_staff` și schema `gym_staff_copie_20261225`
+      nu mai au rol. De retras într-o migrare, după ce copia nu mai e necesară.
+- [ ] **Teste pentru bot care lipsesc** — modul săptămânal al verificării webhook-ului, garda
+      `status = 'pending'` din `bot_finish_action` și verificarea de liniște din `bot/src/index.ts`
+      (de scos într-o funcție testabilă).
 
 ## Conversie (înainte de eveniment)
 - [ ] **FAQ scurt pe pagină** (durată, nivel, preț, vreme, spectatori, parcare) — acordeon, ~30 min.
