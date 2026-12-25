@@ -8,7 +8,7 @@ import { Cifre, type Cifra } from './Cifre';
 import { Grafic } from './Grafic';
 import { Tabel } from './Tabel';
 import { Zone } from './Zone';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import tab from './TabSanatate.module.css';
 import styles from './Fisa.module.css';
 
@@ -54,11 +54,11 @@ export function Fisa({ a, zi, repere, inchide }: { a: Antrenament; zi: Zi; reper
       <div className={styles.cap}><p className={styles.cand}>{ziNume(zi)}, {ziData(zi)}, ora {ceas(a.start / 60)}</p>
         <Button compact variant="secondary" size="small" onClick={inchide}>Închide</Button></div>
       <Cifre cifre={cifre(a)} />
-      {inima && <section><div className={styles.cap}><h3 className={sticla.titlu}>Pulsul, minut cu minut</h3><b>minutul {minut + 1}: {puls ?? 'fără puls'}</b></div>
+      {inima && <section><div className={styles.cap}><h3 className={suprafete.titlu}>Pulsul, minut cu minut</h3><b>minutul {minut + 1}: {puls ?? 'fără puls'}</b></div>
         <Grafic axa={axa(valori(inima), 20)} linii={[{ valori: inima, lime: true }]} treapta={String} ales={minut} muta={setMinut} eticheta="Minutul din antrenament"
           citit={`minutul ${minut + 1}, ${puls === null ? 'fără puls' : `puls ${puls}`}`} etichete={['start', `minutul ${Math.round(inima.length / 2)}`, `minutul ${inima.length}`]} /></section>}
-      {repere && (inima || a.bpm) && <section><h3 className={sticla.titlu}>În ce zone ai lucrat</h3>{zone}</section>}
-      {ture.length > 0 && <section><h3 className={sticla.titlu}>Ture</h3>
+      {repere && (inima || a.bpm) && <section><h3 className={suprafete.titlu}>În ce zone ai lucrat</h3>{zone}</section>}
+      {ture.length > 0 && <section><h3 className={suprafete.titlu}>Ture</h3>
         <Tabel nume="Ture" cap={['Tura', ...coloane.map(([nume]) => nume)]} randuri={ture.map((t, k) => ({ cheie: String(k), celule: [numeTura(t, k), ...coloane.map(([, arata]) => arata(t))] }))} /></section>}
     </div>
   </Dialog>;

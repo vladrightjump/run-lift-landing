@@ -8,6 +8,7 @@ import { pornesteAnalitice } from '../shared/lib/analytics';
 import { redirectCanonic } from '../shared/lib/canonicalHost';
 import '../shared/styles/tokens.css';
 import '../shared/styles/base.css';
+import '../shared/styles/controale.css';
 
 // Vizitatorii ajunși pe URL-ul de `*.vercel.app` al producției sunt mutați pe
 // domeniul evenimentului, cu tot cu cale și parametri. Preview-urile de PR și

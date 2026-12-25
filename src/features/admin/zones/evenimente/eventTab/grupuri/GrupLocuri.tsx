@@ -1,5 +1,6 @@
 import type { EventConfig } from '../../../../../../shared/content/eventConfig';
 import { Grup, Camp } from '../primitive';
+import { CampNumar } from '../../../../../../shared/ui/CampNumar';
 
 type Props = {
   ciorna: EventConfig;
@@ -23,9 +24,8 @@ export const GrupLocuri = ({ ciorna, seteaza, erori, areEroare }: Props) => (
       eroare={erori.get('slots.total')}
     >
       {(p) => (
-        <input
+        <CampNumar
           {...p}
-          type="number"
           min={1}
           value={ciorna.slots.total}
           onChange={(e) =>
@@ -44,9 +44,8 @@ export const GrupLocuri = ({ ciorna, seteaza, erori, areEroare }: Props) => (
       eroare={erori.get('slots.waitlist')}
     >
       {(p) => (
-        <input
+        <CampNumar
           {...p}
-          type="number"
           min={0}
           value={ciorna.slots.waitlist}
           onChange={(e) =>
@@ -72,9 +71,8 @@ export const GrupLocuri = ({ ciorna, seteaza, erori, areEroare }: Props) => (
       }
     >
       {(p) => (
-        <input
+        <CampNumar
           {...p}
-          type="number"
           min={0}
           value={ciorna.slots.occupiedFallback}
           onChange={(e) =>

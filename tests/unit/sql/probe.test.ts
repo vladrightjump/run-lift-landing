@@ -288,6 +288,8 @@ describe('istoricul pe persoană (trial_events)', () => {
  it('o corectare a prezenței produce „corectat", nu un al doilea „prezent"', async () => {
   const b=await book(); await finish(b.id);
   await db.query(`select public.trial_attendance($1,1,true,900)`,[b.id]);
+  // Ceasul PGlite merge în milisecunde: fără pauză, ambele marcaje pot avea același now().
+  await db.query('select pg_sleep(0.005)');
   await db.query(`select runlift.admin_trial_attendance($1,$2,false,2,true)`,[ADMIN_TOKEN,b.id]);
   const k=await tipuri();
   expect(k.filter(x=>x==='attended')).toHaveLength(1);

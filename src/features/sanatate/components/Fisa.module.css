@@ -1,5 +1,5 @@
 .fisa { width: min(760px, calc(100vw - 24px)); padding: clamp(var(--space-16), 4vw, var(--space-32)); }
-.fisa h2 { font: 400 clamp(2rem, 6vw, 3rem)/1.15 var(--font-display); text-transform: uppercase; }
+.fisa h2 { font: var(--display-weight) clamp(2rem, 6vw, 3rem)/1.15 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); }
 .trup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-24); }
 .trup .cand { color: var(--color-text-soft); font-size: var(--fs-lg); }
 .trup .cand::first-letter { text-transform: uppercase; }

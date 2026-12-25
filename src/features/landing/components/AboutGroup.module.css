@@ -1,20 +1,25 @@
-.despre { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--space-28) clamp(var(--space-32), 4.4vw, 3.5rem); padding-block-end: clamp(var(--space-48), 7vw, 6rem); }
-.text { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-32); }
-.intro { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); font-weight: 600; line-height: 1.24; text-wrap: pretty; white-space: pre-line; }
-.panouri { display: grid; gap: var(--space-10); }
-.panou { composes: sticla from '../../../shared/ui/Sticla.module.css'; border-radius: var(--radius-2xl); }
-.panou h2 { margin: 0; font: 400 clamp(1.5rem, 2.4vw, 2rem)/1.2 var(--font-display); text-transform: uppercase; }
-.panou button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); width: 100%; min-height: 68px; padding: var(--space-10) var(--space-14) var(--space-10) var(--space-24); border: 0; border-radius: inherit; background: none; color: var(--color-text); font: inherit; text-align: left; text-transform: inherit; cursor: pointer; transition: color var(--dur-slow); }
-.panou button:hover, .panou[data-deschis='true'] button { color: var(--color-accent); }
-.semn { composes: picatura from '../../../shared/ui/Sticla.module.css'; flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-size: var(--fs-2xl); }
-.semn svg { transition: transform 500ms var(--ease-spring); }
-.panou[data-deschis='true'] .semn svg { transform: rotate(45deg); }
+.despre { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 2.75rem clamp(var(--space-48), 6.7vw, 6rem); padding-block-end: clamp(5.6rem, 11vw, 10rem); }
+.intro { margin: 0; font-size: clamp(1.8rem, 3.05vw, 2.75rem); font-weight: 600; line-height: 1.2; letter-spacing: -.03em; text-wrap: pretty; white-space: pre-line; }
+/* Cuvintele se aprind pe rând, pe măsură ce textul urcă în ecran. `--aprinse` lipsește fără mișcare: atunci sunt toate aprinse. */
+.cuvant { color: color-mix(in srgb, var(--color-text) calc(clamp(0, var(--aprinse, 999) - var(--i), 1) * 100%), var(--color-border-control)); }
+
+.panou { border-block-start: 1.5px solid var(--lane-line); }
+.panou:last-child { border-block-end: 1.5px solid var(--lane-line); }
+.panou h2 { margin: 0; font: 650 clamp(1.5rem, 1.8vw, 1.625rem)/1.2 var(--font-display); }
+.panou button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-20); width: 100%; min-height: 72px; padding: var(--space-10) 0; border: 0; background: none; color: var(--color-text); font: inherit; text-align: start; cursor: pointer; transition: padding var(--dur-slow) var(--ease-out); }
+.panou button:hover { padding-inline-start: var(--space-14); }
+.semn { flex: none; display: grid; font-size: var(--fs-5xl); }
+.semn svg { transition: transform 500ms var(--ease-spring), color var(--dur-slow); }
+.panou[data-deschis='true'] .semn svg { color: var(--color-accent); transform: rotate(45deg); }
 .rand { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 600ms var(--ease-out), opacity 400ms, visibility 600ms; }
 .panou[data-deschis='true'] .rand { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
 .rand > div { min-height: 0; overflow: hidden; }
-.rand p { max-width: 60ch; margin: 0; padding: 0 var(--space-24) var(--space-24); color: var(--color-text-soft); font-size: var(--fs-2xl); line-height: 1.55; text-wrap: pretty; white-space: pre-line; }
-.rama { position: relative; min-height: clamp(21rem, 48vw, 40rem); overflow: hidden; border-radius: var(--radius-2xl); background: var(--color-surface); }
-.rama::after { position: absolute; inset: 0; border-radius: inherit; content: ''; box-shadow: inset 0 1.5px 0 #ffffff73, inset 0 0 0 1px #f1efe624, inset 0 -40px 60px -40px #c9f24b73; pointer-events: none; }
-.poza { position: absolute; inset: 0; opacity: 0; transform: scale(1.08); transition: opacity 700ms, transform 1400ms var(--ease-out); }
-.poza[data-aleasa='true'] { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .panou button, .semn svg, .rand, .poza { transition: none; } }
+.rand p { max-width: 58ch; margin: 0; padding-block-end: var(--space-28); font-size: var(--fs-3xl); line-height: 1.5; text-wrap: pretty; white-space: pre-line; }
+
+@media (max-width: 900px) { .despre { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .despre[data-aparut='false'] .panou { opacity: 0; }
+  .despre[data-aparut='true'] .panou { animation: apare 900ms calc(var(--i) * 120ms + 100ms) var(--ease-out) backwards; }
+}
+@keyframes apare { from { opacity: 0; transform: translateY(28px); } }
+@media (prefers-reduced-motion: reduce) { .panou button, .semn svg, .rand { transition: none; } }

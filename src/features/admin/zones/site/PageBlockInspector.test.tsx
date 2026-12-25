@@ -58,7 +58,7 @@ describe('Setările blocului din Pagini', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /^Text \(/ }), { target: { value: '🏃'.repeat(701) } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Textul butonului' }), { target: { value: 'Rezervă' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Fără imagine' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Verde Runlift' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Culoarea Run + Lift' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Animație la derulare' }), { target: { value: 'slide' } });
     expect(onChange.mock.calls.map(([change]) => change)).toEqual([
       { ...block, eyebrow: 'Ediția 3' }, { ...block, body: '🏃'.repeat(700) }, { ...block, label: 'Rezervă' },

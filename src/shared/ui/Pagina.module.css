@@ -1,0 +1,17 @@
+.pagina { --gutter: clamp(var(--space-20), 5vw, 4.5rem); --frame: 76rem; position: relative; isolation: isolate; overflow-x: clip; padding-block-start: var(--space-12); color-scheme: light; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
+.pagina :focus-visible { outline: 3px solid var(--color-text); outline-offset: 3px; }
+/* Bara rămâne sus, deci o secțiune la care sari se oprește sub ea. */
+.pagina section[id] { scroll-margin-block-start: 6rem; }
+
+/* Turnanta: culoarele pistei, în colțul din dreapta sus, cu un alergător portocaliu pe ele. */
+.turnanta { position: absolute; z-index: -1; top: 0; right: 0; width: clamp(7.25rem, 29vw, 26rem); height: auto; fill: none; pointer-events: none; }
+.turnanta path { stroke: var(--lane-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.turnanta .alergator { stroke: var(--color-accent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 5 95; stroke-dashoffset: -62; }
+
+@media (max-width: 760px) { .pagina { --gutter: var(--space-20); } .turnanta .alergator { stroke-width: 4; } }
+@media (prefers-reduced-motion: no-preference) {
+  .turnanta path:not(.alergator) { stroke-dasharray: 1; animation: trage 1.6s calc(var(--i) * 110ms) var(--ease-out) backwards; }
+  .turnanta .alergator { animation: tura 9s linear infinite; }
+}
+@keyframes trage { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tura { from { stroke-dashoffset: 5; } to { stroke-dashoffset: -95; } }

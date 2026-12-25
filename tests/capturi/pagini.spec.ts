@@ -196,7 +196,7 @@ const CADRE: Cadru[] = [
     pregateste: fila('Sănătate'), gata: (p) => p.getByRole('heading', { name: 'Acordul tău s-a schimbat' }),
   },
   {
-    // Bara de sticlă și lumina de fundal stau pe loc, deci se văd corect numai în fereastră.
+    // Bara de sus și turnanta stau pe loc, deci se văd corect numai în fereastră.
     nume: 'cont-sanatate-sus', url: '/cont', cont: true, pixeli: 300, fereastra: true, raspunsuri: cuCeas(ceas), pregateste: fila('Sănătate'),
     gata: (p) => p.getByRole('heading', { name: 'Ziua în cifre' }),
   },

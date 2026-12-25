@@ -29,7 +29,8 @@ export const LandingPage = () => {
 
   // Precedența: poarta de lansare e prima (cât timp ediția nu e încă anunțată,
   // nimic din ziua cursei nu are ce căuta pe ecran), fazele zilei după ea.
-  const ecran = !racePreview && !homepage.gata ? null : community ? (
+  // Până vin setările, fondul e deja cel al homepage-ului grupului, ca pagina să nu clipească din negru în alb.
+  const ecran = !racePreview && !homepage.gata ? <div data-forma="linii" /> : community ? (
     <CommunityHome homepage={homepage} />
   ) : preLansare ? (
     <ComingSoon showToast={showToast} settings={homepage} />

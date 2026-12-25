@@ -52,8 +52,6 @@
 .option input {
   position: absolute;
   inset: 7px 7px auto auto;
-  inline-size: 18px;
-  block-size: 18px;
   margin: 0;
   z-index: 1;
 }
@@ -73,7 +71,7 @@
   inline-size: 100%;
   min-inline-size: 0;
   overflow: hidden;
-  border-radius: calc(var(--radius-md) / 2);
+  border-radius: var(--radius-sm);
 }
 .formatSample, .imageSample, .noImage { display: block; width: 100%; aspect-ratio: 2; }
 .formatSample, .noImage { background: var(--color-surface-strong); }

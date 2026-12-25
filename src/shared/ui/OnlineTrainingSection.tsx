@@ -10,7 +10,7 @@ export function OnlineTrainingSection({ blocks, preview = false }: {
   const programs = blocks.filter((block): block is EditorialBlock => block.kind === 'cta' && block.visible);
   if (programs.length === 0) return null;
 
-  return <section id={preview ? undefined : 'antrenamente-online'} className={styles.section} data-tema="public" aria-labelledby={headingId}>
+  return <section id={preview ? undefined : 'antrenamente-online'} className={styles.section} aria-labelledby={headingId}>
     <div className={styles.intro}>
       <div className={styles.heading}>
         <h2 id={headingId}>Antrenamente online</h2>

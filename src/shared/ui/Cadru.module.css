@@ -1,0 +1,2 @@
+/* Lățimea conținutului pe o pagină. Marginile vin din `Pagina`; clasa se compune într-una a paginii. */
+.cadru { width: min(100% - 2 * var(--gutter), var(--frame)); margin-inline: auto; }

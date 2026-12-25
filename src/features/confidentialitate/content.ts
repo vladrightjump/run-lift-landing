@@ -1,3 +1,5 @@
+import { CONTACT_EMAIL } from '../../shared/lib/config';
+
 /**
  * Politica descrie ce face codul. Când se schimbă ce păstrăm, cine vede sau ce serviciu folosim,
  * se schimbă și rândul de aici, împreună cu `VERSIUNE`. Datele de la ceas au și un acord separat,
@@ -9,7 +11,7 @@ export const VERSIUNE = { iso: '2026-12-25', text: '25 decembrie 2026' };
 export const OPERATOR = {
   nume: 'Vladislav Filip',
   adresa: 'str. Bariera Orhei 5/1, scara 1, MD-2059, Chișinău, Republica Moldova',
-  email: 'contact@runlift.md',
+  email: CONTACT_EMAIL,
 };
 
 /** Când primim date, ce primim, pentru ce și pe ce temei. */

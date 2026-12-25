@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { INSTAGRAM_URL, INSTAGRAM_HANDLE } from '../lib/config';
+import { Bara } from './Bara';
+import { Pagina } from './Pagina';
 import styles from './CadruScurt.module.css';
 
 /**
- * Cadrul paginilor scurte: fundalul, antetul cu logo și o linie de context,
+ * Cadrul paginilor scurte: fondul, bara cu logo și o linie de context,
  * conținutul centrat și, opțional, subsolul cu Instagram.
  *
  * Ecranul de așteptare (`ComingSoon`) își scrie singur antetul, dar cu aceleași clase.
@@ -18,27 +20,25 @@ export const CadruScurt = ({
   subsol?: boolean;
   children: ReactNode;
 }) => (
-  <div className={styles['cs-root']} data-css={"cs-root"}>
-    <div className={styles['cs-bg']} data-css={"cs-bg"} aria-hidden="true" />
-
-    <header className={styles['cs-topbar']} data-css={"cs-topbar"}>
+  <Pagina className={styles['cs-root']} data-css="cs-root">
+    <Bara className={styles['cs-topbar']} data-css="cs-topbar">
       <a className={styles['cs-logo']} data-css={"cs-logo"} href="/">
         R<span className={styles['cs-accent']} data-css={"cs-accent"}>+</span>L
       </a>
       <span className={styles['cs-brand-meta']} data-css={"cs-brand-meta"}>{meta}</span>
-    </header>
+    </Bara>
 
     <main className={styles['cs-main']} data-css={"cs-main"}>{children}</main>
 
     {subsol && (
       <footer className={styles['cs-footer']} data-css={"cs-footer"}>
         <span>Run + Lift · Chișinău</span>
-        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+        <a className={styles.legatura} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
           Instagram {INSTAGRAM_HANDLE}
         </a>
       </footer>
     )}
-  </div>
+  </Pagina>
 );
 
 /** Titlul mare al unei pagini scurte. */

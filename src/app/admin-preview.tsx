@@ -17,6 +17,7 @@ import { createRoot } from 'react-dom/client';
 // Ca în producție, unde `app/main.tsx` importă foaia globală.
 import '../shared/styles/tokens.css';
 import '../shared/styles/base.css';
+import '../shared/styles/controale.css';
 import { loadAdminPreview, RadacinaAdmin } from '../features/admin/index';
 const { AdminDashboard } = await loadAdminPreview();
 import { setupWorker } from 'msw/browser';

@@ -24,7 +24,7 @@ export type Cadru = {
   moment?: number;
   /** Doar partea vizibilă, pentru dialoguri. Implicit, pagina întreagă. */
   fereastra?: boolean;
-  /** Pixeli care au voie să difere. Sub sticlă, Chromium rotunjește altfel marginile de la o captură la alta. */
+  /** Pixeli care au voie să difere. Peste o neclaritate, Chromium rotunjește altfel marginile de la o captură la alta. */
   pixeli?: number;
   admin?: boolean;
   cont?: boolean;

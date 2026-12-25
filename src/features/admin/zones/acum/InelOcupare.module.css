@@ -2,4 +2,4 @@
   .admin-inel { display: block; flex: none; }
   .admin-inel-fond { fill: none; stroke: var(--color-surface-strong); }
   .admin-inel-plin { fill: none; stroke: var(--color-graph); transition: stroke-dashoffset 700ms var(--ease-out); }
-  .admin-inel-text { font-family: var(--font-display); font-size: var(--fs-4xl); fill: var(--color-text); }
+  .admin-inel-text { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-4xl); fill: var(--color-text); }

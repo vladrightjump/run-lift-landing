@@ -1,0 +1,25 @@
+/*
+ * Suprafețele comune ale paginilor: cutia albă, pastila apăsabilă și cardul portocaliu. Clasa se
+ * compune într-una a componentei, care îi dă colțurile și locul.
+ */
+.cutie { border: 1px solid var(--color-border); background: var(--color-surface); }
+/* Peste o fotografie sau un grafic, cutia lasă să se vadă puțin ce e dedesubt. */
+.mata { background: color-mix(in srgb, var(--color-surface) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+
+/* Pastila: un buton rotund sau scurt. Aleasă, e cerneală plină cu un semn portocaliu sub text. */
+.picatura {
+  border: 1px solid var(--color-border-control); background: var(--color-surface); color: var(--color-text); cursor: pointer; font-family: inherit;
+  transition: background-color var(--dur), border-color var(--dur), color var(--dur), transform var(--dur) var(--ease-spring);
+}
+.picatura:hover:not(:disabled) { border-color: var(--color-text); }
+.picatura:active:not(:disabled) { transform: scale(0.96); }
+.picatura:disabled { opacity: 0.4; cursor: default; }
+.picatura[aria-pressed='true'] { border-color: var(--color-text); background: var(--semn-ales), var(--color-text); color: var(--color-surface); }
+/* Un link sau un buton scurt, scris pe o pastilă. */
+.pastila { composes: picatura; display: inline-flex; align-items: center; min-height: 48px; padding-inline: var(--space-20); border-radius: var(--radius-pill); font-size: var(--fs-lg); font-weight: 650; text-decoration: none; }
+
+/* Cardul portocaliu: un singur lucru important pe ecran. */
+.aprins { background: var(--color-accent); color: var(--color-on-accent); }
+
+@media (prefers-reduced-motion: reduce) { .picatura { transition: none; } .picatura:active:not(:disabled) { transform: none; } }
+@media (prefers-reduced-transparency: reduce) { .mata { background: var(--color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }

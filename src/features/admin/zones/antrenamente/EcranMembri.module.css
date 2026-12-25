@@ -1,5 +1,5 @@
 
-  .admin-sala-eticheta-mica {
+  .admin-sala-eticheta-mica { border-radius: var(--radius-pill);
     margin-left: var(--space-8); padding: 1px var(--space-6); font-size: var(--fs-3xs); font-weight: 700; color: var(--color-accent-text); background: var(--color-accent-soft);
   }
   .admin-sala-cauta { flex: 1 1 220px; min-width: 0; }

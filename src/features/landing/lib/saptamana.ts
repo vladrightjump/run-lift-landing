@@ -1,7 +1,7 @@
-import { aziLaChisinau, dinCalendar, oraLaChisinau, ziScurta, ziuaSaptamanii } from '../../../shared/lib/formatare';
+import { aziLaChisinau, dinCalendar, oraLaChisinau, ziuaSaptamanii } from '../../../shared/lib/formatare';
 
 /**
- * Cele șapte zile de pe cadranul homepage-ului, de azi încolo. Botul creează antrenamentul
+ * Cele șapte zile de pe pista homepage-ului, de azi încolo. Botul creează antrenamentul
  * abia cu câteva zile înainte, deci restul săptămânii se citește din textul programului
  * („Marți și joi, de la 06:10"), același pe care îl scrie organizatorul în admin.
  */
@@ -37,9 +37,7 @@ export type Zi = {
   i: number; iso: string;
   grup: { minut: number; loc: string | null } | null;
   eveniment: { minut: number; nume: string; inCurs: boolean } | null;
-  /** Antrenamentul zilei n-a început încă. */
-  grupInainte: boolean;
-  /** Ce arată cadranul că urmează în zi. Evenimentul trece înaintea antrenamentului obișnuit. */
+  /** Ce arată pista că urmează în zi. Evenimentul trece înaintea antrenamentului obișnuit. */
   urmeaza: 'eveniment' | 'grup' | null;
 };
 
@@ -60,45 +58,52 @@ export function saptamana({ acum, program, sesiune, eveniment }: {
     else if (minut !== undefined && (!ziSesiune || iso > ziSesiune || trecut)) grup = { minut, loc: null };
     const peZi = eveniment && aziLaChisinau(eveniment.start) === iso ? { minut: minutul(eveniment.start), nume: eveniment.nume, inCurs: eveniment.inCurs } : null;
     const grupInainte = grup !== null && !(i === 0 && grup.minut <= minutAcum);
-    return { i, iso, grup, grupInainte, eveniment: peZi, urmeaza: peZi ? 'eveniment' : grupInainte ? 'grup' : null };
+    return { i, iso, grup, eveniment: peZi, urmeaza: peZi ? 'eveniment' : grupInainte ? 'grup' : null };
   });
 }
 
-/** Ziua pe care stă lupa la început: evenimentul, altfel următorul antrenament. */
+/** Ziua aleasă la început: evenimentul, altfel următorul antrenament. */
 export const ziuaDePornire = (zile: Zi[]) =>
   (zile.find((z) => z.urmeaza === 'eveniment') ?? zile.find((z) => z.urmeaza))?.i ?? 0;
 
-export const minutulZilei = (z: Zi): number | null => (z.eveniment ?? z.grup)?.minut ?? null;
+const minutulZilei = (z: Zi): number => (z.eveniment ?? z.grup)!.minut;
+/** Momentul de la care numără pista înapoi. Fusul e cel de la prânzul zilei, deci ține și de ora de vară. */
+function momentul(z: Zi) {
+  const amiaza = Date.parse(z.iso + 'T12:00:00Z');
+  return amiaza + (minutulZilei(z) / 60 - oraLaChisinau(amiaza)) * 3_600_000;
+}
 
 const dataLunga = dinCalendar({ day: 'numeric', month: 'long' });
 const mare = (text: string) => text[0].toUpperCase() + text.slice(1);
-export const ceasul = (minut: number) => `${String(Math.floor(minut / 60)).padStart(2, '0')}:${String(minut % 60).padStart(2, '0')}`;
-export const litera = (z: Zi) => ziuaSaptamanii(z.iso)[0].toUpperCase();
-export const nrZilei = (z: Zi) => Number(z.iso.slice(8));
+const ceasul = (minut: number) => `${String(Math.floor(minut / 60)).padStart(2, '0')}:${String(minut % 60).padStart(2, '0')}`;
 
-function peste(z: Zi, minutAcum: number): string {
-  if (!z.urmeaza) return z.grup ? 'gata pe azi' : 'fără antrenament';
-  if (z.eveniment?.inCurs) return 'acum';
-  if (z.i === 1) return 'mâine';
-  if (z.i === 2) return 'poimâine';
-  if (z.i > 2) return `peste ${z.i} zile`;
-  const ore = Math.round((minutulZilei(z)! - minutAcum) / 60);
-  return ore < 1 ? 'în mai puțin de o oră' : ore === 1 ? 'peste o oră' : `peste ${ore}${ore >= 20 ? ' de' : ''} ore`;
+/** Ce scrie pe butonul zilei: ziua și, dacă urmează ceva, ora. */
+export function eticheta(z: Zi) {
+  const zi = z.i ? mare(ziuaSaptamanii(z.iso)).slice(0, 3) : 'Azi', nr = String(Number(z.iso.slice(8)));
+  return z.urmeaza ? { sus: `${zi} ${nr}`, jos: ceasul(minutulZilei(z)) } : { sus: zi, jos: nr };
 }
 
-/** Textele unei zile: cele din mijlocul cadranului și cele de lângă el. */
-export function descrie(zile: Zi[], ales: number, acum: number, program: string) {
-  const z = zile[ales], minut = z.urmeaza && minutulZilei(z), nume = ziuaSaptamanii(z.iso);
-  const urmator = zile.find((x) => x.grupInainte), dupa = zile.find((x) => x.i > ales && x.grupInainte);
+export const dataZilei = (z: Zi) =>
+  `${z.i ? mare(ziuaSaptamanii(z.iso)) : `Azi, ${ziuaSaptamanii(z.iso)}`}, ${dataLunga(z.iso)}${z.urmeaza ? `, ora ${ceasul(minutulZilei(z))}` : ''}`;
+
+/** Ce spune mijlocul pistei despre ziua aleasă. Locul, detaliile și butonul evenimentului vin din configurația lui. */
+export function descrie(zile: Zi[], ales: number) {
+  const z = zile[ales], dupa = zile.find((x) => x.i > ales && x.urmeaza), tinta = z.urmeaza ? z : dupa;
   return {
-    zi: z.i ? mare(nume) : 'Azi',
-    cifra: minut === null ? String(nrZilei(z)) : ceasul(minut),
-    peste: peste(z, minutul(acum)),
-    scurt: `${z.i ? mare(nume) : 'Azi'}, ${ziScurta(z.iso)}`,
-    data: `${z.i ? mare(nume) : `Azi, ${nume}`}, ${dataLunga(z.iso)}${minut === null ? '' : `, ora ${ceasul(minut)}`}`,
+    data: dataZilei(z),
     titlu: z.urmeaza === 'eveniment' ? z.eveniment!.nume
-      : z.urmeaza ? (z === urmator ? 'Următorul antrenament' : 'Antrenament în grup')
-        : z.i ? 'Nu e antrenament' : z.grup ? 'Azi nu mai e antrenament' : 'Azi nu e antrenament',
-    text: z.urmeaza ? z.grup?.loc ?? program : dupa ? `Următorul antrenament e ${ziuaSaptamanii(dupa.iso)}, la ${ceasul(dupa.grup!.minut)}.` : program,
+      : z.urmeaza ? 'Forță și cardio în grup'
+        : !z.i && z.grup ? 'Azi nu mai e antrenament' : 'Zi fără antrenament în grup',
+    detalii: z.urmeaza ? ['Poți veni singur la probă', 'Ia cu tine: apă']
+      : dupa ? [`Urmează ${ziuaSaptamanii(dupa.iso)}, ${ceasul(minutulZilei(dupa))}`, dupa.urmeaza === 'eveniment' ? 'Eveniment' : 'Antrenament în grup'] : [],
+    numara: tinta ? { text: z.urmeaza ? 'Începe în' : 'Următorul începe în', pana: momentul(tinta) } : null,
   };
+}
+
+const cate = (n: number, una: string, multe: string) => n === 1 ? una : `${n}${n >= 20 ? ' de' : ''} ${multe}`;
+/** Cât a rămas: „4 zile 18 ore”, iar din ultima zi ceasul, cu secunde. */
+export function ramas(ms: number) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), ore = Math.floor(s / 3600), zile = Math.floor(ore / 24);
+  if (zile) return [cate(zile, '1 zi', 'zile'), ore % 24 && cate(ore % 24, '1 oră', 'ore')].filter(Boolean).join(' ');
+  return [ore, Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }

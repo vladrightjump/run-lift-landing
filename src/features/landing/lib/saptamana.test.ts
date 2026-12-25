@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { descrie, programul, saptamana, ziuaDePornire, type Eveniment } from './saptamana';
+import { dataZilei, descrie, eticheta, programul, ramas, saptamana, ziuaDePornire, type Eveniment } from './saptamana';
 
 const PROGRAM = 'Marți și joi, de la 06:10';
 const vineri = Date.parse('2026-12-25T11:30:00+02:00');
@@ -25,7 +25,7 @@ describe('programul scris de organizator', () => {
   ])('%s', (text, asteptat) => { expect([...programul(text)]).toEqual(asteptat); });
 });
 
-describe('săptămâna de pe cadran', () => {
+describe('săptămâna de pe pistă', () => {
   it('pune antrenamentul din bot, restul programului și evenimentul', () => {
     const z = zile();
     expect(z.map((x) => x.iso.slice(8))).toEqual(['25', '26', '27', '28', '29', '30', '31']);
@@ -48,39 +48,45 @@ describe('săptămâna de pe cadran', () => {
 });
 
 describe('textele zilei', () => {
-  const text = (i: number, acum = vineri, z = zile({ acum })) => descrie(z, i, acum, PROGRAM);
+  const la = (moment: string) => Date.parse(moment + ':00+02:00');
 
-  it('spune ce e în ziua aleasă și peste cât timp', () => {
-    expect(text(0)).toMatchObject({ zi: 'Azi', cifra: '25', peste: 'fără antrenament', data: 'Azi, vineri, 25 decembrie', titlu: 'Azi nu e antrenament', text: 'Următorul antrenament e marți, la 06:10.' });
-    expect(text(1)).toMatchObject({ zi: 'Sâmbătă', cifra: '11:00', peste: 'mâine', scurt: 'Sâmbătă, 26 dec', data: 'Sâmbătă, 26 decembrie, ora 11:00', titlu: 'Antrenament special' });
-    expect(text(4)).toMatchObject({ cifra: '06:10', peste: 'peste 4 zile', titlu: 'Următorul antrenament', text: 'Sala grupului' });
-    expect(text(2, vineri, zile({ sesiune: { ...sesiune, starts_at: '2026-12-27T04:10:00Z' } })).peste).toBe('poimâine');
-    expect(text(5)).toMatchObject({ titlu: 'Nu e antrenament', text: 'Următorul antrenament e joi, la 06:10.' });
-    expect(text(6)).toMatchObject({ titlu: 'Antrenament în grup', text: PROGRAM });
+  it('pe butoane stau ziua și ora, sau doar data când nu urmează nimic', () => {
+    expect(zile().map(eticheta).map(({ sus, jos }) => `${sus} ${jos}`)).toEqual(['Azi 25', 'Sâm 26 11:00', 'Dum 27', 'Lun 28', 'Mar 29 06:10', 'Mie 30', 'Joi 31 06:10']);
+    expect(dataZilei(zile()[0])).toBe('Azi, vineri, 25 decembrie');
+    expect(dataZilei(zile()[4])).toBe('Marți, 29 decembrie, ora 06:10');
   });
 
-  it('antrenamentul din ziua evenimentului rămâne următorul', () => {
-    const z = zile({ eveniment: { ...eveniment, start: Date.parse('2026-12-29T11:00:00+02:00') } });
-    expect(z[4]).toMatchObject({ urmeaza: 'eveniment', grupInainte: true });
-    expect(text(0, vineri, z).text).toBe('Următorul antrenament e marți, la 06:10.');
-    expect(text(6, vineri, z).titlu).toBe('Antrenament în grup');
+  it('spune ce e în ziua aleasă și de la ce moment se numără', () => {
+    expect(descrie(zile(), 1)).toMatchObject({ data: 'Sâmbătă, 26 decembrie, ora 11:00', titlu: 'Antrenament special', numara: { text: 'Începe în', pana: eveniment.start } });
+    expect(descrie(zile(), 4)).toMatchObject({ titlu: 'Forță și cardio în grup', detalii: ['Poți veni singur la probă', 'Ia cu tine: apă'], numara: { pana: Date.parse(sesiune.starts_at) } });
+    expect(descrie(zile(), 6).numara).toEqual({ text: 'Începe în', pana: la('2026-12-31T06:10') });
   });
 
-  it('în ziua antrenamentului numără orele, apoi spune că azi nu mai e', () => {
-    const la = (ora: string) => Date.parse(`2026-12-29T${ora}:00+02:00`);
-    expect(text(0, la('00:05')).peste).toBe('peste 6 ore');
-    const seara = la('00:05'), z = zile({ acum: seara, eveniment: null, sesiune: { ...sesiune, starts_at: '2026-12-29T18:30:00Z' } });
-    expect(text(0, seara, z).peste).toBe('peste 20 de ore');
-    expect(text(0, la('05:10')).peste).toBe('peste o oră');
-    expect(text(0, la('06:00')).peste).toBe('în mai puțin de o oră');
-    const dupa = la('08:00');
-    expect(text(0, dupa, zile({ acum: dupa, eveniment: null, sesiune: { ...sesiune, starts_at: '2026-12-31T04:10:00Z' } })))
-      .toMatchObject({ cifra: '29', peste: 'gata pe azi', titlu: 'Azi nu mai e antrenament', text: 'Următorul antrenament e joi, la 06:10.' });
+  it('o zi liberă trimite la ce urmează după ea', () => {
+    expect(descrie(zile(), 0)).toEqual({ data: 'Azi, vineri, 25 decembrie', titlu: 'Zi fără antrenament în grup', detalii: ['Urmează sâmbătă, 11:00', 'Eveniment'], numara: { text: 'Următorul începe în', pana: eveniment.start } });
+    expect(descrie(zile(), 5).detalii).toEqual(['Urmează joi, 06:10', 'Antrenament în grup']);
+    expect(descrie(zile({ program: '', sesiune: null }), 3)).toMatchObject({ detalii: [], numara: null });
   });
 
-  it('evenimentul în curs rămâne pe cadran', () => {
+  it('după antrenamentul de azi spune că azi nu mai e', () => {
+    const z = zile({ acum: la('2026-12-29T08:00'), eveniment: null, sesiune: { ...sesiune, starts_at: '2026-12-31T04:10:00Z' } });
+    expect(eticheta(z[0])).toEqual({ sus: 'Azi', jos: '29' });
+    expect(descrie(z, 0)).toMatchObject({ titlu: 'Azi nu mai e antrenament', detalii: ['Urmează joi, 06:10', 'Antrenament în grup'] });
+  });
+
+  it('evenimentul în curs rămâne pe pistă', () => {
     const z = zile({ acum: eveniment.start + 60_000, eveniment: { ...eveniment, inCurs: true } });
     expect(ziuaDePornire(z)).toBe(0);
-    expect(text(0, eveniment.start + 60_000, z)).toMatchObject({ zi: 'Azi', peste: 'acum', titlu: 'Antrenament special' });
+    expect(descrie(z, 0).titlu).toBe('Antrenament special');
   });
+
+  it('ora de vară nu mută numărătoarea', () => {
+    const vara = saptamana({ acum: Date.parse('2026-07-06T09:00:00Z'), program: PROGRAM, sesiune: null, eveniment: null });
+    expect(descrie(vara, 1).numara!.pana).toBe(Date.parse('2026-07-07T03:10:00Z'));
+  });
+
+  it.each([
+    [23 * 3600 + 600, '23:10:00'], [59, '00:00:59'], [-5, '00:00:00'], [86400, '1 zi'],
+    [90000, '1 zi 1 oră'], [4 * 86400 + 18 * 3600, '4 zile 18 ore'], [2 * 86400 + 21 * 3600, '2 zile 21 de ore'],
+  ])('%i secunde: %s', (secunde, text) => { expect(ramas(secunde * 1000)).toBe(text); });
 });

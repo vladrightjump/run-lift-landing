@@ -1,3 +1,3 @@
-.card h2 { margin: 0 0 var(--space-12); color: var(--color-text); font: 400 clamp(2.4rem, 6.5vw, 4.75rem)/1.1 var(--font-display); text-transform: uppercase; }
+.card h2 { margin: 0 0 var(--space-12); color: var(--color-text); font: var(--display-weight) clamp(2.4rem, 6.5vw, 4.75rem)/1.1 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); }
 .card p { max-width: 34rem; margin: var(--space-8) 0; color: var(--color-text-soft); line-height: 1.5; }
 .actiuni { margin-top: var(--space-20); }

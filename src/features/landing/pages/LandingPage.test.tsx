@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { LandingPage } from './LandingPage';
 import { ComingSoon } from '../components/ComingSoon';
 import { EventConfigProvider } from '../../../shared/lib/useEventConfig';
@@ -18,13 +18,16 @@ const page = (preview?: string) => {
 
 describe('fazele homepage-ului', () => {
   it('homepage-ul de grup arată programul și prima vizită fără countdown de cursă', async () => {
+    // Cu o lună înainte: în ultima săptămână evenimentul urcă pe pistă, unde are numărătoarea lui.
+    vi.useFakeTimers({ toFake: ['Date'], now: deriveEditionDates(SNAPSHOT_CONFIG).EVENT_DATE.getTime() - 30 * 86_400_000 });
     raspunde('public_homepage', { body: { homepage_mode: 'community' } });
     raspunde('public_trial_config', { body: { enabled: true, bot_username: 'ParkTrialBot',
       contact_text: '', next_session: { starts_at: '2099-01-06T04:10:00Z', location: 'Sala grupului' } } });
     page();
     await screen.findByRole('heading', { name: 'Noi suntem Run + Lift' });
     expect(screen.getByRole('link', { name: 'Program online' }).getAttribute('href')).toBe('/antrenament');
-    expect((await screen.findByRole('link', { name: /Rezervă primul antrenament/ })).getAttribute('href')).toBe('https://t.me/ParkTrialBot?start=trial_home');
+    const card = within(screen.getByRole('region', { name: 'Program și locație' }));
+    expect((await card.findByRole('link', { name: /Rezervă primul antrenament/ })).getAttribute('href')).toBe('https://t.me/ParkTrialBot?start=trial_home');
     expect(screen.getByText('Următorul antrenament')).toBeTruthy();
     expect(screen.getByText(/06:10/, { selector: 'time' })).toBeTruthy();
     expect(screen.queryByRole('timer')).toBeNull();

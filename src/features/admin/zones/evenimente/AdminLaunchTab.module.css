@@ -1,3 +1,3 @@
 
   .admin-conf { color: var(--color-muted-soft); text-align: center; }
-  .admin-conf:global(.da) { color: var(--color-accent-text); font-weight: 700; }
+  .admin-conf:global(.da) { color: var(--color-ok); font-weight: 700; }

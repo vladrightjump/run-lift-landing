@@ -1,0 +1,39 @@
+/* Câmpul browserului dă conturul și înălțimea; textul lui se vede doar cât scrii de la tastatură. */
+.camp { position: relative; display: inline-grid; min-width: 0; max-width: 100%; vertical-align: top; }
+.camp > input { width: 100%; min-width: 12.5rem; padding-inline-end: 44px; cursor: pointer; }
+.camp > input[type='time'] { min-width: 8rem; }
+.camp > input[type='datetime-local'] { min-width: 15rem; }
+.camp > input::-webkit-calendar-picker-indicator { display: none; }
+.camp[data-scrie='false'] > input { color: transparent; }
+.camp[data-scrie='false'] > input::-webkit-datetime-edit { opacity: 0; }
+.camp[data-scrie='true'] > .citit { display: none; }
+.citit {
+  position: absolute; inset: 0 44px 0 calc(var(--control-px) + 1px); display: flex; align-items: center; overflow: hidden;
+  color: var(--color-text); font: 500 var(--control-font)/1.3 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none;
+}
+.citit::before { content: attr(data-text); }
+.citit[data-gol='true'], .camp > input:disabled ~ .citit { color: var(--color-muted); }
+
+/* Butonul acoperă tot câmpul, deci orice clic deschide foaia noastră, nu pe a browserului. */
+.camp > .deschide {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; min-height: 0; padding: 0 var(--space-14) 0 0;
+  border: 0; border-radius: var(--field-radius, 0); background: none; color: var(--color-text); cursor: pointer;
+}
+.camp > .deschide:disabled { color: var(--color-muted); cursor: not-allowed; }
+.deschide svg { transition: scale var(--dur) var(--ease-spring); }
+.deschide:hover:not(:disabled) svg { scale: 1.15; }
+.camp:has(> .deschide:hover:not(:disabled)) > input { border-color: var(--field-focus, var(--color-text)); }
+
+.foaie[data-prezentare='popover'] { box-sizing: border-box; width: 324px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); padding: var(--space-14); transform-origin: 24px 0; }
+.lata[data-prezentare='popover'] { width: 640px; }
+.corp { display: grid; gap: var(--space-24); align-items: center; }
+.lata[data-prezentare='popover'] .corp { grid-template-columns: 294px minmax(0, 1fr); }
+.foaie[data-prezentare='foaie'] .corp { justify-content: center; grid-template-columns: minmax(0, 24rem); min-height: 19.5rem; }
+.pagini { display: flex; width: fit-content; margin: 0 auto var(--space-14); }
+.jos { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-14); min-height: 44px; margin-top: var(--space-10); }
+@media (prefers-reduced-motion: no-preference) {
+  .foaie[data-prezentare='popover'] { animation: creste var(--dur-slow) var(--ease-out); }
+  .corp > * { animation: apare var(--dur-slow) var(--ease-out); }
+}
+@keyframes creste { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
+@keyframes apare { from { opacity: 0; } }

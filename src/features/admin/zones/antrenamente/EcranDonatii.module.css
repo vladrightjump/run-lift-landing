@@ -4,7 +4,7 @@
 .line, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .line { justify-content: space-between; overflow-wrap: anywhere; }
 .line > div { min-width: 0; }
-.panel, .stats, .list { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.panel, .stats, .list { border: 1px solid var(--color-border); border-radius: var(--card-radius); background: var(--color-surface); }
 .panel { justify-items: start; padding: var(--space-16); gap: var(--space-10); }
 .message { white-space: pre-wrap; line-height: 1.5; }
 .page small, .stats { display: block; color: var(--color-muted); font-size: var(--fs-sm); line-height: 1.5; }

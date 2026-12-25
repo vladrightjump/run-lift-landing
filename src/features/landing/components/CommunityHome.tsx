@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { META } from '../../../shared/content/meta';
 import { groupDefaults } from '../../../shared/content/groupHome';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
-import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { loadGroupHomeSettings } from '../../../shared/lib/groupHomeSettings';
 import { useNow } from '../../../shared/lib/useNow';
+import { FOND, useBaraBrowserului } from '../../../shared/lib/useBaraBrowserului';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
 import { OnlineTrainingSection } from '../../../shared/ui/OnlineTrainingSection';
@@ -15,6 +15,7 @@ import { TrialTraining, usePublicTrialStare } from '../../trial';
 import { EventCard } from './EventCard';
 import { GroupHome } from './GroupHome';
 import { SiteNav } from './SiteNav';
+import { TrackFooter } from './TrackFooter';
 import { useEveniment } from './useEveniment';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './CommunityHome.module.css';
@@ -53,19 +54,18 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
     document.title = META.title;
     return () => { if (document.title === META.title) document.title = previousTitle; };
   }, []);
+  useBaraBrowserului(FOND);
 
   const online = homepage.pages?.online?.filter(block => block.visible) ?? [];
 
-  return <div className={styles.home} id="home">
-    <div className={styles.lumina} aria-hidden="true"><span /><span /><span /></div>
-    <div className={styles.frame}>
-      <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
-        aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
-      <main>
-        {blocks ? <ModularHome blocks={blocks} /> : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
-        <OnlineTrainingSection blocks={online} />
-      </main>
-      <footer className={styles.footer}><a className={styles.pastila} href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a className={styles.pastila} href="/confidentialitate">Confidențialitate</a><a className={styles.pastila} href="#home">Sus în pagină</a></footer>
-    </div>
+  return <div id="home" data-forma="linii" className={styles.pagina}>
+    <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
+      aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
+    <main className={styles.continut}>
+      {blocks ? <div className={styles.blocuri}><ModularHome blocks={blocks} /></div>
+        : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
+      {online.length > 0 && <OnlineTrainingSection blocks={online} />}
+    </main>
+    <TrackFooter programUrl={settings.programUrl} schedule={settings.schedule} trainingLocation={homepage.trainingLocation} />
   </div>;
 }

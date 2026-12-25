@@ -52,25 +52,11 @@
 .info-saptamana { display: grid; min-width: 0; }
 .info-saptamana .alege-saptamana { min-width: 0; min-height: 0; padding: var(--space-4) 0; overflow-wrap: anywhere; font-size: var(--fs-sm); font-weight: 750; }
 .stare-saptamana { color: var(--color-muted); font-size: var(--fs-2xs); font-weight: 600; }
-.stare-saptamana[data-vizibila] { color: var(--color-accent-text); }
+.stare-saptamana[data-vizibila] { color: var(--color-ok); }
 .actiuni-biblioteca { display: grid; grid-template-columns: 1fr; gap: var(--space-8); margin-top: var(--space-14); }
 
 .editor-corp { display: grid; gap: var(--space-14); margin-top: var(--space-16); }
 .bara-format { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-10) var(--space-12); }
-.segmentat { display: flex; gap: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-strong); padding: var(--space-4); }
-.segmentat button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-6);
-  min-height: 36px;
-  padding: var(--space-4) var(--space-10);
-  border: 1px solid transparent;
-  background: none;
-  color: var(--color-muted);
-  font-weight: 700;
-}
-.segmentat button[aria-pressed='true'] { background: var(--color-input); color: var(--color-text); border-color: var(--color-border-control); }
 .progres-faze { display: flex; align-items: center; gap: var(--space-8); color: var(--color-muted); font-size: var(--fs-xs); font-weight: 700; }
 .progres-faze progress { width: 35px; height: 7px; accent-color: var(--color-accent-text); }
 .faze-editor { display: grid; gap: var(--space-6); }
@@ -95,7 +81,7 @@
 .simbol-faza[data-completa], [data-deschisa] > button .simbol-faza { background: var(--color-accent-soft); color: var(--color-accent-text); }
 .titlu-faza { display: grid; gap: var(--space-4); min-width: 0; }
 .titlu-faza span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--color-muted); }
-.faza-bifa { color: var(--color-accent-text); }
+.faza-bifa { color: var(--color-ok); }
 .faza-sageata { grid-column: 4; color: var(--color-muted); transition: transform var(--dur-fast) var(--ease-out); }
 [data-deschisa] > button .faza-sageata { transform: rotate(180deg); }
 .detalii-faza:not([hidden]) {
@@ -150,8 +136,8 @@
 .admin-previz-saptamana:not([data-structurat]) { padding: var(--space-16); }
 .previz-laterala .admin-previz-saptamana { border: 0; }
 .previz-goala { display: grid; gap: var(--space-8); padding: var(--space-32) var(--space-16); min-height: 135px; }
-.previz-goala > span { color: var(--color-accent); font-size: var(--fs-xs); font-weight: 700; }
-.previz-goala strong { color: var(--color-on-ink); font: 400 var(--fs-7xl)/1.13 var(--font-display); }
+.previz-goala > span { color: var(--color-accent-text); font-size: var(--fs-xs); font-weight: 700; }
+.previz-goala strong { color: var(--color-on-ink); font: var(--display-weight) var(--fs-7xl)/1.13 var(--font-display); }
 .previz-goala p { margin: 0; color: var(--studio-text-secundar); font-size: var(--fs-sm); }
 .mareste-previz {
   display: flex;
@@ -163,7 +149,7 @@
   border: 0;
   border-top: 1px solid var(--studio-linie);
   border-radius: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background: var(--color-ink);
   font-size: var(--fs-xs);
   font-weight: 700;

@@ -17,6 +17,7 @@ import { loadSitePage, setHomepageMode, writeSitePage } from './sitePagesApi';
 import { Button } from '../../../../shared/ui/Button';
 import comun from '../../../../shared/ui/Ascuns.module.css';
 import styles from './AdminPagesTab.module.css';
+import { Segmente } from '../../../../shared/ui/Segmente';
 
 type Guard = (() => boolean) | null;
 type MobileView = 'outline' | 'canvas' | 'inspector';
@@ -37,10 +38,10 @@ const ADAUGA = [
 ] as const;
 
 function DeviceSwitch({ phone, onChange }: { phone: boolean; onChange: (phone: boolean) => void }) {
-  return <div className={styles.segment} role="group" aria-label="Lățimea previzualizării">
+  return <Segmente eticheta="Lățimea previzualizării">
     <button type="button" aria-pressed={!phone} onClick={() => onChange(false)}>Desktop</button>
     <button type="button" aria-pressed={phone} onClick={() => onChange(true)}>Telefon</button>
-  </div>;
+  </Segmente>;
 }
 
 export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGardaIesire: (guard: Guard) => void }) {
@@ -75,7 +76,7 @@ export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGarda
     </header>
     {page === 'online' && (
       <div className={styles.toolbar}>
-        <div className={styles.segment} role="group" aria-label="Administrarea antrenamentelor online">
+        <Segmente eticheta="Administrarea antrenamentelor online">
           <button type="button" aria-pressed={onlinePanel === 'catalog'}
             onClick={() => { if (onlinePanel !== 'catalog' && (guard.current?.() ?? true)) setOnlinePanel('catalog'); }}>
             Vitrină
@@ -84,7 +85,7 @@ export function AdminPagesTab({ inregistreazaGardaIesire }: { inregistreazaGarda
             onClick={() => { if (onlinePanel !== 'program' && (guard.current?.() ?? true)) setOnlinePanel('program'); }}>
             Program HYROX
           </button>
-        </div>
+        </Segmente>
       </div>
     )}
     {page === 'group-settings'
@@ -292,10 +293,10 @@ function Workspace({ page, register }: { page: PageId; register: (guard: Guard) 
     </div>}
 
     {doc && <>
-      <div className={`${styles.segment} ${styles.mobileNav}`} role="group" aria-label="Panourile editorului">
+      <Segmente eticheta="Panourile editorului" className={styles.mobileNav}>
         {(Object.keys(PANOURI) as MobileView[]).map(name => <button type="button" key={name} aria-pressed={view === name}
           onClick={() => setView(name)}>{PANOURI[name]}</button>)}
-      </div>
+      </Segmente>
       <div className={styles.workspace} data-view={view}>
         <section className={`${styles.panel} ${styles.outline}`} aria-labelledby="page-outline">
           <header className={styles.panelHeader}><div><h3 id="page-outline">{online ? 'Programe' : 'Structură'}</h3><span>{blocks.length} / {PAGE_SECTION_MAX} {online ? 'programe' : 'blocuri'}</span></div></header>

@@ -9,7 +9,7 @@ type Shared = {
   'data-css'?: string;
 };
 
-type RowProps = Shared & {
+export type RowProps = Shared & {
   label: string;
   /** Litere de text și colțuri rotunjite, pentru ecranele de cont. */
   compact?: boolean;
@@ -24,14 +24,14 @@ type TextProps = RowProps & {
 } & ComponentProps<'input'>;
 
 /** Rândul comun: eticheta deasupra, câmpul, apoi eroarea sau indiciul. */
-const Row = ({ label, compact, error, hint, 'data-css': dataCss, children }: Omit<RowProps, 'invalid'> & { children: ReactNode }) => (
+export const Row = ({ label, compact, error, hint, 'data-css': dataCss, children }: Omit<RowProps, 'invalid'> & { children: ReactNode }) => (
   <label className={compact ? `${styles.field} ${styles.compact}` : styles.field} data-css={dataCss}>
     <span className={styles.label}>{label}</span>
     {children}
     {error ? <span className={styles.message}>{error}</span> : hint && <span className={styles.hint}>{hint}</span>}
   </label>
 );
-const inputClass = (className?: string) => className ? `${styles.input} ${className}` : styles.input;
+export const inputClass = (className?: string) => className ? `${styles.input} ${className}` : styles.input;
 
 /** Un câmp de text cu eticheta deasupra. Restul atributelor, și `className`, ajung pe `<input>`. */
 export const Field = ({ label, compact, invalid, error, hint, inputCss, className, 'data-css': dataCss, ...input }: TextProps) => (

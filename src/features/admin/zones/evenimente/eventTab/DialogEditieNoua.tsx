@@ -8,6 +8,8 @@ import { timeOf } from '../../../../../shared/content/format';
 import { Camp } from './primitive';
 import { Dialog } from '../../../../../shared/ui/Dialog';
 import { Button } from '../../../../../shared/ui/Button';
+import { CampTimp } from '../../../../../shared/ui/CampTimp';
+import { CampNumar } from '../../../../../shared/ui/CampNumar';
 
 /**
  * Ediția următoare, din trei câmpuri.
@@ -89,7 +91,7 @@ export const DialogEditieNoua = ({
         <div className={shared1['admin-config-grup-campuri']} data-css="admin-config-grup-campuri">
           <Camp eticheta="Data cursei" eroare={eroareStart}>
             {(control) => (
-              <input
+              <CampTimp
                 {...control}
                 type="date"
                 value={data}
@@ -99,14 +101,13 @@ export const DialogEditieNoua = ({
           </Camp>
           <Camp eticheta="Ora startului">
             {(control) => (
-              <input {...control} type="time" value={ora} onChange={(e) => setOra(e.target.value)} />
+              <CampTimp {...control} type="time" value={ora} onChange={(e) => setOra(e.target.value)} />
             )}
           </Camp>
           <Camp eticheta="Locuri" eroare={eroareLocuri}>
             {(control) => (
-              <input
+              <CampNumar
                 {...control}
-                type="number"
                 min={1}
                 value={locuri}
                 onChange={(e) => setLocuri(e.target.value)}

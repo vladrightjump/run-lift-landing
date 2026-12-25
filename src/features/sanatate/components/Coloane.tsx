@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { axa } from '../lib/zile';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import grafic from './Grafic.module.css';
 import styles from './Coloane.module.css';
 
@@ -15,8 +15,8 @@ export function Coloane({ coloane, culori, scala, treapta, reper, ales, muta, et
   return <>
     <div className={grafic.grafic}>
       {scala.trepte.map((t) => <div key={t} aria-hidden="true" className={grafic.treapta} style={{ bottom: la(t) }}><span>{treapta(t)}</span></div>)}
-      <div aria-hidden="true" className={styles.coloane}>{coloane.map((parti, i) => <div key={i} data-ales={i === ales}>
-        {parti.map((v, k) => v > 0 && <span key={k} className={sticla.curge} style={{ height: la(v), '--culoare': culori[k] } as CSSProperties} />)}</div>)}</div>
+      <div aria-hidden="true" className={styles.coloane} data-singura={culori.length === 1}>{coloane.map((parti, i) => <div key={i} data-ales={i === ales}>
+        {parti.map((v, k) => v > 0 && <span key={k} className={suprafete.curge} style={{ height: la(v), '--culoare': culori[k] } as CSSProperties} />)}</div>)}</div>
       {reper != null && <div aria-hidden="true" className={styles.reper} style={{ bottom: la(reper) }} />}
       <input className={grafic.axa} type="range" min="0" max={coloane.length - 1} step="1" value={ales} aria-label={eticheta} aria-valuetext={citit} onChange={(e) => muta(Number(e.target.value))} />
     </div>
