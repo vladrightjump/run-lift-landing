@@ -62,7 +62,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Întoarcere:** `select cron.unschedule('runlift_termene');`, apoi `drop function runlift.sterge_la_termen();`. `runlift.dezabonari` și noul `anunt_recipients()` rămân: fără ele, cei dezabonați ar primi iar anunțuri. Ce s-a șters se recuperează numai din copie.
 
-## Accesul gym-app închis — 25 decembrie 2026 (NEAPLICATĂ)
+## Accesul gym-app închis — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-gym-app-acces-inchis](supabase/sql/supabase-migration-gym-app-acces-inchis.sql) șterge politicile „Authenticated read/write members” și „Authenticated read/write payments” și revocă orice drept de la `public`, `anon` și `authenticated` pe `public.members` și `public.payments`. Gym-app nu mai e folosit, iar politicile lui lăsau orice utilizator autentificat să citească și să schimbe toți membrii și toate plățile. Datele nu se ating. Botul, adminul și funcțiile Edge folosesc cheia de service sau funcții `security definer`, deci nu sunt afectate. Deblochează paza din migrarea activării conturilor de membri.
 
@@ -98,6 +98,8 @@ select c.relname, c.relrowsecurity as rls,
 Un tabel găsit de a doua interogare se raportează organizatorilor înainte de repornirea înregistrărilor; nu se repară pe loc.
 
 **Întoarcere:** blocul `ÎNTOARCERE` din fișier recreează drepturile și politicile din `supabase/schema/sala.sql`. Nu are rost cât timp gym-app e oprit.
+
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`gym_app_acces_inchis`), după `gym_staff`. Înainte rămăseseră doar politicile „Gym staff members” și „Gym staff payments”. Verificat după aplicare: nicio politică pe `members` și `payments`; `anon` și `authenticated` nu au niciun drept pe `members`, `payments` și `monthly_summary`; interogarea pe toată schema `public` nu întoarce niciun tabel cu RLS oprit sau cu o politică deschisă; jurnalul botului fără erori. `get_advisors`: membrii și plățile apar ca „RLS fără politici” (informativ, starea dorită); `public.is_gym_staff()` rămâne apelabilă de `authenticated`, dar spune doar dacă apelantul e pe listă și nu mai deschide nimic. Pasul cu oprirea înregistrărilor noi nu mai e necesar pentru aceste tabele: un cont nou nu ajunge la ele. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ---
 
