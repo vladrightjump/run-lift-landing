@@ -17,4 +17,6 @@
 @media (max-width: 640px) {
   .hero { row-gap: clamp(7rem, 24svh, 14rem); padding-block-start: clamp(var(--space-32), 7svh, 5rem); }
   .media { height: clamp(31rem, 78svh, 42rem); }
+  /* Titlul stă aici peste cer și clădiri, deci umbra urcă până la el. */
+  .media::after { background: linear-gradient(0deg, #121410e6, #12141080 34%, #12141094 58% 84%, #1214104d); }
 }
