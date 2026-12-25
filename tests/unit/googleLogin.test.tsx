@@ -144,3 +144,24 @@ it('asks Google for the official theme that matches each page',async () => {
   await waitFor(() => expect(initialize).toHaveBeenCalled());
   expect(last()).toMatchObject({theme:'outline'});
 });
+
+it('sets a forgotten organizer password after a fresh Google confirmation',async () => {
+  const onLogin = vi.fn();
+  render(<AdminLogin onLogin={onLogin}/>);
+  fireEvent.click(screen.getByText('Ai uitat parola?'));
+  expect(screen.getByRole('heading',{name:'Parolă nouă'})).toBeTruthy();
+  expect(screen.queryByLabelText('Parola nouă')).toBeNull();
+  server.use(functionReply('google-signin',{token:'proaspat'}),rpcResponse('admin_set_password',{message:'invalid_token'},{status:400}));
+  await credential();
+  const scrie = async () => {
+    fireEvent.change(await screen.findByLabelText('Parola nouă'),{target:{value:'parola-de-test'}});
+    fireEvent.click(screen.getByText('Salvează parola și intră'));
+  };
+  await scrie();
+  expect((await screen.findByRole('alert')).textContent).toContain('Confirmarea a expirat');
+  expect(onLogin).not.toHaveBeenCalled();
+  server.use(functionReply('google-signin',{token:'proaspat'}),rpcResponse('admin_set_password',{saved:true,username:'organizer'}));
+  await credential();
+  await scrie();
+  await waitFor(()=>expect(onLogin).toHaveBeenCalledWith('proaspat'));
+});

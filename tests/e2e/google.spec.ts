@@ -49,6 +49,21 @@ test('organizer explicitly links a verified address with a password', async ({pa
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('runlift_admin_token'))).toBe('linked');
 });
 
+test('an organizer sets a forgotten password after confirming with Google on a phone', async ({page,network}) => {
+  let sent: unknown;
+  network.use(functionReply('google-signin',{token:'proaspat'}),
+    rpcHandler('admin_set_password',async({request})=>{ sent=await request.json(); return HttpResponse.json({saved:true,username:'demo'}); }));
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/admin');
+  await page.getByRole('button',{name:'Ai uitat parola?'}).click();
+  await page.getByRole('button',{name:'Google',exact:true}).click();
+  await page.getByLabel('Parola nouă',{exact:true}).fill('parola-de-test');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('button',{name:'Salvează parola și intră'}).click();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('runlift_admin_token'))).toBe('proaspat');
+  expect(sent).toEqual({p_token:'proaspat',p_password:'parola-de-test'});
+});
+
 test('email verification at registration, returning password login and recovery', async ({page,network}) => {
   const actions:string[]=[];
   network.use(functionHandler('member-login',async({request})=>{
