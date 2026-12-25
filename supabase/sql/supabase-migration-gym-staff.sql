@@ -5,7 +5,8 @@
 -- trebuie să fie în `public.gym_staff`.
 --
 -- Conturile care există la prima rulare intră în listă, deci gym-app merge ca
--- înainte. A doua rulare nu mai adaugă pe nimeni.
+-- înainte. Conturile legate de un profil de sportiv nu intră. A doua rulare nu mai
+-- adaugă pe nimeni.
 --
 -- Atinge `payments`, altfel lăsat în pace, la cererea organizatorului
 -- (25 decembrie 2026). Botul și funcțiile `runlift.admin_sala_*` nu depind de
@@ -25,7 +26,8 @@ begin
       user_id uuid primary key references auth.users(id) on delete cascade,
       adaugat_la timestamptz not null default now()
     );
-    insert into public.gym_staff (user_id) select id from auth.users;
+    insert into public.gym_staff (user_id) select u.id from auth.users u
+     where not exists (select from runlift.member_accounts m where m.auth_id = u.id);
   end if;
 end $$;
 

@@ -10,7 +10,8 @@ Ultima actualizare: 4 august 2026.
       acordul pentru ceas. Textul stă în `src/features/confidentialitate`.
 - [ ] **Ștergerea la termen, armarea** — funcția e scrisă (`supabase-migration-termene-pastrare.sql`), dar
       nu șterge nimic până la aplicare și armare (vezi `MIGRATIONS.md`). Primele emailuri ating termenul
-      în august 2027, primele înscrieri în iulie 2028.
+      în august 2027, primele înscrieri în iulie 2028. La armare, politica trebuie să spună și că din
+      dezabonare rămâne o amprentă a adresei.
 - [ ] **Prezențele și profilul din grup, la 1 an după ieșire** — politica o promite, dar nimic nu ține
       minte când a ieșit cineva din grup.
 - [ ] **Cererile „Anunță-mă” după dezabonare** — politica spune „până te dezabonezi”, dar rândul e și

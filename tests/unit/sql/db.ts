@@ -106,6 +106,7 @@ const TABELE = [
   'admin_login_attempts',
   'admin_events',
   'app_config',
+  'dezabonari',
   'event_config',
   'weekly_workout',
   'training_reels',

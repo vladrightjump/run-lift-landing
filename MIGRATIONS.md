@@ -36,7 +36,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 [Migrarea supabase-migration-gym-staff](supabase/sql/supabase-migration-gym-staff.sql) creează `public.gym_staff` și înlocuiește politicile prin care orice cont Supabase Auth citea și schimba `members` și `payments`. Cheia publică pierde și drepturile directe pe cele două tabele și pe `monthly_summary`. Botul și `/admin` nu se schimbă.
 
-**Înainte:** `select id, email, created_at, last_sign_in_at from auth.users;` — toate conturile din listă primesc acces. Pe cele pe care nu le recunoști, șterge-le din Supabase → Authentication înainte de aplicare.
+**Înainte:** `select id, email, created_at, last_sign_in_at from auth.users;` — toate conturile din listă primesc acces, în afară de cele legate de un profil de sportiv (`member_accounts.auth_id`). Pe cele pe care nu le recunoști, șterge-le din Supabase → Authentication înainte de aplicare.
 
 **Verificare după aplicare:** `select count(*) from public.gym_staff;` dă numărul conturilor, `select has_table_privilege('anon','public.members','select');` dă `false`, iar în gym-app se văd membrii și plățile. Apoi `get_advisors`.
 
@@ -48,13 +48,15 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ## Ștergerea la termen — 25 decembrie 2026 (NEAPLICATĂ)
 
-[Migrarea supabase-migration-termene-pastrare](supabase/sql/supabase-migration-termene-pastrare.sql) creează `runlift.sterge_la_termen()`: înscrierile, copia lor și lista de așteptare la 2 ani după eveniment, `email_log` la 1 an. Nu șterge nimic până la [armare](supabase/sql/supabase-cron-termene-ARM.sql).
+[Migrarea supabase-migration-termene-pastrare](supabase/sql/supabase-migration-termene-pastrare.sql) creează `runlift.sterge_la_termen()`: înscrierile, copia lor și lista de așteptare la 2 ani după eveniment, `email_log` la 1 an. Adresa dispare și din alertele din `admin_events` și din reperele din `app_config`. Din dezabonare rămâne doar amprenta adresei, în `runlift.dezabonari`, iar `anunt_recipients()` o respectă și la o înscriere nouă. Nu șterge nimic până la [armare](supabase/sql/supabase-cron-termene-ARM.sql).
+
+**Înainte:** migrarea recreează `anunt_recipients()`. Pe 25 decembrie 2026, corpul live era identic cu instantaneul; compară din nou în ziua aplicării.
 
 **Ordinea:** o [copie a bazei](GHID-COPIE-BAZA.md), migrarea, proba, armarea. Site-ul nu se schimbă.
 
 **Proba, înainte de armare:** `begin; select runlift.sterge_la_termen(); rollback;`. În decembrie 2026 toate valorile trebuie să fie 0.
 
-**Întoarcere:** `select cron.unschedule('runlift_termene');`, apoi `drop function runlift.sterge_la_termen();`. Ce s-a șters se recuperează numai din copie.
+**Întoarcere:** `select cron.unschedule('runlift_termene');`, apoi `drop function runlift.sterge_la_termen();`. `runlift.dezabonari` și noul `anunt_recipients()` rămân: fără ele, cei dezabonați ar primi iar anunțuri. Ce s-a șters se recuperează numai din copie.
 
 ## Parola uitată a organizatorilor — aplicată pe 25 decembrie 2026
 

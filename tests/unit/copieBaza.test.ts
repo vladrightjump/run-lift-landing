@@ -50,6 +50,16 @@ it('copia se decriptează întreagă, cu conturile înaintea schemelor, și o ci
   ]);
 });
 
+it('verifică certificatul serverului', () => {
+  pgDump('echo "$PGSSLMODE"');
+  const r = ruleaza();
+  const text = execFileSync(
+    'bash', ['-c', 'openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:P -in "$F" | gunzip'],
+    { encoding: 'utf8', env: { PATH: process.env.PATH, P: 'parola-copiei', F: r.stdout.trim() } }
+  );
+  expect(text).toMatch(/^verify-full$/m);
+});
+
 it.each(['PGHOST', 'PGUSER', 'PGPASSWORD', 'COPIE_PAROLA'])('fără %s nu pornește copierea', (lipsa) => {
   const r = ruleaza({ [lipsa]: '' });
   expect(r.status).not.toBe(0);

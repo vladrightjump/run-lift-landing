@@ -94,14 +94,44 @@ describe('înscrierile, la 2 ani după eveniment', () => {
     ]);
   });
 
-  it('cine s-a dezabonat rămâne dezabonat', async () => {
+  it('cine s-a dezabonat nu primește iar anunțuri, dar primește reminderele cursei la care vine', async () => {
     await eveniment(1, '-1 day');
     const id = await inscriere('ana@x.ro', 1);
     await db.query('update runlift.registrations set dezabonat_la = now() where id = $1', [id]);
-    await inscriere('Ana@x.ro', 7, '1 day');
     await sterge();
-    const r = await db.query<{ d: boolean }>('select dezabonat_la is not null d from runlift.registrations');
-    expect(r.rows).toEqual([{ d: true }]);
+    await inscriere('Ana@x.ro', 7, '1 day');
+    await inscriere('ion@x.ro', 7, '1 day');
+    expect((await db.query('select email from runlift.edition2_recipients() order by email')).rows).toEqual([{ email: 'Ana@x.ro' }, { email: 'ion@x.ro' }]);
+
+    // La ediția următoare, amândoi sunt foști participanți.
+    await db.query(`update runlift.app_config set value = '8' where key = 'current_event_edition'`);
+    expect((await db.query('select email from runlift.anunt_recipients()')).rows).toEqual([{ email: 'ion@x.ro' }]);
+  });
+
+  it('adresa nu rămâne în alertele către organizator', async () => {
+    await eveniment(1, '-1 day');
+    await inscriere('vechi@x.ro', 1);
+    for (const [email, editie] of [['vechi@x.ro', 1], ['nou@x.ro', 7]] as const) {
+      await db.query(`insert into runlift.admin_events (tip, detaliu)
+        values ('escaladare', jsonb_build_object('tip', 'promovare', 'cheie', $1::text, 'editie', $2::int))`, [email, editie]);
+      await db.query('select runlift.broadcast_once($1)', [`alert_ed${editie}_promovare_${email}`]);
+    }
+    await sterge();
+    const ramase = await db.query<{ t: string }>(`select detaliu::text t from runlift.admin_events
+      union all select key from runlift.app_config`);
+    const text = ramase.rows.map((r) => r.t).join(' ');
+    expect(text).not.toContain('vechi@x.ro');
+    expect(text.match(/nou@x\.ro/g)).toHaveLength(2);
+  });
+
+  it('înscrierile legate de conturi pleacă la același termen', async () => {
+    await eveniment(1, '-1 day');
+    await eveniment(2, '1 day');
+    await db.query(`with cont as (insert into runlift.member_accounts (user_id) values (gen_random_uuid()) returning user_id)
+      insert into runlift.member_event_signups (user_id, edition, email)
+      select user_id, e.editie, e.email from cont, (values (1, 'vechi@x.ro'), (2, 'recent@x.ro')) e(editie, email)`);
+    expect(await sterge()).toMatchObject({ member_event_signups: 1 });
+    expect(await emailuri('member_event_signups')).toEqual(['recent@x.ro']);
   });
 
   it('nu promovează pe nimeni și nu trimite emailuri', async () => {

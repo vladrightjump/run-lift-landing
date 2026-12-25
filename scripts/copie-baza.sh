@@ -10,7 +10,8 @@ umask 077
 
 dosar="${1:-$HOME/Copii-RunLift}"
 : "${PGHOST:?lipsește adresa bazei}" "${PGUSER:?lipsește utilizatorul bazei}"
-export PGDATABASE="${PGDATABASE:-postgres}" PGSSLMODE="${PGSSLMODE:-require}"
+# verify-full: conexiunea pornește numai dacă certificatul e al Supabase.
+export PGDATABASE="${PGDATABASE:-postgres}" PGSSLMODE="${PGSSLMODE:-verify-full}"
 
 cere() {
   if [ -z "${!1:-}" ]; then
@@ -21,7 +22,12 @@ cere() {
   export "${1?}"
 }
 cere PGPASSWORD "Parola bazei"
-cere COPIE_PAROLA "Parola copiei"
+if [ -z "${COPIE_PAROLA:-}" ]; then
+  cere COPIE_PAROLA "Parola copiei"
+  parola="$COPIE_PAROLA"; unset COPIE_PAROLA
+  cere COPIE_PAROLA "Parola copiei, încă o dată"
+  [ "$parola" = "$COPIE_PAROLA" ] || { echo "Parolele nu se potrivesc." >&2; exit 1; }
+fi
 
 mkdir -p "$dosar"
 if git -C "$dosar" rev-parse --is-inside-work-tree >/dev/null 2>&1; then

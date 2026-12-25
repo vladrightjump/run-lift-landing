@@ -8,13 +8,27 @@ import { caRol, porneste, type BazaTest } from './db';
  * Accesul la membri și plăți numai pentru conturile numite
  * (`supabase/sql/supabase-migration-gym-staff.sql`).
  *
- * Pornește de la instantaneul din producție, fără închiderea completă pe care o
- * simulează `porneste()`: aici contează exact politicile live de dinainte.
+ * Politicile de dinainte se scriu aici, ca testul să țină și după ce instantaneul
+ * va conține migrarea. La fel drepturile implicite Supabase, care lipsesc din PGlite.
  */
 
 const MIGRARE = readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-gym-staff.sql'), 'utf8');
+const INAINTE = `
+  drop policy if exists "Gym staff members" on public.members;
+  drop policy if exists "Gym staff payments" on public.payments;
+  drop function if exists public.is_gym_staff();
+  drop table if exists public.gym_staff;
+  drop policy if exists "Authenticated write members" on public.members;
+  drop policy if exists "Authenticated write payments" on public.payments;
+  create policy "Authenticated write members" on public.members for all to authenticated using (true) with check (true);
+  create policy "Authenticated write payments" on public.payments for all to authenticated using (true) with check (true);
+  grant all on public.members, public.payments, public.monthly_summary to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+`;
 const ORGANIZATOR = '22222222-2222-2222-2222-222222222222';
 const STRAIN = '33333333-3333-3333-3333-333333333333';
+const SPORTIV = '44444444-4444-4444-4444-444444444444';
 const TABELE = ['members', 'payments'] as const;
 
 let db: BazaTest;
@@ -29,7 +43,9 @@ const randuri = async (tabel: string) => (await db.query(`select 1 from public.$
 
 beforeAll(async () => {
   db = await porneste({ aplicaMigrari: false });
-  await db.query('insert into auth.users (id) values ($1)', [ORGANIZATOR]);
+  await db.exec(INAINTE);
+  await db.query('insert into auth.users (id) values ($1), ($2)', [ORGANIZATOR, SPORTIV]);
+  await db.query('insert into runlift.member_accounts (user_id, auth_id) values ($1, $1)', [SPORTIV]);
   membru = (await db.query<{ id: string }>(
     `insert into public.members (full_name) values ('Ana Popescu') returning id`
   )).rows[0].id;
@@ -66,8 +82,8 @@ describe('accesul la membri și plăți', () => {
       });
     });
 
-    it('un cont care nu e numit nu vede și nu schimbă nimic', async () => {
-      await caCont(STRAIN, async () => {
+    it.each([['nou', STRAIN], ['de sportiv', SPORTIV]])('un cont %s nu vede și nu schimbă nimic', async (_, cont) => {
+      await caCont(cont, async () => {
         for (const tabel of [...TABELE, 'monthly_summary']) expect(await randuri(tabel)).toBe(0);
         expect((await db.query(`update public.members set full_name = 'X' returning id`)).rows).toEqual([]);
         expect((await db.query('delete from public.payments returning id')).rows).toEqual([]);
@@ -82,7 +98,9 @@ describe('accesul la membri și plăți', () => {
       await caCont(STRAIN, async () => {
         await expect(db.query('insert into public.gym_staff (user_id) values ($1)', [STRAIN])).rejects.toThrow(/permission denied/);
         await expect(db.query('select 1 from public.gym_staff')).rejects.toThrow(/permission denied/);
-        await expect(db.query('truncate public.payments')).rejects.toThrow(/permission denied/);
+        for (const tabel of ['payments', 'gym_staff']) {
+          await expect(db.query(`truncate public.${tabel}`)).rejects.toThrow(/permission denied/);
+        }
       });
     });
 
