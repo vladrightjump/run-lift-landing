@@ -37,11 +37,11 @@ Proiectul nou are nevoie întâi de extensiile `pgcrypto` și `pg_net`. Complete
 ```bash
 export FISIER='<fișierul .enc>' REF_NOU='<ref-ul proiectului nou>' CHEIE_NOUA='<cheia publicabilă nouă>'
 export PGHOST='<Host nou>' PGUSER='<User nou>' PGDATABASE=postgres PGSSLMODE=verify-full
-printf 'Parola copiei: '; read -rs COPIE_PAROLA; export COPIE_PAROLA; echo
-printf 'Parola bazei noi: '; read -rs PGPASSWORD; export PGPASSWORD; echo
-
 deschide() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:COPIE_PAROLA -in "$FISIER" | gunzip; }
-deschide | tail -1
+
+{ printf 'Parola copiei: '; read -rs COPIE_PAROLA; export COPIE_PAROLA; echo
+printf 'Parola bazei noi: '; read -rs PGPASSWORD; export PGPASSWORD; echo
+deschide | tail -1; }
 ```
 
 Ultima comandă trebuie să scrie `-- COPIE COMPLETĂ`. Dacă nu, oprește-te: copia sau parola nu e bună.

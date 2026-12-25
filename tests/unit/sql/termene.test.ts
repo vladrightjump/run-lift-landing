@@ -96,12 +96,12 @@ describe('înscrierile, la 2 ani după eveniment', () => {
 
   it('cine s-a dezabonat nu primește iar anunțuri, dar primește reminderele cursei la care vine', async () => {
     await eveniment(1, '-1 day');
-    const id = await inscriere('ana@x.ro', 1);
+    const id = await inscriere('Ana@x.ro', 1);
     await db.query('update runlift.registrations set dezabonat_la = now() where id = $1', [id]);
     await sterge();
-    await inscriere('Ana@x.ro', 7, '1 day');
+    await inscriere('ana@x.ro', 7, '1 day');
     await inscriere('ion@x.ro', 7, '1 day');
-    expect((await db.query('select email from runlift.edition2_recipients() order by email')).rows).toEqual([{ email: 'Ana@x.ro' }, { email: 'ion@x.ro' }]);
+    expect((await db.query('select email from runlift.edition2_recipients() order by email')).rows).toEqual([{ email: 'ana@x.ro' }, { email: 'ion@x.ro' }]);
 
     // La ediția următoare, amândoi sunt foști participanți.
     await db.query(`update runlift.app_config set value = '8' where key = 'current_event_edition'`);
