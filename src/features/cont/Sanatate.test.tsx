@@ -125,6 +125,13 @@ it('trecerea pe Suunto spune ce se șterge, cere acordul pentru el și nu citeș
   expect(cereri.map((c) => c.action)).toEqual(['finish']);
 });
 
+it('merge și cu baza dinaintea mai multor mărci: rămâne COROS, fără schimbarea ceasului', async () => {
+  const { brands: _, ...vechi } = plin;
+  deschide(vechi as DateCeas);
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  expect(screen.queryByRole('button', { name: 'Schimbă ceasul' })).toBeNull();
+});
+
 it('ziua aleasă mută toată pagina: săptămâna, graficul, calendarul și cadranul', async () => {
   deschide(plin);
   await screen.findByText('Azi, miercuri 7 oct');

@@ -39,7 +39,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 1. Migrarea. Nu se schimbă nimic la vedere: fără `watch_brands` se poate conecta numai COROS, iar pagina și funcția Edge vechi merg cu ea.
 2. `supabase functions deploy watch-coros --no-verify-jwt`.
-3. Merge-ul. Site-ul nou are nevoie de migrare: citește `brands` din `member_watch`.
+3. Merge-ul. Site-ul nou merge și fără migrare, dar atunci numai cu COROS.
 4. Pentru probă, `watch_brands` devine `coros, suunto`. Suunto îl văd numai conturile din `watch_access`.
 
 **Verificare după aplicare:**

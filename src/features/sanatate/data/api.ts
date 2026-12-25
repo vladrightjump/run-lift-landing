@@ -50,7 +50,8 @@ export type DateCeas = {
 export async function citesteCeas(id: string, signal?: AbortSignal) {
   const date = await rpcStrict<DateCeas | null>('member_watch', { p_token: memberToken(id) }, signal);
   if (typeof date?.access !== 'boolean' || !Array.isArray(date.days) || !Array.isArray(date.workouts)) throw new Error('invalid_result');
-  return date;
+  // Baza dinaintea migrării `ceas-marci` nu trimite mărcile: acolo se poate conecta numai COROS.
+  return { ...date, brands: date.brands ?? ['coros'] };
 }
 
 /** Eroarea spusă de funcția Edge: `lost`, `busy`, `consent`, `refused`, `state`, `unavailable`… */
