@@ -190,3 +190,24 @@ test("an organizer's text redelivered after a failure outside the claim still ge
   assert.ok(sent.some((text) => /Ca organizator/.test(text)));
   assert.deepEqual(inserts, [110, 110]);
 });
+
+test("an organizer's answer whose draft cannot be read is reported once with a code, not retried", async (t) => {
+  const { sent } = seenUpdates();
+  t.mock.method(console, "error", () => {});
+  const seenFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    if (new URL(String(input)).pathname.endsWith("/trial_config")) {
+      return Response.json({ code: "XX000", message: "secret down" }, { status: 500 });
+    }
+    return seenFetch(input, init);
+  };
+  const update = {
+    update_id: 120,
+    message: { message_id: 5, date: 1791446400, from: { id: 7, first_name: "Vlad" },
+      chat: { id: 7, type: "private" }, text: "Da, poți veni sâmbătă" },
+  };
+  assert.equal(await handleUpdate(update), true);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /Nu s-a putut face acum \(cod [a-z0-9]{6,8}\)/);
+  assert.doesNotMatch(sent[0], /secret/);
+});

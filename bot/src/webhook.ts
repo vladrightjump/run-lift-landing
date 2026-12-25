@@ -575,7 +575,12 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
   }
 
   // A question reply has a persisted, expiring context and requires explicit confirmation.
-  if (text && await trialOrganizerText(msg.from.id, text)) return;
+  // An organizer's failure is reported like the steps around it; a member's is retried.
+  if (text && organizerIds().includes(msg.from.id)) {
+    const from = msg.from;
+    let handled = true;
+    if (await organizerSafely(msg.chat.id, claim, async () => { handled = await trialOrganizerText(from.id, text); }) && handled) return;
+  } else if (text && await trialOrganizerText(msg.from.id, text)) return;
 
   // An organizer's command, or the answer to the bot's question (U4).
   if (text) {
