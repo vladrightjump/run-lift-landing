@@ -34,6 +34,7 @@ const CAI = {
       <circle cx="18.5" cy="12" r="1.3" fill="currentColor" />
     </>
   ),
+  clopot: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5zM10 20.5h4" />,
   bifa: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   ceas: (
     <>
@@ -57,6 +58,13 @@ const CAI = {
   sus: <path d="m6 15 6-6 6 6" />,
   dreapta: <path d="m9 6 6 6-6 6" />,
   stanga: <path d="m15 6-6 6 6 6" />,
+  mesaj: <path d="M4 5.5h16v11h-9L6.5 20v-3.5H4z" />,
+  tinta: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="3.5" />
+    </>
+  ),
   mail: (
     <>
       <rect x="3" y="5.5" width="18" height="13" rx="1.5" />

@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import controlStyles from './ControlStyles.module.css';
 import styles from './Notificare.module.css';
 
-type ContinutNotificare = {
+export type ContinutNotificare = {
   titlu: string;
   detaliu?: ReactNode;
   /** Ce stă în semnul rotund: o pictogramă sau două-trei litere, ca „+1”. */

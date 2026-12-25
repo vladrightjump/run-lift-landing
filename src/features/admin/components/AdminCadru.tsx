@@ -29,6 +29,8 @@ export type PropsCadru = {
   contorEcran: Record<EcranAdmin, number | null>;
   /** Selectorul de ediție. Cadrul îl pune sub titlu, deasupra filelor (R4). */
   selectorEditie?: ReactNode;
+  /** Clopoțelul cu noutăți. Se vede de pe orice ecran, și pe telefon. */
+  clopotel?: ReactNode;
   onLogout: () => void;
   children: ReactNode;
 };
@@ -67,6 +69,7 @@ export const AdminCadru = ({
   atentie,
   contorEcran,
   selectorEditie,
+  clopotel,
   onLogout,
   children,
 }: PropsCadru) => {
@@ -128,6 +131,7 @@ export const AdminCadru = ({
                 <span className={styles['admin-faza-valoare']} data-css={"admin-faza-valoare"}>{ETICHETA_FAZA[faza]}</span>
               </a>
             )}
+            {clopotel}
             <button type="button" className={styles['admin-logout']} data-css={"admin-logout"} onClick={onLogout}>
               Ieși din cont
             </button>

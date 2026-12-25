@@ -1,0 +1,20 @@
+/* Sub bara de sus a paginii, peste orice fereastră. */
+.zona {
+  position: fixed; z-index: 70; top: calc(72px + env(safe-area-inset-top)); right: var(--space-20);
+  width: min(400px, calc(100vw - 2 * var(--space-12))); pointer-events: none;
+}
+.loc {
+  display: grid; grid-template-rows: 1fr; padding-bottom: var(--space-10);
+  transition: grid-template-rows var(--dur-slow) var(--ease-out), padding var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease-out), translate var(--dur-slow) var(--ease-out);
+  @starting-style { grid-template-rows: 0fr; padding-bottom: 0; opacity: 0; translate: 40px 0; }
+}
+.loc[data-pleaca] { grid-template-rows: 0fr; padding-bottom: 0; opacity: 0; translate: 40px 0; }
+.card { min-height: 0; border-radius: var(--radius-2xl); box-shadow: var(--shadow-overlay); pointer-events: auto; }
+.loc[data-pleaca] .card { overflow: hidden; pointer-events: none; }
+
+@media (max-width: 760px) {
+  .zona { right: var(--space-12); }
+  .loc { @starting-style { translate: 0 -24px; } }
+  .loc[data-pleaca] { translate: 0 -24px; }
+}
+@media (prefers-reduced-motion: reduce) { .loc { transition: none; } }

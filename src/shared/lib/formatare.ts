@@ -80,6 +80,8 @@ const aziFmt = new Intl.DateTimeFormat('en-CA', { timeZone: FUS });
 export const aziLaChisinau = (acum = Date.now()) => aziFmt.format(acum);
 
 const oraFmt = new Intl.DateTimeFormat('en-GB', { timeZone: FUS, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+/** „06:10”, ora de la Chișinău. */
+export const oraLocala = (valoare: Date | string): string => oraFmt.format(caData(valoare));
 /** Ora de la Chișinău, cu zecimale: 16:30 e 16,5. */
 export const oraLaChisinau = (ms: number) => {
   const [h, m] = oraFmt.format(ms).split(':').map(Number);
