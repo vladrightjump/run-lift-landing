@@ -61,8 +61,12 @@ describe('mutarea pe runlift.md', () => {
 
   it('adresele vechi duc la aceeași cale pe domeniul nou', () => {
     expect(['parktraining.fit', 'www.parktraining.fit', 'www.runlift.md'].every(prinde)).toBe(true);
-    expect(regula.source).toBe('/:path*');
-    expect(regula.destination).toBe(`${EDITION.urls.site}/:path*`);
+    // `/:path*` nu prinde rădăcina pe Vercel: parktraining.fit/ rămânea o pagină albă.
+    const cale = new RegExp(`^${regula.source}$`);
+    const muta = (de: string) => de.replace(cale, regula.destination);
+    expect(muta('/')).toBe(`${EDITION.urls.site}/`);
+    expect(muta('/inscriere')).toBe(`${EDITION.urls.site}/inscriere`);
+    expect(muta('/assets/main.js')).toBe(`${EDITION.urls.site}/assets/main.js`);
   });
 
   it('domeniul nou și preview-urile nu se redirecționează', () => {
