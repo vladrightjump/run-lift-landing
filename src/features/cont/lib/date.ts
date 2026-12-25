@@ -1,7 +1,6 @@
 import { dinCalendar } from '../../../shared/lib/formatare';
 
 export const ziCuAn = dinCalendar({ day: 'numeric', month: 'short', year: 'numeric' });
-export const lunaCuAn = dinCalendar({ month: 'long', year: 'numeric' });
 
 /** „5 luni”, „1 an și 2 luni”. Nimic în prima lună, când „din decembrie” spune destul. */
 export function vechime(din: string, azi: string): string | undefined {

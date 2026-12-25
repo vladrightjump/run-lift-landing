@@ -1,5 +1,6 @@
 import type { Dashboard, Portal } from '../../../shared/lib/member';
-import { lunaCuAn, vechime } from '../lib/date';
+import { lunaCuAn } from '../../../shared/lib/formatare';
+import { vechime } from '../lib/date';
 import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 import styles from './Antet.module.css';

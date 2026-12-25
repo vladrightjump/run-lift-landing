@@ -1,6 +1,6 @@
 import type { Portal } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
-import type { Progres } from '../lib/progres';
+import type { Progres } from '../../../shared/lib/prezente';
 import { CardProgres } from './CardProgres';
 import { CineVine } from './CineVine';
 import { Evenimente } from './Evenimente';

@@ -1,6 +1,7 @@
 import type { Portal } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
-import { insigne, type Progres } from '../lib/progres';
+import type { Progres } from '../../../shared/lib/prezente';
+import { insigne } from '../lib/progres';
 import { CalendarPrezente } from './CalendarPrezente';
 import { CardProgres } from './CardProgres';
 import { JurnalOnline } from './JurnalOnline';

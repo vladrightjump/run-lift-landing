@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { animate } from 'motion/mini';
 import { useCountUp } from '../../../shared/lib/useCountUp';
 import type { Panou } from '../data/usePanou';
-import type { Progres } from '../lib/progres';
+import type { Progres } from '../../../shared/lib/prezente';
 import { ConectareTelegram } from './ConectareTelegram';
 import ascuns from '../../../shared/ui/Ascuns.module.css';
 import kit from './Kit.module.css';

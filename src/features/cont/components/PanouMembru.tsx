@@ -4,7 +4,7 @@ import { TabSanatate, raspunsulMarcii, useSanatate } from '../../sanatate';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePanou } from '../data/usePanou';
 import { aziLaChisinau } from '../../../shared/lib/formatare';
-import { progres } from '../lib/progres';
+import { progres } from '../../../shared/lib/prezente';
 import { Antet } from './Antet';
 import { Taburi, type Tab } from './Taburi';
 import { TabAcum } from './TabAcum';
