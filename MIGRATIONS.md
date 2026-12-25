@@ -47,6 +47,12 @@ Exposed schemas (`public, graphql_public, runlift`).
 - `select runlift.watch_brands(), has_function_privilege('anon','runlift.watch_push(text,text,jsonb)','execute'), has_function_privilege('service_role','runlift.watch_push(text,text,jsonb)','execute');` întoarce `{coros}, false, true`.
 - Numărul de rânduri din `watch_links`, `watch_days` și `watch_workouts` rămâne același.
 
+**Pornirea Garmin, după acceptare:**
+
+1. În Supabase, la secretele funcțiilor: `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` și `GARMIN_PUSH_SECRET`, ultimul un șir lung la întâmplare, numai cu litere și cifre.
+2. În portalul Garmin: adresa de întoarcere `https://runlift.md/cont` și adresa pentru date din `docs/features/sanatate.md`, pentru rezumatele zilei, somn, HRV, VO2 max, activități cu detalii și deconectări.
+3. `watch_brands` primește și `garmin`. În jurnal, `watch-garmin skip` spune ce nu s-a înțeles din pachete.
+
 **Înainte să se deschidă altor membri:** acordul mărcii, citirea scrisă și probată, iar politica din `src/features/confidentialitate` să numească marca.
 
 **Întoarcere:** se șterge rândul `watch_brands`, apoi se rulează corpurile vechi ale funcțiilor din `supabase-migration-ceas-performanta.sql`, odată cu site-ul și funcția Edge vechi. Înainte, cheia tabelului `watch_clients` revine la `callback`, după ce se șterg rândurile altor mărci. Conturile legate la altă marcă trebuie deconectate întâi.

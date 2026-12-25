@@ -10,9 +10,11 @@ Un cont are un singur ceas legat. „Schimbă ceasul” îl înlocuiește abia d
 | --- | --- | --- |
 | COROS | Merge | Le citim noi, prin serverul MCP al COROS |
 | Suunto | Conectarea e scrisă, citirea nu | Le citim noi, prin serverul MCP al Suunto. El nu publică numele uneltelor și forma răspunsurilor. La prima citire jurnalul funcției primește lista uneltelor și forma răspunsurilor, fără valori (`watch-coros suunto …`). După ele se scrie citirea, în `suunto.ts` |
-| Garmin | Pregătită numai în bază | Le va trimite Garmin singur, după ce ne acceptă în programul lui. `runlift.watch_push` le pune la omul cu acel id de Garmin |
+| Garmin | Scrisă după documentația publică, neîncercată | Le trimite Garmin singur, când se sincronizează ceasul, la o adresă pe care o știe numai el. `runlift.watch_push` le pune la omul cu acel id de Garmin. Zilele de dinainte de conectare nu vin |
 
 Ce scrie în acord pentru fiecare marcă și domeniul pe care îl poate deschide pagina sunt în `src/features/sanatate/lib/marci.ts`. Adresele serverelor sunt în `supabase/functions/watch-coros/brands.ts`. Funcția își păstrează numele de la prima marcă, fiindcă adresa ei e deja folosită.
+
+Garmin apare numai când funcția Edge are `GARMIN_CLIENT_ID` și `GARMIN_CLIENT_SECRET`, primite odată cu acceptarea în program. Adresa dată lui e `…/functions/v1/watch-coros/garmin/<GARMIN_PUSH_SECRET>`: documentația publică nu descrie o semnătură a pachetelor, deci adresa ține locul parolei și nu se scrie nicăieri în afară de portalul Garmin. La deconectare cerem Garmin să oprească trimiterea; ce mai vine între timp nu se păstrează. Accesul se pierde după vreo trei luni, așa că se reînnoiește o dată pe lună, când omul deschide pagina.
 
 ## Ce se vede
 

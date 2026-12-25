@@ -216,6 +216,11 @@ const CADRE: Cadru[] = [
     gata: (p) => p.getByRole('heading', { name: 'Acordul tău' }),
   },
   {
+    nume: 'cont-sanatate-garmin', url: '/cont', cont: true, pixeli: 300, fereastra: true,
+    raspunsuri: cuCeas({ access: true, brands: ['coros', 'garmin'], link: { ...ceas.link, provider: 'garmin', synced_at: null, fitness: null }, days: [], workouts: [] }),
+    pregateste: fila('Sănătate'), gata: (p) => p.getByText(/^Garmin e conectat/),
+  },
+  {
     nume: 'cont-sanatate-deconectare', url: '/cont', cont: true, pixeli: 300, fereastra: true, raspunsuri: cuCeas(ceas),
     pregateste: async (p) => { await fila('Sănătate')(p); await p.getByRole('button', { name: 'Deconectează ceasul' }).click(); },
     gata: (p) => p.getByRole('alertdialog'),
