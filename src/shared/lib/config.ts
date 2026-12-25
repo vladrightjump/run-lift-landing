@@ -20,6 +20,7 @@ export { SUPABASE, isBackendConfigured } from './backend';
 // --- Social — NU ține de ediție, deci rămâne în cod (vezi `EDITION.urls`) ----
 export const INSTAGRAM_HANDLE = EDITION.urls.instagramHandle;
 export const INSTAGRAM_URL = EDITION.urls.instagram;
+export const CONTACT_EMAIL = 'contact@runlift.md';
 
 /** Compune un moment local (fără offset) cu fusul ediției → Date absolut. */
 const at = (local: string, tz: string): Date => new Date(`${local}${tz}`);

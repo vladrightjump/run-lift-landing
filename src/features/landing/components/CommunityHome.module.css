@@ -1,5 +1,3 @@
 .cadru { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; }
 .modularVisit { max-width: 29rem; }
 .modularVisit a { color: var(--color-accent); }
-.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-10); padding-block-end: var(--space-28); }
-.pastila { composes: pastila from '../../../shared/ui/Sticla.module.css'; }

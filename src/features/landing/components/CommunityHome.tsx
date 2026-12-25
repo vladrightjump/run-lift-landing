@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { META } from '../../../shared/content/meta';
 import { groupDefaults } from '../../../shared/content/groupHome';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
-import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { loadGroupHomeSettings } from '../../../shared/lib/groupHomeSettings';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
@@ -16,6 +15,7 @@ import { TrialTraining, usePublicTrialStare } from '../../trial';
 import { EventCard } from './EventCard';
 import { GroupHome } from './GroupHome';
 import { SiteNav } from './SiteNav';
+import { TrackFooter } from './TrackFooter';
 import { useEveniment } from './useEveniment';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './CommunityHome.module.css';
@@ -65,7 +65,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
         {blocks ? <ModularHome blocks={blocks} /> : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
         <OnlineTrainingSection blocks={online} />
       </main>
-      <footer className={styles.footer}><a className={styles.pastila} href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a className={styles.pastila} href="/confidentialitate">Confidențialitate</a><a className={styles.pastila} href="#home">Sus în pagină</a></footer>
     </div>
+    <TrackFooter programUrl={settings.programUrl} schedule={settings.schedule} trainingLocation={homepage.trainingLocation} />
   </PaginaSticla>;
 }
