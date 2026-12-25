@@ -31,7 +31,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Datele de la ceas — 25 decembrie 2026 (NEAPLICATĂ)
+## Datele de la ceas — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-ceas](supabase/sql/supabase-migration-ceas.sql) adaugă tabelele `runlift.watch_*`, citirea `member_watch` pentru pagina contului și `watch_exchange` pentru funcția Edge `watch-coros`. Schimbă punctual `member_email_exchange`, peste corpul live, ca unirea conturilor să mute și ceasul; dacă textul căutat nu apare exact o dată, se oprește fără să schimbe nimic. Cum funcționează: [docs/features/sanatate.md](docs/features/sanatate.md).
 
@@ -44,6 +44,8 @@ Exposed schemas (`public, graphql_public, runlift`).
 5. Un cont de probă, cu ceasul purtat o noapte: `insert into runlift.app_config(key,value) values('watch_access','<user_id>') on conflict(key) do update set value=excluded.value;`. Se confirmă fazele somnului și HRV.
 6. Politica de confidențialitate pe site, cu link din ecranul „Acordul tău”.
 7. `watch_access` devine `all`.
+
+**Aplicată** pe 25 decembrie 2026: cele șase funcții sunt identice cu fișierul, cele cinci tabele au RLS și niciun rol nu le citește direct. Funcția Edge e publicată, site-ul e live, iar `watch_access` conține un singur cont, cel de probă. Rămân secretul de la pasul 2, proba de la pasul 5 și pașii 6 și 7.
 
 **Verificare după aplicare:**
 
