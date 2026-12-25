@@ -168,7 +168,7 @@ jobs:
       # Cu acoperire, nu doar cu rezultate: pragurile din `vitest.config.ts` sunt
       # un clichet — urcă pe măsură ce acoperirea crește, nu coboară niciodată.
       - name: Acoperirea întregii suite (cu prag)
-        run: npx vitest run --merge-reports --coverage
+        run: npx vitest run --merge-reports=.vitest-reports --coverage
 
   e2e:
     # Conturile sunt testate cu date simulate. Deploy-ul Vercel are propria configurare.
