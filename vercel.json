@@ -7,9 +7,9 @@
   },
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "(?:www\\.)?parktraining\\.fit|www\\.runlift\\.md" }],
-      "destination": "https://runlift.md/:path*",
+      "destination": "https://runlift.md/$1",
       "permanent": false
     }
   ],
