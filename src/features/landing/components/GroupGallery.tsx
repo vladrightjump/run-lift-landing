@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { CaretLeftIcon } from '@phosphor-icons/react/CaretLeft';
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
 import { XIcon } from '@phosphor-icons/react/X';
@@ -41,8 +41,8 @@ export function GroupGallery({ crops, hiddenPhotos }: Pick<GroupSettings, 'crops
 }
 
 /**
- * Fotografiile stau în fâșii, iar cea aleasă se lărgește. O alegi cu un clic, trăgând peste
- * fâșii, din glisor sau din săgeți; un clic pe cea aleasă o deschide întreagă.
+ * Fotografiile stau în fâșii, iar cea aleasă se lărgește și își arată numele. O alegi cu un clic,
+ * trăgând peste fâșii, cu lupa de pe riglă sau din săgeți; un clic pe cea aleasă o deschide întreagă.
  */
 function GallerySlats({ photos, crops }: { photos: Photo[]; crops: GroupSettings['crops'] }) {
   const slats = useRef<HTMLUListElement>(null);
@@ -87,12 +87,14 @@ function GallerySlats({ photos, crops }: { photos: Photo[]; crops: GroupSettings
       {photos.map((photo, index) => <li key={photo.id} data-distance={Math.min(3, Math.abs(index - active))}><button type="button" className={styles.slat}
         aria-current={index === active || undefined} tabIndex={index === active ? 0 : -1} aria-label={photo.title} onClick={() => choose(index)}>
         <GroupPhoto id={photo.id} alt={photo.alt} crop={crops[photo.id] ?? defaultCrop(photo.fit)} eager={Math.abs(index - active) < 3} />
+        {index === active && <span className={styles.nume}><strong>{photo.title}</strong><span>{index + 1} din {photos.length}</span></span>}
       </button></li>)}
     </ul>
-    {last > 0 && <div className={styles.bar}>
-      <p><strong>{photos[active].title}</strong> <span>{active + 1} din {photos.length}</span></p>
-      <input className={styles.slider} type="range" min="0" max={last} step="1" value={active} onChange={event => go(Number(event.target.value))}
+    {last > 0 && <div className={styles.rigla} style={{ '--loc': active / last, '--pasi': last } as CSSProperties}>
+      <span aria-hidden="true" className={styles.liniute} />
+      <input className={styles.glisor} type="range" min="0" max={last} step="1" value={active} onChange={event => go(Number(event.target.value))}
         aria-label="Alege fotografia" aria-valuetext={photos[active].title} />
+      <span aria-hidden="true" className={styles.lupa}><span className={styles.liniute} /></span>
     </div>}
     {open && <GroupPhotoDialog photo={photos[active]} close={() => { setOpen(false); focusActive(active); }}
       move={last > 0 ? direction => go(active + direction) : undefined} atStart={active === 0} atEnd={active === last} />}

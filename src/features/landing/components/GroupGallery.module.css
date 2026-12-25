@@ -5,12 +5,27 @@
 .slats [data-distance='1'] { flex-grow: 2.4; opacity: .85; }
 .slats [data-distance='0'] { flex-grow: 9; opacity: 1; }
 .slats li:hover, .slats li:focus-within { opacity: 1; }
-.slat { display: block; width: 100%; height: 100%; overflow: hidden; padding: 0; border: 0; border-radius: var(--radius-xl); background: var(--color-surface); cursor: pointer; }
+.slat { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; padding: 0; border: 0; border-radius: var(--radius-xl); background: var(--color-surface); cursor: pointer; }
 .slats [data-distance='0'] .slat { border-radius: var(--radius-2xl); cursor: zoom-in; }
-.bar { composes: sticla from '../../../shared/ui/Sticla.module.css'; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-28); margin-block-start: var(--space-14); padding: var(--space-10) var(--space-24); border-radius: var(--radius-2xl); }
-.bar p { flex: 1 1 15rem; margin: 0; }
-.bar span { margin-inline-start: var(--space-8); color: var(--color-text-soft); font-variant-numeric: tabular-nums; }
-.slider { composes: glisor from '../../../shared/ui/Sticla.module.css'; flex: 2 1 17rem; min-width: 0; }
+/* Numele stă pe fotografia aleasă și apare după ce fâșia s-a lărgit. */
+.nume { composes: sticla mata from '../../../shared/ui/Sticla.module.css'; position: absolute; left: var(--space-14); bottom: var(--space-14); display: flex; flex-wrap: wrap; gap: 0 var(--space-10); box-sizing: border-box; max-width: calc(100% - 2 * var(--space-14)); padding: var(--space-10) var(--space-16); border-radius: var(--radius-xl); color: var(--color-text); font: 400 var(--fs-lg)/1.4 var(--font-body); text-align: start; animation: apare 300ms 250ms backwards; }
+.nume strong { font-weight: 700; }
+.nume span { font-variant-numeric: tabular-nums; }
+@keyframes apare { from { opacity: 0; } }
+
+/* Rigla e inelul cadranului, întins: câte o liniuță mare de fotografie și o lupă care o mărește pe cea aleasă. */
+.rigla { --lupa: 4rem; container-type: inline-size; position: relative; height: var(--lupa); margin-block-start: var(--space-16); }
+.liniute { --mare: var(--color-text); position: absolute; inset: 0 calc(var(--lupa) / 2 - 1px); background:
+  linear-gradient(90deg, var(--mare) 2px, transparent 2px) 0 50% / calc((100% - 2px) / var(--pasi)) 26px repeat-x,
+  linear-gradient(90deg, #f1efe66b 2px, transparent 2px) 0 50% / calc((100% - 2px) / var(--pasi) / 4) 10px repeat-x; }
+.lupa { position: absolute; inset: 0 auto 0 0; box-sizing: border-box; width: var(--lupa); overflow: hidden; border: 3px solid transparent; border-radius: 50%; background: linear-gradient(var(--color-accent-soft), var(--color-accent-soft)) padding-box, linear-gradient(180deg, #fffffff2, #ffffff2e 45%, var(--color-accent-hover)) border-box; box-shadow: var(--shadow-overlay); pointer-events: none; translate: calc(var(--loc) * (100cqw - var(--lupa))); transition: translate 450ms var(--ease-spring); }
+.lupa .liniute { --mare: var(--color-accent); inset: 0 auto 0 50%; width: calc(100cqw - var(--lupa) + 2px); margin-inline-start: -1px; translate: calc(var(--loc) * -100%); scale: 1.9; transform-origin: calc(var(--loc) * 100%) 50%; transition: translate 450ms var(--ease-spring), transform-origin 450ms var(--ease-spring); }
+.lupa::after { position: absolute; inset: 5px; content: ''; border-radius: 50%; background: radial-gradient(60% 34% at 40% 12%, #ffffff8c, transparent); }
+.glisor { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.glisor:active { cursor: grabbing; }
+.glisor::-webkit-slider-thumb { width: 4rem; height: 4rem; }
+.glisor::-moz-range-thumb { width: 4rem; height: 4rem; }
+.glisor:focus-visible + .lupa { outline: 2px solid var(--color-text); outline-offset: 3px; }
 
 .circle { composes: picatura from '../../../shared/ui/Sticla.module.css'; display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; font-size: var(--fs-4xl); }
 .photoDialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--color-bg); color: var(--color-text); }
@@ -28,4 +43,4 @@
   .slats [data-distance='1'] { flex-grow: 2.2; margin-inline: var(--space-2); }
   .slats [data-distance='0'] { flex-grow: 13; margin-inline: var(--space-2); }
 }
-@media (prefers-reduced-motion: reduce) { .slats li { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .slats li, .lupa, .lupa .liniute { transition: none; } .nume { animation: none; } }
