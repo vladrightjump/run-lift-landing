@@ -1,6 +1,7 @@
 // Answers given on the website mark the poll in the group as stale; each tick
 // redraws those polls. The mark is cleared first, so an answer that lands
 // during the redraw marks it again; a failed redraw puts the mark back.
+import { botFailure } from '../lib/log.js';
 import { createAdminClient } from '../lib/supabase.js';
 import { todayInTz } from '../lib/tz.js';
 import { realPorts } from './day-ops.js';
@@ -14,10 +15,12 @@ export interface StalePollPorts {
 export async function redrawStalePolls(ports: StalePollPorts = stalePollPorts()): Promise<void> {
   for (const date of await ports.stale()) {
     await ports.mark(date, false);
-    const failure = await ports.redraw(date).catch((error: unknown) => String(error));
-    if (failure) {
+    const started = performance.now();
+    let error: unknown = null;
+    const failed = await ports.redraw(date).then((detail) => detail !== null, (e: unknown) => { error = e; return true; });
+    if (failed) {
       await ports.mark(date, true);
-      console.error('[stale-polls]', date, failure);
+      botFailure('poll.redraw_stale', 'telegram', started, error, 'failed', { sessionDate: date });
     }
   }
 }

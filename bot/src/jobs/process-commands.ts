@@ -1,4 +1,5 @@
-import { executeKick, kickPorts } from "../lib/kick-member.js";
+import { executeKick, KickRefused, kickPorts } from "../lib/kick-member.js";
+import { botFailure, failureRef } from "../lib/log.js";
 import { organizerIds } from "../lib/organizers.js";
 import { createAdminClient } from "../lib/supabase.js";
 import { sendMessage } from "../lib/telegram.js";
@@ -14,11 +15,12 @@ import type { ReviewView } from "../lib/inactivity-text.js";
 // kick from the admin or /scoate. Never fails the command: on error the
 // organizer still gets the usual DM.
 async function inactivityKickResult(actionId: string, ok: boolean, result: string): Promise<ReviewView | null> {
+  const started = performance.now();
   const { data, error } = await createAdminClient().rpc("inactivity_kick_result", {
     p_action: actionId, p_ok: ok, p_result: result,
   });
   if (error) {
-    console.error("[commands] inactivity_kick_result:", error.message);
+    botFailure("commands.inactivity_kick_result", "supabase", started, error);
     return null;
   }
   return (data as ReviewView | null) ?? null;
@@ -66,7 +68,7 @@ interface ActionRow {
 //   cancel_session / reactivate_session — a day cancelled or reactivated in
 //                 /admin: the row is already written; announce it in the group
 //                 if its poll is out and the day is still in that state (KTD4)
-// Failures are recorded in the row AND DM'd to the admins.
+// Failures are recorded in the row; the admins get a DM with a code.
 let running = false;
 export async function processCommands(): Promise<void> {
   if (running) return;
@@ -89,12 +91,21 @@ async function drainCommands(): Promise<void> {
   for (const cmd of data as ActionRow[]) {
     let ok = false;
     let result = "";
+    let ref: string | null = null;
+    const started = performance.now();
 
     if (cmd.action === "kick_member" && cmd.telegram_user_id) {
       try {
         result = await executeKick(cmd, kickPorts(groupChatId));
         ok = true;
-      } catch (err) { result = err instanceof Error ? err.message : 'Scoaterea a eșuat.'; }
+      } catch (err) {
+        // The result reaches the organizer: a refusal as written, anything else as a code.
+        if (err instanceof KickRefused) result = err.message;
+        else {
+          ref = failureRef("commands.kick_member", "bot", started, err);
+          result = `Scoaterea a eșuat (cod ${ref}).`;
+        }
+      }
     } else if (cmd.action === "send_reminder") {
       // Gentle group nudge listing active members who haven't voted yet on
       // tomorrow's session.
@@ -164,9 +175,11 @@ async function drainCommands(): Promise<void> {
     if (saveError) throw saveError;
     if (cmd.action === 'kick_member') await reportKick(cmd, ok, result, kickReportPorts());
 
-    console.log(`[commands] ${cmd.action} #${cmd.id} → ${ok ? "done" : "failed"} (${result})`);
+    // The result stays in the row (admin); the log and the alert carry a code.
+    console.log(`[commands] ${cmd.action} #${cmd.id} → ${ok ? "done" : "failed"}`);
     if (!ok) {
-      await alertAdmins(`⚠️ Acțiune eșuată: ${cmd.action} — ${result}`);
+      ref ??= failureRef(`commands.${cmd.action}`, "bot", started, null);
+      await alertAdmins(`⚠️ Acțiune eșuată: ${cmd.action} (cod ${ref}). Detaliul e în admin.`);
     }
   }
 }

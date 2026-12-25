@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { botFailure } from "../src/lib/log.js";
+import { botEvent, botFailure } from "../src/lib/log.js";
 import { alertAdmins } from "../src/lib/notify.js";
 
 const realFetch = globalThis.fetch;
@@ -20,6 +20,14 @@ test("failure logs keep operation and codes while excluding content and credenti
   assert.equal(event.update_id, 78);
   assert.equal(typeof event.duration_ms, "number");
   assert.doesNotMatch(line, /secret|private|telegram\.org/);
+});
+
+test("only listed fields reach the log line", (t) => {
+  const log = t.mock.method(console, "log", () => {});
+  botEvent("info", "probe", { ref: "ab12cd", description: "secret text" } as Parameters<typeof botEvent>[2]);
+  const line = String(log.mock.calls[0].arguments[0]);
+  assert.equal(JSON.parse(line).ref, "ab12cd");
+  assert.doesNotMatch(line, /secret|description/);
 });
 
 test("a resolved Telegram rejection is logged without affecting other admin alerts", async (t) => {

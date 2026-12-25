@@ -95,10 +95,11 @@ function controlDeps(): ControlDeps {
       },
       async answer(id, text) {
         // Best effort: a lost spinner answer must not abort the action.
+        const started = performance.now();
         try {
           await answerCallbackQuery(id, text);
         } catch (err) {
-          console.error("[control] answerCallbackQuery failed:", err);
+          botFailure("control.answer_callback", "telegram", started, err);
         }
       },
     },
@@ -108,13 +109,14 @@ function controlDeps(): ControlDeps {
 
 // Shows the command menu in one organizer's private chat (KTD13). Best effort.
 export async function registerOrganizerMenu(chatId: number): Promise<void> {
+  const started = performance.now();
   try {
     const r = await setMyCommands([...ORGANIZER_COMMANDS, ...MEMBER_COMMANDS, ...FORM_ORGANIZER_COMMANDS], {
       type: "chat", chat_id: chatId,
     });
-    if (!r.ok) console.error(`[menu] setMyCommands for ${chatId} failed:`, r.description);
+    if (!r.ok) botFailure("menu.register_organizer", "telegram", started, r);
   } catch (err) {
-    console.error("[menu]", err);
+    botFailure("menu.register_organizer", "telegram", started, err);
   }
 }
 

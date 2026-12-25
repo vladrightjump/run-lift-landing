@@ -1,4 +1,4 @@
-import { unreportedFailure } from "./lib/log.js";
+import { botFailure, failureRef } from "./lib/log.js";
 import { sendMessage } from "./lib/telegram.js";
 
 // Throttled admin alert for vote-pipeline failures (max one DM / 10 min so a
@@ -14,17 +14,19 @@ export async function voteFailureAlert(detail: string) {
 
 // The organizers' private chat is never retried by Telegram: a failure there
 // is logged and told to the organizer, who simply taps or writes again.
-// Redelivering a Confirm would only answer "E deja făcut" (KTD5).
+// Redelivering a Confirm would only answer "E deja făcut". The organizer gets
+// the log's code, never the error text.
 export async function organizerSafely(chatId: number, work: () => Promise<void>): Promise<void> {
   const started = performance.now();
   try {
     await work();
   } catch (err) {
-    unreportedFailure("control.handle_action", started, err);
+    const ref = failureRef("control.handle_action", "bot", started, err);
+    const sendStarted = performance.now();
     try {
-      await sendMessage(chatId, `⚠️ Nu s-a putut face acum (${String(err).slice(0, 200)}). Încearcă din nou.`);
+      await sendMessage(chatId, `⚠️ Nu s-a putut face acum (cod ${ref}). Încearcă din nou.`);
     } catch (sendErr) {
-      console.error("[control] could not report the error:", sendErr);
+      botFailure("control.report_error", "telegram", sendStarted, sendErr);
     }
   }
 }

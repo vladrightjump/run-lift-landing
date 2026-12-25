@@ -3,7 +3,7 @@ import { prepareTrainingLink, trainingMessages } from './jobs/training-dms.js';
 import { donationReminders } from './jobs/donation-reminders.js';
 import { processTrialMessages } from './jobs/trial-messages.js';
 import "dotenv/config";
-import { botFailure, unreportedFailure } from "./lib/log.js";
+import { botFailure, failureRef, unreportedFailure } from "./lib/log.js";
 import { syncMemberships } from "./lib/membership.js";
 import express from "express";
 import cron from "node-cron";
@@ -98,13 +98,15 @@ let inactivityAlertedOn: string | null = null;
 if (schedulerEnabled()) cron.schedule(
   "* * * * *",
   async () => {
+    const tickStarted = performance.now();
     try {
       const feedbackStarted = performance.now();
       void processFeedbackInvites(process.env.TELEGRAM_GROUP_CHAT_ID)
         .catch((err) => unreportedFailure("feedback_invite.run_worker", feedbackStarted, err));
 
       // Always drain the command queue (kick, etc.), even if scheduling is off.
-      await processCommands().catch((err) => console.error("[commands]", err));
+      const commandsStarted = performance.now();
+      await processCommands().catch((err) => unreportedFailure("commands.drain", commandsStarted, err));
 
       // Website answers show in the group's poll within a minute.
       const staleStarted = performance.now();
@@ -114,7 +116,8 @@ if (schedulerEnabled()) cron.schedule(
 
       const trialStarted = performance.now();
       await processTrialMessages().catch((err) => unreportedFailure("trial.run_worker", trialStarted, err));
-      void syncMemberships().catch((err) => console.error("[membership]", err));
+      const membershipStarted = performance.now();
+      void syncMemberships().catch((err) => unreportedFailure("membership.sync", membershipStarted, err));
       const configReadAt = Date.now();
       const read = await readBotConfig();
       const cfg = read.config;
@@ -164,20 +167,22 @@ if (schedulerEnabled()) cron.schedule(
 
       // Today's training: a moved or extra one drives the reminder and the
       // summary, not the global schedule (R22, R23).
+      const todayStarted = performance.now();
       const today = await todaysSession().catch((err) => {
-        console.error("[cron/today]", err);
+        unreportedFailure("schedule.today_session", todayStarted, err);
         return null;
       });
 
       if (summaryDue(cfg, weekday, hhmm, today) && claim("summary")) {
+        const summaryStarted = performance.now();
         void morningSummary()
           .then((r) => {
             if (!r.ok)
               void alertAdmins(`⚠️ Raportul de dimineață n-a plecat — ${r.detail ?? "?"}`);
           })
           .catch((err) => {
-            console.error("[cron/morning-summary]", err);
-            void alertAdmins(`⚠️ Eroare la raportul de dimineață: ${err}`);
+            const ref = failureRef("summary.run_scheduled", "bot", summaryStarted, err);
+            void alertAdmins(`⚠️ Eroare la raportul de dimineață (cod ${ref}).`);
           });
       }
 
@@ -210,17 +215,20 @@ if (schedulerEnabled()) cron.schedule(
         claim("autorem")
       ) {
         remindedSessions.add(today!.id);
+        const reminderStarted = performance.now();
         void autoReminder(cfg.reminderThreshold).catch((err) =>
-          console.error("[cron/auto-reminder]", err),
+          unreportedFailure("reminder.run_scheduled", reminderStarted, err),
         );
       }
 
-      // Weekly webhook self-check — Monday 09:05. Alerts only on problems.
+      // Weekly webhook self-check — Monday 09:05. Alerts only on problems, by
+      // category: Telegram's own error text stays out of the alert.
       if (
         weekday === 1 &&
         hhmm === "09:05" &&
         claim("webhookcheck")
       ) {
+        const checkStarted = performance.now();
         void (async () => {
           const info = await getWebhookInfo();
           const i = info.result;
@@ -231,28 +239,28 @@ if (schedulerEnabled()) cron.schedule(
             (process.env.PUBLIC_URL ?? "").replace(/\/$/, "") + "/telegram/webhook";
           const probs: string[] = [];
           if (process.env.PUBLIC_URL && i.url !== expected) {
-            probs.push(`URL greșit (${i.url || "gol"})`);
+            probs.push(i.url ? "URL greșit" : "URL lipsă");
           }
           if ((i.pending_update_count ?? 0) > 20) {
-            probs.push(`${i.pending_update_count} update-uri în așteptare`);
+            probs.push(`coadă la Telegram (${i.pending_update_count} update-uri în așteptare)`);
           }
           if (
             i.last_error_message &&
             i.last_error_date &&
             Date.now() / 1000 - i.last_error_date < 3 * 86400
           ) {
-            probs.push(`eroare recentă: ${i.last_error_message}`);
+            probs.push("eroare de livrare recentă");
           }
           if (probs.length) {
             await alertAdmins(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
           } else {
             console.log("[webhook-check] OK");
           }
-        })().catch((err) => console.error("[cron/webhook-check]", err));
+        })().catch((err) => unreportedFailure("webhook.check", checkStarted, err));
       }
       if (monitorToken) void monitor.recordTick(read, configReadAt);
     } catch (err) {
-      console.error("[cron/tick]", err);
+      unreportedFailure("schedule.tick", tickStarted, err);
     }
   },
   { timezone: "UTC" },
