@@ -46,7 +46,7 @@
   .zi[data-liber] { width: 48px; height: 48px; }
   .zi[data-liber] b { font-size: var(--fs-xl); }
   /* Primul rând e cât pista, deci ceasul cade în mijlocul ei. */
-  .mijloc { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(min(100cqw, 30rem) * 408 / 358) minmax(15rem, auto) auto; align-content: start; gap: var(--space-16); margin: 0; }
+  .mijloc { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(min(100cqw, 30rem) * 408 / 358) minmax(13rem, auto) auto; align-content: start; gap: var(--space-16); margin: 0; }
   .mijloc .ceas { grid-area: 1 / 1; justify-self: center; font-size: var(--fs-xl); text-align: center; }
   .ceas strong { font-size: clamp(2rem, 11cqw, 3.25rem); }
   .mijloc .text { grid-area: 2 / 1; align-content: start; }

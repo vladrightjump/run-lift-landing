@@ -34,10 +34,11 @@ function Numaratoare({ pana }: { pana: number }) {
   return <strong role="timer">{ramas(pana - useNow(1000))}</strong>;
 }
 
-/** Alergătorul pornește din ziua de azi când pista ajunge pe ecran. */
+const faraMiscare = () => !('IntersectionObserver' in window) || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** Alergătorul pornește din ziua de azi când pista ajunge pe ecran; fără mișcare, stă de la început la ziua aleasă. */
 function usePornire() {
   const loc = useRef<HTMLElement>(null);
-  const [pornit, setPornit] = useState(() => !('IntersectionObserver' in window));
+  const [pornit, setPornit] = useState(faraMiscare);
   useEffect(() => {
     if (pornit) return;
     const ochi = new IntersectionObserver(([e]) => { if (e.isIntersecting) setPornit(true); }, { threshold: 0.35 });
