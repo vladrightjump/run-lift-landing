@@ -1,5 +1,6 @@
 import type { EventConfig } from '../../../../../../shared/content/eventConfig';
 import { Grup, Camp } from '../primitive';
+import { CampNumar } from '../../../../../../shared/ui/CampNumar';
 
 type Props = {
   ciorna: EventConfig;
@@ -31,9 +32,8 @@ export const GrupEditia = ({ ciorna, seteaza, erori, areEroare, atentieNumar }: 
       atentie={atentieNumar}
     >
       {(p) => (
-        <input
+        <CampNumar
           {...p}
-          type="number"
           min={1}
           value={ciorna.number}
           onChange={(e) => seteaza('number', Number(e.target.value))}
@@ -47,9 +47,8 @@ export const GrupEditia = ({ ciorna, seteaza, erori, areEroare, atentieNumar }: 
       eroare={erori.get('launchNumber')}
     >
       {(p) => (
-        <input
+        <CampNumar
           {...p}
-          type="number"
           min={1}
           value={ciorna.launchNumber}
           onChange={(e) => seteaza('launchNumber', Number(e.target.value))}

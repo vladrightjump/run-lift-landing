@@ -1,5 +1,6 @@
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../data/onlineProgram';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { parseProgramDate, validProgramDate, type OnlineProgram } from '../data/onlineProgram';
+import { Calendar } from '../../../shared/ui/Calendar';
 import { Icon } from '../../../shared/ui/Icon';
 import { Suprapunere } from '../../../shared/ui/Suprapunere';
 import styles from './OnlineProgramReader.module.css';
@@ -7,27 +8,6 @@ import styles from './OnlineProgramReader.module.css';
 const calendarDay = new Intl.DateTimeFormat('ro-MD', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
-const calendarMonth = new Intl.DateTimeFormat('ro-MD', {
-  month: 'long', year: 'numeric', timeZone: 'UTC',
-});
-const isoDate = (date: Date) => date.toISOString().split('T')[0];
-const inRange = (date: Date) => date.getUTCFullYear() >= 1 && date.getUTCFullYear() <= 9999;
-
-function shiftDay(date: Date, amount: number) {
-  const next = new Date(date);
-  next.setUTCDate(next.getUTCDate() + amount);
-  return next;
-}
-
-function shiftMonth(date: Date, amount: number) {
-  const next = new Date(date);
-  next.setUTCMonth(next.getUTCMonth() + amount, 1);
-  return next;
-}
-
-const arrowDays: Record<string, number | undefined> = {
-  ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
-};
 const arrowWeeks: Record<string, number | undefined> = {
   ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2,
 };
@@ -38,58 +18,11 @@ function StartCalendar({ value, today, onChoose, onClose }: {
   onChoose: (value: string) => void;
   onClose: () => void;
 }) {
-  const [cursor, setCursor] = useState(value);
   const [manual, setManual] = useState(value);
   const manualValid = validProgramDate(manual);
-  const moveFocus = useRef(false);
-  const focusCursor = useCallback((button: HTMLButtonElement | null) => {
-    if (button && moveFocus.current) {
-      moveFocus.current = false;
-      button.focus();
-    }
-  }, []);
-  const date = parseProgramDate(cursor);
-  const month = shiftMonth(date, 0);
-  const previous = shiftMonth(date, -1);
-  const following = shiftMonth(date, 1);
-  const daysInMonth = shiftDay(following, -1).getUTCDate();
-  const offset = programWeekdayIndex(month);
-  const cells = Array.from({ length: Math.ceil((offset + daysInMonth) / 7) * 7 }, (_, index) => {
-    const day = index - offset + 1;
-    return day >= 1 && day <= daysInMonth ? shiftDay(month, day - 1) : null;
-  });
-
-  const onDateKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const amount = arrowDays[event.key];
-    if (amount === undefined) return;
-    event.preventDefault();
-    const next = shiftDay(date, amount);
-    if (!inRange(next)) return;
-    moveFocus.current = true;
-    setCursor(isoDate(next));
-  };
 
   return <>
-    <div className={styles.monthNav}>
-      <button type="button" aria-label="Luna anterioară" disabled={!inRange(previous)}
-        onClick={() => setCursor(isoDate(previous))}><Icon nume="stanga" marime={18} /></button>
-      <strong aria-live="polite">{calendarMonth.format(month)}</strong>
-      <button type="button" aria-label="Luna următoare" disabled={!inRange(following)}
-        onClick={() => setCursor(isoDate(following))}><Icon nume="dreapta" marime={18} /></button>
-    </div>
-    <div className={styles.monthGrid} role="group" aria-label="Zilele lunii" onKeyDown={onDateKey}>
-      {programWeekdays.map(day => <span key={day} className={styles.weekday} aria-hidden="true">{day}</span>)}
-      {cells.map((cell, index) => {
-        if (!cell) return <span key={index} aria-hidden="true" />;
-        const iso = isoDate(cell);
-        return <button key={iso} ref={iso === cursor ? focusCursor : undefined}
-          data-focus-initial={iso === cursor ? true : undefined} tabIndex={iso === cursor ? 0 : -1}
-          type="button" aria-label={calendarDay.format(cell)} aria-pressed={iso === value}
-          aria-current={iso === today ? 'date' : undefined} onClick={() => onChoose(iso)}>
-          {cell.getUTCDate()}
-        </button>;
-      })}
-    </div>
+    <Calendar value={value} azi={today} onAlege={onChoose} />
     <div className={styles.dateActions}>
       <button type="button" onClick={() => onChoose(today)}>Alege azi</button>
       <button type="button" onClick={onClose}>Închide</button>

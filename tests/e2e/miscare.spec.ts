@@ -560,7 +560,7 @@ test.describe('Mișcare — pagina „Despre noi"', () => {
     }
   });
 
-  test('cardurile primesc tentă lime la hover', async ({ page }) => {
+  test('cardurile se ridică și primesc contur de cerneală la hover', async ({ page }) => {
     await page.goto('/despre-noi');
     await settle(page);
     const card = page.locator("[data-css~=\"dn-step\"]").first();
@@ -571,9 +571,9 @@ test.describe('Mișcare — pagina „Despre noi"', () => {
         async () => {
           await card.hover();
           const [r, g, b] = await rgbOf(page, "[data-css~=\"dn-step\"]", 'borderTopColor');
-          return g > 200 && r > 150 && b < 130;
+          return Math.max(r, g, b) < 40;
         },
-        { message: 'bordura nu a devenit lime la hover', timeout: 10_000 }
+        { message: 'bordura nu a devenit de cerneală la hover', timeout: 10_000 }
       )
       .toBe(true);
   });

@@ -9,6 +9,7 @@ import { Button } from '../../../../shared/ui/Button';
 import { Card } from '../../../../shared/ui/Card';
 import { InvitatiiAdmin } from './InvitatiiAdmin';
 import styles from './EcranConturi.module.css';
+import { Comutator } from '../../../../shared/ui/Comutator';
 
 type Row = Member & {
   completed:number; is_admin:boolean; can_delegate:boolean; has_password:boolean;
@@ -110,10 +111,7 @@ export function EcranConturi() {
   const toggle = (row:Row,label:string,on:boolean,enable:Action,disable:Action) => {
     const action = on ? disable : enable;
     // Numele accesibil rămâne eticheta vizibilă; starea o spune aria-pressed, iar acțiunea apare în dialog.
-    return <button type="button" title={actions[action]} aria-pressed={on}
-      className={styles.toggle} onClick={()=>ask(row,action)}>
-      {label}<span aria-hidden="true" />
-    </button>;
+    return <Comutator pornit={on} title={actions[action]} className={styles.toggle} onClick={()=>ask(row,action)}>{label}</Comutator>;
   };
   return <div className={styles.list}>
     {owners?.length ? <div className={styles.owners}>

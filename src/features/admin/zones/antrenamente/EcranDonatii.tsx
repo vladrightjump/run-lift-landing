@@ -10,6 +10,7 @@ import { Button } from '../../../../shared/ui/Button';
 import admin from '../../components/AdminStyles.module.css';
 import sharedSala from './SalaStyles.module.css';
 import styles from './EcranDonatii.module.css';
+import { CampTimp } from '../../../../shared/ui/CampTimp';
 
 const request = (token: string, month: string | null, change = {}, signal?: AbortSignal) =>
   rpcStrict<Register>('admin_sala_donations', { p_token: token, p_month: month, p_change: change }, signal);
@@ -138,7 +139,7 @@ function EditDialog({ data, change, close, refresh }: Edit & { close: () => void
           </select>
         </label>
         {draft.date !== null && !draft.excluded && <label>Data donației
-          <input type="date" required min={data.month} max={info.past ? info.lastDay : data.today}
+          <CampTimp type="date" required min={data.month} max={info.past ? info.lastDay : data.today}
             value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} />
         </label>}
         {member?.delivery === 'queued' && <p>Salvarea anulează reminderul acestei persoane.</p>}
@@ -153,7 +154,7 @@ function EditDialog({ data, change, close, refresh }: Edit & { close: () => void
           </select>
         </label>}
         {draft.date !== null && <label>Data trimiterii la 10:00 (Chișinău)
-          <input type="date" required min={info.firstSchedule} max={info.lastDay} value={draft.date}
+          <CampTimp type="date" required min={info.firstSchedule} max={info.lastDay} value={draft.date}
             onChange={e => setDraft({ ...draft, date: e.target.value })} />
         </label>}
       </>}

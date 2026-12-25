@@ -161,6 +161,7 @@
   --color-action-hover: var(--color-accent-hover);
   --color-on-action: var(--color-on-accent);
   --color-outline-hover: var(--color-text);
+  --color-focus: var(--color-text);
   /* Roșul de eroare e rece, ca să nu se confunde cu portocaliul. */
   --color-warn: #8A5300;
   --color-danger: #B0123C;
@@ -263,6 +264,7 @@
   --color-muted: #A9AFB5;
   --color-accent-text: var(--color-text);
   --color-outline-hover: var(--color-text);
+  --color-focus: var(--color-text);
   --lane-line: #ffffff40;
   --button-text: var(--color-text);
   --button-ghost-fill: #ffffff24;

@@ -62,7 +62,8 @@ test('homepage-ul grupului: fotografiile curg, se opresc din buton și se deschi
   const oprit = await sus();
   await page.waitForTimeout(300);
   expect(await sus()).toBeCloseTo(oprit, 0);
-  await galerie.getByRole('listitem').first().getByRole('button').click();
+  // Prima fotografie poate să fi urcat deja din cadru, dacă pagina s-a încărcat greu.
+  await galerie.getByRole('listitem').nth(1).getByRole('button').click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 

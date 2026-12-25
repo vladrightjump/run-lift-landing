@@ -11,7 +11,7 @@
 @layer controale {
   :where(:root:is([data-forma='linii'], :has([data-forma='linii']))) {
     :where(input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='file'], [type='range'], [type='color']), select, textarea) {
-      --semn: none;
+      --semn: none; --contur-focus: none;
       box-sizing: border-box; width: auto; min-width: 0; max-width: 100%; height: var(--control-h); margin: 0;
       padding: 0 var(--control-px);
       border: 1px solid var(--field-border); border-radius: var(--field-radius);
@@ -24,7 +24,7 @@
     :where(textarea) { height: auto; min-height: var(--textarea-min, 120px); padding-block: var(--space-12); line-height: 1.5; resize: vertical; }
     :where(input, textarea)::placeholder { color: var(--color-muted); opacity: 1; }
     :where(input, select, textarea):where(:hover:not(:disabled, [readonly], :focus)) { border-color: var(--field-focus); }
-    :where(input, select, textarea):where(:focus) { --alearga: 100%; outline: none; border-color: var(--field-focus); box-shadow: var(--shadow-focus); }
+    :where(input, select, textarea):where(:focus) { --alearga: 100%; border-color: var(--field-focus); box-shadow: var(--shadow-focus); }
     :where(input, select, textarea):where([aria-invalid='true']) { border-color: var(--field-danger, var(--color-danger)); }
     :where(input, select, textarea):where([aria-invalid='true']:focus) { box-shadow: 0 0 0 1px var(--color-danger); }
     :where(input, select, textarea):where(:disabled, [readonly]) { background-color: var(--color-bg-deep); border-color: var(--color-border); color: var(--color-muted); }

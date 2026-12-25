@@ -23,7 +23,6 @@
     --color-action: var(--color-ink);
     --color-action-hover: var(--color-ink);
     --color-on-action: var(--color-on-ink);
-    --color-focus: var(--color-ink);
 
     /* Stări și grafice */
     --color-graph: var(--color-ink);
@@ -58,7 +57,7 @@
     -webkit-font-smoothing: antialiased;
   }
   .admin-app ::selection { background: var(--color-accent); color: var(--color-on-accent); }
-  .admin-app :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .admin-app :focus-visible { outline: var(--contur-focus, 2px solid var(--color-focus)); outline-offset: 2px; }
   /* Forma unui buton fără stil propriu. În strat, ca orice clasă, și `Button`, să câștige. */
   @layer admin-elemente {
     .admin-app button {

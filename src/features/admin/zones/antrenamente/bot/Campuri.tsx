@@ -1,6 +1,9 @@
+import type { ChangeEvent } from 'react';
 import sharedSala from '../SalaStyles.module.css';
 import adminStyles from '../../../components/AdminStyles.module.css';
 import { ZILE } from '../configBot';
+import { CampTimp } from '../../../../../shared/ui/CampTimp';
+import { CampNumar } from '../../../../../shared/ui/CampNumar';
 
 type PropsCamp = {
   eticheta: string;
@@ -12,22 +15,20 @@ type PropsCamp = {
 };
 
 /** Un câmp al setărilor, cu eticheta lui. */
-export const Camp = ({ eticheta, id, valoare, tip = 'text', indiciu, onSchimba }: PropsCamp) => (
+export const Camp = ({ eticheta, id, valoare, tip = 'text', indiciu, onSchimba }: PropsCamp) => {
+  const camp = {
+    id, value: valoare, placeholder: indiciu, autoComplete: 'off',
+    onChange: (e: ChangeEvent<HTMLInputElement>) => onSchimba(e.target.value),
+  };
+  return (
   <div className={adminStyles['admin-config-camp']} data-css="admin-config-camp">
     <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor={id}>
       {eticheta}
     </label>
-    <input
-      id={id}
-      type={tip}
-      min={tip === 'number' ? 0 : undefined}
-      autoComplete="off"
-      placeholder={indiciu}
-      value={valoare}
-      onChange={(e) => onSchimba(e.target.value)}
-    />
+    {tip === 'time' ? <CampTimp {...camp} type="time" /> : tip === 'number' ? <CampNumar {...camp} min={0} /> : <input {...camp} type="text" />}
   </div>
-);
+  );
+};
 
 type PropsZile = {
   eticheta: string;

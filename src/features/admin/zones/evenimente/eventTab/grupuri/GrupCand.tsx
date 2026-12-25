@@ -8,6 +8,7 @@ import { Grup, Camp, LinieDeTimp, Blocat } from '../primitive';
 import { laDatetimeLocal, dinDatetimeLocal, descrieMoment } from '../../eventConfigFields';
 import { DURATE, AVANSURI_LEADERBOARD, oreCheckin, sambeteleUrmatoare, FUSURI } from '../ajutoare';
 import { Button } from '../../../../../../shared/ui/Button';
+import { CampTimp } from '../../../../../../shared/ui/CampTimp';
 
 type Props = {
   ciorna: EventConfig;
@@ -71,7 +72,7 @@ export const GrupCand = ({ ciorna, seteaza, erori, areEroare, acum, repere, muta
       }
     >
       {(p) => (
-        <input
+        <CampTimp
           {...p}
           type="datetime-local"
           value={laDatetimeLocal(ciorna.start)}
@@ -169,7 +170,7 @@ export const GrupCand = ({ ciorna, seteaza, erori, areEroare, acum, repere, muta
       ecou={descrieMoment(ciorna.registrationDeadline, ciorna.tz, acum)}
     >
       {(p) => (
-        <input
+        <CampTimp
           {...p}
           type="datetime-local"
           value={laDatetimeLocal(ciorna.registrationDeadline)}
@@ -190,7 +191,7 @@ export const GrupCand = ({ ciorna, seteaza, erori, areEroare, acum, repere, muta
       ecou={descrieMoment(ciorna.launchAt, ciorna.tz, acum)}
     >
       {(p) => (
-        <input
+        <CampTimp
           {...p}
           type="datetime-local"
           value={laDatetimeLocal(ciorna.launchAt)}
@@ -207,7 +208,7 @@ export const GrupCand = ({ ciorna, seteaza, erori, areEroare, acum, repere, muta
       ecou={descrieMoment(ciorna.nextEditionAt, ciorna.tz, acum)}
     >
       {(p) => (
-        <input
+        <CampTimp
           {...p}
           type="datetime-local"
           value={laDatetimeLocal(ciorna.nextEditionAt)}

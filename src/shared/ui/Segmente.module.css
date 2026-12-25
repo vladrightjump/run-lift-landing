@@ -1,0 +1,27 @@
+/* Cu specificitate zero, ca o clasă a ecranului să îl poată ascunde ori muta. */
+:where(.segmente) {
+  position: relative; display: inline-flex; flex-wrap: nowrap; gap: var(--space-2); box-sizing: border-box; max-width: 100%; padding: var(--space-4); overflow-x: auto; scrollbar-width: none;
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-pill); background: var(--color-surface);
+}
+.segmente[data-multe] { flex-wrap: wrap; border-radius: calc(var(--control-h-sm) / 2 + var(--space-4)); }
+.segmente > :where(button) {
+  position: relative; z-index: 1; display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: var(--space-6);
+  min-width: 38px; min-height: 36px; padding: 0 var(--space-14); border: 0; border-radius: var(--radius-pill); background: none;
+  color: var(--color-text-soft); font: 600 var(--control-font-sm)/1.2 var(--font-body); white-space: nowrap; cursor: pointer; transition: color var(--dur) var(--ease-out), background-color var(--dur-fast);
+}
+.segmente > :hover:not([aria-pressed='true'], [aria-current='page']) { background: var(--color-surface-hover); color: var(--color-text); }
+.segmente > :focus-visible { outline: 2px solid var(--color-text); outline-offset: -2px; }
+.segmente > :is([aria-pressed='true'], [aria-current='page']) { background: var(--semn-ales), var(--color-text); color: var(--color-surface); }
+.segmente > :is([aria-pressed='true'], [aria-current='page']):focus-visible { outline-color: var(--color-accent); }
+
+/* Unde browserul știe ancore, cerneala e o singură pastilă care alunecă de la un buton la altul. */
+@supports (anchor-scope: --ales) {
+  .segmente:not([data-multe]) { anchor-scope: --ales; }
+  .segmente:not([data-multe]) > :is([aria-pressed='true'], [aria-current='page']) { anchor-name: --ales; background: none; }
+  .segmente:not([data-multe])::before {
+    position: absolute; position-anchor: --ales; left: anchor(left); right: anchor(right); top: anchor(top); bottom: anchor(bottom);
+    border-radius: var(--radius-pill); background: var(--semn-ales), var(--color-text); content: ''; transition: left 420ms var(--ease-spring), right 420ms var(--ease-spring);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .segmente::before { transition: none; } }
+@media (max-width: 760px) { .segmente > :where(button) { min-height: 44px; } }

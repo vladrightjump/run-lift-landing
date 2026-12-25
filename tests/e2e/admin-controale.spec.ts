@@ -356,8 +356,8 @@ for (const mobil of [false, true]) {
           expect(controale.length).toBeGreaterThan(0);
           for (const control of controale) {
             if (control.alegere) {
-              expect(control.width, control.nume).toBe(18);
-              expect(control.height, control.nume).toBe(18);
+              expect(control.width, control.nume).toBe(20);
+              expect(control.height, control.nume).toBe(20);
             } else {
               const minim = control.camp && !control.compact ? 44 : 36;
               expect(control.height, control.nume).toBeGreaterThanOrEqual(minim - 0.5);
@@ -428,7 +428,7 @@ test.describe('alegeri și feedback', () => {
     await expect(asteptare).toBeFocused();
     const rand = asteptare.locator('..');
     await expect(rand).toHaveCSS('outline-width', '2px');
-    await expect(rand).toHaveCSS('background-color', await jeton(page, '--color-accent-soft'));
+    await expect(rand).toHaveCSS('border-top-color', await jeton(page, '--color-ink'));
     await expect(asteptare).toHaveCSS('outline-style', 'none');
 
     await deschideAdminul(page, network, '#grup-bot');
@@ -458,12 +458,12 @@ test.describe('alegeri și feedback', () => {
     expect(await marti.boundingBox()).toEqual(initial);
     await page.mouse.up();
     await expect(marti).toHaveAttribute('aria-pressed', 'true');
-    await expect(marti).toHaveCSS('background-color', await jeton(page, '--color-accent'));
+    await expect(marti).toHaveCSS('background-color', await jeton(page, '--color-ink'));
     expect(await marti.boundingBox()).toEqual(initial);
 
     const link = page.getByRole('textbox', { name: 'Link de distribuit' });
     await expect(link).toHaveAttribute('readonly', '');
-    await expect(link).toHaveCSS('background-color', await jeton(page, '--color-surface-hover'));
+    await expect(link).toHaveCSS('background-color', await jeton(page, '--color-bg-deep'));
     await link.focus();
     await expect(link).toBeFocused();
     await link.selectText();

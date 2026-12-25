@@ -63,6 +63,21 @@ const CADRE: Cadru[] = [
     pregateste: (p) => p.getByRole('button', { name: `+ Ciornă pentru ediția ${editieNoua}` }).click(),
     gata: (p) => p.getByRole('dialog', { name: `Ediția ${editieNoua}` }),
   },
+  {
+    nume: 'admin-calendar', url: '/admin#grup-prezente', admin: true, raspunsuri, fereastra: true,
+    pregateste: (p) => p.getByLabel('Anulează o zi').press('F4'),
+    gata: (p) => p.getByRole('dialog', { name: 'Alege data' }),
+  },
+  {
+    nume: 'admin-calendar-si-ceas', url: '/admin#coming-soon', admin: true, raspunsuri, fereastra: true,
+    pregateste: (p) => p.getByLabel('Se anunță ediția').press('F4'),
+    gata: (p) => p.getByRole('dialog', { name: 'Alege data și ora' }),
+  },
+  {
+    nume: 'admin-ceas', url: '/admin#grup-bot', admin: true, raspunsuri, fereastra: true,
+    pregateste: (p) => p.getByLabel('Ora sondajului').press('F4'),
+    gata: (p) => p.getByRole('dialog', { name: 'Alege ora' }),
+  },
 ];
 
 for (const cadru of CADRE) captureaza(cadru);

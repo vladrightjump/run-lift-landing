@@ -24,7 +24,8 @@
   textarea:focus-visible,
   select:focus-visible,
   [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline: 2px solid var(--color-accent);
+    /* Un câmp din tema „linii” are inelul lui, deci își scoate conturul de aici. */
+    outline: var(--contur-focus, 2px solid var(--color-focus, var(--color-accent)));
     outline-offset: 2px;
   }
 

@@ -7,6 +7,7 @@ import { Clasament, GraficEditii, virgula } from './Grafice';
 import { Antet, Cifra, comuta, descarca } from './parti';
 import { Button } from '../../../../shared/ui/Button';
 import { Card } from '../../../../shared/ui/Card';
+import { Segmente } from '../../../../shared/ui/Segmente';
 
 /** Edițiile evenimentului: filtrul de ediții, cifrele, graficul pe ediții și cei mai fideli. */
 export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
@@ -32,12 +33,12 @@ export const FilaEvenimente = ({ inscrisi, eroare, config, schimba, vede }: {
       <section className={styles.filtre} aria-label="Filtre">
         <div className={styles.filtruSimplu}>
           <span className={styles.rezumatTitlu}>Ediții</span>
-          <div className={styles.segmente} role="group" aria-label="Edițiile">
+          <Segmente multe eticheta="Edițiile">
             {toate.map((e) => (
               <button key={e} type="button" aria-pressed={config.editii.includes(e)}
                 onClick={() => schimba({ editii: comuta(config.editii, e) })}>{e}</button>
             ))}
-          </div>
+          </Segmente>
           <span className={styles.rezumatFiltre} aria-live="polite">{ales}</span>
           <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!config.editii.length}
             onClick={() => schimba({ editii: [] })}>Toate edițiile</Button>

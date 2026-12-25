@@ -89,7 +89,7 @@
 .picker[data-prezentare="dialog"] { width: min(416px, calc(100% - 24px)); }
 .picker[data-prezentare="foaie"] { border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom)); }
 .picker h2 { margin: 0; color: inherit; font-size: var(--fs-3xl); }
-.picker button {
+:is(.weekOptions, .dateActions, .manualFields) button {
   min-height: 40px;
   color: inherit;
   background: var(--color-surface);
@@ -99,9 +99,9 @@
   font: inherit;
   font-weight: 600;
 }
-.picker button:disabled { opacity: .45; cursor: default; }
+.manualFields button:disabled { opacity: .45; cursor: default; }
 .picker :is(button, input, summary):focus-visible { outline: 2px solid var(--program-accent); outline-offset: 1px; }
-.picker button:hover:not(:disabled) { border-color: var(--program-accent); }
+:is(.weekOptions, .dateActions, .manualFields) button:hover:not(:disabled) { border-color: var(--program-accent); }
 .weekPickerHeading { margin: 0 0 var(--space-10) var(--space-2); font-weight: 700; }
 .picker[data-prezentare="foaie"] .weekPickerHeading { display: none; }
 .weekOptions {
@@ -115,18 +115,11 @@
 }
 .weekOptions button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); text-align: start; padding: var(--space-8); min-height: 44px; }
 .weekOptions small { display: block; font-size: var(--fs-xs); overflow-wrap: anywhere; }
-.weekOptions button[aria-current="true"], .monthGrid button[aria-pressed="true"] {
+.weekOptions button[aria-current="true"] {
   background: var(--semn-ales), var(--color-text);
   border-color: var(--color-text);
   color: var(--program-bg);
 }
-.monthNav { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; gap: var(--space-8); text-align: center; }
-.monthNav strong { text-transform: capitalize; }
-.monthNav button { display: grid; place-items: center; }
-.monthGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-4); }
-.weekday { text-align: center; color: var(--program-muted); font-size: var(--fs-xs); font-weight: 700; }
-.monthGrid button { min-height: 38px; padding: 0; border-color: transparent; background: var(--program-surface); }
-.monthGrid button[aria-current="date"]:not([aria-pressed="true"]) { border-color: var(--program-accent); color: var(--program-accent); }
 .dateActions { display: flex; gap: var(--space-8); justify-content: space-between; }
 .dateActions button, .manualDate button { padding-inline: var(--space-12); }
 .manualDate { border-top: 1px solid var(--program-line); padding-top: var(--space-10); }
@@ -135,6 +128,8 @@
 .manualDate:not([open]) .manualFields { display: none; }
 .manualDate label { display: grid; gap: var(--space-4); font-size: var(--fs-md); }
 .manualDate input { --control-h: 44px; }
+/* Aici data se scrie; calendarul e chiar deasupra. */
+.manualDate input::-webkit-calendar-picker-indicator { display: none; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-6); max-width: 700px; }
 .days button { display: grid; justify-items: center; gap: var(--space-2); padding-inline: var(--space-2); border-radius: var(--radius-xl); }
 .days button[aria-pressed="true"] { color: var(--program-bg); background: var(--semn-ales), var(--color-text); border-color: var(--color-text); }

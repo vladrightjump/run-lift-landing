@@ -18,6 +18,7 @@ import { JurnalVoturi } from './JurnalVoturi';
 import { useSala } from './useSala';
 import { citesteFiltruUrmatorul, uitaFiltruUrmatorul, type FiltruUrmatorul } from './filtruUrmatorul';
 import { Button } from '../../../../shared/ui/Button';
+import { CampTimp } from '../../../../shared/ui/CampTimp';
 
 /**
  * Prezențe — „câți vin la antrenamentul următor?" (R5–R7, F1).
@@ -136,7 +137,7 @@ export const EcranPrezente = () => {
           <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="sala-zi-anulare">
             Anulează o zi
           </label>
-          <input
+          <CampTimp
             id="sala-zi-anulare"
             type="date"
             min={date.azi}

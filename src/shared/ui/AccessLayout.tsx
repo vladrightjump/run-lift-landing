@@ -3,7 +3,8 @@ import { PaginaSticla } from './PaginaSticla';
 import styles from './AccessLayout.module.css';
 
 export function AccessLayout({children, admin=false, join=false}: {children:ReactNode; admin?:boolean; join?:boolean}) {
-  return <PaginaSticla><main className={styles.shell} data-css={admin ? 'admin-auth' : 'member-auth'}>
+  // În admin, forma stă pe `<html>`, cu densitatea și butonul de cerneală ale adminului.
+  return <PaginaSticla {...(admin && { 'data-forma': undefined })}><main className={styles.shell} data-css={admin ? 'admin-auth' : 'member-auth'}>
     <div className={styles.cover} data-fond="cerneala">
       <img src="/run-lift/tree-lined-group-run.webp" alt="Grupul Run + Lift la alergare în parc" fetchPriority="high" />
       <a href="/" className={styles.back}>

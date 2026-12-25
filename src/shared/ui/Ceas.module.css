@@ -1,0 +1,31 @@
+.ceas { position: relative; justify-self: center; width: min(100%, 288px); font-family: var(--font-body); color: var(--color-text); }
+.ceas svg { display: block; width: 100%; height: auto; overflow: visible; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ceas[data-tras='true'] svg { cursor: grabbing; }
+.pista { fill: none; stroke: var(--color-bg); stroke-width: 34; }
+/* Drumul parcurs merge pe marginea culoarului, ca să nu treacă prin cifre. */
+.drum { fill: none; stroke-width: 3; stroke-linecap: round; }
+/* Alergătorul pleacă din vârf și se rotește cu tot cu brațul lui. */
+.brat { transform-origin: 140px 140px; rotate: var(--tur); }
+.alergator { fill: var(--color-text); }
+[data-culoar='minut'] .alergator { fill: var(--color-accent); }
+[data-culoar='minut'] .drum { stroke: var(--color-accent); }
+[data-culoar='ora'] .drum { stroke: var(--color-text); }
+.cifra { fill: var(--color-muted); font: 600 var(--fs-xs)/1 var(--font-body); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.punct { fill: var(--color-border-control); }
+.cifra[data-ales='true'] { fill: var(--color-text); font-weight: 700; }
+[data-culoar='ora'] .cifra[data-ales='true'] { fill: var(--color-surface); }
+[data-culoar='ora'] .punct[data-ales='true'] { fill: var(--color-accent); r: 3px; }
+
+.ora { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-2); font: 650 var(--fs-7xl)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; pointer-events: none; }
+.ora i { font-style: normal; }
+.ora span { padding: var(--space-6) var(--space-2); border-radius: var(--radius-md); cursor: ns-resize; pointer-events: auto; }
+.ora span:focus { --contur-focus: none; outline: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .brat { transition: rotate 480ms var(--ease-spring); }
+  .drum { transition: stroke-dasharray 480ms var(--ease-out); }
+  .ceas[data-tras='true'] :is(.brat, .drum) { transition-duration: var(--dur-fast); }
+  .alergator { transition: r var(--dur) var(--ease-spring); }
+  .ceas[data-tras='true'] .alergator { r: 18px; }
+  .cifra { transition: fill var(--dur) var(--ease-out); }
+}

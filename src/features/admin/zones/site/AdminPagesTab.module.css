@@ -25,9 +25,6 @@
 .panelHeader { min-height: 54px; padding: var(--space-8) var(--space-10); }
 .panelHeader h3 { font-size: var(--fs-lg); margin: 0; }
 .panelHeader div > span { color: var(--color-muted); display: block; font-size: var(--fs-2xs); margin-top: var(--space-2); }
-.segment { background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-pill); display: inline-flex; gap: var(--space-2); padding: var(--space-2); }
-.segment button { background: transparent; border: 1px solid transparent; border-radius: var(--radius-pill); color: inherit; cursor: pointer; font: inherit; font-size: var(--fs-xs); min-height: 36px; padding: var(--space-6) var(--space-14); }
-.segment button[aria-pressed='true'] { background: var(--semn-ales), var(--color-ink); color: var(--color-on-ink); font-weight: 700; }
 .mobileNav { display: none; }
 
 .list { display: grid; gap: var(--space-6); list-style: none; margin: var(--space-4) 0 var(--space-8); padding: 0; }
@@ -87,8 +84,7 @@
 }
 @media (max-width: 760px) {
   .mobileNav { display: inline-flex; margin-bottom: var(--space-8); max-width: 100%; }
-  .segment button, .blockActions button, .add { min-height: 44px; }
-  .workspace { display: block; }
+    .workspace { display: block; }
   .workspace:not([data-view='outline']) .outline,
   .workspace:not([data-view='canvas']) .canvas,
   .workspace:not([data-view='inspector']) .inspector { display: none; }

@@ -13,6 +13,7 @@ import { laDatetimeLocal, dinDatetimeLocal, descrieMoment } from '../evenimente/
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { AdminOrdineHomepage } from './AdminOrdineHomepage';
 import { Button } from '../../../../shared/ui/Button';
+import { CampTimp } from '../../../../shared/ui/CampTimp';
 
 /** „2026-08-19T12:00:00" — local, fără fus. Aceeași formă ca în document. */
 const LOCAL_ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
@@ -250,7 +251,7 @@ export const AdminComingSoonTab = () => {
             <label className={shared1['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="cs-launch">
               Se anunță ediția
             </label>
-            <input
+            <CampTimp
               id="cs-launch"
               type="datetime-local"
               autoComplete="off"
@@ -276,7 +277,7 @@ export const AdminComingSoonTab = () => {
             <label className={shared1['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor="cs-next">
               Următorul antrenament
             </label>
-            <input
+            <CampTimp
               id="cs-next"
               type="datetime-local"
               autoComplete="off"

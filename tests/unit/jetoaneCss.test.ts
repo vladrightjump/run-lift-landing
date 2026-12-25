@@ -111,10 +111,7 @@ describe('stilurile folosesc jetoanele comune', () => {
   });
 
   it('spațierea vine din `--space-*`', () => {
-    expect(abateri((css) => spatiiFaraJeton(css, TREPTE), [JETOANE])).toEqual({
-      // Marginea dintre buton și capătul comutatorului: 36 × 22px cu un buton de 16px.
-      'features/admin/zones/antrenamente/EcranConturi.module.css': ['3px'],
-    });
+    expect(abateri((css) => spatiiFaraJeton(css, TREPTE), [JETOANE])).toEqual({});
   });
 
   it('colțurile vin din `--radius-*`', () => {

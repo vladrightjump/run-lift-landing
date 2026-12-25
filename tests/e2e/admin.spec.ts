@@ -316,9 +316,9 @@ test.describe('dialogul de ediție nouă', () => {
     const dialog = page.getByRole('dialog', { name: `Ediția ${nou}` });
     const data = dialog.getByLabel('Data cursei');
     await expect(data).toBeFocused();
-    // Trei segmente (lună, zi, an) și butonul calendarului: trei Tab-uri rămân
-    // în câmp, al patrulea iese la oră.
-    for (let i = 0; i < 3; i++) {
+    // Trei segmente (lună, zi, an): două Tab-uri rămân în câmp, al treilea iese
+    // la oră. Butonul calendarului e doar pentru mouse și deget.
+    for (let i = 0; i < 2; i++) {
       await page.keyboard.press('Tab');
       await expect(data).toBeFocused();
     }

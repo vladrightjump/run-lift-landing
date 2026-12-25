@@ -58,18 +58,6 @@
 .campInline select { min-width: 0; }
 .bifa { display: inline-flex; align-items: center; gap: var(--space-8); font-size: var(--fs-md); color: var(--color-text); }
 
-/* Butoane lipite într-un singur control: zile, ediții, grupare. */
-.segmente {
-  display: inline-flex; flex-wrap: wrap; padding: var(--space-4); gap: var(--space-2);
-  background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-pill);
-}
-.segmente button {
-  min-width: 38px; min-height: 36px; padding: 0 var(--space-12); border: 0; border-radius: var(--radius-pill);
-  background: transparent; color: var(--color-text-soft); font-size: var(--fs-sm); font-weight: 600;
-}
-.segmente button:hover { background: var(--color-surface-strong); color: var(--color-text); }
-.segmente button[aria-pressed="true"] { background: var(--semn-ales), var(--color-ink); color: var(--color-on-ink); }
-
 .personalizare {
   margin: 0; padding: var(--space-14) var(--space-16); display: grid; gap: var(--space-12); min-width: 0;
   border: 1px solid var(--color-border-soft); border-radius: var(--radius-lg); background: var(--color-surface-hover);
@@ -171,10 +159,8 @@
   .doua { grid-template-columns: 1fr; }
   .rand { display: grid; grid-template-columns: 1fr; }
   .camp select, .camp input { min-width: 0; width: 100%; }
-  .segmente { display: flex; }
-  .segmente button { flex: 1 1 0; padding: 0 var(--space-4); }
   .antetSectiune .unelte { width: 100%; }
-  .antetSectiune .unelte > .segmente { flex: 1 1 100%; }
+  .antetSectiune .unelte > [role='group'] { flex: 1 1 100%; }
   .antetSectiune .unelte > .campInline { flex: 1 1 100%; }
   .antetSectiune .unelte > .campInline select { flex: 1; }
 }
