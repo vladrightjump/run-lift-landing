@@ -53,7 +53,8 @@ test('homepage-ul grupului: fotografiile curg, se opresc din buton și se deschi
   const galerie = page.getByRole('region', { name: 'Fotografii de la antrenamente' });
   await galerie.scrollIntoViewIfNeeded();
   const coloana = galerie.getByRole('list').first();
-  const sus = async () => (await coloana.boundingBox())!.y;
+  // Față de galerie, nu de ecran: altfel derularea paginii ar trece drept mișcare.
+  const sus = () => coloana.evaluate((c) => c.getBoundingClientRect().y - c.closest('section')!.getBoundingClientRect().y);
   const start = await sus();
   await expect.poll(sus).toBeLessThan(start);
   await galerie.getByRole('button', { name: 'Oprește mișcarea fotografiilor' }).click();
