@@ -1,10 +1,6 @@
 /* Un text de citit: o singură coloană, cu titluri care se găsesc ușor la derulare. */
-.pagina {
-  min-height: 100dvh; display: flex; flex-direction: column;
-  background: var(--color-bg); color: var(--color-text);
-  font-family: var(--font-body); font-size: var(--fs-2xl); line-height: 1.6;
-}
-.antet { padding: var(--space-14) var(--page-gutter); border-bottom: 1px solid var(--color-border); }
+.pagina { box-sizing: border-box; min-height: 100dvh; display: flex; flex-direction: column; font-size: var(--fs-2xl); line-height: 1.6; }
+.antet { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; }
 .antet a {
   display: inline-flex; align-items: center; gap: var(--space-6); min-height: 44px;
   font: 400 var(--fs-7xl) var(--font-display); text-transform: uppercase; color: inherit;
@@ -13,10 +9,10 @@
 
 .continut {
   flex: 1; width: 100%; max-width: 760px; box-sizing: border-box; margin-inline: auto;
-  padding: clamp(var(--space-32), 7vw, var(--space-64)) var(--page-gutter);
+  padding: clamp(var(--space-28), 5vw, var(--space-64)) var(--gutter);
 }
 .continut h1 {
-  margin: 0; font: 400 clamp(38px, 8vw, 72px)/1.05 var(--font-display);
+  margin: 0; font: 400 clamp(40px, 8vw, 76px)/1.15 var(--font-display);
   text-transform: uppercase; text-wrap: balance;
 }
 .continut p { margin: var(--space-14) 0 0; color: var(--color-text-soft); text-wrap: pretty; }
@@ -26,25 +22,27 @@
 .continut .intro { font-size: var(--fs-4xl); color: var(--color-text); }
 
 .sectiune { margin-top: clamp(var(--space-40), 7vw, var(--space-64)); scroll-margin-top: var(--space-24); }
-.sectiune h2 { margin: 0; font: 400 clamp(26px, 4.6vw, 36px)/1.15 var(--font-display); text-wrap: balance; }
+.sectiune h2 { margin: 0; font: 400 clamp(28px, 4.6vw, 40px)/1.2 var(--font-display); text-transform: uppercase; text-wrap: balance; }
 
 .lista { display: grid; gap: var(--space-10); margin: var(--space-14) 0 0; padding-inline-start: var(--space-20); color: var(--color-text-soft); }
 .lista li::marker { color: var(--color-accent); }
 
-.situatii { margin: var(--space-20) 0 0; padding: 0; list-style: none; }
-.situatii li { padding-block: var(--space-20); border-top: 1px solid var(--color-border); }
+.situatii, .perechi { composes: sticla from '../../../shared/ui/Sticla.module.css'; padding: var(--space-4) clamp(var(--space-16), 3vw, var(--space-24)); border-radius: var(--radius-2xl); }
+.situatii { margin: var(--space-20) 0 0; list-style: none; }
+.situatii li { padding-block: var(--space-20); }
+.situatii li + li, .perechi div + div { border-top: 1px solid #f1efe629; }
 .situatii h3 { margin: 0; font-size: var(--fs-3xl); line-height: 1.35; }
 .situatii dl { display: grid; gap: var(--space-8); margin: var(--space-10) 0 0; }
 .situatii dl div { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-12); }
 .situatii dt { color: var(--color-muted); font-size: var(--fs-lg); line-height: 1.7; }
 .situatii dd { margin: 0; color: var(--color-text-soft); }
 
-.perechi { margin: var(--space-16) 0 0; }
-.perechi div { display: grid; grid-template-columns: 2fr 3fr; gap: var(--space-4) var(--space-24); padding-block: var(--space-12); border-top: 1px solid var(--color-border); }
+.perechi { margin: var(--space-20) 0 0; }
+.perechi div { display: grid; grid-template-columns: 2fr 3fr; gap: var(--space-4) var(--space-24); padding-block: var(--space-14); }
 .perechi dt { font-weight: 600; }
 .perechi dd { margin: 0; color: var(--color-text-soft); }
 @media (max-width: 640px) { .perechi div { grid-template-columns: 1fr; } }
 
-.subsol { padding: var(--space-20) var(--page-gutter); border-top: 1px solid var(--color-border); }
-.subsol a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text-soft); }
-.subsol a:hover, .antet a:hover { color: var(--color-accent); }
+.subsol { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; padding-block: 0 var(--space-32); text-align: center; }
+.legatura { composes: pastila from '../../../shared/ui/Sticla.module.css'; }
+.antet a:hover { color: var(--color-accent); }
