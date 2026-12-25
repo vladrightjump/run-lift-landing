@@ -162,3 +162,12 @@ it('șterge ce iese din cele 90 de zile și se poate rula de două ori', async (
   await db.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-ceas.sql'), 'utf8'));
   expect(await numar('watch_links')).toBe(1);
 });
+
+it('baza își face singură cheia, o singură dată, și o dă numai funcției Edge', async () => {
+  const cheia = async (rol: 'anon' | 'service_role') => (await caRol(db, rol, () => db.query<{ k: string }>('select runlift.watch_key() k'))).rows[0].k;
+  const prima = await cheia('service_role');
+  expect(Buffer.from(prima, 'base64')).toHaveLength(32);
+  await db.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-ceas-cheie.sql'), 'utf8'));
+  expect(await cheia('service_role')).toBe(prima);
+  await expect(cheia('anon')).rejects.toThrow(/permission denied/);
+});

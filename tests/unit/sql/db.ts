@@ -45,6 +45,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-eveniment-in-grup.sql',
   '../../../supabase/sql/supabase-migration-obiective-raspunsuri.sql',
   '../../../supabase/sql/supabase-migration-ceas.sql',
+  '../../../supabase/sql/supabase-migration-ceas-cheie.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -64,6 +65,14 @@ const INFRASTRUCTURA = `
   create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, deleted_at timestamptz, banned_until timestamptz);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+
+  -- Supabase Vault, fără criptare: testele verifică numai cine ajunge la cheie.
+  create schema vault;
+  create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, description text, secret text);
+  create view vault.decrypted_secrets as select id, name, description, secret as decrypted_secret from vault.secrets;
+  create function vault.create_secret(new_secret text, new_name text, new_description text) returns uuid language sql as $$
+    insert into vault.secrets (secret, name, description) values (new_secret, new_name, new_description) returning id;
   $$;
 
   create schema net;

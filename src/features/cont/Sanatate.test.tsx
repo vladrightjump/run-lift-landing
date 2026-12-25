@@ -81,7 +81,7 @@ it('la întoarcerea de la COROS leagă ceasul o dată, scoate codul din adresă 
   await waitFor(() => expect(cereri.map((c) => c.action)).toEqual(['finish', 'sync', 'sync']));
   expect(cereri[0]).toMatchObject({ code: 'cod', state: 'stare' });
   expect(window.location.search + window.location.hash).toBe('?utm_source=x#sanatate');
-  await waitFor(() => expect(screen.queryByText(/^Aducem zilele/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Aducem zilele/)).toBeNull());
 });
 
 it('un acord refuzat la COROS nu leagă nimic și o spune', async () => {

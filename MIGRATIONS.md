@@ -31,24 +31,27 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Datele de la ceas — 25 decembrie 2026 (NEAPLICATĂ)
+## Datele de la ceas — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-ceas](supabase/sql/supabase-migration-ceas.sql) adaugă tabelele `runlift.watch_*`, citirea `member_watch` pentru pagina contului și `watch_exchange` pentru funcția Edge `watch-coros`. Schimbă punctual `member_email_exchange`, peste corpul live, ca unirea conturilor să mute și ceasul; dacă textul căutat nu apare exact o dată, se oprește fără să schimbe nimic. Cum funcționează: [docs/features/sanatate.md](docs/features/sanatate.md).
 
 **Ordinea:**
 
 1. Migrarea. Nimeni nu vede nimic: `watch_access` lipsește.
-2. Secretul `WATCH_TOKEN_KEY` al funcțiilor Edge, 32 de octeți în base64: `openssl rand -base64 32`. Nu se schimbă după lansare, altfel toți trebuie să-și conecteze ceasul din nou.
+2. [Migrarea supabase-migration-ceas-cheie](supabase/sql/supabase-migration-ceas-cheie.sql). Baza creează singură cheia care criptează accesul la conturile de ceas și o ține în Supabase Vault, sub numele `runlift_watch_token_key`. Nu se schimbă și nu se șterge, altfel toți trebuie să-și conecteze ceasul din nou.
 3. `supabase functions deploy watch-coros --no-verify-jwt`.
 4. Merge-ul. Site-ul vechi merge peste baza nouă. Site-ul nou merge și fără migrare, doar fără tab.
 5. Un cont de probă, cu ceasul purtat o noapte: `insert into runlift.app_config(key,value) values('watch_access','<user_id>') on conflict(key) do update set value=excluded.value;`. Se confirmă fazele somnului și HRV.
 6. Politica de confidențialitate pe site, cu link din ecranul „Acordul tău”.
 7. `watch_access` devine `all`.
 
+**Aplicată** pe 25 decembrie 2026, împreună cu migrarea cheii: cele șase funcții sunt identice cu fișierul, cele cinci tabele au RLS și niciun rol nu le citește direct. Funcția Edge e publicată, site-ul e live, iar `watch_access` conține un singur cont, cel de probă. Rămân proba de la pasul 5 și pașii 6 și 7.
+
 **Verificare după aplicare:**
 
 - `select has_table_privilege('anon','runlift.watch_days','select'), has_function_privilege('anon','runlift.watch_exchange(uuid,text,jsonb)','execute'), has_function_privilege('anon','runlift.member_watch(uuid)','execute');` întoarce `false, false, true`.
 - `select pg_get_functiondef('runlift.member_email_exchange(text,uuid,text,text)'::regprocedure) like '%watch_links%';` întoarce `true`.
+- `select has_function_privilege('anon','runlift.watch_key()','execute'), length(decode(runlift.watch_key(),'base64'));` întoarce `false, 32`. Cheia însăși nu se afișează.
 - După proba reală: `select left(tokens,12), synced_at from runlift.watch_links;` arată un text criptat și ora citirii.
 
 **Întoarcere:** se șterge rândul `watch_access`; tabul dispare pentru toți cei neconectați. Pentru toți: site-ul vechi, apoi `delete from runlift.watch_links;`, care șterge toate datele de la ceas. Tabelele goale pot rămâne.

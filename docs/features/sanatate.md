@@ -21,7 +21,7 @@ O valoare pe care ceasul n-o trimite deloc nu apare. Cine nu poartă ceasul noap
 | Date | Unde | De ce |
 | --- | --- | --- |
 | Acordul: când și pentru ce text | `runlift.watch_links` | Datele de sănătate cer acord explicit, dat separat |
-| Accesul la contul COROS, criptat | `runlift.watch_links.tokens` | Cheia stă în secretele funcției Edge, nu în bază |
+| Accesul la contul COROS, criptat | `runlift.watch_links.tokens` | Cheia o creează baza singură și o ține în Supabase Vault, criptată la rândul ei. O citește numai funcția Edge |
 | Somnul cu faze, pulsul în repaus, HRV, pulsul la zece minute | `runlift.watch_days` | Cadranul, fiolele, graficul |
 | Antrenamentele: început, durată, distanță, puls pe minute | `runlift.watch_workouts` | Calendarul, efortul, comparația |
 
