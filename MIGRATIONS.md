@@ -31,7 +31,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Mai multe mărci de ceas — de aplicat
+## Mai multe mărci de ceas — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-ceas-marci](supabase/sql/supabase-migration-ceas-marci.sql) lasă un cont să lege Suunto sau Garmin în loc de COROS. Înlocuiește `watch_pending`, `member_watch` și `watch_exchange` și adaugă `watch_brands`, `watch_store` și `watch_push`. După ea nu se mai rulează celelalte migrări ale ceasului, care ar pune la loc funcțiile vechi.
 
@@ -42,6 +42,8 @@ Exposed schemas (`public, graphql_public, runlift`).
 3. Merge-ul. Site-ul nou merge și fără migrare, dar atunci numai cu COROS.
 4. Pentru probă, `watch_brands` devine `coros, suunto`. Suunto îl văd numai conturile din `watch_access`.
 
+**Starea pe 25 decembrie:** toți cei patru pași sunt făcuți, iar verificările de mai jos au trecut. `watch_access` are un singur cont.
+
 **Verificare după aplicare:**
 
 - `select runlift.watch_brands(), has_function_privilege('anon','runlift.watch_push(text,text,jsonb)','execute'), has_function_privilege('service_role','runlift.watch_push(text,text,jsonb)','execute');` întoarce `{coros}, false, true`.
@@ -49,7 +51,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Pornirea Garmin, după acceptare:**
 
-1. În Supabase, la secretele funcțiilor: `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` și `GARMIN_PUSH_SECRET`, ultimul un șir lung la întâmplare, numai cu litere și cifre.
+1. În Supabase, la secretele funcțiilor: `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` și `GARMIN_PUSH_SECRET`, ultimul un șir lung la întâmplare, numai cu litere și cifre. Apoi `supabase functions deploy watch-coros --no-verify-jwt`.
 2. În portalul Garmin: adresa de întoarcere `https://runlift.md/cont` și adresa pentru date din `docs/features/sanatate.md`, pentru rezumatele zilei, somn, HRV, VO2 max, activități cu detalii și deconectări.
 3. `watch_brands` primește și `garmin`. În jurnal, `watch-garmin skip` spune ce nu s-a înțeles din pachete.
 
