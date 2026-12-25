@@ -1,0 +1,17 @@
+.rand { display: flex; align-items: center; justify-content: center; gap: clamp(var(--space-4), 1vw, var(--space-12)); }
+.sageata { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); flex: 1; max-width: 35rem; }
+.zi { display: grid; justify-items: center; gap: var(--space-4); padding: var(--space-4) 0; border: 0; border-radius: var(--radius-xl); background: transparent; color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.zi:disabled { color: var(--sn-alta); cursor: default; }
+.cerc { position: relative; display: grid; place-items: center; width: min(100%, 48px); aspect-ratio: 1; }
+.cerc svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cerc circle { fill: none; stroke: #f1efe629; stroke-width: 3.5; }
+.cerc .fond { fill: #12141073; stroke: none; transition: fill var(--dur-slow); }
+.cerc .inel { stroke: var(--color-accent); stroke-linecap: round; transition: stroke-dasharray 700ms var(--ease-out); }
+.cerc b { position: relative; font: 400 var(--fs-2xl)/1 var(--font-display); }
+.zi[aria-pressed='true'] .fond { fill: var(--color-accent); }
+.zi[aria-pressed='true'] .inel { stroke: var(--color-text); }
+.zi[aria-pressed='true'] b { color: var(--color-on-accent); }
+.punct { width: 6px; height: 6px; border-radius: 50%; }
+.punct[data-grup='true'] { background: var(--color-accent); }
+@media (prefers-reduced-motion: reduce) { .cerc .fond, .cerc .inel { transition: none; } }

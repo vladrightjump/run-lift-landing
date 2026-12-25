@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { deriveEditionDates } from '../../src/shared/lib/config';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { publicGiveaway, publicReel, publicStats, publicTrialConfig } from '../support/builders/public';
+import { dateCeas } from '../support/builders/ceas';
 import { member, obiectiv, panou } from '../support/builders/member';
 import { program } from '../support/builders/onlineProgram';
 import { saptamanaPublica } from '../support/builders/workouts';
@@ -53,6 +54,12 @@ const contActiv = {
     })
     : membru,
 };
+/** Ziua datelor de la ceas e ziua capturilor, 7 octombrie 2026. */
+const ceas = dateCeas('2026-10-07');
+const faraNopti = {
+  ...ceas, days: ceas.days.map((z) => ({ ...z, sleep: null, resting: null, hrv: null })), workouts: ceas.workouts.slice(-2),
+};
+const cuCeas = (member_watch: object) => ({ ...contActiv, member_watch });
 const fila = (name: string) => (page: Page) => page.getByRole('tab', { name }).click();
 const contNou = (page: Page) => page.getByRole('button', { name: 'Creează un cont' }).click();
 
@@ -167,6 +174,29 @@ const CADRE: Cadru[] = [
       await p.getByRole('button', { name: 'Adaugă un rezultat' }).click();
     },
     gata: (p) => p.getByLabel('Proba'),
+  },
+  {
+    nume: 'cont-sanatate', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas(ceas), pregateste: fila('Sănătate'),
+    gata: (p) => p.getByRole('heading', { name: 'Tu față de tine' }),
+  },
+  {
+    // Bara de sticlă și lumina de fundal stau pe loc, deci se văd corect numai în fereastră.
+    nume: 'cont-sanatate-sus', url: '/cont', cont: true, pixeli: 300, fereastra: true, raspunsuri: cuCeas(ceas), pregateste: fila('Sănătate'),
+    gata: (p) => p.getByRole('heading', { name: 'Tu față de tine' }),
+  },
+  {
+    nume: 'cont-sanatate-fara-nopti', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas(faraNopti), pregateste: fila('Sănătate'),
+    gata: (p) => p.getByRole('heading', { name: 'Tu față de tine' }),
+  },
+  {
+    nume: 'cont-sanatate-conectare', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas({ access: true, link: null, days: [], workouts: [] }),
+    pregateste: async (p) => { await fila('Sănătate')(p); await p.getByRole('button', { name: /^COROS/ }).click(); },
+    gata: (p) => p.getByRole('heading', { name: 'Acordul tău' }),
+  },
+  {
+    nume: 'cont-sanatate-deconectare', url: '/cont', cont: true, pixeli: 300, fereastra: true, raspunsuri: cuCeas(ceas),
+    pregateste: async (p) => { await fila('Sănătate')(p); await p.getByRole('button', { name: 'Deconectează ceasul' }).click(); },
+    gata: (p) => p.getByRole('alertdialog'),
   },
   {
     nume: 'cont-fara-grup', url: '/cont', cont: true,

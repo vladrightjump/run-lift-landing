@@ -1,5 +1,6 @@
 .root, .root :where(*, ::before, ::after) { box-sizing: border-box; }
-.root { width: min(100% - 2 * var(--page-gutter), 72rem); margin: auto; padding-bottom: var(--space-64); color-scheme: dark; overflow-wrap: anywhere; }
+/* Izolată, ca lumina din spatele tabului Sănătate să rămână peste fundalul paginii. */
+.root { width: min(100% - 2 * var(--page-gutter), 72rem); margin: auto; padding-bottom: var(--space-64); color-scheme: dark; overflow-wrap: anywhere; isolation: isolate; }
 .bar { display: flex; align-items: center; min-height: 3.5rem; }
 .bar a { font: 400 var(--fs-7xl)/1 var(--font-display); color: var(--color-text); text-decoration: none; padding: var(--space-8) 0; }
 .bar span { color: var(--color-accent); }
