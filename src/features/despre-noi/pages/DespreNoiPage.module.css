@@ -57,7 +57,7 @@
 .dn-step-nr { font: var(--display-weight) clamp(2.5rem, 4vw, 3.5rem)/1.1 var(--font-display); color: var(--color-accent-text); }
 
 .activitati { composes: cutie from '../../../shared/ui/Suprafete.module.css'; margin: 0; padding: var(--space-4) var(--space-24); list-style: none; border-radius: var(--radius-2xl); }
-.activitati li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 18rem; align-items: center; gap: var(--space-16) var(--space-32); padding-block: var(--space-20); }
+.activitati li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 19rem; align-items: center; gap: var(--space-16) var(--space-32); padding-block: var(--space-20); }
 .activitati li + li { border-top: 1px solid var(--color-border); }
 .activitati h3 { margin: 0; font: var(--display-weight) clamp(1.25rem, 1.8vw, 1.5rem)/1.2 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); }
 .activitati p, .intrebari p, .disponibilitate { margin: 0; font-size: var(--fs-xl); line-height: 1.5; color: var(--color-text-soft); text-wrap: pretty; }
