@@ -50,6 +50,7 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
     {link?.lost ? <div className={`${sticla.sticla} ${styles.veste}`}><p>{marca} a închis accesul, deci zilele noi nu mai vin.</p><Button compact size="small" onClick={reconecteaza}>Conectează din nou</Button></div>
       : link && !link.agreed ? <div className={styles.acordNou}><p>Acum putem arăta și caloriile, stresul, pașii, încărcarea, recuperarea, forma și turele. Ca să le aducem, avem nevoie din nou de acordul tău. Până atunci rămâne ce ai deja, fără zile noi.</p>
         <Acord marca={link.provider} titlu="Acordul tău s-a schimbat" buton="Sunt de acord, adu datele" ocupat={sursa.lucreaza === 'acord'} trimite={() => void sursa.accepta()} /></div>
+      : link?.provider === 'garmin' && !link.synced_at ? <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>Garmin e conectat. Zilele apar aici după ce se sincronizează ceasul; cele de dinainte de conectare nu vin.</p></div>
       // Ultimele patru zile se recitesc la fiecare deschidere; doar prima aducere merită anunțată.
       : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>{marca} e conectat. Aducem zilele: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
         <div aria-hidden="true" className={styles.progres}><span className={sticla.curge} style={{ width: `${(1 - link.left / ZILE_CEAS) * 100}%` }} /></div></div>}

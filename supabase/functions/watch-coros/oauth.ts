@@ -1,15 +1,15 @@
 import { own, type Server } from "./mcp.ts";
 
 /**
- * Autorizarea la o marcă: OAuth 2.0 cu PKCE. Aplicația se înregistrează singură, o dată pentru fiecare
- * marcă și adresă de întoarcere, și nu are secret, deci înregistrarea poate sta în bază.
+ * Autorizarea la o marcă: OAuth 2.0 cu PKCE. Aici nu e niciodată parola aplicației, deci poate sta în bază.
  */
 export type Client = {
   client_id: string;
   redirect_uri: string;
   authorize: string;
   token: string;
-  revoke: string;
+  /** Lipsește la marca la care accesul se retrage altfel. */
+  revoke?: string;
 };
 export type Tokens = { access: string; refresh: string; expires: number };
 
@@ -20,6 +20,7 @@ const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 export const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 
+/** Aplicația se înregistrează singură, o dată pentru fiecare adresă de întoarcere, și nu primește o parolă. */
 export async function register(request: typeof fetch, server: Server, redirect_uri: string): Promise<Client> {
   const signal = AbortSignal.timeout(15000);
   const found = await request(server.discovery, { signal });
@@ -49,7 +50,7 @@ export async function register(request: typeof fetch, server: Server, redirect_u
   return { client_id, redirect_uri, authorize: endpoints[1], token: endpoints[2], revoke: endpoints[3] };
 }
 
-export async function authorizeUrl(client: Client, scope: string, state: string, verifier: string) {
+export async function authorizeUrl(client: Client, scope: string | undefined, state: string, verifier: string) {
   const challenge = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   const url = new URL(client.authorize);
   for (
@@ -60,7 +61,7 @@ export async function authorizeUrl(client: Client, scope: string, state: string,
       state,
       code_challenge: base64url(challenge),
       code_challenge_method: "S256",
-      scope,
+      ...(scope ? { scope } : {}),
     })
   ) url.searchParams.set(name, value);
   return url.href;
@@ -81,21 +82,24 @@ async function grant(request: typeof fetch, client: Client, body: Record<string,
   return { access: result.access_token, refresh, expires: now + Number(result.expires_in ?? 0) * 1000 } satisfies Tokens;
 }
 
-export const exchangeCode = (request: typeof fetch, client: Client, code: string, verifier: string, now: number) =>
+/** `secret`: parola aplicației, la marca ce dă una. */
+export type Secret = { client_secret?: string };
+export const exchangeCode = (request: typeof fetch, client: Client, secret: Secret, code: string, verifier: string, now: number) =>
   grant(request, client, {
+    ...secret,
     grant_type: "authorization_code",
     code,
     redirect_uri: client.redirect_uri,
     code_verifier: verifier,
   }, now);
 
-export const refresh = (request: typeof fetch, client: Client, tokens: Tokens, now: number) =>
-  grant(request, client, { grant_type: "refresh_token", refresh_token: tokens.refresh }, now);
+export const refresh = (request: typeof fetch, client: Client, secret: Secret, tokens: Tokens, now: number) =>
+  grant(request, client, { ...secret, grant_type: "refresh_token", refresh_token: tokens.refresh }, now);
 
 /** Retragerea accesului la marcă. Datele noastre sunt deja șterse, deci un eșec nu le ține în viață. */
 export async function revoke(request: typeof fetch, client: Client, tokens: Tokens) {
   const results = await Promise.allSettled([tokens.refresh, tokens.access].map(async (token) => {
-    const response = await request(client.revoke, {
+    const response = await request(client.revoke!, {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(8000),

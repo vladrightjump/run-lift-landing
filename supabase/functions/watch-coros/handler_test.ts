@@ -1,4 +1,5 @@
 import * as fixtures from "./fixtures.ts";
+import { allBrands } from "./brands.ts";
 import { handler } from "./handler.ts";
 import { sealer } from "./seal.ts";
 import { describe } from "./suunto.ts";
@@ -64,7 +65,7 @@ function world(options: { suunto?: boolean; before?: boolean; elsewhere?: boolea
   }) as typeof fetch;
 
   const run = handler({
-    request, now: () => NOW, sealer: () => Promise.resolve(box), log: (line) => { logs.push(line); },
+    brands: allBrands(() => undefined), request, now: () => NOW, sealer: () => Promise.resolve(box), log: (line) => { logs.push(line); },
     async exchange(token, action, data = {}) {
       check(token === session, "altă sesiune");
       calls.push([action, data as Record<string, unknown>]);
@@ -74,9 +75,9 @@ function world(options: { suunto?: boolean; before?: boolean; elsewhere?: boolea
       if (action === "take") return { provider, verifier, consent_at: "2026-03-04T07:59:00Z", consent_version: "v1" };
       const link = { client: { client_id: "aplicatia", token: oauth + "token", revoke: oauth + "revoke" },
         tokens: await box.seal({ access: "acces-vechi", refresh: "reimprospatare-veche", expires: options.expires ?? NOW + 20 * 86400000 }) };
-      if (action === "link") return { ok: true, ...(options.before ? { before: link } : {}) };
+      if (action === "link") return { ok: true, ...(options.before ? { before: { ...link, provider } } : {}) };
       if (action === "claim") return { ...link, provider, lock: "lacat", days: ["2026-03-02", "2026-03-03"] };
-      if (action === "disconnect") return link;
+      if (action === "disconnect") return { ...link, provider };
       return action === "save" ? { left: 7 } : { ok: true };
     },
   });
