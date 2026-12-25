@@ -1,13 +1,7 @@
-/** Zilele de calendar vin ca `YYYY-MM-DD`; amiaza UTC le ține în aceeași zi oriunde. */
-const zi = (iso: string) => new Date(iso + 'T12:00:00Z');
-const forma = (optiuni: Intl.DateTimeFormatOptions) => {
-  const f = new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', ...optiuni });
-  return (iso: string) => f.format(zi(iso)).replace('.', '');
-};
-export const ziuaSaptamanii = forma({ weekday: 'long' });
-export const ziScurta = forma({ day: 'numeric', month: 'short' });
-export const ziCuAn = forma({ day: 'numeric', month: 'short', year: 'numeric' });
-export const lunaCuAn = forma({ month: 'long', year: 'numeric' });
+import { dinCalendar } from '../../../shared/lib/formatare';
+
+export const ziCuAn = dinCalendar({ day: 'numeric', month: 'short', year: 'numeric' });
+export const lunaCuAn = dinCalendar({ month: 'long', year: 'numeric' });
 
 /** „5 luni”, „1 an și 2 luni”. Nimic în prima lună, când „din decembrie” spune destul. */
 export function vechime(din: string, azi: string): string | undefined {

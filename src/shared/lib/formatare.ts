@@ -85,3 +85,13 @@ export const oraLaChisinau = (ms: number) => {
   const [h, m] = oraFmt.format(ms).split(':').map(Number);
   return h + m / 60;
 };
+
+/** Zilele de calendar vin ca `YYYY-MM-DD`; amiaza UTC le ține în aceeași zi oriunde. */
+export const dinCalendar = (optiuni: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', ...optiuni });
+  return (iso: string) => f.format(new Date(iso + 'T12:00:00Z')).replace('.', '');
+};
+/** „marți" */
+export const ziuaSaptamanii = dinCalendar({ weekday: 'long' });
+/** „29 dec" */
+export const ziScurta = dinCalendar({ day: 'numeric', month: 'short' });

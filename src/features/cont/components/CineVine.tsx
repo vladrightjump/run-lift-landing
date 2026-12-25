@@ -1,5 +1,5 @@
 import type { Training } from '../../../shared/lib/member';
-import { ziScurta, ziuaSaptamanii } from '../lib/date';
+import { ziScurta, ziuaSaptamanii } from '../../../shared/lib/formatare';
 import kit from './Kit.module.css';
 import styles from './CineVine.module.css';
 
