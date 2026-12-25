@@ -35,6 +35,7 @@ import {
 } from "./control.js";
 import { organizerIds } from "./lib/organizers.js";
 import type { SessionRow } from "./lib/sessions.js";
+import { organizerSafely, voteFailureAlert } from "./organizer-safely.js";
 
 // ── Telegram update payload (only the fields we use) ──────────────────────────
 interface TgUser {
@@ -68,17 +69,6 @@ export interface TgUpdate {
     text?: string;
     new_chat_members?: TgUser[];
   };
-}
-
-// Throttled admin alert for vote-pipeline failures (max one DM / 10 min so a
-// DB outage doesn't flood the admins).
-let lastFailAlertAt = 0;
-async function voteFailureAlert(detail: string) {
-  const now = Date.now();
-  if (now - lastFailAlertAt < 10 * 60_000) return;
-  lastFailAlertAt = now;
-  const { alertAdmins } = await import("./lib/notify.js");
-  await alertAdmins(`⚠️ Problemă la înregistrarea voturilor: ${detail}. Telegram reîncearcă automat.`);
 }
 
 // The organizers' private chat, wired to the real database and Telegram.
@@ -134,23 +124,6 @@ export async function registerMemberMenu(): Promise<void> {
     if (!result.ok) console.error("[menu] member command registration refused");
   } catch {
     console.error("[menu] member command registration failed");
-  }
-}
-
-// The organizers' private chat is never retried by Telegram: a failure there
-// is logged and told to the organizer, who simply taps or writes again.
-// Redelivering a Confirm would only answer "E deja făcut" (KTD5).
-async function organizerSafely(chatId: number, work: () => Promise<void>): Promise<void> {
-  const started = performance.now();
-  try {
-    await work();
-  } catch (err) {
-    unreportedFailure("control.handle_action", started, err);
-    try {
-      await sendMessage(chatId, `⚠️ Nu s-a putut face acum (${String(err).slice(0, 200)}). Încearcă din nou.`);
-    } catch (sendErr) {
-      console.error("[control] could not report the error:", sendErr);
-    }
   }
 }
 
