@@ -1,5 +1,5 @@
 import styles from './BirthDateField.module.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Field } from '../../../shared/ui/Field';
 
 /**
@@ -47,12 +47,14 @@ type Props = {
 export const BirthDateField = ({ value, onChange, error, errMsg, hint }: Props) => {
   const [text, setText] = useState(() => fromISO(value));
 
-  // Resetul formularului (`resetForm`) golește valoarea din afară — urmăm.
-  useEffect(() => {
+  // Resetul formularului (`resetForm`) golește valoarea din afară — urmăm, la
+  // schimbarea ei, chiar în randare: fără un cadru intermediar cu textul vechi.
+  const [valoareUrmata, setValoareUrmata] = useState(value);
+  if (value !== valoareUrmata) {
+    setValoareUrmata(value);
     if (value === '' && text !== '') setText('');
     else if (value !== '' && toISO(text) !== value) setText(fromISO(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }
 
   return (
     <>

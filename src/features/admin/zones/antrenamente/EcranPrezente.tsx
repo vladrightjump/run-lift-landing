@@ -16,6 +16,7 @@ import type { Raspuns } from './prezente/ListaRaspuns';
 import { dataLunga } from './sondaj';
 import { JurnalVoturi } from './JurnalVoturi';
 import { useSala } from './useSala';
+import { useNow } from '../../../../shared/lib/useNow';
 import { citesteFiltruUrmatorul, uitaFiltruUrmatorul, type FiltruUrmatorul } from './filtruUrmatorul';
 import { Button } from '../../../../shared/ui/Button';
 
@@ -33,6 +34,7 @@ import { Button } from '../../../../shared/ui/Button';
 
 export const EcranPrezente = () => {
   const { date, eroare, ocupat, fa } = useSala();
+  const acum = useNow(30_000);
   // Filtrul cerut din Acum (R10) se consumă o dată, la deschidere; de aici
   // încolo e al ecranului, iar „Toți" întoarce toate răspunsurile.
   const [filtru, setFiltru] = useState<FiltruUrmatorul>(() => citesteFiltruUrmatorul() ?? 'toti');
@@ -51,7 +53,7 @@ export const EcranPrezente = () => {
     );
   }
 
-  const urm = antrenamentulUrmator(date, new Date());
+  const urm = antrenamentulUrmator(date, new Date(acum));
   const marcheaza = (sesiune: string, m: SalaMembru, r: Raspuns) =>
     void fa(
       (t) => seteazaPrezenta(t, sesiune, m.id, r),

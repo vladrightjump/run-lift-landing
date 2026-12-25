@@ -17,7 +17,7 @@ runs:
     # complet nu e folosit niciodată (era jumătate din descărcare și din cache).
     - name: Cache browsere Playwright
       id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.cache/ms-playwright
         key: playwright-shell-${{ runner.os }}-${{ steps.pw.outputs.version }}
