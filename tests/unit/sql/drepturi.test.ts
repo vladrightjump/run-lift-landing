@@ -155,7 +155,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     // pe care site-ul le arată oricum public.
     'public_homepage',
     'public_group_home_settings',
-    'admin_accounts', 'admin_organizer', 'admin_set_password', 'admin_goals', 'admin_goal_reply',
+    'admin_accounts', 'admin_organizer', 'admin_set_password', 'admin_noutati', 'admin_goals', 'admin_goal_reply',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).
     'public_giveaway',
