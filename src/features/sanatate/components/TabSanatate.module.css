@@ -30,6 +30,9 @@
 .final { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16) var(--space-32); padding: var(--space-20) var(--space-4); }
 .final > div { flex: 1 1 20rem; max-width: 44rem; }
 .final p { margin: var(--space-8) 0 0; color: var(--color-text-soft); }
+/* Dialogul stă în afara contului, deci își ia singur fundalul public. */
+.dialog { box-sizing: border-box; border-radius: var(--radius-2xl); background: var(--color-surface); color-scheme: dark; }
+.dialog p { color: var(--color-text-soft); font-size: var(--fs-lg); }
 .intrebare { display: grid; gap: var(--space-16); }
 .intrebare p { margin: 0; line-height: 1.5; }
 .actiuni { display: flex; flex-wrap: wrap; gap: var(--space-10); }

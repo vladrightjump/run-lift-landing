@@ -57,7 +57,7 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
         {link?.synced_at && <p>COROS, citit ultima dată la {ceas(oraLaChisinau(Date.parse(link.synced_at)))}.</p>}</div>
       <Button compact variant="secondary" size="small" onClick={() => setIntreaba(true)}>Deconectează ceasul</Button>
     </section>
-    {intreaba && <Dialog titlu="Deconectezi ceasul?" rol="alertdialog" onInchide={() => setIntreaba(false)}>
+    {intreaba && <Dialog titlu="Deconectezi ceasul?" rol="alertdialog" clasa={styles.dialog} onInchide={() => setIntreaba(false)}>
       <div className={styles.intrebare}><p>Ștergem somnul, pulsul și antrenamentele păstrate aici. În aplicația ceasului rămân neatinse.</p>
         <div className={styles.actiuni}>
           <Button compact variant="danger-outline" size="small" disabled={sursa.lucreaza === 'deconectare'} onClick={() => void sursa.deconecteaza().then(() => setIntreaba(false))}>Deconectează și șterge</Button>

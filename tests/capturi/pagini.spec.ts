@@ -194,6 +194,11 @@ const CADRE: Cadru[] = [
     gata: (p) => p.getByRole('heading', { name: 'Acordul tău' }),
   },
   {
+    nume: 'cont-sanatate-deconectare', url: '/cont', cont: true, pixeli: 300, fereastra: true, raspunsuri: cuCeas(ceas),
+    pregateste: async (p) => { await fila('Sănătate')(p); await p.getByRole('button', { name: 'Deconectează ceasul' }).click(); },
+    gata: (p) => p.getByRole('alertdialog'),
+  },
+  {
     nume: 'cont-fara-grup', url: '/cont', cont: true,
     raspunsuri: {
       public_trial_config: proba,
