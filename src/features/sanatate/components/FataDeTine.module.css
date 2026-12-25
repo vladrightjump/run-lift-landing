@@ -8,7 +8,7 @@
 .fiola b { display: grid; place-items: center; min-height: 2.4em; font-size: var(--fs-md); line-height: 1.2; }
 .fiola strong { font: var(--display-weight) clamp(1.4rem, 2.4vw, 2rem)/1.1 var(--font-display); white-space: nowrap; }
 .tub { position: relative; width: 58px; height: 168px; margin: var(--space-8) 0; }
-.sticlaTub { position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1.5px var(--color-border-control); }
+.perete { position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1.5px var(--color-border-control); }
 .lichid { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sn-mediu); transition: background-color var(--dur-slow); }
 .fiola[aria-pressed='true'] .lichid { background: var(--color-accent); }
 .val { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 7px; fill: var(--sn-mediu); transition: fill var(--dur-slow); animation: val 5s linear infinite; }

@@ -29,8 +29,6 @@
   --color-on-accent: #121410;
   /* Accentul ca text. Limele se citește pe închis; în „linii" textul rămâne cerneală. */
   --color-accent-text: var(--color-accent);
-  /* Limele lichid: butonul de sticlă ales și cardul important. */
-  --fill-accent: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent) 55%, #b4db3c);
   /* Butonul principal și conturul unuia secundar sub mouse. În admin sunt cerneală, nu lime. */
   --color-action: var(--color-accent);
   --color-action-hover: var(--color-accent-hover);
@@ -133,7 +131,7 @@
 }
 
 /*
- * Tema „linii": fond alb rece, cerneală grafit și un singur accent portocaliu, fără sticlă și fără
+ * Tema „linii": fond alb rece, cerneală grafit și un singur accent portocaliu, fără
  * lumină. Portocaliul stă pe suprafețe, linii și semne; ca text nu are destul contrast pe alb,
  * deci `--color-accent-text` e cerneală. Jetoanele care citesc alt jeton se scriu din nou, fiindcă
  * valoarea lor e deja socotită la `:root`. Prima linie duce tema și la ce stă în afara paginii:
@@ -156,7 +154,6 @@
   --color-accent-soft: #F9E5DE;
   --color-on-accent: #14171A;
   --color-accent-text: var(--color-text);
-  --fill-accent: var(--color-accent);
   --color-action: var(--color-accent);
   --color-action-hover: var(--color-accent-hover);
   --color-on-action: var(--color-on-accent);

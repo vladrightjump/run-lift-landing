@@ -4,7 +4,7 @@ import { XIcon } from '@phosphor-icons/react/X';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import { intre01, useLaDerulare } from '../lib/miscare';
-import { BaraSticla } from '../../../shared/ui/BaraSticla';
+import { Bara } from '../../../shared/ui/Bara';
 import { GiveawayLink } from './GiveawayLink';
 import styles from './SiteNav.module.css';
 
@@ -35,7 +35,7 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
     return () => document.removeEventListener('pointerdown', inAfara);
   }, [open]);
   return (
-    <BaraSticla className={styles.header}>
+    <Bara className={styles.header}>
       <a className={styles.brand} href="/" aria-label="Run + Lift, acasă">R<b>+</b>L</a>
       <nav ref={nav} className={styles.nav} aria-label="Navigare principală" onKeyDown={event => {
         if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
@@ -56,6 +56,6 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
         {profilesEnabled && <a className={styles.account} href="/cont">Contul meu</a>}
       </nav>
       <span ref={tur} className={styles.tur} aria-hidden="true" />
-    </BaraSticla>
+    </Bara>
   );
 }

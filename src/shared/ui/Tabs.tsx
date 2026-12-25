@@ -11,13 +11,13 @@ type Props<Id extends string> = {
   onSelect: (id: Id) => void;
   tabId: (id: Id) => string;
   panelId: (id: Id) => string;
-  /** `large` pentru taburile unei secțiuni de prezentare, `line` pentru cele ale unui ecran de lucru, `glass` pentru o bară care plutește. */
+  /** `large` pentru taburile unei secțiuni de prezentare, `line` pentru cele ale unui ecran de lucru, `plutitor` pentru o bară care plutește. */
   variant?: keyof typeof VARIANTS;
   /** Numele pe care le caută testele: `x` dă `x-tabs` pe listă și `x-tab` pe fiecare tab. */
   hook?: string;
 };
 
-const VARIANTS = { large: styles.large, line: styles.line, glass: styles.glass };
+const VARIANTS = { large: styles.large, line: styles.line, plutitor: styles.plutitor };
 
 /**
  * O listă de taburi după modelul WAI-ARIA, cu activare automată: selecția se schimbă la
@@ -57,7 +57,7 @@ export const Tabs = <Id extends string>({ label, tabs, selected, onSelect, tabId
         </button>
       ))}
       {variant !== 'large' && (
-        <span className={styles.marker} style={{ width: variant === 'glass' ? `calc((100% - 2 * var(--space-6)) / ${tabs.length})` : `${100 / tabs.length}%`, transform: `translateX(${tabs.findIndex(({ id }) => id === selected) * 100}%)` }} aria-hidden="true" />
+        <span className={styles.marker} style={{ width: variant === 'plutitor' ? `calc((100% - 2 * var(--space-6)) / ${tabs.length})` : `${100 / tabs.length}%`, transform: `translateX(${tabs.findIndex(({ id }) => id === selected) * 100}%)` }} aria-hidden="true" />
       )}
     </div>
   );

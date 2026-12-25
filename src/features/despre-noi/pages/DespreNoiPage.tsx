@@ -4,11 +4,11 @@ import shared2 from '../../../shared/ui/PublicMotion.module.css';
 import styles from './DespreNoiPage.module.css';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ABOUT_STORY, initialPageBlocks, isEditorialBlock, type SystemPageBlock } from '../../../shared/content/sitePages';
-import { BaraSticla } from '../../../shared/ui/BaraSticla';
+import { Bara } from '../../../shared/ui/Bara';
 import { Button } from '../../../shared/ui/Button';
 import { Field, FormError } from '../../../shared/ui/Field';
 import { FormResult } from '../../../shared/ui/FormResult';
-import { PaginaSticla } from '../../../shared/ui/PaginaSticla';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { CardAntrenament } from '../../antrenament';
@@ -388,11 +388,11 @@ export const DespreNoi = () => {
   };
 
   return (
-    <PaginaSticla className={styles['dn-root']} data-css="dn-root">
+    <Pagina className={styles['dn-root']} data-css="dn-root">
       {/* Firul de progres al paginii, ca pe landing. Decorativ — dublează bara
           nativă de scroll, în culoarea brandului. */}
       <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
-      <BaraSticla className={styles['dn-topbar']} data-css="dn-topbar">
+      <Bara className={styles['dn-topbar']} data-css="dn-topbar">
         <a className={styles['dn-logo']} data-css={"dn-logo"} href="/">
           Run <span className={styles['dn-accent']} data-css={"dn-accent"}>+</span> Lift
         </a>
@@ -400,7 +400,7 @@ export const DespreNoi = () => {
         {setari.gata && hasSection('prima-vizita') && <a className={styles['dn-topbar-cta']} data-css="dn-topbar-cta" href="#prima-vizita">
           Vin prima dată <ArrowDownRightIcon size={18} weight="bold" aria-hidden="true" />
         </a>}
-      </BaraSticla>
+      </Bara>
 
       <main>
       <section data-css="dn-hero">
@@ -449,6 +449,6 @@ export const DespreNoi = () => {
           Confidențialitate
         </a>
       </footer>
-    </PaginaSticla>
+    </Pagina>
   );
 };

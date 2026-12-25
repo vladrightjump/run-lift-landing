@@ -2,14 +2,14 @@ import type { CSSProperties } from 'react';
 import { AZI, luneaDin, type Zi } from '../lib/zile';
 import { minute, ziData, ziNume } from '../lib/text';
 import { TREPTE } from './Bare';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Miscare.module.css';
 
 /** Ultimele șase săptămâni, în minute de mișcare. O zi apăsată mută toată pagina la ea. */
 export function CeAiFacut({ zile, ales, alege }: { zile: Zi[]; ales: number; alege: (i: number) => void }) {
   const start = luneaDin(zile, AZI) - 35;
-  return <section className={sticla.panou}><h2 className={sticla.titlu}>Ce ai făcut și când</h2>
-    <p className={sticla.sub}>Ultimele șase săptămâni, în minute. Apasă pe o zi și toată pagina merge la ea.</p>
+  return <section className={suprafete.panou}><h2 className={suprafete.titlu}>Ce ai făcut și când</h2>
+    <p className={suprafete.sub}>Ultimele șase săptămâni, în minute. Apasă pe o zi și toată pagina merge la ea.</p>
     <div className={styles.calendar}>
       {[...'LMMJVSD'].map((l, i) => <span key={i} aria-hidden="true">{l}</span>)}
       {Array.from({ length: 42 }, (_, k) => {
@@ -24,7 +24,7 @@ export function CeAiFacut({ zile, ales, alege }: { zile: Zi[]; ales: number; ale
         </button>;
       })}
     </div>
-    <div className={`${sticla.legenda} ${styles.legenda}`}><b>Punctul portocaliu e Run + Lift</b>
+    <div className={`${suprafete.legenda} ${styles.legenda}`}><b>Punctul portocaliu e Run + Lift</b>
       {TREPTE.map((t) => <span key={t.nume}><i style={{ '--culoare': t.culoare } as CSSProperties} />{t.nume.toLowerCase()}</span>)}</div>
   </section>;
 }

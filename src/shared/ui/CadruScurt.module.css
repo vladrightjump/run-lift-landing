@@ -1,24 +1,24 @@
 /*
  * Paginile scurte: confirmare, dezabonare, renunțare, antrenament. Fondul și bara vin din
- * `PaginaSticla` și `BaraSticla`; ecranul de așteptare folosește aceleași clase.
+ * `Pagina` și `Bara`; ecranul de așteptare folosește aceleași clase.
  */
 .cs-root { min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; }
 .cs-accent { color: var(--color-accent); }
 
-.cs-topbar { composes: cadru from './CadruSticla.module.css'; }
+.cs-topbar { composes: cadru from './Cadru.module.css'; }
 .cs-logo { display: inline-flex; align-items: center; min-height: 44px; font: var(--display-weight) var(--fs-7xl)/1 var(--font-display); letter-spacing: var(--display-spacing); color: var(--color-text); }
 .cs-brand-meta { padding-inline-end: var(--space-16); font-size: var(--fs-md); font-weight: 600; color: var(--color-text-soft); text-align: end; }
 /* Un buton din bară se așază lipit de capătul ei rotund. */
 .cs-brand-meta:has(a) { padding: 0; }
 
 .cs-main {
-  composes: cadru from './CadruSticla.module.css';
+  composes: cadru from './Cadru.module.css';
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-20);
   padding-block: clamp(var(--space-40), 7vw, 5rem); text-align: center;
 }
 
-.cs-footer { composes: cadru from './CadruSticla.module.css'; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10); padding-block-end: var(--space-28); font-size: var(--fs-lg); font-weight: 600; color: var(--color-text-soft); }
-.legatura { composes: pastila from './Sticla.module.css'; }
+.cs-footer { composes: cadru from './Cadru.module.css'; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10); padding-block-end: var(--space-28); font-size: var(--fs-lg); font-weight: 600; color: var(--color-text-soft); }
+.legatura { composes: pastila from './Suprafete.module.css'; }
 
 /*
  * Titlul e în `:where()`, ca restul kitului: o pagină care vrea altul îl suprascrie cu o

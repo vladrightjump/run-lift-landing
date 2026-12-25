@@ -15,7 +15,7 @@ import { VedereAlergare } from './VedereAlergare';
 import { VedereAntrenament } from './VedereAntrenament';
 import { VedereAzi } from './VedereAzi';
 import { VedereCorp } from './VedereCorp';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './TabSanatate.module.css';
 
 const PROBLEME = {
@@ -41,13 +41,13 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
   const [intreaba, setIntreaba] = useState(false);
   const ora = oraLaChisinau(acum), { link } = date, marca = link && MARCI[link.provider].nume;
   return <>
-    {link?.lost ? <div className={`${sticla.sticla} ${styles.veste}`}><p>{marca} a închis accesul, deci zilele noi nu mai vin.</p><Button compact size="small" onClick={reconecteaza}>Conectează din nou</Button></div>
+    {link?.lost ? <div className={`${suprafete.cutie} ${styles.veste}`}><p>{marca} a închis accesul, deci zilele noi nu mai vin.</p><Button compact size="small" onClick={reconecteaza}>Conectează din nou</Button></div>
       : link && !link.agreed ? <div className={styles.acordNou}><p>Acum putem arăta și caloriile, stresul, pașii, încărcarea, recuperarea, forma și turele. Ca să le aducem, avem nevoie din nou de acordul tău. Până atunci rămâne ce ai deja, fără zile noi.</p>
         <Acord marca={link.provider} titlu="Acordul tău s-a schimbat" buton="Sunt de acord, adu datele" ocupat={sursa.lucreaza === 'acord'} trimite={() => void sursa.accepta()} /></div>
-      : link?.provider === 'garmin' && !link.synced_at ? <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>Garmin e conectat. Zilele apar aici după ce se sincronizează ceasul; cele de dinainte de conectare nu vin.</p></div>
+      : link?.provider === 'garmin' && !link.synced_at ? <div className={`${suprafete.cutie} ${styles.veste}`} role="status"><p>Garmin e conectat. Zilele apar aici după ce se sincronizează ceasul; cele de dinainte de conectare nu vin.</p></div>
       // Ultimele patru zile se recitesc la fiecare deschidere; doar prima aducere merită anunțată.
-      : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>{marca} e conectat. Aducem zilele: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
-        <div aria-hidden="true" className={styles.progres}><span className={sticla.curge} style={{ width: `${(1 - link.left / ZILE_CEAS) * 100}%` }} /></div></div>}
+      : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${suprafete.cutie} ${styles.veste}`} role="status"><p>{marca} e conectat. Aducem zilele: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
+        <div aria-hidden="true" className={styles.progres}><span className={suprafete.curge} style={{ width: `${(1 - link.left / ZILE_CEAS) * 100}%` }} /></div></div>}
     <div className={styles.vederi}><Tabs variant="line" label="Ce vezi din datele ceasului" tabs={VEDERI} selected={vedere} onSelect={setVedere} tabId={tabId} panelId={panelId} /></div>
     {VEDERI.map(({ id }) => <div key={id} role="tabpanel" id={panelId(id)} aria-labelledby={tabId(id)} hidden={id !== vedere} className={styles.vedere}>{id === vedere && {
       azi: <VedereAzi zile={zile} ales={ales} alege={setAles} urmatoarele={urmatoarele} ora={ora} repere={repere} deschide={setFisa} />,
@@ -56,7 +56,7 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
       corp: <VedereCorp zile={zile} ales={ales} alege={setAles} />,
     }[id]}</div>)}
     <section className={styles.final}>
-      <div><h2 className={sticla.titlu}>Doar tu vezi asta</h2>
+      <div><h2 className={suprafete.titlu}>Doar tu vezi asta</h2>
         <p>Organizatorii și ceilalți membri nu au acces la datele tale. Comparăm valorile doar cu ale tale din cele 28 de zile dinainte. Nu e un sfat medical.</p>
         {link?.synced_at && <p>{marca}, citit ultima dată la {ceas(oraLaChisinau(Date.parse(link.synced_at)))}.</p>}</div>
       <div className={styles.actiuni}>
@@ -78,7 +78,7 @@ export function TabSanatate({ sursa, acum, azi, urmatoarele }: { sursa: Sanatate
   const { date, problema, lucreaza } = sursa;
   if (!date) return null;
   return <div className={styles.radacina} data-css="sanatate">
-    {problema && <div className={`${sticla.sticla} ${styles.veste}`} role="alert"><p>{PROBLEME[problema]}</p>
+    {problema && <div className={`${suprafete.cutie} ${styles.veste}`} role="alert"><p>{PROBLEME[problema]}</p>
       {problema === 'citire' && <Button compact variant="secondary" size="small" onClick={sursa.reincearca}>Încearcă din nou</Button>}</div>}
     {lucreaza === 'conectare' && !reconecteaza && window.location.hash === '#sanatate' && <p role="status">Se leagă ceasul…</p>}
     {!date.link || reconecteaza ? <Conectare sursa={sursa} date={date} renunta={reconecteaza ? () => setReconecteaza(false) : undefined} />

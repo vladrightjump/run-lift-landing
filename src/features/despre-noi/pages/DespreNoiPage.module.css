@@ -1,12 +1,12 @@
 /*
- * Pagina „Despre noi". Fondul, bara și butoanele vin din `PaginaSticla`,
- * `BaraSticla` și componentele comune; aici e doar așezarea.
+ * Pagina „Despre noi". Fondul, bara și butoanele vin din `Pagina`,
+ * `Bara` și componentele comune; aici e doar așezarea.
  */
 .dn-root { --bara: 62px; --section-head-gap: clamp(var(--space-24), 3vw, var(--space-40)); min-height: 100dvh; }
 .dn-accent { color: var(--color-accent); }
-.dn-container { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; }
+.dn-container { composes: cadru from '../../../shared/ui/Cadru.module.css'; }
 
-.dn-topbar { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; display: grid; grid-template-columns: auto minmax(0, max-content) auto; }
+.dn-topbar { composes: cadru from '../../../shared/ui/Cadru.module.css'; display: grid; grid-template-columns: auto minmax(0, max-content) auto; }
 .dn-logo { white-space: nowrap; font: var(--display-weight) var(--fs-6xl)/1 var(--font-display); letter-spacing: var(--display-spacing); text-transform: var(--display-case); color: var(--color-text); }
 .dn-topbar-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8); min-height: 48px; box-sizing: border-box; padding-inline: var(--space-20);
@@ -16,7 +16,7 @@
 .dn-topbar-cta:hover { background: var(--color-text); color: var(--color-surface); }
 .dn-topbar-cta:active { transform: scale(.98); }
 
-.dn-hero-inner { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; padding-block: clamp(var(--space-40), 5.4vw, 5rem) clamp(var(--space-20), 2.4vw, var(--space-32)); }
+.dn-hero-inner { composes: cadru from '../../../shared/ui/Cadru.module.css'; padding-block: clamp(var(--space-40), 5.4vw, 5rem) clamp(var(--space-20), 2.4vw, var(--space-32)); }
 @media (prefers-reduced-motion: no-preference) {
   .dn-topbar > a { animation: intra-meniu .38s ease-out backwards; }
   .dn-topbar-cta { animation-delay: .08s; }
@@ -28,7 +28,7 @@
   animation: fade-up var(--dur-reveal) ease-out var(--dur-fast) both;
 }
 .dn-hero-sub { margin: var(--space-16) 0 0; max-width: 35rem; font-size: var(--fs-3xl); line-height: 1.5; color: var(--color-text); text-wrap: pretty; animation: fade-up var(--dur-reveal) ease-out var(--dur-slow) both; }
-.programLink { composes: pastila from '../../../shared/ui/Sticla.module.css'; gap: var(--space-10); margin-top: var(--space-20); }
+.programLink { composes: pastila from '../../../shared/ui/Suprafete.module.css'; gap: var(--space-10); margin-top: var(--space-20); }
 .programLink svg, .dn-topbar-cta svg { transition: transform var(--dur) ease-out; }
 .programLink:hover svg, .dn-topbar-cta:hover svg { transform: translate(2px, 2px); }
 /* Cuvintele titlului intră pe rând. */
@@ -36,7 +36,7 @@
 .cuvant2 { --d: 0.28s; }
 
 .banda {
-  composes: cadru from '../../../shared/ui/CadruSticla.module.css'; composes: sticla from '../../../shared/ui/Sticla.module.css';
+  composes: cadru from '../../../shared/ui/Cadru.module.css'; composes: cutie from '../../../shared/ui/Suprafete.module.css';
   --marquee-fill: transparent; --marquee-text: var(--color-text); --marquee-dot: var(--color-accent); --marquee-button: var(--color-surface);
   box-sizing: border-box; overflow: hidden; border-radius: var(--radius-pill);
 }
@@ -56,15 +56,15 @@
 .dn-step { padding: var(--space-24); display: grid; align-content: start; gap: var(--space-8); }
 .dn-step-nr { font: var(--display-weight) clamp(2.5rem, 4vw, 3.5rem)/1.1 var(--font-display); color: var(--color-accent-text); }
 
-.activitati { composes: sticla from '../../../shared/ui/Sticla.module.css'; margin: 0; padding: var(--space-4) var(--space-24); list-style: none; border-radius: var(--radius-2xl); }
+.activitati { composes: cutie from '../../../shared/ui/Suprafete.module.css'; margin: 0; padding: var(--space-4) var(--space-24); list-style: none; border-radius: var(--radius-2xl); }
 .activitati li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 18rem; align-items: center; gap: var(--space-16) var(--space-32); padding-block: var(--space-20); }
 .activitati li + li { border-top: 1px solid var(--color-border); }
 .activitati h3 { margin: 0; font: var(--display-weight) clamp(1.25rem, 1.8vw, 1.5rem)/1.2 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); }
 .activitati p, .intrebari p, .disponibilitate { margin: 0; font-size: var(--fs-xl); line-height: 1.5; color: var(--color-text-soft); text-wrap: pretty; }
-.legatura { composes: pastila from '../../../shared/ui/Sticla.module.css'; justify-self: end; }
+.legatura { composes: pastila from '../../../shared/ui/Suprafete.module.css'; justify-self: end; }
 
 .intrebari { display: grid; gap: var(--space-10); }
-.intrebare { composes: sticla from '../../../shared/ui/Sticla.module.css'; border-radius: var(--radius-2xl); }
+.intrebare { composes: cutie from '../../../shared/ui/Suprafete.module.css'; border-radius: var(--radius-2xl); }
 .intrebare summary { min-height: 72px; box-sizing: border-box; padding: var(--space-14) var(--space-28) var(--space-14) var(--space-24); font: var(--display-weight) clamp(1.15rem, 1.6vw, 1.4rem)/1.25 var(--font-display); letter-spacing: var(--display-spacing); }
 .intrebare p { max-width: 68ch; padding: 0 var(--space-24) var(--space-24); }
 @media (prefers-reduced-motion: no-preference) {
@@ -75,7 +75,7 @@
 .disponibilitate a { color: var(--color-text); font-weight: 600; text-decoration: underline var(--link-line); text-underline-offset: .25em; }
 
 .loc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: clamp(var(--space-20), 4vw, var(--space-48)); align-items: start; }
-.orar { composes: sticla from '../../../shared/ui/Sticla.module.css'; display: grid; padding-inline: var(--space-24); border-radius: var(--radius-2xl); }
+.orar { composes: cutie from '../../../shared/ui/Suprafete.module.css'; display: grid; padding-inline: var(--space-24); border-radius: var(--radius-2xl); }
 .dn-orar-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-16); padding-block: var(--space-20); }
 .dn-orar-row + .dn-orar-row { border-top: 1px solid var(--color-border); }
 .orarEticheta { font-size: var(--fs-lg); font-weight: 600; color: var(--color-text-soft); }
@@ -86,14 +86,14 @@
 .hartaCadru { width: 100%; height: 100%; border: none; display: block; filter: grayscale(0.3) contrast(1.05); }
 .dn-map-link { position: absolute; right: var(--space-14); bottom: var(--space-14); z-index: 2; }
 
-.dn-form-grid { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: clamp(var(--space-24), 4vw, var(--space-64)); align-items: start; }
+.dn-form-grid { composes: cadru from '../../../shared/ui/Cadru.module.css'; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: clamp(var(--space-24), 4vw, var(--space-64)); align-items: start; }
 .dn-form-intro { margin: 0; max-width: 480px; font-size: var(--fs-3xl); line-height: 1.5; color: var(--color-text-soft); text-wrap: pretty; }
-.dn-form { composes: sticla from '../../../shared/ui/Sticla.module.css'; display: grid; gap: var(--space-20); padding: clamp(var(--space-20), 3vw, var(--space-32)); border-radius: var(--radius-2xl); }
+.dn-form { composes: cutie from '../../../shared/ui/Suprafete.module.css'; display: grid; gap: var(--space-20); padding: clamp(var(--space-20), 3vw, var(--space-32)); border-radius: var(--radius-2xl); }
 .dn-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-20) var(--space-14); }
 
-.dn-footer { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10); padding-block-end: var(--space-28); }
+.dn-footer { composes: cadru from '../../../shared/ui/Cadru.module.css'; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10); padding-block-end: var(--space-28); }
 .dn-footer-brand { font: var(--display-weight) var(--fs-6xl)/1 var(--font-display); letter-spacing: var(--display-spacing); text-transform: var(--display-case); color: var(--color-text); }
-.dn-footer-link { composes: pastila from '../../../shared/ui/Sticla.module.css'; }
+.dn-footer-link { composes: pastila from '../../../shared/ui/Suprafete.module.css'; }
 
 @media (max-width: 1100px) {
   .dn-root { --bara: 101px; }

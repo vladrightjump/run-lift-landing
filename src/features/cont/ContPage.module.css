@@ -1,5 +1,5 @@
 .root, .root :where(*, ::before, ::after) { box-sizing: border-box; }
-.root { composes: cadru from '../../shared/ui/CadruSticla.module.css'; min-height: 100dvh; padding-bottom: var(--space-64); overflow-wrap: anywhere; }
+.root { composes: cadru from '../../shared/ui/Cadru.module.css'; min-height: 100dvh; padding-bottom: var(--space-64); overflow-wrap: anywhere; }
 .bar { display: flex; align-items: center; min-height: 64px; }
 .bar a { font: var(--display-weight) var(--fs-7xl)/1 var(--font-display); color: var(--color-text); text-decoration: none; padding: var(--space-8) 0; }
 .bar span { color: var(--color-accent); }

@@ -6,7 +6,7 @@
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); }
 .button { min-height: 56px; padding-inline: var(--space-28); border-width: 1.5px; }
 .flow { position: relative; }
-.pause { composes: picatura from '../../../shared/ui/Sticla.module.css'; position: absolute; right: var(--space-12); bottom: var(--space-12); display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: var(--fs-3xl); }
+.pause { composes: picatura from '../../../shared/ui/Suprafete.module.css'; position: absolute; right: var(--space-12); bottom: var(--space-12); display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: var(--fs-3xl); }
 
 /* Marginile de sus și de jos se topesc; `clip` nu lasă focalizarea să deruleze coloanele. */
 .columns { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 20rem)); justify-content: end; gap: var(--gap); height: 51.25rem; overflow: clip; -webkit-mask: linear-gradient(transparent, #000 9% 91%, transparent); mask: linear-gradient(transparent, #000 9% 91%, transparent); }

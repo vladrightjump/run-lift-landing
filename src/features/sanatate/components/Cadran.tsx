@@ -3,7 +3,7 @@ import { LATURA, oraDinPunct, peCadran, punct } from '../../../shared/lib/inel';
 import { cadran, LINIUTE, LINIUTE_MARI, opresteLa, razaPuls } from '../lib/cadran';
 import { ceas } from '../lib/text';
 import { clipa, oraDePornire, type Zi } from '../lib/zile';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Cadran.module.css';
 import { useLupa } from './useLupa';
 
@@ -42,7 +42,7 @@ export function Cadran({ zi, acum }: { zi: Zi; acum: number | null }) {
       onPointerDown={(e) => { if (e.pointerType !== 'touch') { prinde(e); laPunct(e); } }}
       onPointerMove={(e) => { if (trage.current) laPunct(e); }}
       onPointerUp={() => { trage.current = false; }} onPointerCancel={() => { trage.current = false; }} onClick={laPunct}>
-      <div aria-hidden="true" className={`${sticla.sticla} ${styles.disc}`} />
+      <div aria-hidden="true" className={`${suprafete.cutie} ${styles.disc}`} />
       {bpm !== null && <div aria-hidden="true" className={styles.bate} style={{ animationDuration: `${(60 / (Math.round(bpm / 8) * 8)).toFixed(2)}s` }} />}
       <svg aria-hidden="true" className={styles.desen} viewBox={`${-LATURA / 2} ${-LATURA / 2} ${LATURA} ${LATURA}`}>
         <defs>
@@ -72,7 +72,7 @@ export function Cadran({ zi, acum }: { zi: Zi; acum: number | null }) {
         onChange={(e) => muta(Math.min(Number(e.target.value) * 24 / PASI, acum ?? 24))} />
       <div aria-hidden="true" className={styles.maner} style={peCadran([lx, ly])} data-css="cadran-lupa" onPointerDown={(e) => { e.stopPropagation(); prinde(e); }} />
     </div>
-    {!!legenda.length && <div className={`${sticla.legenda} ${styles.legenda}`}>
+    {!!legenda.length && <div className={`${suprafete.legenda} ${styles.legenda}`}>
       {legenda.map(([nume, culoare], i) => <span key={i}><i style={{ '--culoare': `var(${culoare})` } as CSSProperties} />{nume}</span>)}
     </div>}
   </div>;

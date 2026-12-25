@@ -7,7 +7,7 @@ import { TREPTE } from './Bare';
 import { Coloane } from './Coloane';
 import { Pastile } from './Pastile';
 import { Tabel } from './Tabel';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Performanta.module.css';
 
 type Cheie = keyof typeof MASURI;
@@ -26,9 +26,9 @@ export function Saptamani({ zile, sapt, aleasa, alege, masuri, titlu }: {
   const arata = (v: number | null) => v === null ? 'fără date' : masura.arata(intreg(v)!);
   const nume = (s: Sapt) => `${ziData(s.zile[0])} – ${ziData(zile[s.luni + 6] ?? zile[zile.length - 1])}`;
   const eAcum = aleasa === sapt.length - 1, peEfort = masura === MASURI.timp && sapt.some((s) => s.antr.some((a) => a.efort));
-  if (!oferite.length) return <section className={sticla.panou}><h2 className={sticla.titlu}>{titlu}</h2><p className={sticla.sub}>Apare după primul antrenament făcut cu ceasul la mână.</p></section>;
-  return <section className={sticla.panou}>
-    <div className={styles.cap}><h2 className={sticla.titlu}>{titlu}</h2>
+  if (!oferite.length) return <section className={suprafete.panou}><h2 className={suprafete.titlu}>{titlu}</h2><p className={suprafete.sub}>Apare după primul antrenament făcut cu ceasul la mână.</p></section>;
+  return <section className={suprafete.panou}>
+    <div className={styles.cap}><h2 className={suprafete.titlu}>{titlu}</h2>
       {oferite.length > 1 && <Pastile eticheta="Ce arată săptămânile" lista={oferite.map((c) => [c, MASURI[c].nume])} aleasa={oferite.includes(cheie) ? cheie : oferite[0]} alege={setCheie} />}</div>
     <div className={styles.principal} aria-live="polite"><strong>{arata(totaluri[aleasa])}</strong>
       <span>{nume(sapt[aleasa])}{eAcum && ', până acum'}.{media !== null && ` Media celor patru săptămâni dinainte: ${arata(media)}.`}</span></div>
@@ -40,7 +40,7 @@ export function Saptamani({ zile, sapt, aleasa, alege, masuri, titlu }: {
       scala={axa([0, ...totaluri.map((v) => v ?? 0), media ?? 0], masura.pas)} treapta={masura.treapta} reper={media} ales={aleasa} muta={alege}
       eticheta="Alege săptămâna" citit={`${nume(sapt[aleasa])}, ${arata(totaluri[aleasa])}`} etichete={[0, 4, 8, 11].map((k) => ziData(sapt[k].zile[0]))} />}
     <div className={styles.jos}>
-      <span className={sticla.legenda}>{!tabel && peEfort && TREPTE.map((t) => <span key={t.nume}><i style={{ background: t.culoare }} />{t.nume.toLowerCase()}</span>)}
+      <span className={suprafete.legenda}>{!tabel && peEfort && TREPTE.map((t) => <span key={t.nume}><i style={{ background: t.culoare }} />{t.nume.toLowerCase()}</span>)}
         {!tabel && media !== null && <span><i style={{ height: 0, borderTop: '2px dashed currentColor', background: 'none' }} />media de dinainte</span>}</span>
       <Button variant="link" onClick={() => setTabel(!tabel)}>{tabel ? 'Arată graficul' : 'Arată ca tabel'}</Button></div>
   </section>;

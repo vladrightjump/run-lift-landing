@@ -8,7 +8,7 @@
 .parcurs { stroke: var(--color-accent); stroke-opacity: .18; transition: stroke-dasharray 900ms var(--ease-out); }
 .alergator { stroke: var(--color-accent); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dashoffset 900ms var(--ease-out); }
 
-.zi { composes: picatura from '../../../shared/ui/Sticla.module.css'; position: absolute; z-index: 1; left: var(--x); top: var(--y); display: grid; align-content: center; justify-items: center; box-sizing: border-box; width: 112px; height: 80px; padding: 0; border-width: 1.5px; border-radius: var(--radius-2xl); font-size: var(--fs-lg); font-weight: 600; line-height: 1.12; translate: -50% -50%; transition: background-color var(--dur), color var(--dur), border-color var(--dur), scale var(--dur-slow) var(--ease-spring); }
+.zi { composes: picatura from '../../../shared/ui/Suprafete.module.css'; position: absolute; z-index: 1; left: var(--x); top: var(--y); display: grid; align-content: center; justify-items: center; box-sizing: border-box; width: 112px; height: 80px; padding: 0; border-width: 1.5px; border-radius: var(--radius-2xl); font-size: var(--fs-lg); font-weight: 600; line-height: 1.12; translate: -50% -50%; transition: background-color var(--dur), color var(--dur), border-color var(--dur), scale var(--dur-slow) var(--ease-spring); }
 .zi b { font: 650 var(--fs-7xl)/1.12 var(--font-display); }
 .zi[data-liber] { width: 60px; height: 60px; border-radius: 50%; }
 .zi[data-liber] b { font-size: var(--fs-3xl); }

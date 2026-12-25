@@ -8,10 +8,10 @@ import { useLaunchForm } from '../../inscriere';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { firstVisitHref } from '../../../shared/content/sitePages';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
-import { BaraSticla } from '../../../shared/ui/BaraSticla';
+import { Bara } from '../../../shared/ui/Bara';
 import { Button } from '../../../shared/ui/Button';
 import { Field } from '../../../shared/ui/Field';
-import { PaginaSticla } from '../../../shared/ui/PaginaSticla';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { usePublicTrialStare } from '../../trial';
 import { usePublicHomepage, type HomepageState } from '../../../shared/lib/usePublicHomepage';
@@ -105,8 +105,8 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
   };
 
   return (
-    <PaginaSticla className={shared1['cs-root']} data-css="cs-root">
-      <BaraSticla className={shared1['cs-topbar']} data-css="cs-topbar">
+    <Pagina className={shared1['cs-root']} data-css="cs-root">
+      <Bara className={shared1['cs-topbar']} data-css="cs-topbar">
         <span className={shared1['cs-logo']} data-css={"cs-logo"}>
           R<span className={shared1['cs-accent']} data-css={"cs-accent"}>+</span>L
         </span>
@@ -116,7 +116,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
           </span>
           <a className={styles['cs-tab']} data-css={"cs-tab"} href="/despre-noi">Află mai multe</a>
         </nav>
-      </BaraSticla>
+      </Bara>
 
       <main className={shared1['cs-main']} data-css={"cs-main"}>
         <span className={styles['cs-badge']} data-css={"cs-badge"}>
@@ -335,6 +335,6 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
           </div>
         </div>
       )}
-    </PaginaSticla>
+    </Pagina>
   );
 };

@@ -1,4 +1,4 @@
-.card { composes: sticla from '../../../shared/ui/Sticla.module.css'; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-16) clamp(var(--space-20), 4vw, 3.75rem); margin-block-start: var(--space-20); padding: clamp(var(--space-20), 2.4vw, var(--space-32)); border-radius: var(--radius-2xl); }
+.card { composes: cutie from '../../../shared/ui/Suprafete.module.css'; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-16) clamp(var(--space-20), 4vw, 3.75rem); margin-block-start: var(--space-20); padding: clamp(var(--space-20), 2.4vw, var(--space-32)); border-radius: var(--radius-2xl); }
 .card p { margin: 0; line-height: 1.5; }
 .card h2 { margin: var(--space-4) 0 var(--space-6); font: 650 clamp(1.6rem, 3vw, 2.25rem)/1.15 var(--font-display); letter-spacing: -.02em; text-wrap: balance; }
 .card .label { color: var(--color-muted); font-size: var(--fs-md); font-weight: 600; }

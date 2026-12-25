@@ -2,7 +2,7 @@
  * Suprafețele comune ale paginilor: cutia albă, pastila apăsabilă și cardul portocaliu. Clasa se
  * compune într-una a componentei, care îi dă colțurile și locul.
  */
-.sticla { border: 1px solid var(--color-border); background: var(--color-surface); }
+.cutie { border: 1px solid var(--color-border); background: var(--color-surface); }
 /* Peste o fotografie sau un grafic, cutia lasă să se vadă puțin ce e dedesubt. */
 .mata { background: color-mix(in srgb, var(--color-surface) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 
@@ -19,7 +19,7 @@
 .pastila { composes: picatura; display: inline-flex; align-items: center; min-height: 48px; padding-inline: var(--space-20); border-radius: var(--radius-pill); font-size: var(--fs-lg); font-weight: 650; text-decoration: none; }
 
 /* Cardul portocaliu: un singur lucru important pe ecran. */
-.lime { background: var(--color-accent); color: var(--color-on-accent); }
+.aprins { background: var(--color-accent); color: var(--color-on-accent); }
 
 @media (prefers-reduced-motion: reduce) { .picatura { transition: none; } .picatura:active:not(:disabled) { transform: none; } }
 @media (prefers-reduced-transparency: reduce) { .mata { background: var(--color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }

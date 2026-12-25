@@ -3,10 +3,10 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { momentComplet } from '../../../shared/lib/formatare';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
-import { BaraSticla } from '../../../shared/ui/BaraSticla';
+import { Bara } from '../../../shared/ui/Bara';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
-import { PaginaSticla } from '../../../shared/ui/PaginaSticla';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { GiveawayForm } from '../components/GiveawayForm';
 import { continutGiveaway, type ContinutGiveaway } from '../content';
 import { loadPublicGiveaway, type GiveawayPublic } from '../data/api';
@@ -30,12 +30,12 @@ export const GiveawayPage = () => {
   const continut = giveaway ? continutGiveaway(giveaway.slug) : null;
 
   return (
-    <PaginaSticla className={styles['gw-root']} data-css="gw-root">
-      <BaraSticla className={styles['gw-topbar']} data-css="gw-topbar">
+    <Pagina className={styles['gw-root']} data-css="gw-root">
+      <Bara className={styles['gw-topbar']} data-css="gw-topbar">
         <a className={styles['gw-logo']} data-css="gw-logo" href="/">
           Run <span className={styles['gw-accent']}>+</span> Lift
         </a>
-      </BaraSticla>
+      </Bara>
 
       <main className={styles['gw-main']} data-css="gw-main">
         {cerere.isPending ? (
@@ -70,7 +70,7 @@ export const GiveawayPage = () => {
         <span>Run <span className={styles['gw-accent']}>+</span> Lift</span>
         <a className={styles['gw-policy']} href="/confidentialitate">Confidențialitate</a>
       </footer>
-    </PaginaSticla>
+    </Pagina>
   );
 };
 

@@ -1,6 +1,6 @@
 /* Un text de citit: o singură coloană, cu titluri care se găsesc ușor la derulare. */
 .pagina { box-sizing: border-box; min-height: 100dvh; display: flex; flex-direction: column; font-size: var(--fs-2xl); line-height: 1.6; }
-.antet { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; }
+.antet { composes: cadru from '../../../shared/ui/Cadru.module.css'; }
 .antet a {
   display: inline-flex; align-items: center; gap: var(--space-6); min-height: 44px;
   font: var(--display-weight) var(--fs-7xl) var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); color: inherit;
@@ -27,7 +27,7 @@
 .lista { display: grid; gap: var(--space-10); margin: var(--space-14) 0 0; padding-inline-start: var(--space-20); color: var(--color-text-soft); }
 .lista li::marker { color: var(--color-accent); }
 
-.situatii, .perechi { composes: sticla from '../../../shared/ui/Sticla.module.css'; padding: var(--space-4) clamp(var(--space-16), 3vw, var(--space-24)); border-radius: var(--radius-2xl); }
+.situatii, .perechi { composes: cutie from '../../../shared/ui/Suprafete.module.css'; padding: var(--space-4) clamp(var(--space-16), 3vw, var(--space-24)); border-radius: var(--radius-2xl); }
 .situatii { margin: var(--space-20) 0 0; list-style: none; }
 .situatii li { padding-block: var(--space-20); }
 .situatii li + li, .perechi div + div { border-top: 1px solid var(--color-border); }
@@ -43,6 +43,6 @@
 .perechi dd { margin: 0; color: var(--color-text-soft); }
 @media (max-width: 640px) { .perechi div { grid-template-columns: 1fr; } }
 
-.subsol { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; padding-block: 0 var(--space-32); text-align: center; }
-.legatura { composes: pastila from '../../../shared/ui/Sticla.module.css'; }
+.subsol { composes: cadru from '../../../shared/ui/Cadru.module.css'; padding-block: 0 var(--space-32); text-align: center; }
+.legatura { composes: pastila from '../../../shared/ui/Suprafete.module.css'; }
 .antet a:hover { color: var(--color-accent-text); }

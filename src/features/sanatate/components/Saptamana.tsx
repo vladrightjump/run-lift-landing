@@ -1,6 +1,6 @@
 import { AZI, luneaDin, type Zi } from '../lib/zile';
 import { minute, ziNume } from '../lib/text';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Saptamana.module.css';
 
 const Sageata = ({ d }: { d: string }) => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
@@ -10,7 +10,7 @@ const Sageata = ({ d }: { d: string }) => <svg aria-hidden="true" width="18" hei
 export function Saptamana({ zile, ales, alege }: { zile: Zi[]; ales: number; alege: (i: number) => void }) {
   const luni = luneaDin(zile, ales);
   return <div className={styles.rand}>
-    <button type="button" className={`${sticla.picatura} ${styles.sageata}`} aria-label="Săptămâna dinainte" disabled={luni <= 0} onClick={() => alege(Math.max(0, ales - 7))}><Sageata d="M11 4L6 9l5 5" /></button>
+    <button type="button" className={`${suprafete.picatura} ${styles.sageata}`} aria-label="Săptămâna dinainte" disabled={luni <= 0} onClick={() => alege(Math.max(0, ales - 7))}><Sageata d="M11 4L6 9l5 5" /></button>
     <div role="group" aria-label="Alege ziua" className={styles.zile}>
       {Array.from({ length: 7 }, (_, k) => {
         const i = luni + k, z = zile.at(i < 0 ? zile.length : i);
@@ -29,6 +29,6 @@ export function Saptamana({ zile, ales, alege }: { zile: Zi[]; ales: number; ale
         </button>;
       })}
     </div>
-    <button type="button" className={`${sticla.picatura} ${styles.sageata}`} aria-label="Săptămâna următoare" disabled={luni + 7 > AZI} onClick={() => alege(Math.min(AZI, ales + 7))}><Sageata d="M7 4l5 5-5 5" /></button>
+    <button type="button" className={`${suprafete.picatura} ${styles.sageata}`} aria-label="Săptămâna următoare" disabled={luni + 7 > AZI} onClick={() => alege(Math.min(AZI, ales + 7))}><Sageata d="M7 4l5 5-5 5" /></button>
   </div>;
 }

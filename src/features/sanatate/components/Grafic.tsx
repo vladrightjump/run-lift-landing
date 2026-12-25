@@ -1,4 +1,4 @@
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Grafic.module.css';
 
 type Linie = { valori: (number | null)[]; lime?: boolean; /** Fiecare valoare e un punct, nelegat de vecini. */ puncte?: boolean };
@@ -23,16 +23,16 @@ export function Grafic({ axa, linii, banda, benzi, treapta, ales, muta, eticheta
   return <>
     <div className={styles.grafic}>
       {axa.trepte.map((t) => <div key={t} aria-hidden="true" className={styles.treapta} style={{ bottom: la(y(t)) }}><span>{treapta(t)}</span></div>)}
-      {banda && <div aria-hidden="true" className={`${styles.banda} ${sticla.curge}`} style={{ bottom: la(y(banda[0])), height: la(y(banda[1]) - y(banda[0])) }} />}
+      {banda && <div aria-hidden="true" className={`${styles.banda} ${suprafete.curge}`} style={{ bottom: la(y(banda[0])), height: la(y(banda[1]) - y(banda[0])) }} />}
       <svg aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none">
-        {benzi && <path data-rol="banda" className={sticla.linie} d={laRand(benzi).map((b) => `M${muchie(b, (i) => benzi[i]![1])}L${muchie([...b].reverse(), (i) => benzi[i]![0])}Z`).join('')} />}
+        {benzi && <path data-rol="banda" className={suprafete.linie} d={laRand(benzi).map((b) => `M${muchie(b, (i) => benzi[i]![1])}L${muchie([...b].reverse(), (i) => benzi[i]![0])}Z`).join('')} />}
         {linii.map(({ valori, lime, puncte }, k) => {
           if (puncte) return null;
           const b = bucati(valori);
           return <g key={k}>
-            {lime && <path data-rol="plin" className={sticla.linie} d={b.map((q) => `M${q.de} 1000L${q.drum}L${q.la} 1000Z`).join('')} />}
+            {lime && <path data-rol="plin" className={suprafete.linie} d={b.map((q) => `M${q.de} 1000L${q.drum}L${q.la} 1000Z`).join('')} />}
             {/* O singură valoare între două goluri: un punct, desenat de capetele rotunde ale liniei. */}
-            <path data-rol={lime && 'lime'} className={sticla.linie} d={b.map((q) => `M${q.drum}${q.de === q.la ? 'h.1' : ''}`).join('')} />
+            <path data-rol={lime && 'lime'} className={suprafete.linie} d={b.map((q) => `M${q.drum}${q.de === q.la ? 'h.1' : ''}`).join('')} />
           </g>;
         })}
       </svg>

@@ -32,7 +32,7 @@ const teme = {member:'outline_dark', admin:'outline'};
 
 export function GoogleLogin({kind, rotund = false, onSuccess, alone = false}: {
   kind: 'admin' | 'member'; onSuccess: (result: Result) => void;
-  /** Capete rotunde, pe paginile de sticlă. */
+  /** Capete rotunde, pe paginile în tema „linii". */
   rotund?: boolean;
   /** Fără „sau”, când butonul e singura cale de pe ecran. */
   alone?: boolean;

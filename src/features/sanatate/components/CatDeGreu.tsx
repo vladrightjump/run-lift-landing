@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { procente, saptamanaDin, type Efort, type Repere, type Zi } from '../lib/zile';
 import { minute, ziData } from '../lib/text';
 import { Bare, TREPTE } from './Bare';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Miscare.module.css';
 
 /** Efortul săptămânii alese, după pulsul de prag sau cel maxim al omului, și ce s-ar schimba cu mai multă mișcare ușoară. */
@@ -15,8 +15,8 @@ export function CatDeGreu({ zile, ales, repere }: { zile: Zi[]; ales: number; re
     : total ? `Săptămâna din ${ziData(saptamana[0])}: ${minute(total)}, față de ` + (repere.prag ? `pulsul tău de prag, ${repere.prag}.` : `pulsul tău maxim din ultimele 90 de zile, ${repere.maxim}.`)
     : `Săptămâna din ${ziData(saptamana[0])}: niciun antrenament cu puls.`;
   const cu = procente([efort[0] + plus, efort[1], efort[2]])[0];
-  return <section className={`${sticla.panou} ${styles.greu}`} data-gol={!total}><h2 className={sticla.titlu}>Cât de greu a fost</h2>
-    <p className={sticla.sub}>{text}</p>
+  return <section className={`${suprafete.panou} ${styles.greu}`} data-gol={!total}><h2 className={suprafete.titlu}>Cât de greu a fost</h2>
+    <p className={suprafete.sub}>{text}</p>
     {total > 0 && <>
       <Bare bare={TREPTE.map((t, i) => ({ ...t, minute: efort[i], pct: pct[i] }))} />
       <div className={styles.plus}>

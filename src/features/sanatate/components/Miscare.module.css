@@ -31,7 +31,7 @@
 
 /* Run + Lift, atunci și acum. */
 .alegeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: var(--space-8); }
-.alegere { composes: picatura from './Sticla.module.css'; min-height: 60px; padding: var(--space-8) var(--space-4); border-radius: var(--radius-xl); }
+.alegere { composes: picatura from './Suprafete.module.css'; min-height: 60px; padding: var(--space-8) var(--space-4); border-radius: var(--radius-xl); }
 .alegere strong { display: block; font: var(--display-weight) var(--fs-4xl)/1.1 var(--font-display); }
 .alegere span { display: block; font-size: var(--fs-sm); font-weight: 600; }
 .fata { justify-content: space-between; margin-top: var(--space-20); font-size: var(--fs-lg); }

@@ -1,8 +1,8 @@
 /* Cutia comună, cu colțurile panourilor de aici. */
-.sticla { composes: sticla from '../../../shared/ui/Sticla.module.css'; position: relative; border-radius: var(--radius-2xl); }
-.panou { composes: sticla; padding: clamp(var(--space-16), 3vw, var(--space-32)); }
+.cutie { composes: cutie from '../../../shared/ui/Suprafete.module.css'; position: relative; border-radius: var(--radius-2xl); }
+.panou { composes: cutie; padding: clamp(var(--space-16), 3vw, var(--space-32)); }
 
-.picatura { composes: picatura from '../../../shared/ui/Sticla.module.css'; }
+.picatura { composes: picatura from '../../../shared/ui/Suprafete.module.css'; }
 .contur { composes: picatura; min-height: 44px; padding: var(--space-8) var(--space-16); border-radius: var(--radius-pill); font-size: var(--fs-lg); font-weight: 700; }
 
 /* Mișcarea unui lichid: pleacă repede, trece puțin de țintă, se așază. */

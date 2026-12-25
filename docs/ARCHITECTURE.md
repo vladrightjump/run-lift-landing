@@ -121,8 +121,7 @@ spațiu, un colț, o umbră, o durată sau un prag scrise de mână și la o var
 Textul pentru cititoare de ecran folosește `Ascuns.module.css`.
 
 Un bloc al site-ului care apare și în previzualizările din admin (`EditorialPageBlock`,
-`OnlineTrainingSection`, `CardSaptamana`) poartă `data-tema="public"`: ia culorile publice
-oriunde e pus.
+`OnlineTrainingSection`, `CardSaptamana`) nu are nevoie de nimic în plus: paleta e aceeași.
 
 Modulele comune se importă înaintea modulului propriu, legat ca `styles`, pentru
 ca suprascrierile cu specificitate egală să păstreze ordinea. Piesele comune ale

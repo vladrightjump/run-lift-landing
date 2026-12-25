@@ -1,10 +1,12 @@
 # Sistemul de design
 
-Site-ul și adminul folosesc aceleași nume de jetoane și aceleași componente. Diferă doar
-valorile: site-ul e închis și aerisit, adminul e luminos și strâns.
+Site-ul, contul și adminul au aceeași paletă, aceeași literă și aceleași componente: tema „linii".
+Diferă doar densitatea, mai strânsă în admin, și butonul principal: portocaliu pe site, cerneală
+în admin. Evenimentul și înscrierea rămân deocamdată pe tema închisă, cu lime.
 
-- Valorile publice: [`tokens.css`](../src/shared/styles/tokens.css).
-- Valorile adminului, sub aceleași nume: [`RadacinaAdmin.module.css`](../src/features/admin/components/RadacinaAdmin.module.css).
+- Valorile publice, cu tema închisă și `[data-forma='linii']`: [`tokens.css`](../src/shared/styles/tokens.css).
+- Câmpul, lista, bifa, glisorul și `<details>`: [`controale.css`](../src/shared/styles/controale.css).
+- Densitatea și culorile proprii adminului: [`RadacinaAdmin.module.css`](../src/features/admin/components/RadacinaAdmin.module.css).
 - Garda: [`jetoaneCss`](../tests/unit/jetoaneCss.test.ts). Pică la o valoare scrisă de mână.
 
 Componentele nu știu pe ce temă stau. O componentă care are nevoie de altă culoare în admin
@@ -17,9 +19,8 @@ cere un jeton cu alt înțeles (`--color-action`), nu verifică unde se află.
 | `--color-bg`, `-surface`, `-surface-hover` | fundalul paginii, al unei cutii, al unui rând sub mouse | |
 | `--color-border`, `-border-control` | linia de despărțire; conturul unui câmp sau buton | |
 | `--color-text`, `-text-soft`, `-muted` | textul, textul secundar, explicațiile | |
-| `--color-accent`, `-accent-soft`, `-on-accent` | lime, varianta ei stinsă, textul de pe ea | |
-| `--fill-accent` | limele lichid: cardul important și butonul de sticlă ales | |
-| `--color-action`, `-on-action` | butonul principal: lime pe site, cerneală în admin | |
+| `--color-accent`, `-accent-soft`, `-on-accent` | portocaliu (lime pe tema închisă), varianta lui stinsă, textul de pe el | |
+| `--color-action`, `-on-action` | butonul principal: portocaliu pe site, cerneală în admin | |
 | `--color-warn`, `-danger`, `-danger-strong`, `-danger-soft` | atenție, eroare, ștergere | |
 | `--fs-*` | mărimea textului | `3xs` 10 · `2xs` 11 · `xs` 12 · `sm` 13 · `md` 14 · `lg` 15 · `xl` 16 · `2xl` 17 · `3xl` 18 · `4xl` 20 · `5xl` 22 · `6xl` 24 · `7xl` 28 · `8xl` 34 |
 | `--space-N` | spații; `N` e valoarea în pixeli | 2 4 6 8 10 12 14 16 20 24 28 32 40 48 64 |
@@ -27,7 +28,7 @@ cere un jeton cu alt înțeles (`--color-action`), nu verifică unde se află.
 | `--shadow-*` | umbre | `raised`, `overlay`, `accent`, `focus` |
 | `--dur-*`, `--ease-*` | mișcare | `fast` 150 · fără sufix 200 · `slow` 300 · `reveal` 600 ms; `out`, `spring` |
 | `--control-*`, `--button-*`, `--card-*` | mărimile controalelor, diferite pe site și în admin | |
-| `--font-body`, `--font-display` | Archivo pentru text, Anton pentru titluri; Wix Madefor Display pe homepage | |
+| `--font-body`, `--font-display` | Wix Madefor Display; Archivo și Anton pe tema închisă | |
 
 Adminul are în plus câteva culori proprii (`--color-ink`, `--color-input`, `--color-graph`…).
 O pagină publică nu le poate cere: garda pică.
@@ -59,14 +60,19 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `FormError` | eroarea întregului formular | |
 | `FormResult` | răspunsul care ia locul formularului trimis | `titleLevel` |
 | `Card` | o cutie | `highlighted`; `as`: `div`, `section`, `article` |
-| `Tabs` | taburi după modelul WAI-ARIA | `variant`: `large`, `line`, `glass` |
+| `DateField`, `CampTimp` | o dată, o oră sau amândouă; `DateField` vine cu eticheta lui | `type`: `date`, `time`, `datetime-local` |
+| `CampNumar` | un număr, cu minus și plus | |
+| `Comutator` | ceva pornit sau oprit, care se aplică pe loc | |
+| `Segmente` | câteva vederi sau formate lipite; cu `multe`, se pot aprinde mai multe | `multe` |
+| `Calendar`, `Ceas` | piesele din care e făcut `CampTimp`, când stau direct în pagină | |
+| `Tabs` | taburi după modelul WAI-ARIA | `variant`: `large`, `line`, `plutitor` |
 | `SectionHead` | titlul numerotat al unei secțiuni publice | |
 | `Dialog` | confirmare sau formular scurt peste pagină, cu focusul ținut înăuntru | `rol`: `dialog`, `alertdialog` |
 | `MeniuActiuni`, `GrupRadio` | acțiunile unui rând și o alegere din câteva, în admin | |
 | `Icon` | pictogramele | `marime` |
 | `Toast`, `ToastAdmin` | mesajul scurt de pe site; cel din admin poate avea „Anulează” | |
 | `AccessLayout`, `CadruScurt` | cadrul paginilor de autentificare; cel al paginilor scurte deschise din email | |
-| `PaginaSticla`, `BaraSticla` | fondul cu lumină al unei pagini de sticlă și bara ei de sus | `lunga` pe `PaginaSticla` |
+| `Pagina`, `Bara` | fondul unei pagini publice, cu turnanta din colț, și bara ei de sus | |
 
 `compact` pe `Button`, câmpuri și `Card` dă litere de text și colțuri rotunjite: ecranele de
 cont și adminul. Fără el, butonul are litere de afiș, ca pe site.
@@ -74,40 +80,40 @@ cont și adminul. Fără el, butonul are litere de afiș, ca pe site.
 Nu există componente pentru tabele sau insigne: fiecare tabel din admin are altă structură, iar
 o componentă comună ar fi ascuns-o. Dacă apar două la fel, atunci se scoate una.
 
-### Sticla
+### Tema „linii"
 
-Sănătate și paginile publice, fără homepage, eveniment și înscriere, au suprafețe de sticlă, din
-[`Sticla.module.css`](../src/shared/ui/Sticla.module.css). O componentă le compune în clasa ei,
-care dă colțurile și locul: `.panou { composes: sticla from '…/Sticla.module.css'; }`.
+O pagină publică stă în `Pagina`, care pune `data-forma="linii"`; în admin, atributul stă pe
+`<html>`. El schimbă doar jetoane, deci componentele nu întreabă pe ce pagină sunt.
 
-| Clasă | Pentru ce |
-| --- | --- |
-| `sticla` | panoul translucid, peste o lumină lină |
-| `mata` | neclaritatea din spate, doar peste o fotografie sau un grafic; costă la fiecare cadru |
-| `picatura` | butonul de sticlă; cu `aria-pressed` se umple cu lime |
-| `pastila` | un link sau un buton scurt, scris pe o picătură |
-| `lime` | cardul plin, unul singur pe ecran |
-| `glisor` | `<input type="range">` |
-
-O pagină de sticlă stă în `PaginaSticla`, care pune `data-forma="sticla"`. Atributul schimbă doar
-jetoanele de formă (`--button-*`, `--field-*`, `--label-*`, `--card-*`, `--section-*`), deci
-`Button`, `Field`, `Card` și `SectionHead` devin de sticlă fără vreo variantă nouă. O componentă
-citește jetonul și nu întreabă pe ce pagină e. Lățimea conținutului vine din `cadru`
-([`CadruSticla.module.css`](../src/shared/ui/CadruSticla.module.css)).
-
-### Linii
-
-Homepage-ul grupului are `data-forma="linii"`: fond alb rece, cerneală grafit, portocaliu și
-Wix Madefor Display, fără sticlă. Tema schimbă culorile, fonturile și jetoanele `--glass-*` și
-`--drop-*`, deci `Button`, `BaraSticla`, `sticla` și `picatura` devin plate fără variante noi.
-
+- **Ce e ales** e cerneală plină, cu un semn portocaliu (`--semn-ales`). **Ce e acum** e portocaliu.
 - Portocaliul stă pe suprafețe, linii și semne. Ca text mic nu are destul contrast pe alb; pe el
-  se scrie cu cerneală.
-- `--lane-line` e linia culoarelor: sus, pe pista săptămânii și în subsol.
-- Mișcarea stă în [`miscare.ts`](../src/features/landing/lib/miscare.ts): `useAparut` pornește o
+  se scrie cu cerneală. Un link e cerneală, subliniat cu portocaliu (`--link-line`).
+- Eroarea și ștergerea sunt roșu rece, ca să nu semene cu portocaliul.
+- Un panou de cerneală poartă `data-fond="cerneala"`: butoanele și textul din el se inversează singure.
+- `--lane-line` e linia culoarelor: turnanta din colț, pista săptămânii și subsolul.
+
+[`Suprafete.module.css`](../src/shared/ui/Suprafete.module.css) are suprafețele pe care o componentă
+le compune în clasa ei: `cutie` (panoul alb), `mata` (lasă să se vadă ce e dedesubt, doar peste o
+fotografie sau un grafic), `picatura` și `pastila` (butonul scurt), `aprins` (cardul portocaliu, unul
+singur pe ecran). Lățimea conținutului vine din `cadru`
+([`Cadru.module.css`](../src/shared/ui/Cadru.module.css)).
+
+### Mișcarea
+
+- Sub mouse, culoarea trece prin buton ca pe un culoar (`--button-run`). În câmpul în care scrii,
+  linia portocalie se întinde pe dedesubt (`--field-run`).
+- Ce e ales alunecă de la un loc la altul: pastila din `Segmente` și `Tabs`, discul din `Calendar`,
+  alergătorii din `Ceas`.
+- Pe homepage, [`miscare.ts`](../src/features/landing/lib/miscare.ts): `useAparut` pornește o
   secțiune când ajunge pe ecran, `useLaDerulare` leagă o valoare CSS de derulare, iar `useViteza`
-  grăbește coloanele de fotografii. Cu mișcarea redusă, totul e la vedere de la început.
-- Blocurile publicate din admin rămân pe tema închisă, într-un panou cu `data-tema="public"`.
+  grăbește coloanele de fotografii.
+- Cu mișcarea redusă, totul e la locul lui de la început.
+
+### Data, ora și numerele
+
+`CampTimp` și `CampNumar` țin dedesubt câmpul browserului, cu valoarea, validarea și tastatura lui.
+Deasupra, data se citește în română, iar clicul deschide calendarul ori ceasul nostru: lângă câmp pe
+calculator, foaie de jos pe telefon. Din taste se deschid cu Alt și săgeata în jos, F4 sau spațiu.
 
 Cadranul din Sănătate își ia geometria din [`inel.ts`](../src/shared/lib/inel.ts): un tur are 24 de
 unități, ca orele unei zile. Pista de pe homepage o are pe a ei, în
@@ -139,6 +145,5 @@ unități, ca orele unei zile. Pista de pe homepage o are pe a ei, în
 - **O culoare sau o mărime peste tot:** schimbi jetonul. Dacă e culoare, verifică și valoarea din
   tema adminului; garda cere ca fiecare culoare publică să aibă pereche.
 - **O nuanță nouă:** caută întâi un jeton cu același înțeles. Dacă nu există, adaugă-l în ambele teme.
-- **Un bloc al site-ului care apare și în admin** poartă `data-tema="public"` și își păstrează culorile.
 - **Orice schimbare vizuală:** `npm run capturi` fotografiază fiecare pagină înainte și după, la
   390 și 1440px, și arată diferențele. O pagină sau o stare nouă înseamnă un rând în `tests/capturi/`.
