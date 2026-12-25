@@ -31,7 +31,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Invitația de administrator — de aplicat
+## Invitația de administrator — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-invitatie-admin](supabase/sql/supabase-migration-invitatie-admin.sql) adaugă tabelul `admin_invites`, funcțiile interne `google_profile` și `google_delegate` și înlocuiește `google_exchange` și `admin_organizer`. Un administrator numit poate intra la `/admin` cu Google. Pașii pentru organizator sunt în [google-signin.md](docs/features/google-signin.md).
 
