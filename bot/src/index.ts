@@ -7,7 +7,8 @@ import { botFailure, unreportedFailure } from "./lib/log.js";
 import { syncMemberships } from "./lib/membership.js";
 import express from "express";
 import cron from "node-cron";
-import { handleUpdate, registerMemberMenu, registerOrganizerMenu, type TgUpdate } from "./webhook.js";
+import { handleUpdate, registerMemberMenu, registerOrganizerMenu } from "./webhook.js";
+import { webhookRoute } from "./webhook-route.js";
 import { organizerIds } from "./lib/organizers.js";
 import { sendPoll, wasPollAccepted } from "./jobs/send-poll.js";
 import { morningSummary } from "./jobs/morning-summary.js";
@@ -54,16 +55,7 @@ app.get("/health", (_req, res) => {
 
 app.get("/monitoring/status", monitorStatusRoute(monitorToken, monitor.status));
 
-app.post("/telegram/webhook", express.json(), async (req, res) => {
-  const secret = req.header("x-telegram-bot-api-secret-token");
-  if (!secret || secret !== process.env.TELEGRAM_WEBHOOK_SECRET) {
-    return res.status(401).json({ ok: false });
-  }
-
-  const ok = await handleUpdate(req.body as TgUpdate);
-  if (!ok) return res.status(500).json({ ok: false }); // Telegram will retry
-  return res.json({ ok: true });
-});
+app.post("/telegram/webhook", ...webhookRoute(process.env.TELEGRAM_WEBHOOK_SECRET, handleUpdate, () => {}));
 
 app.listen(PORT, () => {
   console.log(`[server] webhook listening on :${PORT}`);
