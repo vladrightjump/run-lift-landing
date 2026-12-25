@@ -57,9 +57,10 @@ test('homepage-ul grupului: fotografiile curg, se opresc din buton și se deschi
   const start = await sus();
   await expect.poll(sus).toBeLessThan(start);
   await galerie.getByRole('button', { name: 'Oprește mișcarea fotografiilor' }).click();
+  // Pauza prinde la următorul cadru, deci poziția mai poate aluneca cu o fracțiune de pixel; în mers ar face vreo 5 px.
   const oprit = await sus();
   await page.waitForTimeout(300);
-  expect(await sus()).toBe(oprit);
+  expect(await sus()).toBeCloseTo(oprit, 0);
   await galerie.getByRole('listitem').first().getByRole('button').click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
