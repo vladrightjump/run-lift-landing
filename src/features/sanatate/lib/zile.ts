@@ -1,4 +1,3 @@
-import { FUS } from '../../../shared/lib/formatare';
 import type { AntrenamentCeas, DateCeas, Faza, Noapte } from '../data/api';
 
 /** Pagina lucrează cu 90 de zile la rând: ultima e azi. O zi fără ceas are valori `null`. */
@@ -126,13 +125,6 @@ export function axa(v: number[], pas: number): { jos: number; sus: number; trept
     if ((sus - jos) / p <= 4) return { jos, sus, trepte: Array.from({ length: (sus - jos) / p + 1 }, (_, k) => jos + k * p) };
   }
 }
-
-const oraFmt = new Intl.DateTimeFormat('en-GB', { timeZone: FUS, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-/** Ora de la Chișinău, cu zecimale: 16:30 e 16,5. */
-export const oraLaChisinau = (ms: number) => {
-  const [h, m] = oraFmt.format(ms).split(':').map(Number);
-  return h + m / 60;
-};
 
 /** Unde să stea lupa când alegi o zi: ultima măsurătoare de azi, mijlocul antrenamentului sau trezirea. */
 export function oraDePornire(zi: Zi, acum: number | null) {

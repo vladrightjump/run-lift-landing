@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Portal } from '../../../shared/lib/member';
-import { aziLaChisinau, ziCuAn } from '../lib/date';
+import { aziLaChisinau } from '../../../shared/lib/formatare';
+import { ziCuAn } from '../lib/date';
 import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 import styles from './JurnalOnline.module.css';

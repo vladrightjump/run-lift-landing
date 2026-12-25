@@ -1,5 +1,3 @@
-import { FUS } from '../../../shared/lib/formatare';
-
 /** Zilele de calendar vin ca `YYYY-MM-DD`; amiaza UTC le ține în aceeași zi oriunde. */
 const zi = (iso: string) => new Date(iso + 'T12:00:00Z');
 const forma = (optiuni: Intl.DateTimeFormatOptions) => {
@@ -21,6 +19,3 @@ export function vechime(din: string, azi: string): string | undefined {
   const luni = total % 12;
   return [ani && (ani === 1 ? '1 an' : `${ani} ani`), luni && (luni === 1 ? '1 lună' : `${luni} luni`)].filter(Boolean).join(' și ');
 }
-
-const aziFmt = new Intl.DateTimeFormat('en-CA', { timeZone: FUS });
-export const aziLaChisinau = (acum = Date.now()) => aziFmt.format(acum);

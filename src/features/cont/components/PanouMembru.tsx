@@ -3,7 +3,7 @@ import type { Portal } from '../../../shared/lib/member';
 import { TabSanatate, raspunsulMarcii, useSanatate } from '../../sanatate';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePanou } from '../data/usePanou';
-import { aziLaChisinau } from '../lib/date';
+import { aziLaChisinau } from '../../../shared/lib/formatare';
 import { progres } from '../lib/progres';
 import { Antet } from './Antet';
 import { Taburi, type Tab } from './Taburi';

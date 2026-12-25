@@ -1,10 +1,11 @@
 import { useMemo, useState, type CSSProperties } from 'react';
+import { oraLaChisinau } from '../../../shared/lib/formatare';
 import type { Training } from '../../../shared/lib/member';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
 import type { DateCeas } from '../data/api';
 import type { Sanatate } from '../data/useSanatate';
-import { AZI, fataDeObicei, oraLaChisinau, pulsMaxim, ZILE_CEAS, zilele } from '../lib/zile';
+import { AZI, fataDeObicei, pulsMaxim, ZILE_CEAS, zilele } from '../lib/zile';
 import { ceas } from '../lib/text';
 import { AtunciSiAcum } from './AtunciSiAcum';
 import { Cadran } from './Cadran';
