@@ -8,7 +8,7 @@
 | --- | --- |
 | Următoarele antrenamente | Rândurile din `public.training_sessions`; zilele fără rând se calculează din setările botului |
 | Cine vine | Prenumele celor cu răspunsul „Vin”, vizibile numai celor din grup |
-| Luna, totalul, seria, insignele, calendarul | Confirmările cu „Vin” din grup sau de pe site. Nu sunt o prezență verificată |
+| Luna, totalul, seria, realizările, calendarul | Confirmările cu „Vin” din grup sau de pe site. Nu sunt o prezență verificată |
 | De cât timp e în grup | Data la care a apărut în listă; fără legătură cu Telegram, data contului |
 | Lista de obiective | `runlift.member_goals`, câte un rând pentru fiecare; cele active au 400 de caractere cu totul. Organizatorii le văd și răspund la ele |
 | Obiectivul lunar și recordurile | Tabele private ale contului. Organizatorii nu le văd în admin |
@@ -35,6 +35,20 @@ Fără legătură se văd programul și cine vine, dar nu se poate răspunde și
 - **L-am atins** mută obiectivul la „Obiective atinse”. De acolo poate fi redeschis sau șters.
 - `member_accounts.goal` rămâne lista celor active, câte unul pe rând. Triggerele țin cele două la zi, oricare s-ar schimba.
 - Dacă un obiectiv din bot nu mai încape în cele 400 de caractere ale contului, îl văd doar organizatorii.
+
+## Realizările
+
+Stau în **Progres → Realizări**: întâi cele obținute, cu ziua lor, apoi ce urmează și cât mai e. Le văd doar omul și organizatorii, în admin, la **Membrii grupului → Profil**. Botul nu le anunță nici în grup, nici în privat.
+
+| Realizare | Când se obține |
+| --- | --- |
+| Total | La primul antrenament, apoi la 10, 25, 50, 75, 100, 150 și 200 |
+| Săptămâni la rând | La 4, 12 și 26 de săptămâni cu cel puțin un antrenament. O săptămână fără antrenamente ținute nu rupe seria |
+| Toată luna | Pe 1 ale lunii următoare, dacă a venit la toate antrenamentele lunii și au fost cel puțin patru |
+
+- Se numără „Vin” la un antrenament care a avut loc. Un antrenament anulat nu contează, iar o corectură a prezenței schimbă și realizările, fiindcă ele se calculează la fiecare deschidere. Nu e nimic salvat în bază.
+- Luna de acum apare la „Urmează” doar cât timp omul a venit la toate. După un antrenament ratat dispare, fără vreun mesaj.
+- Regulile sunt în [`realizari.ts`](../../src/shared/lib/realizari.ts), aceleași pentru cont și admin.
 
 ## Feedbackul
 

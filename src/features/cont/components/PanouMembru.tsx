@@ -5,6 +5,7 @@ import { useNow } from '../../../shared/lib/useNow';
 import { usePanou } from '../data/usePanou';
 import { aziLaChisinau } from '../../../shared/lib/formatare';
 import { progres } from '../../../shared/lib/prezente';
+import { realizari } from '../../../shared/lib/realizari';
 import { Antet } from './Antet';
 import { Taburi, type Tab } from './Taburi';
 import { TabAcum } from './TabAcum';
@@ -30,6 +31,7 @@ export function PanouMembru({ member, update, join, logout }: {
   const acum = useNow(30_000);
   const azi = aziLaChisinau(acum);
   const cifre = useMemo(() => panou?.linked ? progres(panou.trainings, azi) : undefined, [panou, azi]);
+  const reusite = useMemo(() => panou?.linked ? realizari(panou.trainings, azi) : undefined, [panou, azi]);
 
   const alege = (nou: Tab) => {
     setTab(nou);
@@ -47,7 +49,7 @@ export function PanouMembru({ member, update, join, logout }: {
     <Antet member={member} panou={panou} azi={azi} editeaza={() => editeaza()} />
     <Taburi activ={activ} alege={alege} panouri={{
       acum: <TabAcum {...comun} alege={alege} cereGrup={() => editeaza(true)} />,
-      progres: <TabProgres {...comun} azi={azi} />,
+      progres: <TabProgres {...comun} reusite={reusite} azi={azi} />,
       sanatate: sanatate.acces && <TabSanatate sursa={sanatate} acum={acum} azi={azi} urmatoarele={panou?.upcoming ?? []} />,
       grup: <TabGrup {...comun} cereGrup={() => editeaza(true)} />,
       cont: <TabCont member={member} sursa={sursa} update={update} cere={cere} setCere={setCere} prenume={prenume} logout={logout} />,

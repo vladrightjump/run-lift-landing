@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { citesteTimp, insigne, panaLa, recorduri, scrieTimp } from './progres';
-
-it('dă insignele la prag și arată cât mai e', () => {
-  const lista = insigne({ luna: 0, total: 12, serie: 0, serieMaxima: 3 });
-  expect(lista.filter((i) => i.obtinuta).map((i) => i.cifra)).toEqual(['1', '10']);
-  expect(lista.find((i) => i.nume === '4 săptămâni la rând')).toMatchObject({ facut: 3, obtinuta: false });
-});
+import { citesteTimp, panaLa, recorduri, scrieTimp } from './progres';
 
 describe('recordurile', () => {
   const r = (id: string, seconds: number, done_on: string) => ({ id, kind: 'run_5k', seconds, done_on });

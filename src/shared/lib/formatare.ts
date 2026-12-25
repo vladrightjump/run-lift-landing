@@ -95,5 +95,7 @@ export const dinCalendar = (optiuni: Intl.DateTimeFormatOptions) => {
 export const ziuaSaptamanii = dinCalendar({ weekday: 'long' });
 /** „29 dec" */
 export const ziScurta = dinCalendar({ day: 'numeric', month: 'short' });
+/** „29 dec. 2026" */
+export const ziCuAn = dinCalendar({ day: 'numeric', month: 'short', year: 'numeric' });
 /** „decembrie 2026" */
 export const lunaCuAn = dinCalendar({ month: 'long', year: 'numeric' });

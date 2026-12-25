@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Goal } from '../../../shared/lib/member';
 import { MAX_OBIECTIVE } from '../../../shared/lib/obiective';
 import type { Panou } from '../data/usePanou';
-import { ziCuAn } from '../lib/date';
+import { ziCuAn } from '../../../shared/lib/formatare';
 import { Field } from '../../../shared/ui/Field';
 import { Button } from '../../../shared/ui/Button';
 import { Mesaj, type Raspuns } from './Mesaj';

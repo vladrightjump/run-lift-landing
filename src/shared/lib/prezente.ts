@@ -2,10 +2,10 @@
  * Cifrele panoului, calculate din antrenamentele ținute. Aceleași reguli ca `/eu` din bot
  * (`bot/src/lib/stats.ts`): „a venit" înseamnă „Vin" la un antrenament care a avut loc.
  */
-type Zi = { date: string; came: boolean };
+export type Zi = { date: string; came: boolean };
 
 /** Lunea săptămânii, `YYYY-MM-DD`. Datele sunt zile de calendar, citite ca UTC. */
-const luni = (iso: string): string => {
+export const luni = (iso: string): string => {
   const d = new Date(iso + 'T00:00:00Z');
   return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
 };

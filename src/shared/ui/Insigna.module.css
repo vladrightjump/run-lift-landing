@@ -1,0 +1,19 @@
+.insigna { display: block; flex: none; width: 3.75rem; height: 3.75rem; overflow: visible; }
+.disc { fill: var(--color-text); }
+.linie { fill: none; stroke: var(--color-border); stroke-width: 4; }
+.linie[data-plina=true] { stroke: var(--color-text); }
+.insigna[data-obtinuta=true] .linie { stroke: var(--color-accent); }
+.alergator { fill: var(--color-accent); }
+.insigna text { fill: var(--color-muted); font: var(--display-weight) var(--fs-4xl) var(--font-display); letter-spacing: var(--display-spacing); font-variant-numeric: tabular-nums; }
+.insigna text[data-lung=true] { font-size: var(--fs-lg); }
+.insigna[data-obtinuta=true] text { fill: var(--color-bg); }
+
+/* Turul de felicitare: alergătorul pleacă de sus și aprinde pista în urma lui, o singură dată. */
+@media (prefers-reduced-motion: no-preference) {
+  .insigna[data-noua] .linie { animation: aprinde 200ms calc(300ms + var(--i, 0) * 1400ms) backwards; }
+  .insigna[data-noua] .alergator { transform-origin: 32px 32px; animation: tur 1400ms 300ms linear backwards, dispare 200ms 1700ms forwards; }
+}
+@media (prefers-reduced-motion: reduce) { .insigna[data-noua] .alergator { display: none; } }
+@keyframes aprinde { from { stroke: var(--color-border); } }
+@keyframes tur { from { transform: rotate(-360deg); } }
+@keyframes dispare { to { opacity: 0; } }

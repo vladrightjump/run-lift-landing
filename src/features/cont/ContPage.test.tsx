@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { antrenament, member, obiectiv, panou, session } from '../../../tests/support/builders/member';
@@ -197,6 +197,14 @@ it('când panoul nu răspunde, restul contului rămâne folosibil', async () => 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Reîncarcă' })).toBeTruthy(), { timeout: 5000 });
   fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
   expect(screen.getByRole('button', { name: 'Salvează profilul' })).toBeTruthy();
+});
+
+it('arată realizările, cu ziua lor, și ce urmează', async () => {
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: '2026-07-21', came: true }, { date: '2026-07-23', came: false }] }));
+  await screen.findAllByText('Progresul meu');
+  fireEvent.click(screen.getByRole('tab', { name: 'Progres' }));
+  expect(within(screen.getByRole('list', { name: 'Obținute' })).getByText('Primul antrenament').textContent).toMatch(/21 iul/);
+  expect(within(screen.getByRole('list', { name: 'Urmează' })).getByText('10 antrenamente').textContent).toMatch(/1 din 10/);
 });
 
 it('salvează obiectivul și rezultatele', async () => {

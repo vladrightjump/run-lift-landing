@@ -26,3 +26,8 @@ export const panou = (rest: Partial<Dashboard> = {}): Dashboard => ({
   user_id: session.user.id, linked: false, left_group: false, telegram_name: null, member_status: null, messages: null, member_since: '2026-07-21',
   goals: [], goal: 8, upcoming: [], trainings: [], event: null, results: [], link: null, ...rest,
 });
+
+/** Marțea și joia, de la 21 iulie până la 6 octombrie, cu o absență în august: toate felurile de realizări. */
+export const antrenamenteRegulate = Array.from({ length: 78 }, (_, i) => new Date(Date.parse('2026-07-21') + i * 86_400_000))
+  .filter((z) => [2, 4].includes(z.getUTCDay()))
+  .map((z) => z.toISOString().slice(0, 10)).map((date) => ({ date, came: date !== '2026-08-13' }));

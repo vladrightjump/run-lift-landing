@@ -1,17 +1,4 @@
 import type { ResultRow } from '../../../shared/lib/member';
-import type { Progres } from '../../../shared/lib/prezente';
-
-const INSIGNE = [
-  { nume: 'Primul antrenament', cifra: '1', prag: 1, din: 'total' },
-  { nume: '10 antrenamente', cifra: '10', prag: 10, din: 'total' },
-  { nume: '25 de antrenamente', cifra: '25', prag: 25, din: 'total' },
-  { nume: '50 de antrenamente', cifra: '50', prag: 50, din: 'total' },
-  { nume: '4 săptămâni la rând', cifra: '4', prag: 4, din: 'serieMaxima' },
-  { nume: '12 săptămâni la rând', cifra: '12', prag: 12, din: 'serieMaxima' },
-] as const;
-
-export const insigne = (p: Progres) =>
-  INSIGNE.map((i) => ({ ...i, facut: Math.min(p[i.din], i.prag), obtinuta: p[i.din] >= i.prag }));
 
 export const PROBE: Record<string, string> = {
   hyrox: 'HYROX, cursa completă',

@@ -41,7 +41,7 @@ function Cifra({ valoare, text }: { valoare: number; text: string }) {
 export function CardProgres({ sursa, cifre, conectare = true }: { sursa: Panou; cifre?: Progres; conectare?: boolean }) {
   const panou = sursa.panou!;
   return <section className={kit.sectiune} aria-label="Progresul meu"><h2>Progresul meu</h2>
-    {!cifre ? <div className={styles.gol}><p>Antrenamentele tale sunt numărate în grupul de Telegram. Conectează-l și vezi aici luna, seria și insignele.</p>
+    {!cifre ? <div className={styles.gol}><p>Antrenamentele tale sunt numărate în grupul de Telegram. Conectează-l și vezi aici luna, seria și realizările.</p>
         {conectare && <ConectareTelegram sursa={sursa} text="Conectează Telegram" />}</div>
       : !cifre.total ? <p>Primul antrenament confirmat pornește numărătoarea. Apasă „Vin” și ne vedem acolo.</p>
       : <div className={styles.randuri}>
