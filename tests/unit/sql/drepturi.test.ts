@@ -108,6 +108,7 @@ describe('funcțiile de admin cer un token de sesiune', () => {
                 + (select count(*) from public.bot_config)
                 + (select count(*) from public.bot_actions)
                 + (select count(*) from public.telegram_unmatched)
+                + (select sum(revision) from runlift.achievement_settings)
                 + (select count(*) from runlift.site_pages)
                 + (select count(*) from runlift.online_program)
                 + (select count(*) from runlift.telegram_feedback_invites) as n`
@@ -155,6 +156,8 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     // pe care site-ul le arată oricum public.
     'public_homepage',
     'public_group_home_settings',
+    // Pragurile și textele realizărilor. Nimic despre oameni.
+    'public_achievement_settings', 'admin_set_achievement_settings',
     'admin_accounts', 'admin_organizer', 'admin_set_password', 'admin_noutati', 'admin_goals', 'admin_goal_reply',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).

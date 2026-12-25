@@ -50,6 +50,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
+## Regulile realizărilor — 25 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-reguli-realizari](supabase/sql/supabase-migration-reguli-realizari.sql) adaugă tabelul `runlift.achievement_settings`, cu un singur rând, și două funcții: `public_achievement_settings()`, pe care o citesc contul și adminul, și `admin_set_achievement_settings(uuid, integer, jsonb)`, care cere sesiune de admin și refuză o salvare făcută peste a altcuiva. Nu schimbă nimic existent și nu conține date despre oameni.
+
+**Ordinea:** migrarea, apoi merge-ul. Fără ea, site-ul merge ca înainte, dar nu arată nicio realizare.
+
+**Întoarcere:** `drop function runlift.admin_set_achievement_settings(uuid, integer, jsonb); drop function runlift.public_achievement_settings(); drop table runlift.achievement_settings;`. Se pierd doar regulile schimbate din admin.
+
 ## Noutățile din admin — 25 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-admin-noutati](supabase/sql/supabase-migration-admin-noutati.sql) adaugă `runlift.admin_noutati(uuid)`: ce s-a întâmplat în ultimele 14 zile (veniri la antrenament, probe, întrebări, înscrieri, renunțări, păreri, obiective, conturi, cereri de acces), pentru notificările și clopoțelul din admin. Doar citește și cere sesiune de admin, ca restul funcțiilor `admin_*`. Nu schimbă niciun tabel. O părere ajunge numai ca zi, fără text, notă sau id, ca să rămână anonimă.

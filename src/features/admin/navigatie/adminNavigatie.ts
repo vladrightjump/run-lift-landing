@@ -134,6 +134,15 @@ export const ZONE: ZonaRegistru[] = [
         }],
       },
       {
+        cheie: 'realizari',
+        eticheta: 'Realizări',
+        ecrane: [{
+          cheie: 'grup-realizari',
+          eticheta: 'Realizări',
+          descriere: 'La ce praguri primesc membrii o insignă și ce scrie în felicitare',
+        }],
+      },
+      {
         cheie: 'feedback',
         eticheta: 'Feedback',
         ecrane: [{

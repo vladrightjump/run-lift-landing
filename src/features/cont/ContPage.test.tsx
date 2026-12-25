@@ -234,8 +234,27 @@ it('arată realizările, cu ziua lor, și ce urmează', async () => {
   serverPanou(inGrup, panou({ linked: true, trainings: [{ date: '2026-07-21', came: true }, { date: '2026-07-23', came: false }] }));
   await screen.findAllByText('Progresul meu');
   fireEvent.click(screen.getByRole('tab', { name: 'Progres' }));
-  expect(within(screen.getByRole('list', { name: 'Obținute' })).getByText('Primul antrenament').textContent).toMatch(/21 iul/);
+  expect(within(await screen.findByRole('list', { name: 'Obținute' })).getByText('Primul antrenament').textContent).toMatch(/21 iul/);
   expect(within(screen.getByRole('list', { name: 'Urmează' })).getByText('10 antrenamente').textContent).toMatch(/1 din 10/);
+});
+
+it('urmează regulile din admin: textele lor, și nimic cât timp realizările sunt ascunse', async () => {
+  const date = panou({ linked: true, trainings: [{ date: mutaZile(aziLaChisinau(), -1), came: true }] });
+  const reguli = { active: true, lista: [{ fel: 'total', prag: 1, nume: 'Bun venit', urare: 'Prima tură e gata!', activa: true }] };
+  const cuReguli = (settings: object) => rpcHandler('public_achievement_settings', () => HttpResponse.json({ revision: 1, settings }));
+  server.use(cuReguli(reguli));
+  serverPanou(inGrup, date);
+  expect(await screen.findByText('Prima tură e gata!')).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: 'Progres' }));
+  expect(screen.getByText('Bun venit')).toBeTruthy();
+  cleanup();
+  const citite = vi.fn();
+  server.use(rpcHandler('public_achievement_settings', () => { citite(); return HttpResponse.json({ revision: 2, settings: { ...reguli, active: false } }); }));
+  serverPanou(inGrup, date);
+  await screen.findAllByText('Progresul meu');
+  await waitFor(() => expect(citite).toHaveBeenCalled());
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Realizări' })).toBeNull();
 });
 
 it('salvează obiectivul și rezultatele', async () => {

@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { aziLaChisinau, ziLunaOra } from '../../../../shared/lib/formatare';
 import { realizari } from '../../../../shared/lib/realizari';
+import { useReguliRealizari } from '../../../../shared/lib/reguliRealizari';
 import { useNow } from '../../../../shared/lib/useNow';
 import { Dialog } from '../../../../shared/ui/Dialog';
 import { Realizari } from '../../../../shared/ui/Realizari';
@@ -62,9 +63,10 @@ export const DialogProfilMembru = ({
     [dateSala, membru.id],
   );
   const acum = useNow(60_000);
+  const { reguli, eroare: faraReguli } = useReguliRealizari();
   const reusite = useMemo(
-    () => realizari(zileleMembrului(dateSala, membru.id, acum), aziLaChisinau(acum)),
-    [dateSala, membru.id, acum],
+    () => reguli && realizari(zileleMembrului(dateSala, membru.id, acum), aziLaChisinau(acum), reguli),
+    [dateSala, membru.id, acum, reguli],
   );
   const profil = date?.profil;
   const profilSalvat = profil === 'migrare_lipsa' ? null : profil;
@@ -110,9 +112,10 @@ export const DialogProfilMembru = ({
       <section>
         <div className={styles.titluActivitate}>
           <h3>Realizări</h3>
-          <span>Le mai vede doar membrul, în contul lui</span>
+          <span>{reguli?.active === false ? 'Ascunse în conturile membrilor' : 'Le mai vede doar membrul, în contul lui'}</span>
         </div>
-        {reusite.obtinute.length ? <Realizari {...reusite} subtitlu="h4" /> : <p>Încă niciun antrenament confirmat.</p>}
+        {!reusite ? <p role="status">{faraReguli ? 'Realizările nu s-au putut încărca.' : 'Se încarcă realizările…'}</p>
+          : reusite.obtinute.length ? <Realizari {...reusite} subtitlu="h4" /> : <p>Încă nicio realizare.</p>}
       </section>
       <section>
         <div className={styles.titluActivitate}>

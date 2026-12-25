@@ -6,6 +6,7 @@ import { usePanou } from '../data/usePanou';
 import { aziLaChisinau } from '../../../shared/lib/formatare';
 import { progres } from '../../../shared/lib/prezente';
 import { realizari } from '../../../shared/lib/realizari';
+import { useReguliRealizari } from '../../../shared/lib/reguliRealizari';
 import { Antet } from './Antet';
 import { Felicitare } from './Felicitare';
 import { Taburi, tabId, type Tab } from './Taburi';
@@ -32,7 +33,8 @@ export function PanouMembru({ member, update, join, logout }: {
   const acum = useNow(30_000);
   const azi = aziLaChisinau(acum);
   const cifre = useMemo(() => panou?.linked ? progres(panou.trainings, azi) : undefined, [panou, azi]);
-  const reusite = useMemo(() => panou?.linked ? realizari(panou.trainings, azi) : undefined, [panou, azi]);
+  const { reguli } = useReguliRealizari();
+  const reusite = useMemo(() => panou?.linked && reguli?.active ? realizari(panou.trainings, azi, reguli) : undefined, [panou, azi, reguli]);
 
   const alege = (nou: Tab) => {
     setTab(nou);

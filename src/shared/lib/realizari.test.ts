@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { proaspete, realizari } from './realizari';
+import { insignaRegulii, proaspete, realizari as calculeaza } from './realizari';
+import { cuListaGata, REGULI_IMPLICITE, type Fel, type Regula } from './reguliRealizari';
 
+const realizari = (zile: Parameters<typeof calculeaza>[0], azi: string, lista = REGULI_IMPLICITE.lista) => calculeaza(zile, azi, { active: true, lista });
+const regula = (fel: Fel, prag: number, rest: Partial<Regula> = {}): Regula => ({ fel, prag, nume: '', urare: '', activa: true, ...rest });
 const zi = (date: string, came = true) => ({ date, came });
 /** Marțea și joia, din `deLa`, `cate` antrenamente la rând. */
 const antrenamente = (deLa: string, cate: number) => {
@@ -63,4 +66,55 @@ it('felicită doar ce e nou și neînchis', () => {
   expect(nume(proaspete(obtinute, '2026-10-07'))).toEqual(['Toată luna septembrie', '10 antrenamente', '4 săptămâni la rând']);
   expect(nume(proaspete(obtinute, '2026-10-07', ['luna:2026-09', 'serie:4']))).toEqual(['10 antrenamente']);
   expect(proaspete(obtinute, '2027-02-01')).toEqual([]);
+});
+
+describe('regulile din admin', () => {
+  const zile = antrenamente('2026-09-01', 11);
+  it('schimbă pragurile și textele, în orice ordine ar fi scrise', () => {
+    const { obtinute, urmeaza } = realizari(zile, '2026-10-07', [
+      regula('total', 20), regula('total', 5, { nume: 'Cinci din cinci', urare: 'Bravo!' }), regula('luna', 4, { nume: 'Fără pauză în {luna}' }),
+    ]);
+    expect(obtinute.map((r) => [r.nume, r.urare, r.data])).toEqual([
+      ['Fără pauză în septembrie', 'Ai venit la toate antrenamentele din septembrie.', '2026-10-01'],
+      ['Cinci din cinci', 'Bravo!', '2026-09-15'],
+    ]);
+    expect(nume(urmeaza)).toEqual(['Fără pauză în octombrie', '20 de antrenamente']);
+  });
+
+  it('cele oprite nu se dau și nu apar la ce urmează', () => {
+    const { obtinute, urmeaza } = realizari(zile, '2026-10-07', [regula('total', 5, { activa: false }), regula('total', 20, { activa: false }), regula('luna', 4, { activa: false })]);
+    expect([...obtinute, ...urmeaza]).toEqual([]);
+  });
+
+  it('luna întreagă poate cere mai multe antrenamente', () => {
+    expect(nume(realizari(zile, '2026-10-07', [regula('luna', 9)]).obtinute)).toEqual(['Toată luna septembrie']);
+    expect(realizari(zile, '2026-10-07', [regula('luna', 10)]).obtinute).toEqual([]);
+  });
+
+  it('numără lunile întregi, chiar dacă insigna lunii e oprită', () => {
+    const treiLuni = antrenamente('2026-09-01', 26);
+    const reguli = [regula('luna', 4, { activa: false }), regula('luni', 2), regula('luni', 3)];
+    const { obtinute, urmeaza } = realizari(treiLuni, '2026-11-30', reguli);
+    expect(obtinute.map((r) => [r.nume, r.data])).toEqual([['2 luni întregi', '2026-11-01']]);
+    expect(urmeaza.map((r) => [r.nume, r.pana])).toEqual([['3 luni întregi', '2 din 3']]);
+    expect(nume(realizari(treiLuni, '2026-12-01', reguli).obtinute)).toEqual(['3 luni întregi', '2 luni întregi']);
+  });
+
+  it('totalul pe an se ia din nou în fiecare an', () => {
+    const { obtinute, urmeaza } = realizari([...antrenamente('2025-12-02', 5), ...antrenamente('2026-01-01', 6)], '2026-02-01', [regula('an', 5), regula('an', 8)]);
+    expect(obtinute.map((r) => [r.id, r.nume, r.data])).toEqual([['an:2026:5', '5 antrenamente în 2026', '2026-01-15'], ['an:2025:5', '5 antrenamente în 2025', '2025-12-16']]);
+    expect(urmeaza.map((r) => [r.nume, r.pana])).toEqual([['8 antrenamente în 2026', '6 din 8']]);
+  });
+
+  it('au un exemplu pentru fiecare fel', () => {
+    expect((['total', 'serie', 'luna', 'luni', 'an'] as const).map((fel) => insignaRegulii(regula(fel, 25), '2026-12-25').nume))
+      .toEqual(['25 de antrenamente', '25 de săptămâni la rând', 'Toată luna decembrie', '25 de luni întregi', '25 de antrenamente în 2026']);
+  });
+});
+
+it('cele gata făcute lipsă din ce s-a salvat apar oprite, iar cele salvate rămân cum sunt', () => {
+  const { lista } = cuListaGata({ active: true, lista: [regula('total', 15), regula('total', 10, { nume: 'Zece' }), regula('luna', 6)] });
+  expect(lista.filter((r) => r.activa)).toEqual([regula('total', 15), regula('total', 10, { nume: 'Zece' }), regula('luna', 6)]);
+  expect(lista.filter((r) => r.fel === 'luna')).toHaveLength(1);
+  expect(lista).toHaveLength(REGULI_IMPLICITE.lista.length + 1);
 });

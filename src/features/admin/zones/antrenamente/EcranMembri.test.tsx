@@ -110,6 +110,7 @@ describe('Activitatea din profilul unui membru', () => {
     incarcaProfilFeedback.mockResolvedValue({ display_name: 'Ion', training_goal: null });
     randeaza();
     const { dialog } = await deschide();
+    await dialog.findByRole('list', { name: 'Obținute' });
     const lista = (name: string) => within(dialog.getByRole('list', { name })).getAllByRole('listitem').map((li) => li.querySelector('span')!.textContent);
     expect(lista('Obținute')).toEqual(['Toată luna septembrie1 oct 2026', '4 săptămâni la rând22 sept 2026', 'Primul antrenament1 sept 2026']);
     // Antrenamentul de azi, de la 06:30, încă n-a început.

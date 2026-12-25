@@ -81,6 +81,13 @@ Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/featur
 - [ ] **Gestionarea înscrierii la eveniment** din cont.
 - [ ] **Unirea conturilor de către un organizator** și **anularea unei uniri**.
 
+## Realizările, ce a rămas
+- [ ] **Pragurile din bot** — `/eu` și numărul de praguri din rezumatul lunar folosesc lista lor (10, 25, 50…),
+      nu cea aleasă în admin la Realizări.
+- [ ] **Cine a obținut ceva luna asta** — o listă pentru organizatori, ca să poată felicita omul la antrenament.
+- [ ] **Insigne pentru evenimente și recorduri**, din înscrierile și rezultatele legate de cont.
+- [ ] **O imagine de distribuit** pentru o realizare, făcută la cererea omului.
+
 ## Obiectivele, ce a rămas
 Livrat: lista din cont, răspunsul organizatorilor și „L-am atins” (vezi `docs/features/panou-membru.md`).
 - [ ] **Întrebare lunară de la bot**: „cum merge cu obiectivul?”.

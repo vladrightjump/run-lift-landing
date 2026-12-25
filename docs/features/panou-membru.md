@@ -40,16 +40,22 @@ Fără legătură se văd programul și cine vine, dar nu se poate răspunde și
 
 Stau în **Progres → Realizări**: întâi cele obținute, cu ziua lor, apoi ce urmează și cât mai e. Le văd doar omul și organizatorii, în admin, la **Membrii grupului → Profil**. Botul nu le anunță nici în grup, nici în privat.
 
-| Realizare | Când se obține |
-| --- | --- |
-| Total | La primul antrenament, apoi la 10, 25, 50, 75, 100, 150 și 200 |
-| Săptămâni la rând | La 4, 12 și 26 de săptămâni cu cel puțin un antrenament. O săptămână fără antrenamente ținute nu rupe seria |
-| Toată luna | Pe 1 ale lunii următoare, dacă a venit la toate antrenamentele lunii și au fost cel puțin patru |
+Organizatorii aleg ce se dă în admin, la **Antrenamente → Realizări**. Lista e gata făcută: fiecare rând se pornește sau se oprește, i se pot schimba numărul, numele și mesajul din felicitare, iar la nevoie se adaugă altele. Un nume sau un mesaj gol se scrie singur.
 
-- Se numără „Vin” la un antrenament care a avut loc. Un antrenament anulat nu contează, iar o corectură a prezenței schimbă și realizările, fiindcă ele se calculează la fiecare deschidere. Nu e nimic salvat în bază.
+| Realizare | Când se obține | Pornite la început |
+| --- | --- | --- |
+| Total | La atâtea antrenamente | 1, 10, 25, 50, 75, 100, 150 și 200 |
+| Săptămâni la rând | La atâtea săptămâni cu cel puțin un antrenament. O săptămână fără antrenamente ținute nu rupe seria | 4, 12 și 26 |
+| Toată luna | Pe 1 ale lunii următoare, dacă a venit la toate antrenamentele lunii și au fost destule | da, de la patru antrenamente |
+| Luni întregi | La atâtea luni venite întregi, nu neapărat la rând | nu |
+| Într-un an | La atâtea antrenamente din ianuarie încoace. Se poate lua din nou în fiecare an | nu |
+
+- O schimbare se aplică imediat tuturor, și pentru antrenamentele de până atunci: o insignă oprită dispare și de la cine o avea, iar ecranul spune înainte de salvare de la câți. **Arată realizările în conturile membrilor** le ascunde pe toate, fără să piardă lista.
+- Regulile stau în `runlift.achievement_settings`. Până la prima salvare e valabilă lista din cod, [`reguliRealizari.ts`](../../src/shared/lib/reguliRealizari.ts). Dacă serverul nu răspunde, contul nu arată nicio realizare, ca să nu apară una oprită.
+- Se numără „Vin” la un antrenament care a avut loc. Un antrenament anulat nu contează, iar o corectură a prezenței schimbă și realizările, fiindcă ele se calculează la fiecare deschidere. În bază se salvează doar regulile.
 - Luna de acum apare la „Urmează” doar cât timp omul a venit la toate. După un antrenament ratat dispare, fără vreun mesaj.
 - O realizare din ultimele 35 de zile aduce o felicitare deasupra taburilor, până când omul o închide sau apasă **Vezi realizările**. Ce a închis se ține minte pe dispozitivul lui, deci pe alt telefon felicitarea apare încă o dată.
-- Regulile sunt în [`realizari.ts`](../../src/shared/lib/realizari.ts), aceleași pentru cont și admin.
+- Calculul e în [`realizari.ts`](../../src/shared/lib/realizari.ts), același pentru cont și admin.
 
 ## Feedbackul
 
