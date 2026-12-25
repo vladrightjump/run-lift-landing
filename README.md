@@ -104,7 +104,7 @@ ora lor cu `?preview=leaderboard` și `?preview=next`. Detalii + pașii de după
 Merge prin PR în `main` (GitHub `vladrightjump/run-lift-landing`) → CI rulează verificările
 și declanșează hook-ul Vercel după poarta web. Vercel rulează `npm run build`, iar CI
 verifică versiunea și CSP-ul live. Auto-deploy-ul git Vercel este oprit; detalii în
-[CI-CD.md](CI-CD.md). Domeniu: **parktraining.fit**. CSP-ul (`vercel.json`) trebuie să
+[CI-CD.md](CI-CD.md). Domeniu: **runlift.md**. CSP-ul (`vercel.json`) trebuie să
 permită originul Supabase curent **și `challenges.cloudflare.com`** (Turnstile) — există teste
 care păzesc ambele. `VITE_TURNSTILE_SITE_KEY` e obligatorie la build-ul de producție.
 
@@ -252,7 +252,7 @@ De ce arată lucrurile așa, ca să nu se redeschidă degeaba:
 
 ## Live URLs
 
-- Producție: https://parktraining.fit
+- Producție: https://runlift.md
 - Vercel: https://vercel.com/muvs-projects-4dea1994/run-lift-landing
 - GitHub: https://github.com/vladrightjump/run-lift-landing
 - Supabase (`ironworks-gym`): https://supabase.com/dashboard/project/whyndrjcezmtajbykeil

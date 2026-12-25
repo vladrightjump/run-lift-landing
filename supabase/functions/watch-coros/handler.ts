@@ -7,7 +7,7 @@ import type { Sealer } from "./seal.ts";
  * Adresele site-ului. La mutarea pe alt domeniu se adaugă cea nouă, iar cea veche rămâne cât merge și site-ul de acolo.
  * Aplicația se înregistrează singură la COROS pentru fiecare adresă, iar ceasurile legate deja nu se pierd.
  */
-const ORIGINS = ["https://parktraining.fit"];
+const ORIGINS = ["https://runlift.md", "https://parktraining.fit"];
 const headers = (origin: string) => ({
   "Access-Control-Allow-Origin": origin,
   "Vary": "Origin",

@@ -195,7 +195,7 @@ describe('emailul de test — doar la operator', () => {
     const { deps, sendOne } = pregateste();
     await anunt(TEST, deps);
     const [, , pagina, api] = sendOne.mock.calls[0];
-    expect(pagina).toBe('https://parktraining.fit/unsubscribe');
+    expect(pagina).toBe('https://runlift.md/unsubscribe');
     expect(api).toBe('https://proiect.supabase.co/functions/v1/unsubscribe');
     expect(JSON.stringify(sendOne.mock.calls[0])).not.toContain('tok-');
   });
@@ -268,7 +268,7 @@ describe('trimiterea — fiecare om, o dată, cu propria dezabonare', () => {
     sendOne.mock.calls.forEach(([m, , pagina, api], i) => {
       const tok = `tok-${i + 1}`;
       expect(m.to).toBe(`om${i + 1}@exemplu.ro`);
-      expect(pagina).toBe(`https://parktraining.fit/unsubscribe?token=${tok}`);
+      expect(pagina).toBe(`https://runlift.md/unsubscribe?token=${tok}`);
       expect(api).toBe(`https://proiect.supabase.co/functions/v1/unsubscribe?token=${tok}`);
     });
   });

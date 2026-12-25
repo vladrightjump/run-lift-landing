@@ -54,7 +54,7 @@ for (const [name, act] of [
     const sent = f.of('sendMessage');
     assert.equal(sent.length, 1);
     assert.equal(sent[0].chat_id, 5);
-    assert.deepEqual(sent[0].reply_markup.inline_keyboard, [[{ text: 'Deschide contul meu', url: `https://parktraining.fit/cont#intra=${code}` }]]);
+    assert.deepEqual(sent[0].reply_markup.inline_keyboard, [[{ text: 'Deschide contul meu', url: `https://runlift.md/cont#intra=${code}` }]]);
     assert.doesNotMatch(sent[0].text, /intra=/);
     assert.equal(f.of('record_telegram_membership')[0].p_state, 'in_group');
     // The new record, if any, keeps training messages off and never overwrites a choice.
@@ -68,10 +68,10 @@ for (const text of ['/eveniment', '/start eveniment']) {
     const f = fixture();
     await f.text(text);
     assert.deepEqual(f.of('sendMessage')[0].reply_markup.inline_keyboard,
-      [[{ text: 'Înscrie-mă la eveniment', url: `https://parktraining.fit/cont?eveniment#intra=${code}` }]]);
+      [[{ text: 'Înscrie-mă la eveniment', url: `https://runlift.md/cont?eveniment#intra=${code}` }]]);
     const former = fixture({ status: 'left', entry: { status: 'not_member' } });
     await former.text(text);
-    assert.match(former.of('sendMessage')[0].text, /parktraining\.fit\/inscriere/);
+    assert.match(former.of('sendMessage')[0].text, /runlift\.md\/inscriere/);
   });
 }
 

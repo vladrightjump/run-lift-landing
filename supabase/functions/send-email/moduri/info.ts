@@ -30,7 +30,7 @@ export const info: Mod = async (payload) => {
   const tpl = await loadTemplate("confirmare");
   if (!tpl?.subiect) return json(200, { sent: 0, skipped: true, note: "no_template" });
 
-  const link = `https://parktraining.fit/confirmare?token=${row.token_confirmare}`;
+  const link = `https://runlift.md/confirmare?token=${row.token_confirmare}`;
   const text = tpl.text_email
     .replaceAll("{{nume}}", row.nume ?? "")
     .replaceAll("{{prenume}}", row.prenume ?? "")

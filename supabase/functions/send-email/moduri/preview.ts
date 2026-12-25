@@ -87,7 +87,7 @@ export const preview: Mod = async (payload) => {
         .replaceAll("{{nume}}", row.nume)
         .replaceAll("{{prenume}}", (row.nume || "atlet").split(/\s+/)[0])
         .replaceAll("{{email}}", row.email)
-        .replaceAll("{{link}}", "https://parktraining.fit/confirmare?token=EXEMPLU")
+        .replaceAll("{{link}}", "https://runlift.md/confirmare?token=EXEMPLU")
     : fillVars(tpl.text_email, row.nume, row.email, "", linkRenunt(row.token_renunt));
   const unsubPage = linkuriDezabonare(row.token_unsub).pagina;
 

@@ -25,7 +25,7 @@ export const access: Mod = async (payload, req) => {
   const catre = String(payload.email ?? "").trim();
   if (!mesaj || !catre.includes("@")) return json(400, { error: "invalid_access_message" });
   const prenume = String(payload.prenume ?? "").trim();
-  const text = `${prenume ? `Salut, ${prenume}!` : "Salut!"}\n\n${mesaj.text}\n\nContul tău: https://parktraining.fit/cont`;
+  const text = `${prenume ? `Salut, ${prenume}!` : "Salut!"}\n\n${mesaj.text}\n\nContul tău: https://runlift.md/cont`;
   const r = await sendOne({ to: catre, subject: mesaj.subject, text }, await loadBadge());
   await logSends([{ email: catre, nume: prenume, subiect: mesaj.subject, text_email: text, mod: "access",
     ...urma(r) }]);

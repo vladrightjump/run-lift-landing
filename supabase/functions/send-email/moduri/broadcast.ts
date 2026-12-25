@@ -15,7 +15,7 @@ const REMINDER_TEXT_FALLBACK =
 const ANNOUNCE_SUBJECT_FALLBACK = "S-au deschis înscrierile — Run + Lift";
 const ANNOUNCE_TEXT_FALLBACK =
   `Salut, {prenume}!\n\n` +
-  `S-au deschis înscrierile la Run + Lift. Înscrie-te aici:\nhttps://parktraining.fit\n\n` +
+  `S-au deschis înscrierile la Run + Lift. Înscrie-te aici:\nhttps://runlift.md\n\n` +
   `Echipa Run + Lift`;
 
 // BROADCAST: către toți participanții ediției curente (reminder programat)

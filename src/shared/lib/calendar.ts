@@ -32,10 +32,11 @@ export const buildEventIcs = (config: EventConfig): string => {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Run + Lift//parktraining.fit//RO',
+    'PRODID:-//Run + Lift//runlift.md//RO',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
+    // UID-ul rămâne pe domeniul vechi: schimbat, cine a salvat deja evenimentul l-ar avea de două ori.
     `UID:runlift-editia-${config.number}-${EVENT_DATE.getTime()}@parktraining.fit`,
     `DTSTAMP:${stamp}`,
     `DTSTART:${toIcsUtc(EVENT_DATE)}`,

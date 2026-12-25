@@ -43,7 +43,7 @@ const PARAMETRI_PERMISI = new Set([
  * mereu absolut — documentația Vercel face `new URL(event.url)` fără bază, ceea
  ce ar arunca altfel — dar o bază costă nimic și scoate o presupunere din joc.
  */
-const BAZA = 'https://parktraining.fit';
+const BAZA = 'https://runlift.md';
 
 /**
  * URL-ul care are voie să plece, sau `null` dacă evenimentul se aruncă.

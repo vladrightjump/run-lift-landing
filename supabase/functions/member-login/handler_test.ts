@@ -28,7 +28,7 @@ Deno.test("member credentials stay server-side and a code is specific to the mai
       new Request("https://example.test", {
         method: "POST",
         headers: {
-          origin: "https://parktraining.fit",
+          origin: "https://runlift.md",
           "content-type": "application/json",
         },
         body: JSON.stringify({
@@ -80,7 +80,7 @@ Deno.test("an email added from an open account needs a code bound to that sessio
       return Promise.resolve(reply);
     },
   });
-  const submit = (action: string, params = {}, origin = "https://parktraining.fit") =>
+  const submit = (action: string, params = {}, origin = "https://runlift.md") =>
     run(
       new Request("https://example.test", {
         method: "POST",
@@ -104,6 +104,12 @@ Deno.test("an email added from an open account needs a code bound to that sessio
     await submit("attach_confirm", { otp: "12" }),
   ];
   if (refused.some((r) => r.ok) || calls.length || sent) throw Error("refusal");
+
+  const old = await submit("nope", {}, "https://parktraining.fit");
+  if (
+    old.status !== 400 ||
+    old.headers.get("access-control-allow-origin") !== "https://parktraining.fit"
+  ) throw Error("old address refused");
 
   const first = await submit("attach");
   if (

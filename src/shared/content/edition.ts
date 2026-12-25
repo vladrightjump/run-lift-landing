@@ -139,12 +139,12 @@ export const EDITION = {
   },
 
   urls: {
-    site: 'https://parktraining.fit',
+    site: 'https://runlift.md',
     instagramHandle: '@we_run_and_lift',
     instagram: 'https://instagram.com/we_run_and_lift',
   },
 
   /** Bump când se schimbă `og.png`, ca share preview-ul să nu vină din cache. */
-  ogImageVersion: 7,
+  ogImageVersion: 8,
 } as const;
 
