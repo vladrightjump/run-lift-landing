@@ -1,0 +1,91 @@
+import { afterEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { processCommands } from "../src/jobs/process-commands.js";
+
+process.env.SUPABASE_URL = "http://127.0.0.1:9";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
+process.env.TELEGRAM_BOT_TOKEN = "test-token";
+process.env.TELEGRAM_GROUP_CHAT_ID = "-100";
+process.env.TELEGRAM_ADMIN_CHAT_IDS = "7";
+const originalFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = originalFetch; });
+
+const message = { id: "a1", action: "send_message", member_id: null, telegram_user_id: null, payload: { html: "Mâine alergăm" } };
+
+type Call = { method: string; path: string; body: Record<string, unknown> | null };
+
+function stub(reply: (path: string, method: string) => unknown) {
+  const calls: Call[] = [];
+  globalThis.fetch = async (input, init) => {
+    const path = new URL(String(input)).pathname.split("/").at(-1)!;
+    const method = init?.method ?? "GET";
+    calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : null });
+    const result = await reply(path, method);
+    if (result instanceof Response) return result;
+    return Response.json(result ?? { ok: true, result: { message_id: 1 } });
+  };
+  return calls;
+}
+
+const adminDms = (calls: Call[]) => calls.filter((c) => c.path === "sendMessage" && c.body?.chat_id === 7);
+
+test("claimed commands run once each and finish through the claim", async () => {
+  const calls = stub((path) => path === "bot_claim_actions" ? [{ ...message, status: "pending" }] : undefined);
+  await processCommands();
+  assert.deepEqual(calls.find((c) => c.path === "sendMessage")?.body?.text, "Mâine alergăm");
+  const finish = calls.filter((c) => c.path === "bot_finish_action");
+  assert.deepEqual(finish.map((c) => c.body), [{ p_action: "a1", p_ok: true, p_result: "message sent" }]);
+  assert.ok(!calls.some((c) => c.path === "bot_actions"));
+});
+
+test("a command expired as unconfirmed is not run again, only reported", async () => {
+  const calls = stub((path) => path === "bot_claim_actions"
+    ? [{ ...message, status: "failed", result: "neconfirmat" }] : undefined);
+  await processCommands();
+  assert.ok(!calls.some((c) => c.path === "sendMessage" && c.body?.chat_id === "-100"));
+  assert.ok(!calls.some((c) => c.path === "bot_finish_action"));
+  assert.equal(adminDms(calls).length, 1);
+  assert.match(String(adminDms(calls)[0].body?.text), /send_message \(cod [0-9a-f]{8}\)/);
+});
+
+test("without the claim function the queue is read and saved as before", async () => {
+  const calls = stub((path, method) => {
+    if (path === "bot_claim_actions") return Response.json({ code: "PGRST202", message: "not found" }, { status: 404 });
+    if (path === "bot_actions" && method === "GET") return [message];
+    if (path === "bot_actions") return [];
+  });
+  await processCommands();
+  assert.ok(calls.some((c) => c.path === "sendMessage" && c.body?.chat_id === "-100"));
+  const saved = calls.find((c) => c.path === "bot_actions" && c.method === "PATCH");
+  assert.equal(saved?.body?.status, "done");
+  assert.ok(!calls.some((c) => c.path === "bot_finish_action"));
+});
+
+test("read errors log a code without raw text and alert once after three in a row", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  let failing = true;
+  const calls = stub((path) => {
+    if (path !== "bot_claim_actions") return undefined;
+    return failing ? Response.json({ code: "42501", message: "secret detail" }, { status: 403 }) : [];
+  });
+
+  await processCommands();
+  const line = JSON.parse(String(log.mock.calls[0].arguments[0]));
+  assert.equal(line.operation, "commands.read_queue");
+  assert.equal(line.error_code, "42501");
+  assert.ok(!String(log.mock.calls[0].arguments[0]).includes("secret detail"));
+  assert.equal(adminDms(calls).length, 0);
+
+  await processCommands();
+  await processCommands();
+  assert.equal(adminDms(calls).length, 1);
+  assert.ok(!String(adminDms(calls)[0].body?.text).includes("secret detail"));
+  await processCommands();
+  assert.equal(adminDms(calls).length, 1);
+
+  failing = false;
+  await processCommands();
+  failing = true;
+  for (let i = 0; i < 3; i += 1) await processCommands();
+  assert.equal(adminDms(calls).length, 2);
+});

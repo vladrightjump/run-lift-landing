@@ -2,6 +2,7 @@ import { executeKick, KickRefused, kickPorts } from "../lib/kick-member.js";
 import { botFailure, failureRef } from "../lib/log.js";
 import { organizerIds } from "../lib/organizers.js";
 import { createAdminClient } from "../lib/supabase.js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendMessage } from "../lib/telegram.js";
 import { tomorrowInTz } from "../lib/tz.js";
 import { alertAdmins } from "../lib/notify.js";
@@ -60,7 +61,38 @@ interface ActionRow {
   member_id: string | null;
   telegram_user_id: number | null;
   payload: ({ html?: string } & Record<string, unknown>) | null;
+  status?: string;
 }
+
+const missingFunction = (error: { code?: string } | null) => !!error && ["PGRST202", "42883"].includes(error.code ?? "");
+
+// Claims rows through bot_claim_actions, so a command sent just before a crash
+// is not sent again; a row claimed over 5 minutes ago comes back once as
+// `failed` ("neconfirmat"). Without the function the queue is read as before.
+// Three failed reads in a row alert the admins once, until a read succeeds.
+let readFailures = 0;
+async function readQueue(supabase: SupabaseClient): Promise<{ rows: ActionRow[]; claimed: boolean } | null> {
+  const started = performance.now();
+  const claim = await supabase.rpc("bot_claim_actions", { p_limit: 20 });
+  const claimed = !missingFunction(claim.error);
+  const { data, error } = claimed ? claim : await supabase
+    .from("bot_actions")
+    .select("id, action, member_id, telegram_user_id, payload")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(20);
+  if (error) {
+    botFailure("commands.read_queue", "supabase", started, error);
+    readFailures += 1;
+    if (readFailures === 3) await alertAdmins("⚠️ Botul nu poate citi coada de comenzi (de 3 ori la rând). Comenzile din admin așteaptă.");
+    return null;
+  }
+  readFailures = 0;
+  return { rows: (data ?? []) as ActionRow[], claimed };
+}
+
+const alertFailed = (action: string, ref: string) =>
+  alertAdmins(`⚠️ Acțiune eșuată: ${action} (cod ${ref}). Detaliul e în admin.`);
 
 // Drains pending rows from bot_actions and executes them. Called every tick.
 //   kick_member — removes a user from the group (bot must be group admin)
@@ -69,6 +101,7 @@ interface ActionRow {
 //                 /admin: the row is already written; announce it in the group
 //                 if its poll is out and the day is still in that state (KTD4)
 // Failures are recorded in the row; the admins get a DM with a code.
+// A row expired as "neconfirmat" only gets the DM.
 let running = false;
 export async function processCommands(): Promise<void> {
   if (running) return;
@@ -80,15 +113,16 @@ async function drainCommands(): Promise<void> {
   if (!groupChatId) return;
 
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("bot_actions")
-    .select("id, action, member_id, telegram_user_id, payload")
-    .eq("status", "pending")
-    .order("created_at", { ascending: true })
-    .limit(20);
-  if (error || !data || data.length === 0) return;
+  const queue = await readQueue(supabase);
+  if (!queue) return;
 
-  for (const cmd of data as ActionRow[]) {
+  for (const cmd of queue.rows) {
+    if (cmd.status === "failed") {
+      // Claimed by a run that never finished: it may have gone out, so it is not run again.
+      console.log(`[commands] ${cmd.action} #${cmd.id} → unconfirmed`);
+      await alertFailed(cmd.action, failureRef(`commands.${cmd.action}`, "bot", performance.now(), null));
+      continue;
+    }
     let ok = false;
     let result = "";
     let ref: string | null = null;
@@ -164,14 +198,16 @@ async function drainCommands(): Promise<void> {
       result = "unsupported or missing data";
     }
 
-    const { error: saveError } = await supabase
-      .from("bot_actions")
-      .update({
-        status: ok ? "done" : "failed",
-        result,
-        processed_at: new Date().toISOString(),
-      })
-      .eq("id", cmd.id);
+    const { error: saveError } = queue.claimed
+      ? await supabase.rpc("bot_finish_action", { p_action: cmd.id, p_ok: ok, p_result: result })
+      : await supabase
+        .from("bot_actions")
+        .update({
+          status: ok ? "done" : "failed",
+          result,
+          processed_at: new Date().toISOString(),
+        })
+        .eq("id", cmd.id);
     if (saveError) throw saveError;
     if (cmd.action === 'kick_member') await reportKick(cmd, ok, result, kickReportPorts());
 
@@ -179,7 +215,7 @@ async function drainCommands(): Promise<void> {
     console.log(`[commands] ${cmd.action} #${cmd.id} → ${ok ? "done" : "failed"}`);
     if (!ok) {
       ref ??= failureRef(`commands.${cmd.action}`, "bot", started, null);
-      await alertAdmins(`⚠️ Acțiune eșuată: ${cmd.action} (cod ${ref}). Detaliul e în admin.`);
+      await alertFailed(cmd.action, ref);
     }
   }
 }
