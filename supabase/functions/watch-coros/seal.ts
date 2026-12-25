@@ -1,7 +1,7 @@
-/** Criptarea a tot ce deschide contul de la marcă. Cheia (32 de octeți, base64) stă în secretele funcției. */
+/** Criptarea a tot ce deschide contul de la marcă. Cheia (32 de octeți, base64) o dă `runlift.watch_key`. */
 export async function sealer(secret: string) {
   const raw = Uint8Array.from(atob(secret), (c) => c.charCodeAt(0));
-  if (raw.length !== 32) throw new Error("WATCH_TOKEN_KEY");
+  if (raw.length !== 32) throw new Error("watch_key");
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
   return {
     async seal(value: unknown) {

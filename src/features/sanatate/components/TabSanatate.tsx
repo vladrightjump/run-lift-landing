@@ -41,7 +41,7 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
     <Lumina tonus={tonus} />
     {link?.lost ? <div className={`${sticla.sticla} ${styles.veste}`}><p>COROS a închis accesul, deci zilele noi nu mai vin.</p><Button compact size="small" onClick={reconecteaza}>Conectează din nou</Button></div>
       // Ultimele patru zile se recitesc la fiecare deschidere; doar prima aducere merită anunțată.
-      : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>Aducem zilele de la COROS: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
+      : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>COROS e conectat. Aducem zilele: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
         <div aria-hidden="true" className={styles.progres}><span className={sticla.curge} style={{ width: `${(1 - link.left / ZILE_CEAS) * 100}%` }} /></div></div>}
     <Saptamana zile={zile} ales={ales} alege={setAles} />
     <section className={styles.erou} aria-label="Ziua aleasă">
