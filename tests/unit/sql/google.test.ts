@@ -148,3 +148,39 @@ describe('Invitația de administrator', () => {
     expect(await enter('schimbat@gmail.com','nou')).toEqual({error:'restricted'});
   });
 });
+
+describe('Parola uitată a unui administrator principal', () => {
+  const NOUA = 'parola nouă 2026';
+  const schimba = (token:string, password:string|null=NOUA) => caRol(db,'anon',async () =>
+    (await db.query<{result:Record<string,unknown>}>('select runlift.admin_set_password($1,$2) as result',[token,password])).rows[0].result);
+  const login = (password:string) => caRol(db,'anon',async () =>
+    (await db.query<{token:string|null}>("select runlift.admin_login('operator',$1) as token",[password])).rows[0].token);
+  /** Contul Google „one", asociat cu organizatorul din teste. */
+  const legat = async () => { await manage((await exchange('admin')).ticket); return (await exchange('admin')).token; };
+
+  it('se schimbă după o intrare proaspătă cu Google și închide celelalte sesiuni',async () => {
+    const veche = (await login(PAROLA_ADMIN))!;
+    const token = await legat();
+    expect(await schimba(token)).toEqual({saved:true,username:'operator'});
+    expect(await valid(token)).toBe(true);
+    expect(await valid(veche)).toBe(false);
+    expect(await login(PAROLA_ADMIN)).toBeNull();
+    expect(await valid((await login(NOUA))!)).toBe(true);
+    // Celălalt organizator nu e atins.
+    const second = await db.query<{token:string|null}>("select runlift.admin_login('second',$1) as token",[PAROLA_ADMIN]);
+    expect(second.rows[0].token).not.toBeNull();
+  }, 30_000);
+
+  it('refuză o sesiune veche, una inventată, o parolă nepotrivită și un administrator numit',async () => {
+    const token = await legat();
+    for (const slaba of [null,'','scurta',  'x'.repeat(73)]) expect(await schimba(token,slaba)).toEqual({error:'length'});
+    await db.query("update runlift.admin_sessions set created_at=now()-interval '11 minutes' where token=$1",[token]);
+    expect(await valid(token)).toBe(true);
+    await expect(schimba(token)).rejects.toThrow('invalid_token');
+    await expect(schimba(crypto.randomUUID())).rejects.toThrow('invalid_token');
+    expect(await login(PAROLA_ADMIN)).not.toBeNull();
+    await db.exec("insert into runlift.admin_invites(email,invited_by) select 'nou@gmail.com',id from runlift.admin_users where username='operator'");
+    const numit = await exchange('admin','nou',crypto.randomUUID(),'nou@gmail.com');
+    expect(await schimba(numit.token)).toEqual({error:'member'});
+  }, 30_000);
+});

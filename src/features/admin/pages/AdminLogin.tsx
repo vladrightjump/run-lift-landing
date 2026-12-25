@@ -6,6 +6,7 @@ import { googleClientId } from '../../../shared/lib/memberAccess';
 import { adminLogin, manageGoogle } from '../data/api';
 import { AccessLayout } from '../../../shared/ui/AccessLayout';
 import { Button } from '../../../shared/ui/Button';
+import { ParolaUitata } from './ParolaUitata';
 
 type Props = {
   onLogin: (token: string) => void;
@@ -18,6 +19,7 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
   const [showPassword, setShowPassword] = useState(false);
   const [checking, setChecking] = useState(false);
   const [link, setLink] = useState<{ticket: string; email: string} | 'unlink'>();
+  const [uitata, setUitata] = useState(false);
   const google = useCallback((result: {token:string} | {ticket:string; email:string}) => {
     setError('');
     if ('token' in result) onLogin(result.token);
@@ -55,6 +57,8 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
     setShake((n) => n + 1);
     window.setTimeout(() => setShake(0), 450);
   };
+
+  if (uitata) return <ParolaUitata onLogin={onLogin} onRenunta={() => setUitata(false)} />;
 
   return (
     <AccessLayout admin>
@@ -118,6 +122,7 @@ export const AdminLogin = ({ onLogin, expirata = false }: Props) => {
             {checking ? 'Se verifică…' : link === 'unlink' ? 'Elimină asocierea și intră' : link ? 'Asociază și intră' : 'Intră în cont'}
           </Button>
           {googleClientId && <>
+            {!link && <button type="button" disabled={checking} className={styles.manage} onClick={() => { setError(''); setUitata(true); }}>Ai uitat parola?</button>}
             {!link && <div className={styles.alt} inert={checking}><GoogleLogin kind="admin" onSuccess={google} /></div>}
             <button type="button" disabled={checking} className={styles.manage} onClick={() => {
               setError(''); setLink(link ? undefined : 'unlink');

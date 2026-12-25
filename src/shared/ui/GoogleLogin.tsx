@@ -30,7 +30,11 @@ function loadGoogle() {
  */
 const teme = {member:'outline_dark', admin:'outline'};
 
-export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSuccess: (result: Result) => void}) {
+export function GoogleLogin({kind, onSuccess, alone = false}: {
+  kind: 'admin' | 'member'; onSuccess: (result: Result) => void;
+  /** Fără „sau”, când butonul e singura cale de pe ecran. */
+  alone?: boolean;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,7 +97,7 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
     return () => { controller.abort(); container.replaceChildren(); };
   }, [kind, onSuccess, nonce]);
   return <>
-    <div className={styles.separator}>sau</div>
+    {!alone && <div className={styles.separator}>sau</div>}
     <div className={styles.google}>
     <div className={styles.cadru} data-kind={kind} hidden={busy || !!error}><div ref={host} /></div>
     {busy && <p role="status">Se verifică contul Google…</p>}

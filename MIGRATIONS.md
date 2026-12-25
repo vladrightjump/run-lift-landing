@@ -31,6 +31,16 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Parola uitată a organizatorilor — aplicată pe 25 decembrie 2026
+
+[Migrarea supabase-migration-parola-organizator](supabase/sql/supabase-migration-parola-organizator.sql) adaugă `admin_set_password`: un administrator principal își pune o parolă nouă dintr-o sesiune deschisă în ultimele 10 minute. Nu schimbă nimic din ce există.
+
+**Ordinea:** migrarea, apoi merge-ul.
+
+**Verificare după aplicare:** funcția refuză un token inventat cu `invalid_token`.
+
+**Întoarcere:** `drop function runlift.admin_set_password(uuid,text);`, după întoarcerea site-ului.
+
 ## Invitația de administrator — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-invitatie-admin](supabase/sql/supabase-migration-invitatie-admin.sql) adaugă tabelul `admin_invites`, funcțiile interne `google_profile` și `google_delegate` și înlocuiește `google_exchange` și `admin_organizer`. Un administrator numit poate intra la `/admin` cu Google. Pașii pentru organizator sunt în [google-signin.md](docs/features/google-signin.md).
