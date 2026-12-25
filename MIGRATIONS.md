@@ -209,11 +209,15 @@ Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`profi
 
 **Verificare după aplicare:** `select count(*) from public.bot_announcements;` (0), apoi a doua zi după un antrenament, de la 10:00, rândurile `milestone:*` cu `outcome = 'sent'`.
 
-## O singură adresă pe profil — 19 decembrie 2026 (NEAPLICATĂ)
+## O singură adresă pe profil — 19 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-adresa-unica](supabase/sql/supabase-migration-adresa-unica.sql) pune un index unic pe `lower(member_email)` și face ca `google_exchange` să întoarcă `email_taken` când un cont Google ar ajunge pe adresa altui profil (adresă schimbată la Google sau alt subiect Google pe o adresă deja legată). Două profiluri pe aceeași adresă blocau definitiv autentificarea cu parola pentru ea. Se oprește singură dacă găsește dubluri (în producție: zero pe 19 decembrie). Independentă de migrarea căilor de acces; site-ul arată deja mesajul pentru `email_taken`. Auditul: M2 din auditul de cod din 19 decembrie 2026.
 
-## Cele trei căi ale contului — 19 decembrie 2026 (NEAPLICATĂ)
+Constatată live pe 25 decembrie 2026: indexul `member_accounts_member_email_lower_key` există, iar corpul live al `google_exchange` întoarce `email_taken`. Data aplicării nu e consemnată. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+
+## Cele trei căi ale contului — 19 decembrie 2026 (APLICATĂ)
+
+Constatată live pe 25 decembrie 2026: coloanele `events_access` și `online_request` din `member_accounts` și tabelul `member_access_backup_20261219` există. Data aplicării nu e consemnată. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 [Migrarea supabase-migration-access-paths](supabase/sql/supabase-migration-access-paths.sql) adaugă `events_access` (implicit activ) și `online_request` în `member_accounts`, unește apartenența la grup cu programul din parc, permite cererea online din profil și trimite sportivului un email la fiecare decizie, prin modul `access` din `send-email`. Auditul: [docs/reviews/2026-12-19-audit-trei-cai-acces.md](docs/reviews/2026-12-19-audit-trei-cai-acces.md).
 
