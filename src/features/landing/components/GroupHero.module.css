@@ -6,7 +6,7 @@
 
 /* Culoarele pistei intră din dreapta și trec pe sub fotografie. Rama lor se oprește deasupra marginii ei de jos, ca pe nicio lățime să nu iasă peste pista săptămânii. */
 .fundal { position: absolute; z-index: -1; inset: -84px 0 var(--space-64); overflow: hidden; pointer-events: none; }
-.culoare { position: absolute; top: 0; left: 0; width: 100%; height: 77.5rem; fill: none; }
+.culoare { position: absolute; top: 0; left: 0; width: 100%; height: max(86.2vw, 52rem); fill: none; }
 .linie { stroke: var(--lane-line); stroke-opacity: .8; stroke-width: 1.5; }
 .alergator { stroke: var(--color-text); stroke-opacity: .4; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 3 114; stroke-dashoffset: 9; }
 .alergator:nth-last-child(2) { stroke: var(--color-accent); stroke-opacity: 1; stroke-width: 9; stroke-dasharray: 7 110; }
@@ -16,10 +16,11 @@
 .rama img { display: block; width: 100%; height: clamp(26rem, 52.8vw, 47.5rem); object-fit: cover; object-position: 50% 46%; scale: 1.12; translate: 0 calc((var(--trecut, .5) - .5) * 80px); }
 
 @media (max-width: 760px) {
-  .cadru { padding-block: var(--space-48) var(--space-40); }
+  .cadru { padding-block: var(--space-48) 7.25rem; }
   .title { font-size: clamp(2.75rem, 15.9vw, 6.5rem); }
-  .fundal { top: -72px; }
-  .culoare { left: calc(50% - 52rem); width: 68.75rem; height: 59.2rem; }
+  /* Pe telefon titlul ocupă tot rândul, așa că pista trece printre butoane și fotografie. Se măsoară de la fotografie, nu de la text, care poate fi oricât de lung. */
+  .culoare { top: auto; right: 6.75rem; bottom: calc(28.75rem - var(--space-64) - 32.8rem); left: auto; width: 49.5rem; height: 42.6rem; overflow: visible; }
+  .linie { stroke-width: 2.2; }
   .fotografie { --margine: calc(var(--space-10) * (1 - var(--deschis, 0))); }
   .rama img { height: 28.75rem; object-position: 47% 50%; }
 }
