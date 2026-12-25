@@ -50,7 +50,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
-## Regulile realizărilor — 25 decembrie 2026 (NEAPLICATĂ)
+## Regulile realizărilor — 25 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-reguli-realizari](supabase/sql/supabase-migration-reguli-realizari.sql) adaugă tabelul `runlift.achievement_settings`, cu un singur rând, și două funcții: `public_achievement_settings()`, pe care o citesc contul și adminul, și `admin_set_achievement_settings(uuid, integer, jsonb)`, care cere sesiune de admin și refuză o salvare făcută peste a altcuiva. Nu schimbă nimic existent și nu conține date despre oameni.
 
@@ -59,6 +59,8 @@ Exposed schemas (`public, graphql_public, runlift`).
 **Verificare după aplicare:** `select runlift.public_achievement_settings();` întoarce `{"revision": 0, "settings": null}` până la prima salvare din admin.
 
 **Întoarcere:** `drop function runlift.admin_set_achievement_settings(uuid, integer, jsonb); drop function runlift.public_achievement_settings(); drop table runlift.achievement_settings;`. Se pierd doar regulile schimbate din admin.
+
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`reguli_realizari`), fără `begin`/`commit` din fișier, înainte de merge. Verificat după aplicare: corpurile celor două funcții sunt identice cu fișierul, răspunsul e cel de mai sus, RLS activ, iar tabelul nu poate fi citit direct nici de `anon`, nici de `service_role`. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## Noutățile din admin — 25 decembrie 2026 (NEAPLICATĂ)
 
