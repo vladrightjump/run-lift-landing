@@ -8,6 +8,7 @@ import { useNow } from '../../../shared/lib/useNow';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
 import { OnlineTrainingSection } from '../../../shared/ui/OnlineTrainingSection';
+import { PaginaSticla } from '../../../shared/ui/PaginaSticla';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import type { PageBlock } from '../../../shared/content/sitePages';
 import { CardAntrenament } from '../../antrenament';
@@ -56,9 +57,8 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
 
   const online = homepage.pages?.online?.filter(block => block.visible) ?? [];
 
-  return <div className={styles.home} id="home">
-    <div className={styles.lumina} aria-hidden="true"><span /><span /><span /></div>
-    <div className={styles.frame}>
+  return <PaginaSticla id="home">
+    <div className={styles.cadru}>
       <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
         aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
       <main>
@@ -67,5 +67,5 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
       </main>
       <footer className={styles.footer}><a className={styles.pastila} href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a className={styles.pastila} href="/confidentialitate">Confidențialitate</a><a className={styles.pastila} href="#home">Sus în pagină</a></footer>
     </div>
-  </div>;
+  </PaginaSticla>;
 }

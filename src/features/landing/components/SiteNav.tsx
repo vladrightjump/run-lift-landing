@@ -1,27 +1,21 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ListIcon } from '@phosphor-icons/react/List';
 import { XIcon } from '@phosphor-icons/react/X';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
+import { BaraSticla } from '../../../shared/ui/BaraSticla';
 import { GiveawayLink } from './GiveawayLink';
 import styles from './SiteNav.module.css';
 
-const laDerulare = (anunta: () => void) => {
-  window.addEventListener('scroll', anunta, { passive: true });
-  return () => window.removeEventListener('scroll', anunta);
-};
-
 /**
- * Meniul de sticlă, mereu la îndemână sus. Când derulezi se strânge într-o capsulă, iar pagina se
- * pierde în umbră înainte să ajungă sub ea. Pe ecrane înguste linkurile stau sub butonul
- * „Meniu"; contul rămâne la vedere. Butonul e înaintea linkurilor în DOM, ca Tab să intre
- * direct în meniul deschis.
+ * Meniul de sticlă. Când derulezi se strânge într-o capsulă. Pe ecrane înguste linkurile stau
+ * sub butonul „Meniu"; contul rămâne la vedere. Butonul e înaintea linkurilor în DOM, ca Tab să
+ * intre direct în meniul deschis.
  */
 export function SiteNav({ homepage, programUrl, aboutHref, online }: {
   homepage: PublicHomepage; programUrl: string; aboutHref: string; online: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const strans = useSyncExternalStore(laDerulare, () => window.scrollY > 40, () => false);
   const toggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   // Meniul rămâne pe ecran la derulare, deci o atingere în afara lui îl închide.
@@ -31,9 +25,8 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
     document.addEventListener('pointerdown', inAfara);
     return () => document.removeEventListener('pointerdown', inAfara);
   }, [open]);
-  return <>
-    <div aria-hidden="true" className={styles.umbra} data-strans={strans} />
-    <header className={styles.header} data-strans={strans}>
+  return (
+    <BaraSticla className={styles.header}>
       <a className={styles.brand} href="/" aria-label="Run + Lift, acasă">R<b>+</b>L</a>
       <nav ref={nav} className={styles.nav} aria-label="Navigare principală" onKeyDown={event => {
         if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
@@ -53,6 +46,6 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
         </div>
         {profilesEnabled && <a className={styles.account} href="/cont">Contul meu</a>}
       </nav>
-    </header>
-  </>;
+    </BaraSticla>
+  );
 }

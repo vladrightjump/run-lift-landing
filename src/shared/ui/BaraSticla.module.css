@@ -1,0 +1,13 @@
+/* În `:where()`, ca restul kitului: pagina care îi schimbă lățimea sau spațierea câștigă cu o clasă proprie. */
+:where(.bara) {
+  position: sticky; z-index: 5; top: var(--space-12); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-12);
+  min-height: 62px; padding: var(--space-6) var(--space-8) var(--space-6) var(--space-24);
+  border: 1px solid var(--glass-border); border-radius: var(--radius-pill);
+  background: var(--glass-fill); box-shadow: var(--glass-shadow);
+}
+.bara { composes: mata from './Sticla.module.css'; }
+.umbra { position: fixed; z-index: 4; inset: 0 0 auto; height: 8.5rem; background: linear-gradient(var(--color-bg) 25%, transparent); opacity: 0; pointer-events: none; transition: opacity 400ms; }
+.umbra[data-strans='true'] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .umbra { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .bara { background: var(--color-surface); } }

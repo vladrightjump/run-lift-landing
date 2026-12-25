@@ -1,20 +1,5 @@
-.home { --gutter: 2rem; position: relative; isolation: isolate; padding-block-start: var(--space-12); color-scheme: dark; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
-.home :focus-visible { outline: 2px solid var(--color-text); outline-offset: 4px; }
-/* Meniul rămâne sus, deci o secțiune la care sari se oprește sub el. */
-.home section[id] { scroll-margin-block-start: 6rem; }
-.frame { width: min(100% - 2 * var(--gutter), 73.5rem); margin-inline: auto; }
-
-/* Lumina de sub sticlă: trei pete care plutesc încet pe lungimea paginii. */
-.lumina { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
-.lumina span { position: absolute; width: max(86vw, 44rem); aspect-ratio: 1; animation: pluta 22s ease-in-out infinite; background: radial-gradient(closest-side, #c9f24b61, #98b73a29 48%, transparent); }
-.lumina span:nth-child(1) { top: 36rem; left: -24vw; }
-.lumina span:nth-child(2) { top: 50%; right: -30vw; animation-delay: -9s; background: radial-gradient(closest-side, #5f7426b8, #5f74263d 55%, transparent); }
-.lumina span:nth-child(3) { bottom: -20vw; left: -20vw; animation-delay: -15s; background: radial-gradient(closest-side, #c9f24b42, #5f742629 52%, transparent); }
-@keyframes pluta { 50% { transform: translate(5%, 4%) scale(1.09); } }
-
+.cadru { composes: cadru from '../../../shared/ui/PaginaSticla.module.css'; }
 .modularVisit { max-width: 29rem; }
 .modularVisit a { color: var(--color-accent); }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-10); padding-block-end: var(--space-28); }
-.pastila { composes: picatura from '../../../shared/ui/Sticla.module.css'; display: inline-flex; align-items: center; min-height: 48px; padding-inline: var(--space-20); border-radius: var(--radius-pill); font-size: var(--fs-lg); font-weight: 700; text-decoration: none; }
-@media (max-width: 760px) { .home { --gutter: 1rem; } }
-@media (prefers-reduced-motion: reduce) { .lumina span { animation: none; } }
+.pastila { composes: pastila from '../../../shared/ui/Sticla.module.css'; }
