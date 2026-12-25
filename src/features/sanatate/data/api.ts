@@ -50,15 +50,16 @@ export async function cereCeas<T>(id: string, action: 'start' | 'finish' | 'sync
 }
 
 export type Intoarcere = { state: string; code?: string };
-/** Pagina s-a deschis din întoarcerea de la marcă, cu acordul dat sau refuzat. */
-export const vineDeLaCeas = () => {
+/** Cum s-a întors omul de la marcă, dacă pagina s-a deschis așa. Nu schimbă adresa. */
+export function raspunsulMarcii(): 'acceptat' | 'refuzat' | undefined {
   const q = new URLSearchParams(window.location.search);
-  return q.has('state') && (q.has('code') || q.has('error'));
-};
+  if (!q.has('state')) return undefined;
+  return q.has('code') ? 'acceptat' : q.has('error') ? 'refuzat' : undefined;
+}
 /** COROS întoarce omul la `/cont?code=…&state=…`. Codul iese din adresă la prima citire. */
 export function iaIntoarcerea(): Intoarcere | undefined {
   const adresa = new URL(window.location.href);
-  if (!vineDeLaCeas()) return undefined;
+  if (!raspunsulMarcii()) return undefined;
   const state = adresa.searchParams.get('state')!;
   const code = adresa.searchParams.get('code') ?? undefined;
   for (const nume of ['code', 'state', 'error', 'error_description', 'error_uri', 'iss']) adresa.searchParams.delete(nume);

@@ -94,7 +94,8 @@ it('ziua aleasă mută toată pagina: săptămâna, graficul, calendarul și cad
   deschide(plin);
   await screen.findByText('Azi, miercuri 7 oct');
   const cadran = screen.getByRole('slider', { name: 'Ora de pe cadran' });
-  expect(cadran.getAttribute('aria-valuetext')).toMatch(/^12:00, puls \d+, /);
+  // Lupa se așază la primul cadru de după deschidere.
+  await waitFor(() => expect(cadran.getAttribute('aria-valuetext')).toMatch(/^12:00, puls \d+, /));
   // Ora nu trece de cea de acum.
   fireEvent.change(cadran, { target: { value: '280' } });
   expect(cadran.getAttribute('aria-valuetext')).toMatch(/^12:00/);

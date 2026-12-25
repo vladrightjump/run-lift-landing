@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Portal } from '../../../shared/lib/member';
-import { TabSanatate, useSanatate, vineDeLaCeas } from '../../sanatate';
+import { TabSanatate, raspunsulMarcii, useSanatate } from '../../sanatate';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePanou } from '../data/usePanou';
 import { aziLaChisinau } from '../lib/date';
@@ -21,7 +21,7 @@ export function PanouMembru({ member, update, join, logout }: {
   const { panou } = sursa;
   const poateCere = member.group_status === 'none' || member.group_status === 'declined';
   // Fără nume nu se poate cere nimic, deci profilul nou pornește de la date.
-  const [tab, setTab] = useState<Tab>(() => !member.first_name || (join && poateCere) ? 'cont' : vineDeLaCeas() ? 'sanatate' : DIN_ADRESA[window.location.hash] ?? 'acum');
+  const [tab, setTab] = useState<Tab>(() => !member.first_name || (join && poateCere) ? 'cont' : raspunsulMarcii() ? 'sanatate' : DIN_ADRESA[window.location.hash] ?? 'acum');
   const sanatate = useSanatate(member.user_id, tab === 'sanatate');
   // Până răspunde serverul, sau fără acces, legătura spre Sănătate arată prima filă.
   const activ = tab === 'sanatate' && !sanatate.acces ? 'acum' : tab;

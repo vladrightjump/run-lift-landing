@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { googleMembers } from '../../../shared/lib/memberAccess';
-import { ACORD, cereCeas, citesteCeas, EroareCeas, iaIntoarcerea, type DateCeas } from './api';
+import { ACORD, cereCeas, citesteCeas, EroareCeas, iaIntoarcerea, raspunsulMarcii, type DateCeas } from './api';
 
 type Problema = 'refuzat' | 'conectare' | 'citire' | 'deconectare';
 
@@ -11,8 +11,8 @@ type Problema = 'refuzat' | 'conectare' | 'citire' | 'deconectare';
  */
 export function useSanatate(id: string, deschis: boolean) {
   const client = useQueryClient();
-  const [lucreaza, setLucreaza] = useState<'conectare' | 'deconectare'>();
-  const [problema, setProblema] = useState<Problema>();
+  const [lucreaza, setLucreaza] = useState<'conectare' | 'deconectare' | undefined>(() => googleMembers && raspunsulMarcii() === 'acceptat' ? 'conectare' : undefined);
+  const [problema, setProblema] = useState<Problema | undefined>(() => googleMembers && raspunsulMarcii() === 'refuzat' ? 'refuzat' : undefined);
   const queryKey = ['cont', 'ceas', id];
   const { data, refetch } = useQuery<DateCeas>({
     queryKey, gcTime: 0, enabled: googleMembers, refetchOnWindowFocus: 'always',
@@ -25,8 +25,7 @@ export function useSanatate(id: string, deschis: boolean) {
     const intoarcere = iaIntoarcerea();
     if (!intoarcere) return;
     intors.current = true;
-    if (!intoarcere.code) { setProblema('refuzat'); return; }
-    setLucreaza('conectare');
+    if (!intoarcere.code) return;
     cereCeas(id, 'finish', { code: intoarcere.code, state: intoarcere.state })
       .then(() => refetch()).catch(() => setProblema('conectare')).finally(() => setLucreaza(undefined));
   }, [id, refetch]);
