@@ -7,6 +7,7 @@ import { useSesiuneAdmin } from '../../data/adminSession';
 import { useAdminResource } from '../../data/useAdminResource';
 import { Button } from '../../../../shared/ui/Button';
 import { Card } from '../../../../shared/ui/Card';
+import { InvitatiiAdmin } from './InvitatiiAdmin';
 import styles from './EcranConturi.module.css';
 
 type Row = Member & {
@@ -38,7 +39,7 @@ const explanations:Record<Action,string> = {
   decline_online:'Cererea pentru programul online va fi respinsă. Persoana primește un email și poate cere din nou.',
   enable_events:'Persoana vede din nou înscrierile și se poate înscrie la ediția curentă. Primește un email.',
   disable_events:'Secțiunea de evenimente dispare din profil. Înscrierile rămân în panoul organizatorilor. Persoana primește un email.',
-  grant_admin:'Acest utilizator va putea gestiona evenimente, membri, donații și botul. Va intra în panou cu emailul și parola de sportiv. Nu poate numi alți administratori.',
+  grant_admin:'Acest utilizator va putea gestiona evenimente, membri, donații și botul. Va intra în panou cu emailul și parola de sportiv sau cu Google, dacă profilul lui folosește Google. Nu poate numi alți administratori.',
   revoke_admin:'Toate sesiunile de administrare ale acestei persoane se închid imediat. Profilul de sportiv rămâne activ.',
   allow_google:'Confirmă numai dacă aceasta este adresa ta Google. Apoi ieși din panou și alege Google la autentificare pentru a finaliza asocierea.',
 };
@@ -119,6 +120,7 @@ export function EcranConturi() {
       <strong>Administratori principali</strong>
       {owners.map(o=><span key={o.username}>{o.username}{o.self ? ' (tu)' : ''} · {o.google ? 'Google și parolă' : 'Parolă'}</span>)}
     </div> : null}
+    {date[0]?.can_delegate && <InvitatiiAdmin />}
     <p>Fiecare cont are trei căi: evenimente (active implicit), grupul din parc și programul online. Cine e în grupul Telegram și și-a conectat contul are deja acces la grup. La fiecare decizie, persoana primește un email sau, fără email, un mesaj în Telegram.</p>
     <div className={styles.controls}>
       <input type="search" placeholder="Caută după nume, email sau Telegram" aria-label="Caută conturi" value={search} onChange={e=>setSearch(e.target.value)} />
@@ -172,7 +174,7 @@ export function EcranConturi() {
         {row.owner_google ? <strong>Administrator principal</strong>
           : row.can_delegate && (row.has_password || row.is_admin) ? toggle(row,'Administrator',row.is_admin,'grant_admin','revoke_admin')
           : row.is_admin ? <strong>Administrator</strong> : row.can_delegate ?
-            <small>{row.email ? 'Administrarea necesită o parolă de sportiv. Se poate seta din „Ai uitat parola?”.'
+            <small>{row.email ? 'Fără parolă de sportiv. Pentru administrare, folosește „Invită un administrator”.'
               : 'Administrarea necesită un cont cu email și parolă.'}</small> : null}
       </div>
       </div>

@@ -55,7 +55,7 @@ export function GoogleLogin({kind, rotund = false, onSuccess}: {kind: 'admin' | 
         if (response.ok && (kind === 'admin' ? data.token || (data.ticket && data.email) : data.token && data.user_id)) {
           onSuccess(data);
         } else if (data.error === 'restricted') {
-          setError('Acest cont Google nu are acces de organizator. Folosește utilizatorul și parola.');
+          setError('Acest cont Google nu are acces de organizator. Alege contul cu adresa invitată sau folosește utilizatorul și parola.');
         } else if (data.error === 'email_taken') {
           setError('Adresa acestui cont Google are deja un profil Run + Lift. Intră cu emailul și parola.');
         } else if (data.error === 'mailbox') {

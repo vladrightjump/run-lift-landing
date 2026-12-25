@@ -52,6 +52,17 @@ it('tabul e închis până când îl deschide configurarea, pentru toți sau pen
   expect([(await vede(ana)).access, (await vede(ion)).access]).toEqual([true, false]);
 });
 
+it('o adresă numită deschide tabul la prima intrare cu Google, nu și unui cont fără Google cu aceeași adresă', async () => {
+  await acces(`${ana.user_id}, Roma@Example.com`);
+  const roma = await cont('roma');
+  expect([(await vede(ana)).access, (await vede(ion)).access, (await vede(roma)).access]).toEqual([true, false, true]);
+  await db.query('update runlift.member_accounts set google_subject=null where user_id=$1', [roma.user_id]);
+  expect((await vede(roma)).access).toBe(false);
+  await db.query('update runlift.member_accounts set member_email=null where user_id=$1', [ion.user_id]);
+  await acces('');
+  expect((await vede(ion)).access).toBe(false);
+});
+
 it('numai contul care a pornit conectarea o poate termina, o singură dată', async () => {
   await usa(ion, 'start', { state: 'a-lui-ion', verifier: 'v', consent: 'c' });
   expect(await usa(ana, 'take', { state: 'a-lui-ion' })).toEqual({ error: 'state' });
@@ -263,7 +274,7 @@ it('șterge ce iese din cele 90 de zile și se poate rula de două ori', async (
   await db.exec("update runlift.watch_days set fetched_at=now()-interval '1 hour'");
   await salveaza(ana, [{ day: await zi(0) }]);
   expect(await numar('watch_days')).toBe(1);
-  for (const pas of ['ceas', 'ceas-performanta', 'ceas-marci', 'ceas-marci']) await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${pas}.sql`), 'utf8'));
+  for (const pas of ['ceas', 'ceas-performanta', 'ceas-marci', 'ceas-marci', 'ceas-acces']) await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${pas}.sql`), 'utf8'));
   expect(await numar('watch_links')).toBe(1);
 });
 

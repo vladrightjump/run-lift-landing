@@ -62,6 +62,7 @@ it('cere parola titularului și nu acordă drepturi când parola este refuzată'
     rpcHandler('admin_organizer',async({request})=>{
       const args=await request.json() as {p_action:string};
       if(args.p_action==='owners')return HttpResponse.json([{username:'principal',self:true,google:false}]);
+      if(args.p_action==='invites')return HttpResponse.json([]);
       writes.push(args);
       return HttpResponse.json({error:'password'});
     }));
@@ -146,4 +147,44 @@ it('recunoaște și administrează un cont deschis din Telegram, fără email',a
   click('Confirmă');
   await screen.findByText('Evenimente · În grup prin Telegram · Fără online');
   expect(writes).toEqual(['revoke','approve']);
+});
+
+it('invită un administrator cu adresa Gmail, arată linkul și poate anula',async()=>{
+  let invites:{email:string;expires_at:string}[] = [];
+  const writes:unknown[] = [];
+  server.use(rpcHandler('admin_accounts',()=>HttpResponse.json([{...member,can_delegate:true}])),
+    rpcHandler('admin_organizer',async({request})=>{
+      const {p_action,p_email,p_password} = await request.json() as Record<'p_action'|'p_email'|'p_password',string>;
+      if(p_action==='owners')return HttpResponse.json([{username:'principal',self:true,google:false}]);
+      if(p_action==='invites')return HttpResponse.json(invites);
+      writes.push([p_action,p_email]);
+      if(p_password!=='fixture-only')return HttpResponse.json({error:'password'});
+      invites = p_action==='invite_admin' ? [{email:p_email,expires_at:'2027-01-08T10:00:00Z'}] : [];
+      return HttpResponse.json({saved:true});
+    }));
+  const toast=show();
+  fireEvent.click(await screen.findByRole('button',{name:'Invită un administrator'}));
+  const parola = (value:string)=>fireEvent.change(screen.getByLabelText('Parola ta de organizator'),{target:{value}});
+  fireEvent.change(screen.getByLabelText('Adresa Gmail a persoanei'),{target:{value:'Nou@Gmail.com'}});
+  parola('altceva');
+  click('Invită');
+  expect((await screen.findByRole('alert')).textContent).toContain('Verifică parola');
+  parola('fixture-only');
+  click('Invită');
+  const invite = await screen.findByText('nou@gmail.com');
+  expect(invite.parentElement?.textContent).toContain('valabilă până pe 8 ianuarie. Persoana deschide '+window.location.origin+'/admin');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  click('Anulează invitația');
+  parola('fixture-only');
+  fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
+  await waitFor(()=>expect(screen.queryByText('nou@gmail.com')).toBeNull());
+  expect(writes).toEqual([['invite_admin','nou@gmail.com'],['invite_admin','nou@gmail.com'],['cancel_invite','nou@gmail.com']]);
+  expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({kind:'success',msg:'Invitație anulată.'}));
+});
+
+it('nu arată invitațiile unui administrator numit',async()=>{
+  server.use(rpcHandler('admin_accounts',()=>HttpResponse.json([{...member,is_admin:true,can_delegate:false}])));
+  show();
+  await screen.findByText(member.email);
+  expect(screen.queryByRole('button',{name:'Invită un administrator'})).toBeNull();
 });

@@ -252,6 +252,7 @@ test('owners toggle events, group, online and administrator access on mobile',as
   }),rpcHandler('admin_organizer',async ({request})=>{
     const args = await request.json() as {p_action:string;p_password:string;p_email:string;p_user:string};
     if (args.p_action==='owners') return HttpResponse.json([{username:'operator',self:true,google:true},{username:'second',self:false,google:false}]);
+    if (args.p_action==='invites') return HttpResponse.json([]);
     if (args.p_password!=='test-only' || args.p_email!==row.email || args.p_user!==row.user_id) return HttpResponse.json({error:'password'});
     admin=args.p_action==='grant_admin';
     return HttpResponse.json({saved:true});
@@ -271,7 +272,7 @@ test('owners toggle events, group, online and administrator access on mobile',as
   await expect(account.getByRole('button',{name:'Grup',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(account.getByRole('button',{name:'Evenimente',exact:true})).toHaveAttribute('aria-pressed','false');
   await expect(account.getByRole('button',{name:'Online',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByRole('button',{name:'Administrator'})).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByRole('button',{name:'Administrator',exact:true})).toHaveAttribute('aria-pressed','false');
   await expect(page.getByText('Evenimente oprite · În grup · Online')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

@@ -121,7 +121,7 @@ it('keeps password sign-in available when organizer Google access is restricted'
   render(<AdminLogin onLogin={onLogin}/>);
   server.use(functionReply('google-signin',{error:'restricted'}));
   await credential();
-  expect((await screen.findByRole('alert')).textContent).toContain('nu are acces de organizator');
+  expect((await screen.findByRole('alert')).textContent).toContain('Alege contul cu adresa invitată');
   expect(screen.getByRole('button',{name:'Intră în cont'})).toBeTruthy();
   expect(onLogin).not.toHaveBeenCalled();
 });

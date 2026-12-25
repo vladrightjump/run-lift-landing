@@ -81,3 +81,70 @@ describe('Google', () => {
     await expect(portal(other.token)).rejects.toThrow('invalid_token');
   });
 });
+
+describe('Invitația de administrator', () => {
+  const organizer = (action:string, email:string|null=null, password:string|null=PAROLA_ADMIN, token=ADMIN_TOKEN, user:string|null=null) =>
+    caRol(db,'anon',async () => (await db.query<{result:unknown}>('select runlift.admin_organizer($1,$2,$3,$4,$5) as result',
+      [token,user,action,password,email])).rows[0].result);
+  const enter = (email:string, subject:string, kind='admin') => exchange(kind,subject,crypto.randomUUID(),email);
+  const admins = async () => (await db.query<{n:number}>('select count(*)::int n from runlift.admin_users where member_id is not null')).rows[0].n;
+
+  it('deschide panoul cu un singur pas Google, numai pentru adresa numită',async () => {
+    expect(await organizer('invite_admin','nou@gmail.com')).toEqual({saved:true});
+    expect(await organizer('invites')).toEqual([{email:'nou@gmail.com',expires_at:expect.any(String)}]);
+    expect(await enter('altul@gmail.com','altul')).toEqual({error:'restricted'});
+    expect(await admins()).toBe(0);
+    const {token} = await enter('Nou@gmail.com','nou');
+    expect(await valid(token)).toBe(true);
+    // Invitația se consumă; de acum intră cu același cont Google.
+    expect(await organizer('invites')).toEqual([]);
+    expect(await valid((await enter('nou@gmail.com','nou')).token)).toBe(true);
+    expect(await enter('nou@gmail.com','strain')).toEqual({error:'restricted'});
+    // E un administrator obișnuit: nu numește și nu vede invitații.
+    for (const action of ['invites','owners','invite_admin'])
+      await expect(organizer(action,'prieten@gmail.com',PAROLA_ADMIN,token)).rejects.toThrow('invalid_token');
+    const journal = await db.query<{action:string}>("select detaliu->>'action' action from runlift.admin_events where tip='member_access' order by created_at");
+    expect(journal.rows.map(r=>r.action)).toEqual(['invite_admin','accept_invite']);
+  });
+
+  it('cere parola, o adresă Gmail și pe cineva care nu e deja administrator',async () => {
+    expect(await organizer('invite_admin','nou@gmail.com','greșită')).toEqual({error:'password'});
+    for (const email of [null,'nou@yahoo.com','Nou@gmail.com','a@b@gmail.com'])
+      expect(await organizer('invite_admin',email)).toEqual({error:'email'});
+    expect(await organizer('invites')).toEqual([]);
+    await organizer('invite_admin','nou@gmail.com');
+    await enter('nou@gmail.com','nou');
+    expect(await organizer('invite_admin','nou@gmail.com')).toEqual({error:'already'});
+    await enter('demo@gmail.com','one','member');
+    expect(await organizer('invite_admin','demo@gmail.com')).toEqual({error:'already'});
+  }, 30_000);
+
+  it('nu mai merge după anulare, expirare sau retragerea dreptului',async () => {
+    await organizer('invite_admin','nou@gmail.com');
+    expect(await organizer('cancel_invite','nou@gmail.com')).toEqual({saved:true});
+    expect(await enter('nou@gmail.com','nou')).toEqual({error:'restricted'});
+    await organizer('invite_admin','nou@gmail.com');
+    await db.exec('update runlift.admin_invites set expires_at=now()');
+    expect(await organizer('invites')).toEqual([]);
+    expect(await enter('nou@gmail.com','nou')).toEqual({error:'restricted'});
+    // Invitat din nou, după ce și-a făcut singur profilul.
+    const {user_id} = await enter('nou@gmail.com','nou','member');
+    await organizer('invite_admin','nou@gmail.com');
+    const {token} = await enter('nou@gmail.com','nou');
+    expect(await valid(token)).toBe(true);
+    await db.exec("insert into runlift.admin_invites(email,invited_by) select 'nou@gmail.com',id from runlift.admin_users where username='operator'");
+    expect(await organizer('revoke_admin','nou@gmail.com',PAROLA_ADMIN,ADMIN_TOKEN,user_id)).toEqual({saved:true});
+    expect(await valid(token)).toBe(false);
+    expect(await enter('nou@gmail.com','nou')).toEqual({error:'restricted'});
+  }, 30_000);
+
+  it('nu mută dreptul pe altă adresă a aceluiași cont Google',async () => {
+    await organizer('invite_admin','nou@gmail.com');
+    const {token} = await enter('nou@gmail.com','nou');
+    expect(await enter('schimbat@gmail.com','nou')).toEqual({error:'restricted'});
+    await enter('schimbat@gmail.com','nou','member');
+    expect(await valid(token)).toBe(false);
+    expect(await admins()).toBe(0);
+    expect(await enter('schimbat@gmail.com','nou')).toEqual({error:'restricted'});
+  });
+});
