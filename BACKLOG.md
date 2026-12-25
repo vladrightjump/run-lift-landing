@@ -17,8 +17,8 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Cererile „Anunță-mă” după dezabonare** — politica spune „până te dezabonezi”, dar rândul e și
       dovada că omul nu mai vrea emailuri. De ales: ștergem rândul sau schimbăm textul politicii.
 - [ ] **Copiile vechi din bază** — `runlift_vechi_copie_20261130`, `sala_copie_20261003`,
-      `launch_notifications_backup_20260718` și `member_access_backup_20261219` țin date personale în afara
-      ștergerii la termen. De șters după confirmarea organizatorului.
+      `gym_staff_copie_20261225`, `launch_notifications_backup_20260718` și `member_access_backup_20261219`
+      țin date personale în afara ștergerii la termen. De șters după confirmarea organizatorului.
 - [ ] **gym-app verifică doar dacă ești logat** — ecranele și acțiunile lui care folosesc cheia de service
       ocolesc `gym_staff`. gym-app nu mai e folosit și e oprit din 25 decembrie 2026, deci verificarea nu mai
       trebuie. Rămâne din U11: închiderea accesului direct la `members` și `payments` și revocarea cheii vechi.
