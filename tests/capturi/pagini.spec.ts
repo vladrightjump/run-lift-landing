@@ -165,7 +165,7 @@ const CADRE: Cadru[] = [
   })),
   {
     nume: 'cont-realizari', url: '/cont', cont: true, raspunsuri: cuRealizari, pregateste: fila('Progres'),
-    gata: (p) => p.getByRole('heading', { name: 'Realizări' }),
+    gata: (p) => p.getByRole('tab', { name: 'Progres', selected: true }),
   },
   {
     nume: 'cont-formulare', url: '/cont', cont: true, raspunsuri: contActiv,

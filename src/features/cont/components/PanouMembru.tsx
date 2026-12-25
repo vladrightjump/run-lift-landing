@@ -7,9 +7,10 @@ import { aziLaChisinau } from '../../../shared/lib/formatare';
 import { progres } from '../../../shared/lib/prezente';
 import { realizari } from '../../../shared/lib/realizari';
 import { Antet } from './Antet';
-import { Taburi, type Tab } from './Taburi';
+import { Felicitare } from './Felicitare';
+import { Taburi, tabId, type Tab } from './Taburi';
 import { TabAcum } from './TabAcum';
-import { TabProgres } from './TabProgres';
+import { ID_REALIZARI, TabProgres } from './TabProgres';
 import { TabGrup } from './TabGrup';
 import { TabCont } from './TabCont';
 
@@ -44,9 +45,14 @@ export function PanouMembru({ member, update, join, logout }: {
     window.setTimeout(() => prenume.current?.focus());
   };
 
+  // Ținta apare abia după randare: panoul e ascuns, iar felicitarea pleacă.
+  const focus = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus());
+
   const comun = { member, sursa, acum, cifre };
   return <main>
     <Antet member={member} panou={panou} azi={azi} editeaza={() => editeaza()} />
+    {reusite && <Felicitare key={member.user_id} cont={member.user_id} prenume={member.first_name} obtinute={reusite.obtinute} azi={azi}
+      vezi={() => { alege('progres'); focus(ID_REALIZARI); }} inchisa={() => focus(tabId(activ))} />}
     <Taburi activ={activ} alege={alege} panouri={{
       acum: <TabAcum {...comun} alege={alege} cereGrup={() => editeaza(true)} />,
       progres: <TabProgres {...comun} reusite={reusite} azi={azi} />,

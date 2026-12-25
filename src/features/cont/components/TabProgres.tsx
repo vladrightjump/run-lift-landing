@@ -12,6 +12,9 @@ import { StareaPanoului } from './StareaPanoului';
 import kit from './Kit.module.css';
 import styles from './TabProgres.module.css';
 
+/** Aici ajunge „Vezi realizările” din felicitare. */
+export const ID_REALIZARI = 'realizari';
+
 export function TabProgres({ member, sursa, cifre, reusite, azi }: {
   member: Portal; sursa: Panou; cifre?: Progres; reusite?: ReturnType<typeof realizari>; azi: string;
 }) {
@@ -24,7 +27,7 @@ export function TabProgres({ member, sursa, cifre, reusite, azi }: {
         {!!cifre?.total && <CalendarPrezente zile={panou.trainings} />}
       </div>
       <div className={kit.coloana}>
-        {reusite && !!cifre?.total && <section className={kit.sectiune}><h2>Realizări</h2>
+        {reusite && !!cifre?.total && <section className={kit.sectiune}><h2 id={ID_REALIZARI} tabIndex={-1} className={styles.realizari}>Realizări</h2>
           <p>Le vezi doar tu și organizatorii.</p>
           <Realizari {...reusite} subtitlu="h3" /></section>}
         <Recorduri sursa={sursa} azi={azi} />

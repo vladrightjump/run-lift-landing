@@ -8,7 +8,7 @@ const TABURI = [
 ] as const;
 export type Tab = (typeof TABURI)[number]['id'];
 
-const tabId = (id: Tab) => `tab-${id}`;
+export const tabId = (id: Tab) => `tab-${id}`;
 const panelId = (id: Tab) => `panou-${id}`;
 
 /**

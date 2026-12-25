@@ -1,0 +1,2 @@
+.felicitare { --insigna: 3.5rem; margin-block: var(--space-20) var(--space-4); }
+@media (min-width: 640px) { .felicitare { --insigna: 4.5rem; max-width: 32rem; } }

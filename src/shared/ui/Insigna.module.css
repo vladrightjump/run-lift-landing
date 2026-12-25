@@ -1,4 +1,4 @@
-.insigna { display: block; flex: none; width: 3.75rem; height: 3.75rem; overflow: visible; }
+.insigna { display: block; flex: none; width: var(--insigna, 3.75rem); height: var(--insigna, 3.75rem); overflow: visible; }
 .disc { fill: var(--color-text); }
 .linie { fill: none; stroke: var(--color-border); stroke-width: 4; }
 .linie[data-plina=true] { stroke: var(--color-text); }

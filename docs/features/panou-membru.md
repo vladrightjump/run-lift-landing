@@ -48,6 +48,7 @@ Stau în **Progres → Realizări**: întâi cele obținute, cu ziua lor, apoi c
 
 - Se numără „Vin” la un antrenament care a avut loc. Un antrenament anulat nu contează, iar o corectură a prezenței schimbă și realizările, fiindcă ele se calculează la fiecare deschidere. Nu e nimic salvat în bază.
 - Luna de acum apare la „Urmează” doar cât timp omul a venit la toate. După un antrenament ratat dispare, fără vreun mesaj.
+- O realizare din ultimele 35 de zile aduce o felicitare deasupra taburilor, până când omul o închide sau apasă **Vezi realizările**. Ce a închis se ține minte pe dispozitivul lui, deci pe alt telefon felicitarea apare încă o dată.
 - Regulile sunt în [`realizari.ts`](../../src/shared/lib/realizari.ts), aceleași pentru cont și admin.
 
 ## Feedbackul

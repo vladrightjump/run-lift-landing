@@ -6,7 +6,6 @@
 .realizari summary { font-size: var(--fs-md); }
 .realizari details[open] summary { margin-bottom: var(--space-8); }
 @media (max-width: 480px) {
-  .lista { gap: var(--space-16) var(--space-10); }
+  .lista { --insigna: 3rem; gap: var(--space-16) var(--space-10); }
   .lista li { gap: var(--space-8); }
-  .lista svg { width: 3rem; height: 3rem; }
 }

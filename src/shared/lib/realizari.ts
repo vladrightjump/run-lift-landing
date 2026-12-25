@@ -16,6 +16,8 @@ const PROASPATA_ZILE = 35;
 export interface Realizare {
   id: string;
   nume: string;
+  /** Propoziția din felicitare. */
+  urare: string;
   /** Ce scrie în mijlocul insignei. */
   semn: string;
   facut: number;
@@ -30,12 +32,12 @@ export type Obtinuta = Realizare & { data: string };
 
 const deCate = (n: number, ce: string) => `${n}${n < 20 ? '' : ' de'} ${ce}`;
 const total = (prag: number): Realizare =>
-  ({ id: `total:${prag}`, nume: prag === 1 ? 'Primul antrenament' : deCate(prag, 'antrenamente'), semn: String(prag), facut: prag, din: prag, bucati: false });
+  ({ id: `total:${prag}`, nume: prag === 1 ? 'Primul antrenament' : deCate(prag, 'antrenamente'), urare: prag === 1 ? 'Ai venit la primul tău antrenament.' : `Ai ajuns la ${deCate(prag, 'antrenamente')}.`, semn: String(prag), facut: prag, din: prag, bucati: false });
 const serie = (prag: number): Realizare =>
-  ({ id: `serie:${prag}`, nume: deCate(prag, 'săptămâni la rând'), semn: String(prag), facut: prag, din: prag, bucati: true });
+  ({ id: `serie:${prag}`, nume: deCate(prag, 'săptămâni la rând'), urare: `Ai venit ${deCate(prag, 'săptămâni la rând')}.`, semn: String(prag), facut: prag, din: prag, bucati: true });
 const numeLuna = dinCalendar({ month: 'long' });
 const lunaIntreaga = (luna: string, cate: number): Realizare =>
-  ({ id: `luna:${luna}`, nume: `Toată luna ${numeLuna(luna + '-01')}`, semn: numeLuna(luna + '-01').slice(0, 3), facut: cate, din: cate, bucati: true });
+  ({ id: `luna:${luna}`, nume: `Toată luna ${numeLuna(luna + '-01')}`, urare: `Ai venit la toate antrenamentele din ${numeLuna(luna + '-01')}.`, semn: numeLuna(luna + '-01').slice(0, 3), facut: cate, din: cate, bucati: true });
 const inLucru = (r: Realizare, facut: number): Realizare => ({ ...r, facut, pana: `${facut} din ${r.din}` });
 
 /** Luna de acum, cu toate antrenamentele de până azi. Bucata goală e restul lunii. */

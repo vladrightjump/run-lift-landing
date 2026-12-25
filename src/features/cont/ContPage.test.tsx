@@ -5,12 +5,14 @@ import { antrenament, member, obiectiv, panou, session } from '../../../tests/su
 import { server } from '../../../tests/support/vitest.setup';
 import { rpcHandler } from '../../../tests/support/handlers';
 import { SUPABASE } from '../../shared/lib/backend';
+import { aziLaChisinau } from '../../shared/lib/formatare';
 import { memberRequest } from '../../shared/lib/member';
+import { mutaZile } from '../../shared/lib/zile';
 import { ContPage } from './ContPage';
 
 // jsdom n-are `matchMedia`; cu mișcarea redusă, cifrele apar direct.
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })); });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.removeItem('runlift-member'); sessionStorage.clear(); window.history.replaceState(null, '', '/'); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); window.history.replaceState(null, '', '/'); });
 
 it('verifică emailul, păstrează datele private și permite cererea de grup doar după conectare', async ()=>{
   const actions:string[] = [];
@@ -197,6 +199,35 @@ it('când panoul nu răspunde, restul contului rămâne folosibil', async () => 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Reîncarcă' })).toBeTruthy(), { timeout: 5000 });
   fireEvent.click(screen.getByRole('tab', { name: 'Cont' }));
   expect(screen.getByRole('button', { name: 'Salvează profilul' })).toBeTruthy();
+});
+
+it('felicită o singură dată pentru realizările noi și duce la ele', async () => {
+  const azi = aziLaChisinau();
+  const nou = { linked: true, trainings: [{ date: mutaZile(azi, -1), came: true }] };
+  serverPanou(inGrup, panou(nou));
+  const card = within(await screen.findByRole('region', { name: 'Felicitări' }));
+  expect(card.getByText('Felicitări, Ana!')).toBeTruthy();
+  expect(card.getByText('Ai venit la primul tău antrenament.')).toBeTruthy();
+  fireEvent.click(card.getByRole('button', { name: 'Vezi realizările' }));
+  expect(screen.getByRole('tab', { name: 'Progres' }).getAttribute('aria-selected')).toBe('true');
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Realizări' })));
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+  cleanup();
+  serverPanou(inGrup, panou(nou));
+  await screen.findAllByText('Progresul meu');
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
+});
+
+it('felicitarea închisă lasă focusul pe tab, iar realizările vechi nu au una', async () => {
+  const azi = aziLaChisinau();
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: mutaZile(azi, -1), came: true }] }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Închide notificarea' }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Acum' })));
+  cleanup();
+  localStorage.clear();
+  serverPanou(inGrup, panou({ linked: true, trainings: [{ date: mutaZile(azi, -40), came: true }] }));
+  await screen.findAllByText('Progresul meu');
+  expect(screen.queryByRole('region', { name: 'Felicitări' })).toBeNull();
 });
 
 it('arată realizările, cu ziua lor, și ce urmează', async () => {
