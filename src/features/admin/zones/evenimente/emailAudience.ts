@@ -153,7 +153,7 @@ export const fillTemplate = (
  * client, iar cea automată pe server.
  */
 const linkRenunt = (token: string): string =>
-  `https://parktraining.fit/renunt?token=${token}`;
+  `https://runlift.md/renunt?token=${token}`;
 
 /**
  * Textul fără paragraful care poartă `{link_renunt}`.

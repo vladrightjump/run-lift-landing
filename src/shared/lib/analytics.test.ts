@@ -30,7 +30,7 @@ beforeEach(() => {
   reseteazaAnaliticePentruTeste();
 });
 
-const SIT = 'https://parktraining.fit';
+const SIT = 'https://runlift.md';
 
 describe('curataEveniment — ce URL are voie să plece', () => {
   it.each([

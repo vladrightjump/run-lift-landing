@@ -116,7 +116,7 @@ singurul „server" din repo e botul de Telegram, pe Railway (`bot/`). Harta lui
 pagină — altfel linkul antrenamentului ar arăta cardul paginii principale.
 
 Înainte de orice randare, `redirectCanonic` mută vizitatorii de pe `*.vercel.app` (producție) pe
-`parktraining.fit`, cu tot cu cale și parametri.
+`runlift.md`, cu tot cu cale și parametri.
 
 ### 2.2 Ce ecran vede vizitatorul pe `/`
 

@@ -4,10 +4,10 @@ import { EDITION } from '../content/edition';
  * Ținerea vizitatorilor pe domeniul de producție.
  *
  * Deployment-ul de producție e accesibil și pe URL-ul lui de pe `*.vercel.app`,
- * nu doar pe `parktraining.fit`. Un astfel de link scapă ușor mai departe —
+ * nu doar pe `runlift.md`. Un astfel de link scapă ușor mai departe —
  * dintr-un istoric de browser, dintr-un mesaj, dintr-un bookmark vechi — și
  * ajunge pe o pagină pe jumătate funcțională: funcția de email are
- * `Access-Control-Allow-Origin: https://parktraining.fit`, deci înscrierile
+ * `Access-Control-Allow-Origin: https://runlift.md`, deci înscrierile
  * trimise de acolo sunt refuzate de CORS. Iar ce se distribuie mai departe de
  * pe pagina aia arată un domeniu care nu e al evenimentului.
  *

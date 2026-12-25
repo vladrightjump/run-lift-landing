@@ -379,6 +379,6 @@ jobs:
           EXPECTED_SHA: ${{ github.sha }}
           # Pentru „live e un commit mai nou care îl conține" (compare API).
           GH_TOKEN: ${{ github.token }}
-          SITE_URL: https://parktraining.fit
+          SITE_URL: https://runlift.md
           TIMEOUT_MS: '240000'
         run: node scripts/check-live-deploy.mjs

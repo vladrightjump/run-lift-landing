@@ -297,7 +297,7 @@ Detalii: [docs/features/eveniment-in-grup.md](../docs/features/eveniment-in-grup
 
 ## Contul de pe site din Telegram
 
-`/cont` în privat trimite un buton cu linkul personal spre parktraining.fit/cont, valabil 10 minute
+`/cont` în privat trimite un buton cu linkul personal spre runlift.md/cont, valabil 10 minute
 și o singură dată. Același lucru fac butonul din răspunsul la `/eu` și butonul din postarea de grup.
 Comanda nu pornește mesajele despre antrenamente. Botul verifică întâi dacă omul e în grup; dacă
 Telegram nu răspunde, folosește ultima stare salvată. Linkul nu se scrie în text sau în loguri.
