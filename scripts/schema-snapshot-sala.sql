@@ -18,7 +18,7 @@
 
 with obiecte as (
   select unnest(array[
-    'members', 'payments', 'training_sessions', 'attendance', 'attendance_log',
+    'gym_staff', 'members', 'payments', 'training_sessions', 'attendance', 'attendance_log',
     'bot_config', 'bot_actions', 'telegram_unmatched', 'telegram_group_memberships',
     'trial_config', 'trial_prospects', 'trial_bookings', 'trial_messages',
     'trial_questions', 'trial_invitations', 'trial_reply_drafts', 'trial_events',
@@ -28,7 +28,7 @@ with obiecte as (
 ), vederi_grup as (
   select unnest(array['member_attendance_stats', 'monthly_summary', 'telegram_training_members', 'telegram_training_stats']) as nume
 ), functii_grup as (
-  select unnest(array['merge_members', 'record_telegram_membership', 'telegram_membership_candidates', 'telegram_membership_retry', 'queue_telegram_kick',
+  select unnest(array['is_gym_staff', 'merge_members', 'record_telegram_membership', 'telegram_membership_candidates', 'telegram_membership_retry', 'queue_telegram_kick',
     'claim_telegram_feedback_invite', 'finish_telegram_feedback_invite',
     'telegram_save_member_profile', 'telegram_feedback_report', 'telegram_profiles_report',
     'telegram_save_training_profile', 'telegram_change_birthday', 'claim_telegram_profile_welcome',

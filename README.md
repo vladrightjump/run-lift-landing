@@ -264,6 +264,8 @@ De ce arată lucrurile așa, ca să nu se redeschidă degeaba:
 - **`docs/FLUXURI.md`** — toate fluxurile de utilizator (public + `/admin`, inclusiv grupul din parc), cu diagrame.
 - **`GHID-EDITIE-NOUA.md`** — runbook pas cu pas pentru o ediție nouă.
 - **`GHID-GRUPUL-DIN-PARC.md`** — grupul din parc din `/admin`: prezențe, membri, analiză, botul.
+- **`GHID-COPIE-BAZA.md`** — copia criptată a bazei și proba restaurării.
+- **`GHID-DOMENIU-EMAIL.md`** — DMARC pentru domeniile de email, pas cu pas.
 - **`bot/README.md`** — botul de Telegram ca serviciu: deploy pe Railway, mutarea, întoarcerea.
 - **`MIGRATIONS.md`** — migrările DB + granița față de `public` (tabelele grupului din parc).
 - **`ANTI-BOT.md`** — Turnstile + lockdown RLS: cum funcționează, configurare, runbook de deploy.

@@ -30,6 +30,8 @@ const admin = () =>
 beforeEach(() => {
   toast.mockReset();
   window.history.replaceState(null, '', '/admin');
+  // Fără animația de extragere, în afara testului care o verifică.
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
 });
 afterEach(() => {
   cleanup();
@@ -218,7 +220,7 @@ describe('ecranul Giveaway — extragerea și încheierea', () => {
 
   const deschideScena = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Deschide extragerea' }));
-    return within(await screen.findByRole('region', { name: /Extragerea giveaway-ului/ }));
+    return within(await screen.findByRole('region', { name: /Extragerea\s*giveaway-ului/ }));
   };
 
   it('deschide scena și dezvăluie doar contul extras de server', async () => {

@@ -1,0 +1,17 @@
+# Actualizări propuse ca PR-uri. Merge-ul rămâne manual: un merge în main publică.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/bot", "/.railway"]
+    schedule:
+      interval: weekly
+    groups:
+      minore:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: weekly
+    groups:
+      actiuni:
+        patterns: ["*"]

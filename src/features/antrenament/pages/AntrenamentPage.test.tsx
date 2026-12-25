@@ -76,7 +76,7 @@ describe('Antrenamentul săptămânii', () => {
     program(programDe(1));
     deschide();
     expect(screen.getByRole('heading', { level: 1, name: 'Antrenamentul săptămânii' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'R + L' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'R+L' }).getAttribute('href')).toBe('/');
     await screen.findByRole('article');
   });
 });

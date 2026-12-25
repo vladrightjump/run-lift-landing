@@ -225,6 +225,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'escaladeaza', 'notify_member_access',
     'broadcast_once',
     'maybe_send_reminder',
+    'sterge_la_termen',
     'scrie_scalarele_editiei',
     'forteaza_editia_curenta',
     'online_program_valid', 'account_events',
