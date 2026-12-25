@@ -68,7 +68,7 @@ function world(options: { expires?: number; refuse?: boolean; closed?: boolean; 
       return action === "save" ? { left: 7 } : { ok: true };
     },
   });
-  const send = async (body: object, origin = "https://parktraining.fit") => {
+  const send = async (body: object, origin = "https://runlift.md") => {
     const response = await run(new Request("https://functie.test", {
       method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ session, ...body }),
     }));
@@ -81,7 +81,9 @@ Deno.test("conectarea: PKCE, verificatorul și tokenurile ajung în bază numai 
   const w = world();
   const { body } = await w.send({ action: "start", consent: "v1" });
   const url = new URL(body.url);
-  check(url.searchParams.get("redirect_uri") === "https://parktraining.fit/cont", "adresa de întoarcere");
+  check(url.searchParams.get("redirect_uri") === "https://runlift.md/cont", "adresa de întoarcere");
+  const old = await world().send({ action: "start", consent: "v1" }, "https://parktraining.fit");
+  check(old.status === 200, "adresa veche");
   check(url.searchParams.get("code_challenge_method") === "S256" && !body.url.includes("verifier"), "PKCE");
   check(url.searchParams.get("state") === w.done("start")[0].state, "starea");
   check((await w.send({ action: "finish", code: "cod", state: "stare" })).body.linked === true, "legat");

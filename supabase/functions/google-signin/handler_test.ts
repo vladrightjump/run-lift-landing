@@ -10,7 +10,7 @@ const claims = {
 };
 const sign = (changes = {}, key = privateKey) => new SignJWT({ ...claims, ...changes })
   .setProtectedHeader({ alg: 'RS256' }).sign(key);
-const request = (credential: string, kind = 'member', origin = 'https://parktraining.fit') =>
+const request = (credential: string, kind = 'member', origin = 'https://runlift.md') =>
   new Request('https://example.org', { method:'POST', headers:{origin,'content-type':'application/json'},
     body:JSON.stringify({credential,kind,nonce,subject:'ignored'}) });
 
@@ -35,4 +35,6 @@ Deno.test('verifies fresh Google proof for the requested role before exchanging 
     if (!res.ok || (await res.json()).token !== 'test') throw Error('rejected signed proof');
   }
   if (calls !== 2) throw Error('unexpected exchanges');
+  const old = await run(request(good, 'member', 'https://parktraining.fit'));
+  if (!old.ok || old.headers.get('access-control-allow-origin') !== 'https://parktraining.fit') throw Error('old address refused');
 });

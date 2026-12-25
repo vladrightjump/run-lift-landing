@@ -1,10 +1,13 @@
-const origin = "https://parktraining.fit";
-const headers = {
+// Adresa veche rămâne permisă pentru paginile deschise înainte de mutare.
+export const hosts = ["runlift.md", "parktraining.fit"];
+const origins = hosts.map((host) => "https://" + host);
+const headersFor = (origin: string) => ({
   "Access-Control-Allow-Origin": origin,
+  Vary: "Origin",
   "Access-Control-Allow-Headers": "content-type, apikey",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
-};
+});
 const bytes = new TextEncoder();
 const hex = (data: ArrayBuffer) =>
   Array.from(new Uint8Array(data), (b) => b.toString(16).padStart(2, "0")).join(
@@ -55,11 +58,14 @@ type Dependencies = {
 const attaching = ["attach", "attach_confirm", "attach_combine"];
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function handler(deps: Dependencies) {
-  const fail = (error: string, status = 400) =>
-    Response.json({ error }, { status, headers });
-  const ok = (body: object) => Response.json(body, { headers });
   return async (request: Request) => {
-    if (request.headers.get("origin") !== origin) return fail("origin", 403);
+    const origin = request.headers.get("origin") ?? "";
+    const known = origins.includes(origin);
+    const headers = headersFor(known ? origin : origins[0]);
+    const fail = (error: string, status = 400) =>
+      Response.json({ error }, { status, headers });
+    const ok = (body: object) => Response.json(body, { headers });
+    if (!known) return fail("origin", 403);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers });
     }

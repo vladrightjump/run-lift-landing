@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { EDITION } from '../../src/shared/content/edition';
 import { SUPABASE } from '../../src/shared/lib/config';
 import {
   checkDeployConfig,
@@ -47,6 +48,25 @@ describe('checkDeployConfig — fișierele reale din repo', () => {
       .flatMap((h) => h.headers)
       .find((h) => h.key.toLowerCase() === 'content-security-policy');
     expect(csp?.value).toContain(origin);
+  });
+});
+
+describe('mutarea pe runlift.md', () => {
+  const { redirects } = JSON.parse(realFiles().vercelJson) as {
+    redirects: Array<{ source: string; has: Array<{ value: string }>; destination: string; permanent: boolean }>;
+  };
+  const [regula] = redirects;
+  // Vercel potrivește valoarea pe tot hostul.
+  const prinde = (host: string) => new RegExp(`^(?:${regula.has[0].value})$`).test(host);
+
+  it('adresele vechi duc la aceeași cale pe domeniul nou', () => {
+    expect(['parktraining.fit', 'www.parktraining.fit', 'www.runlift.md'].every(prinde)).toBe(true);
+    expect(regula.source).toBe('/:path*');
+    expect(regula.destination).toBe(`${EDITION.urls.site}/:path*`);
+  });
+
+  it('domeniul nou și preview-urile nu se redirecționează', () => {
+    expect(['runlift.md', 'run-lift-landing-git-x.vercel.app', 'parktraining.fit.evil.example'].some(prinde)).toBe(false);
   });
 });
 

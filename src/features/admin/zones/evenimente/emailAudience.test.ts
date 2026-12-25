@@ -162,7 +162,7 @@ describe('fillTemplate — linkul de renunțare', () => {
 
   it('cu token, linkul poartă exact tokenul destinatarului', () => {
     const out = fillTemplate(SABLON, rec({ tokenRenunt: 'abc-123' }), '');
-    expect(out).toContain('https://parktraining.fit/renunt?token=abc-123');
+    expect(out).toContain('https://runlift.md/renunt?token=abc-123');
   });
 
   it('fără token, cade tot paragraful — nu rămâne o frază care trimite spre nimic', () => {

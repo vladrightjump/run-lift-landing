@@ -54,7 +54,7 @@ const PARTICIPANT = {
 };
 
 const PREVIEW = {
-  html: '<!doctype html><html><body><p>Salut, Ana!</p><a href="https://parktraining.fit/renunt?token=abc">renunț</a></body></html>',
+  html: '<!doctype html><html><body><p>Salut, Ana!</p><a href="https://runlift.md/renunt?token=abc">renunț</a></body></html>',
   subiect: 'Mâine alergăm',
   pentru: { email: 'ana@exemplu.ro', nume: 'Ana Popescu' },
 };

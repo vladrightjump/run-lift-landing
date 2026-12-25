@@ -137,6 +137,12 @@ afterEach(() => {
 });
 
 describe('poarta comună', () => {
+  it.each(['https://runlift.md', 'https://parktraining.fit'])('%s poate citi răspunsul', async (origin) => {
+    const f = await incarca();
+    const { res } = await cere(f, { mode: 'nu-exista' }, { origin });
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe(origin);
+  });
+
   it('OPTIONS primește CORS', async () => {
     const f = await incarca();
     const res = await f.cheama(new Request('https://x/f', { method: 'OPTIONS' }));
@@ -196,7 +202,7 @@ describe('confirm — emailul de după înscriere', () => {
     expect(email.subject).toBe('Ești înscris — Hyrox Trial');
     expect(email.text).toContain('Salut, Ana!');
     expect(email.text).toContain('Sâmbătă, 19 septembrie 2026');
-    expect(email.text).toContain('https://parktraining.fit/renunt?token=tok-renunt');
+    expect(email.text).toContain('https://runlift.md/renunt?token=tok-renunt');
     expect(email.text).not.toMatch(/\{\w+\}/);
   });
 
@@ -272,7 +278,7 @@ describe('promoted — cine urcă de pe lista de așteptare', () => {
     const f = await incarca({ stare });
     await cere(f, { mode: 'promoted', id: 'x' });
     expect(trimise(f)[0].subject).toBe('Ai loc la Hyrox Trial');
-    expect(trimise(f)[0].text).toContain('https://parktraining.fit/renunt?token=tok-2');
+    expect(trimise(f)[0].text).toContain('https://runlift.md/renunt?token=tok-2');
     expect(jurnal(f)[0]).toMatchObject({ mod: 'promoted', sablon: 'bulk_waitlist_promovare' });
   });
 
@@ -301,7 +307,7 @@ describe('info — confirmarea adresei (double opt-in)', () => {
     const f = await incarca({ stare: { info_lookup: [rand] } });
     await cere(f, { mode: 'info', email: 'ana@exemplu.ro' });
     const [email] = trimise(f);
-    expect(email.text).toContain('https://parktraining.fit/confirmare?token=tok-confirm');
+    expect(email.text).toContain('https://runlift.md/confirmare?token=tok-confirm');
     expect(email.text).toContain('Salut, Ana!');
     expect(email.text).not.toContain('{{');
   });
@@ -384,8 +390,8 @@ describe('broadcast — reminderele programate', () => {
     const { body } = await cere(f, { mode: 'broadcast', secret: SECRET });
     expect(body).toMatchObject({ sent: 2, failed: 0 });
     const emailuri = trimise(f);
-    expect(emailuri[0].text).toContain('https://parktraining.fit/renunt?token=r1');
-    expect(emailuri[0].text).toContain('https://parktraining.fit/unsubscribe?token=u1');
+    expect(emailuri[0].text).toContain('https://runlift.md/renunt?token=r1');
+    expect(emailuri[0].text).toContain('https://runlift.md/unsubscribe?token=u1');
     expect(emailuri[0].headers?.['List-Unsubscribe']).toBe(
       '<https://proiect.supabase.co/functions/v1/unsubscribe?token=u1>'
     );

@@ -12,7 +12,7 @@ import type { TgUpdate } from './webhook.js';
 type User = TelegramMember['user'];
 type Entry = { status: 'ready'; code: string } | { status: 'not_member' };
 
-const SITE = 'https://parktraining.fit/cont';
+const SITE = 'https://runlift.md/cont';
 
 /** Asks for a fresh link when tapped: a link placed in an older message would have expired. */
 export const ACCOUNT_BUTTON = { text: 'Contul meu', callback_data: 'ct:open' };
@@ -58,8 +58,8 @@ async function openAccount(user: User, ports: AccountEntryPorts, event = false):
   }
   if (entry.status === 'not_member') {
     await ports.send(user.id, event
-      ? 'Linkul personal e doar pentru membrii grupului de antrenament. Te poți înscrie direct pe parktraining.fit/inscriere.'
-      : 'De aici își pot deschide un cont doar membrii actuali ai grupului de antrenament. Dacă ai deja cont cu email, intră pe parktraining.fit/cont.');
+      ? 'Linkul personal e doar pentru membrii grupului de antrenament. Te poți înscrie direct pe runlift.md/inscriere.'
+      : 'De aici își pot deschide un cont doar membrii actuali ai grupului de antrenament. Dacă ai deja cont cu email, intră pe runlift.md/cont.');
     return;
   }
   if (event) {

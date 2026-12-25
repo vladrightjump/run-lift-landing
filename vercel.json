@@ -5,6 +5,14 @@
       "main": false
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "(?:www\\.)?parktraining\\.fit|www\\.runlift\\.md" }],
+      "destination": "https://runlift.md/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/cont", "destination": "/index.html" },
     { "source": "/admin", "destination": "/index.html" },

@@ -60,7 +60,7 @@ const esc = (s: string) =>
  * care RFC 8058 cere POST la dezabonare.
  */
 export const linkRenunt = (token?: string): string =>
-  token ? `https://parktraining.fit/renunt?token=${token}` : "";
+  token ? `https://runlift.md/renunt?token=${token}` : "";
 
 /**
  * Textul fără paragraful care poartă `{link_renunt}` — pentru destinatarii care
@@ -163,7 +163,7 @@ export function renderHtml(
 export const linkuriDezabonare = (token?: string): { pagina?: string; api?: string } =>
   token
     ? {
-        pagina: `https://parktraining.fit/unsubscribe?token=${token}`,
+        pagina: `https://runlift.md/unsubscribe?token=${token}`,
         api: `${SUPABASE_URL}/functions/v1/unsubscribe?token=${token}`,
       }
     : {};

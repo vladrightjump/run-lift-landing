@@ -80,11 +80,11 @@ describe('poarta HTTP', () => {
     const res = await f.cheama(
       new Request('https://x/functions/v1/submit-form', {
         method: 'OPTIONS',
-        headers: { origin: 'https://parktraining.fit' },
+        headers: { origin: 'https://runlift.md' },
       })
     );
     expect(res.status).toBe(204);
-    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://parktraining.fit');
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://runlift.md');
     expect(f.cereri).toHaveLength(0);
   });
 
@@ -107,6 +107,12 @@ describe('poarta HTTP', () => {
   it('o origine străină nu primește voie să citească răspunsul', async () => {
     const f = await incarca();
     const res = await f.cheama(post(INSCRIERE, { origin: 'https://spam.example' }));
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://runlift.md');
+  });
+
+  it('adresa veche rămâne permisă pentru paginile deschise înainte de mutare', async () => {
+    const f = await incarca();
+    const res = await f.cheama(post(INSCRIERE, { origin: 'https://parktraining.fit' }));
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://parktraining.fit');
   });
 

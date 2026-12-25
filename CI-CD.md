@@ -34,7 +34,7 @@ pull request spre main  sau  push main (= merge-ul unui PR)
    ▼
    └─ job „deploy": doar pe main, doar dacă poarta e verde. Pe un PR, „skipped".
         1. POST la Vercel Deploy Hook  →  Vercel face build + deploy
-        2. poll pe https://parktraining.fit/version.json
+        2. poll pe https://runlift.md/version.json
              până commit == SHA-ul push-ului  (timeout 4 min → roșu)
         3. verifică CSP-ul live permite originul Supabase din vercel.json
              (exact regresia din 4 aug → roșu dacă e greșit)

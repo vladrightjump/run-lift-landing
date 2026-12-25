@@ -105,7 +105,7 @@ clar. Testat: cu `connect-src` greșit → `exit 1`; corect → `exit 0`. Vezi �
 
    Un `POST /rest/v1/registrations` cu cheia publică răspunde acum **401/403 și așa
    trebuie** — ăsta e lockdown-ul, nu o defecțiune. Nu-l folosi ca test de sănătate.
-3. Verifică ce e **live**: `curl -sI https://parktraining.fit | grep -i content-security-policy`
+3. Verifică ce e **live**: `curl -sI https://runlift.md | grep -i content-security-policy`
    și confirmă că `connect-src` conține `SUPABASE.url`, iar `script-src`/`frame-src` conțin
    `https://challenges.cloudflare.com` (fără ele captcha pică tăcut și nimeni nu se înscrie).
 4. Verifică ce **commit** rulează producția (Vercel dashboard / `vercel inspect`).

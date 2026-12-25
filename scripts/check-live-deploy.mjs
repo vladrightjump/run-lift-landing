@@ -6,7 +6,7 @@
  * Iese cu cod != 0 (CI roșu) dacă build-ul nu apare în timeout sau CSP-ul e greșit.
  * Node pur (fetch global, Node ≥18) — fără toolchain, ca job-ul de deploy să fie ușor.
  *
- * Env: EXPECTED_SHA (obligatoriu), SITE_URL (default parktraining.fit), TIMEOUT_MS,
+ * Env: EXPECTED_SHA (obligatoriu), SITE_URL (default runlift.md), TIMEOUT_MS,
  * GITHUB_REPOSITORY + GH_TOKEN (opționale, vezi „commit mai nou" mai jos).
  *
  * Commit mai nou: Deploy Hook-ul construiește `main` AȘA CUM E când pornește
@@ -17,7 +17,7 @@
  */
 import { readFileSync } from 'node:fs';
 
-const SITE = (process.env.SITE_URL ?? 'https://parktraining.fit').replace(/\/+$/, '');
+const SITE = (process.env.SITE_URL ?? 'https://runlift.md').replace(/\/+$/, '');
 const EXPECTED = process.env.EXPECTED_SHA;
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS ?? 180_000);
 const INTERVAL_MS = 5_000;
