@@ -29,7 +29,7 @@ Deno.test("nopțile se numără de la miezul nopții zilei de trezire, iar fazel
 Deno.test("HRV ia valoarea zilei, nu punctele brute; pulsul în repaus lipsă rămâne lipsă", () => {
   same([...parseHrv(fixtures.hrv)], [["2026-03-03", 61]]);
   same([...parseHrv("Sleep HRV — x\nNo data found in the last 7 days.\n\nSleep HRV Time Series — Last 7 days\n2026-03-03: 44 ms")], []);
-  same([...parseResting(fixtures.resting)], [["2026-03-03", 51]]);
+  same([...parseResting(fixtures.daily)], [["2026-03-03", 51]]);
 });
 
 Deno.test("pulsul zilei: goluri, mai multe valori într-un minut, medii pe zece minute", () => {

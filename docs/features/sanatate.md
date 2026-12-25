@@ -1,18 +1,32 @@
 # Sănătate: datele de la ceas în cont
 
-Tabul **Sănătate** din `/cont` arată membrului somnul, pulsul, HRV și antrenamentele de la ceasul lui. Prima marcă e COROS. Tabul apare numai conturilor cărora li s-a dat acces (vezi „Pornirea”). Designul aprobat: <https://claude.ai/artifact/TAPvPLWThzwcBRPjs6gPq2>.
+Tabul **Sănătate** din `/cont` arată membrului antrenamentele, caloriile, forma și odihna măsurate de ceasul lui. Prima marcă e COROS. Tabul apare numai conturilor cărora li s-a dat acces (vezi „Pornirea”). Designul aprobat: <https://claude.ai/artifact/TAPvPLWThzwcBRPjs6gPq2>.
 
 ## Ce se vede
 
-| Parte | Ce spune | De unde |
+| Vederea | Parte | Ce spune |
 | --- | --- | --- |
-| Săptămâna | Inelul se umple cu somnul, până la 9 ore; punctul înseamnă Run + Lift | `watch_days`, `watch_workouts` |
-| Cadranul de 24 de ore | Somnul cu faze, pulsul zilei și antrenamentele; lupa spune pulsul de la ora aleasă | `watch_days.heart`, 144 de valori |
-| „Fă asta întâi” | Un singur sfat, după somn, puls, HRV, starea aleasă și următorul Run + Lift | Calculat în pagină; starea aleasă nu se salvează |
-| Tu față de tine | Valoarea zilei față de ultimele 28 de zile ale aceluiași om | `watch_days` |
-| Ce ai făcut și când | Șase săptămâni, în minute | `watch_workouts` |
-| Cât de greu a fost | Timpul ușor, mediu și greu, față de pulsul maxim al omului din 90 de zile. Cere trei antrenamente cu puls | `watch_workouts.heart`, o valoare pe minut |
-| Run + Lift, atunci și acum | Pulsul la două antrenamente de grup | Antrenamentele care se suprapun cu unul din grup |
+| Ziua | Săptămâna | Inelul se umple cu mișcarea, până la o oră; punctul înseamnă Run + Lift |
+| | Cadranul de 24 de ore | Somnul cu faze, pulsul zilei și antrenamentele; lupa spune pulsul de la ora aleasă |
+| | „Fă asta întâi” | Un singur sfat, după odihnă, încărcare, starea aleasă și următorul Run + Lift. Starea aleasă nu se salvează |
+| | Ziua în cifre | Calorii active, pași, încărcare, recuperare, stres, puls, fiecare față de ultimele 28 de zile, și antrenamentele zilei |
+| | Ce ai făcut și când, Cât de greu a fost | Șase săptămâni în minute; timpul ușor, mediu și greu al săptămânii alese |
+| Antrenament | Săptămână de săptămână | Douăsprezece săptămâni de timp, încărcare, calorii, kilometri sau antrenamente, față de media celor patru dinainte |
+| | În ce zone ai lucrat | Cinci zone de puls pentru săptămâna aleasă |
+| | Toate antrenamentele | Lista cu filtre. Un rând deschide fișa: valorile, pulsul pe minute, zonele, turele |
+| | Run + Lift, atunci și acum | Pulsul la două antrenamente care s-au suprapus cu unul din grup |
+| Alergare | Forma ta, Cât ai scoate azi | Pragul, VO2 max, nivelul, față de acum patru săptămâni, și timpii estimați de COROS la 5, 10, 21 și 42 km |
+| | Ritmul alergărilor, Kilometri pe săptămână | Fiecare alergare de cel puțin un kilometru, lângă ritmul de prag |
+| Corp | Încărcarea ta | Încărcarea pe 7 zile, peste banda ei obișnuită |
+| | Zi cu zi | Calorii, pași, recuperare sau stres în 30 de zile |
+| | Tu față de tine | Somnul, pulsul în repaus și HRV față de ultimele 28 de zile |
+
+Cum se calculează:
+
+- **Zonele** pornesc de la pulsul de prag trimis de COROS, cu marginile lui Joe Friel: 85, 90, 95 și 100%. Ușor înseamnă sub 90%, greu de la 95%. Fără prag, efortul se împarte la 78 și 88% din pulsul maxim văzut în 90 de zile și cere trei antrenamente cu puls.
+- **Banda încărcării** e între 0,8 și 1,3 din media COROS pe șase săptămâni.
+- **Caloriile** sunt cele active; COROS nu trimite consumul în repaus. Pe săptămâni se adună cele de la antrenamente.
+- Numele treptelor de recuperare (20, 70, 90%) și de stres (25, 50, 75) sunt ale COROS.
 
 O valoare pe care ceasul n-o trimite deloc nu apare. Cine nu poartă ceasul noaptea vede pulsul, antrenamentele și ce lipsește.
 
@@ -23,11 +37,14 @@ O valoare pe care ceasul n-o trimite deloc nu apare. Cine nu poartă ceasul noap
 | Acordul: când și pentru ce text | `runlift.watch_links` | Datele de sănătate cer acord explicit, dat separat |
 | Accesul la contul COROS, criptat | `runlift.watch_links.tokens` | Cheia o creează baza singură și o ține în Supabase Vault, criptată la rândul ei. O citește numai funcția Edge |
 | Somnul cu faze, pulsul în repaus, HRV, pulsul la zece minute | `runlift.watch_days` | Cadranul, fiolele, graficul |
+| Pașii, caloriile, stresul, încărcarea, recuperarea, VO2 max și pragul, pe zi | `runlift.watch_days.stats` | Ziua în cifre, Corp, Alergare |
 | Antrenamentele: început, durată, distanță, puls pe minute | `runlift.watch_workouts` | Calendarul, efortul, comparația |
+| Caloriile, încărcarea, cadența, puterea, urcarea și turele fiecărui antrenament | `runlift.watch_workouts.details` | Săptămânile și fișa antrenamentului |
+| Forma de acum și timpii estimați | `runlift.watch_links.fitness` | Alergare |
 
-Nu se păstrează traseul GPS, coordonatele, locul, caloriile și scorurile COROS. La fiecare citire se șterge ce e mai vechi de 90 de zile. Deconectarea șterge tot, apoi retrage accesul la COROS. Ștergerea contului șterge și datele de la ceas, iar unirea a două conturi le mută.
+Nu se păstrează traseul GPS, coordonatele și locul. La fiecare citire se șterge ce e mai vechi de 90 de zile. Deconectarea șterge tot, apoi retrage accesul la COROS. Ștergerea contului șterge și datele de la ceas, iar unirea a două conturi le mută.
 
-Textul acordului e în `Conectare.tsx`, iar versiunea lui în `ACORD` din `src/features/sanatate/data/api.ts`. Se schimbă împreună.
+Textul acordului e în `Conectare.tsx`, iar versiunea lui în `ACORD` din `src/features/sanatate/data/api.ts` și în `runlift.watch_consent()`. Se schimbă împreună. Cine a dat un acord mai vechi își vede datele de până atunci, dar nu mai primește zile noi până nu acceptă textul de acum; apoi toate cele 90 de zile se citesc din nou.
 
 ## Cum circulă datele
 
@@ -35,7 +52,7 @@ Textul acordului e în `Conectare.tsx`, iar versiunea lui în `ACORD` din `src/f
 2. **Aducerea datelor.** Când membrul deschide Sănătate, funcția citește zilele lipsă, câte 14, de la cea mai nouă. Ultimele patru zile se recitesc, fiindcă ceasul se poate sincroniza târziu. Nu rulează nimic în lipsa omului.
 3. **Citirea.** Pagina citește numai rândurile contului deschis, prin `runlift.member_watch`. Organizatorii nu au nicio funcție care le citește.
 
-Accesul dat de COROS permite și scrierea în contul omului. Funcția cheamă numai uneltele de citire dintr-o listă închisă. Răspunsurile COROS sunt texte, nu un format garantat: un text necunoscut oprește citirea și lasă în jurnal numai felul erorii.
+Accesul dat de COROS permite și scrierea în contul omului. Funcția cheamă numai uneltele de citire dintr-o listă închisă. Răspunsurile COROS sunt texte, nu un format garantat: un text necunoscut oprește citirea și lasă în jurnal numai felul erorii. Datele de performanță sunt opționale: când COROS refuză una sau textul ei nu se înțelege, restul zilei se salvează, iar în jurnal apare `watch-coros skip`.
 
 **Neconfirmat:** fazele somnului și HRV-ul nopții sunt citite după exemplele din ghidul COROS. Primul cont de probă trebuie să aibă măcar o noapte cu ceasul la mână.
 

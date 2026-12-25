@@ -11,6 +11,8 @@ import { PanouMembru } from './components/PanouMembru';
 vi.mock('../../shared/lib/memberAccess', async (original) => ({ ...await original<object>(), googleMembers: true }));
 
 const AZI = '2026-10-07';
+/** Versiunea textului de acord; se schimbă numai odată cu textul. */
+const ACORD = '2026-12-25-2';
 const plin = dateCeas(AZI);
 type DateCeas = ReturnType<typeof dateCeas>;
 const nelegat: DateCeas = { access: true, link: null, days: [], workouts: [] };
@@ -30,7 +32,8 @@ const deschide = (initial: DateCeas, adresa = '/cont#sanatate') => {
   return render(<PanouMembru member={{ ...member, program: null, program_key: null } as Portal} update={() => {}} join={false} logout={() => {}} />);
 };
 const apasa = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-const taburi = () => screen.getAllByRole('tab').map((t) => t.textContent);
+const taburi = () => within(screen.getByRole('tablist', { name: 'Secțiunile contului' })).getAllByRole('tab').map((t) => t.textContent);
+const vederea = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(AZI + 'T09:00:00Z') });
@@ -66,7 +69,7 @@ it('conectarea cere acordul separat și nu pleacă pe altă adresă decât a mă
   fireEvent.click(screen.getByRole('checkbox', { name: /^Sunt de acord ca datele mele de sănătate/ }));
   apasa('Conectează COROS');
   expect((await screen.findByRole('alert')).textContent).toContain('Conectarea nu a reușit');
-  expect(cereri).toEqual([{ action: 'start', session: 'sesiune', consent: '2026-12-25' }]);
+  expect(cereri).toEqual([{ action: 'start', session: 'sesiune', consent: ACORD }]);
 });
 
 it('la întoarcerea de la COROS leagă ceasul o dată, scoate codul din adresă și aduce zilele pe bucăți', async () => {
@@ -77,7 +80,7 @@ it('la întoarcerea de la COROS leagă ceasul o dată, scoate codul din adresă 
     return [action === 'sync' ? { left } : { linked: true }];
   });
   deschide(nelegat, '/cont?code=cod&state=stare&utm_source=x');
-  await screen.findByRole('heading', { name: 'Tu față de tine' });
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
   await waitFor(() => expect(cereri.map((c) => c.action)).toEqual(['finish', 'sync', 'sync']));
   expect(cereri[0]).toMatchObject({ code: 'cod', state: 'stare' });
   expect(window.location.search + window.location.hash).toBe('?utm_source=x#sanatate');
@@ -102,14 +105,17 @@ it('ziua aleasă mută toată pagina: săptămâna, graficul, calendarul și cad
   fireEvent.click(within(screen.getByRole('group', { name: 'Alege ziua' })).getByRole('button', { name: /^marți 6, .*, Run \+ Lift$/ }));
   await screen.findByText('marți 6 oct');
   expect(screen.getByText('În ziua asta')).toBeTruthy();
+  vederea('Corp');
   const grafic = screen.getByRole('slider', { name: 'Alege ziua din grafic' });
   expect(grafic.getAttribute('aria-valuetext')).toMatch(/^6 oct, \d h \d\d$/);
   fireEvent.change(grafic, { target: { value: '0' } });
-  await screen.findByText('marți 8 sep');
-  apasa('Arată ca tabel');
+  expect(grafic.getAttribute('aria-valuetext')).toMatch(/^8 sep, /);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Arată ca tabel' })[1]);
   expect(within(screen.getByRole('region', { name: 'Somn, tabel' })).getAllByRole('row')).toHaveLength(30);
   apasa(/^HRV în somn/);
   expect(screen.getByRole('region', { name: 'HRV în somn, tabel' })).toBeTruthy();
+  vederea('Ziua');
+  await screen.findByText('marți 8 sep');
   apasa('Înapoi la azi');
   expect(screen.getByText('Azi, miercuri 7 oct')).toBeTruthy();
 });
@@ -125,18 +131,24 @@ it('starea aleasă schimbă sfatul și nu pleacă nicăieri', async () => {
 });
 
 it('fără nopți cu ceasul, pagina arată pulsul și antrenamentele și spune ce lipsește', async () => {
-  deschide({ ...plin, days: plin.days.map((z) => ({ ...z, sleep: null, resting: null, hrv: null })), workouts: plin.workouts.slice(-1) });
-  await screen.findByText(/apar aici după prima noapte cu ceasul la mână/);
+  deschide({ ...plin, days: plin.days.map((z) => ({ ...z, sleep: null, resting: null, hrv: null, stats: null })), workouts: plin.workouts.slice(-1) });
+  await screen.findByText(/^Apare după trei antrenamente cu puls/);
+  vederea('Corp');
+  expect(screen.getByText(/apar aici după prima noapte cu ceasul la mână/)).toBeTruthy();
   expect(screen.queryByRole('group', { name: 'Perioada' })).toBeNull();
-  expect(screen.getByText(/^Apare după trei antrenamente cu puls/)).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Încărcarea ta' })).toBeNull();
+  vederea('Antrenament');
   expect(screen.getByText(/^Apare după două antrenamente Run \+ Lift/)).toBeTruthy();
+  vederea('Alergare');
+  expect(screen.getByText(/^Apare după câteva alergări/)).toBeTruthy();
+  expect(screen.getByText(/^Apare după două alergări/)).toBeTruthy();
 });
 
 it('o citire picată păstrează ce era pe pagină și se reia la cerere; accesul pierdut cere reconectarea', async () => {
   functia(() => [{ error: 'unavailable' }, 502]);
   deschide({ ...plin, link: { ...plin.link!, left: 2 } });
   expect((await screen.findByRole('alert')).textContent).toContain('COROS nu a răspuns');
-  expect(screen.getByRole('heading', { name: 'Tu față de tine' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Ziua în cifre' })).toBeTruthy();
   functia(() => { date = { ...plin, link: { ...plin.link!, lost: true, left: 2 } }; return [{ error: 'lost' }, 409]; });
   apasa('Încearcă din nou');
   await screen.findByText(/COROS a închis accesul/);
@@ -149,7 +161,7 @@ it('deconectarea întreabă întâi, apoi pagina revine la alegerea ceasului', a
   await screen.findByText(/^COROS, citit ultima dată la 16:20/);
   apasa('Deconectează ceasul');
   const dialog = screen.getByRole('alertdialog');
-  expect(dialog.textContent).toContain('Ștergem somnul, pulsul și antrenamentele păstrate aici.');
+  expect(dialog.textContent).toContain('Ștergem toate datele aduse de la ceas și păstrate aici.');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Păstrează' }));
   expect(cereri).toEqual([]);
   apasa('Deconectează ceasul');
@@ -157,4 +169,59 @@ it('deconectarea întreabă întâi, apoi pagina revine la alegerea ceasului', a
   await act(async () => { apasa('Deconectează și șterge'); });
   await screen.findByRole('heading', { name: 'Ce ceas porți?' });
   expect(cereri.map((c) => c.action)).toEqual(['disconnect']);
+});
+
+it('săptămânile, zonele și lista antrenamentelor; un rând deschide antrenamentul cu ture', async () => {
+  deschide(plin);
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  vederea('Antrenament');
+  const saptamana = screen.getByRole('slider', { name: 'Alege săptămâna' });
+  expect(saptamana.getAttribute('aria-valuetext')).toBe('5 oct – 7 oct, 0 h 50');
+  fireEvent.click(within(screen.getByRole('group', { name: 'Ce arată săptămânile' })).getByRole('button', { name: 'Calorii' }));
+  expect(saptamana.getAttribute('aria-valuetext')).toMatch(/^5 oct – 7 oct, \d+ kcal$/);
+  fireEvent.change(screen.getByRole('slider', { name: 'Alege săptămâna' }), { target: { value: '10' } });
+  expect(screen.getByText(/^Săptămâna din 28 sep\. Zonele se calculează din pulsul tău de prag, 168/)).toBeTruthy();
+  expect(screen.getByText('puls 160–167')).toBeTruthy();
+  apasa('Arată ca tabel');
+  expect(within(screen.getByRole('region', { name: 'Săptămână de săptămână, tabel' })).getAllByRole('row')).toHaveLength(13);
+
+  fireEvent.click(within(screen.getByRole('group', { name: 'Ce antrenamente vezi' })).getByRole('button', { name: 'Run + Lift' }));
+  const randuri = screen.getAllByRole('button', { name: /^Run \+ Lift.* kcal/ });
+  expect(randuri).toHaveLength(10);
+  fireEvent.click(randuri[0]);
+  const fisa = screen.getByRole('dialog', { name: 'Run + Lift' });
+  expect(fisa.textContent).toContain('marți, 6 oct, ora 19:00');
+  expect(within(fisa).getByText('Calorii')).toBeTruthy();
+  expect(within(within(fisa).getByRole('region', { name: 'Ture, tabel' })).getAllByRole('rowheader').map((r) => r.textContent))
+    .toEqual(['Alergare 1', 'Exerciții', 'Alergare 2', 'Exerciții', 'Alergare 3', 'Exerciții']);
+  fireEvent.click(within(fisa).getByRole('button', { name: 'Închide' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('forma la alergare: pragul, timpii estimați și ritmul alergării alese', async () => {
+  deschide(plin);
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  vederea('Alergare');
+  const valoare = (nume: string) => screen.getByText(nume).nextElementSibling!.textContent;
+  expect([valoare('Ritm de prag'), valoare('10 km'), valoare('Maraton')]).toEqual(['4:42 /kmacum patru săptămâni 4:46 /km', '46:304:39 /km', '3:37:005:09 /km']);
+  fireEvent.change(screen.getByRole('slider', { name: 'Alege alergarea' }), { target: { value: '0' } });
+  apasa('Deschide alergarea');
+  expect(screen.getByRole('dialog', { name: 'Alergare' }).textContent).toContain('sâmbătă, 11 iul');
+});
+
+it('textul nou al acordului cere bifa, apoi zilele se aduc din nou', async () => {
+  functia(({ action }) => {
+    if (action === 'consent') date = { ...plin, link: { ...plin.link!, left: 90 } };
+    if (action === 'sync') date = plin;
+    return [action === 'sync' ? { left: 0 } : { agreed: true }];
+  });
+  deschide({ ...plin, link: { ...plin.link!, agreed: false, fitness: null, left: 4 }, days: plin.days.map((z) => ({ ...z, stats: null })), workouts: plin.workouts.map((a) => ({ ...a, details: null })) });
+  await screen.findByRole('heading', { name: 'Acordul tău s-a schimbat' });
+  expect(screen.queryByRole('heading', { name: 'Ziua în cifre' })).toBeNull();
+  expect(cereri).toEqual([]);
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Sunt de acord/ }));
+  apasa('Sunt de acord, adu datele');
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  await waitFor(() => expect(cereri.map((c) => [c.action, c.consent])).toEqual([['consent', ACORD], ['sync', undefined]]));
+  expect(screen.queryByRole('heading', { name: 'Acordul tău s-a schimbat' })).toBeNull();
 });

@@ -8,7 +8,7 @@ const NOW = Date.parse("2026-03-04T08:00:00Z");
 const check = (ok: boolean, what: string) => { if (!ok) throw new Error(what); };
 
 /** Baza și serverul COROS, cu ce au primit. */
-function world(options: { expires?: number; refuse?: boolean; closed?: boolean; text?: string; revokeFails?: boolean } = {}) {
+function world(options: { expires?: number; refuse?: boolean; closed?: boolean; text?: string; revokeFails?: boolean; noPerformance?: boolean; down?: string } = {}) {
   const calls: [string, Record<string, unknown>][] = [];
   const tools: string[] = [];
   const posts: URLSearchParams[] = [];
@@ -45,9 +45,16 @@ function world(options: { expires?: number; refuse?: boolean; closed?: boolean; 
     if (method === "initialize") return answer({});
     tools.push(params.name);
     const day = String(params.arguments.startDate).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3");
-    const text = options.text ?? ({
+    const { section, endDate } = params.arguments;
+    const performance: Record<string, string> = {
+      queryEvoLab: section === "recovery" ? fixtures.recovery : endDate ? fixtures.evoLab : fixtures.fitness,
+      queryActivitySummary: fixtures.summary, queryActivityLapData: fixtures.laps,
+    };
+    if (options.down === params.name) return new Response("Ana, puls 61", { status: 503 });
+    if (options.noPerformance && params.name in performance) return answer({ isError: true, content: [{ type: "text", text: "Ana, puls 61" }] });
+    const text = options.text ?? performance[params.name] ?? ({
       querySportRecords: fixtures.workouts, querySleepOverview: fixtures.sleep, querySleepStages: fixtures.stages,
-      querySleepHrv: fixtures.hrv, queryDailyHealthData: fixtures.resting, queryHeartRateTimeSeries: fixtures.heart(day),
+      querySleepHrv: fixtures.hrv, queryDailyHealthData: fixtures.daily, queryHeartRateTimeSeries: fixtures.heart(day),
     } as Record<string, string>)[params.name];
     return answer({ content: [{ type: "text", text: JSON.stringify(text) }] });
   }) as typeof fetch;
@@ -107,6 +114,10 @@ Deno.test("citirea urmează regiunea, cheamă doar unelte de citire și salveaz�
   const heart = saved.workouts[0].heart as number[];
   check(saved.workouts.length === 2 && heart.length === 62 && heart[0] === 150 && heart[61] === 60, "pulsul antrenamentului");
   check(!JSON.stringify(saved).includes("Parc"), "locul nu se păstrează");
+  const { fitness } = w.done("save")[0] as { fitness: Record<string, number> };
+  const stats = saved.days[1].stats as Record<string, number>, details = saved.workouts[0].details as { kcal: number; laps: object[] };
+  check(fitness.k5 === 1450 && stats.kcal === 1020 && stats.load7 === 61 && stats.recovery === 64, "cifrele zilei");
+  check(details.kcal === 1010 && details.laps.length === 3, "fișa antrenamentului");
   check(w.posts.length === 0, "reîmprospătare fără nevoie");
 });
 
@@ -125,6 +136,28 @@ Deno.test("un format necunoscut eliberează lacătul, nu salvează nimic și nu 
   check((await w.send({ action: "sync" })).status === 502, "eroarea");
   check(w.done("save").length === 0 && w.done("release").length === 1, "lacătul");
   check(/^watch-coros sync format:\w+$/.test(w.logs[0]), "jurnalul: " + w.logs[0]);
+});
+
+Deno.test("fără date de performanță, zilele se salvează la fel, iar jurnalul spune doar ce a lipsit", async () => {
+  const w = world({ noPerformance: true });
+  check((await w.send({ action: "sync" })).body.left === 7, "salvarea");
+  const saved = w.done("save")[0] as { fitness: unknown; days: Record<string, unknown>[]; workouts: Record<string, unknown>[] };
+  check(saved.fitness === null && saved.days[1].hrv === 61 && saved.workouts.every(({ details }) => details === null), "ce lipsește");
+  check(w.logs.length === 5 && w.logs.every((line) => /^watch-coros skip mcp_tool_\w+$/.test(line)), "jurnalul: " + w.logs.join());
+});
+
+Deno.test("un server căzut la jumătate nu lasă zile citite cu goluri", async () => {
+  const w = world({ down: "queryActivitySummary" });
+  check((await w.send({ action: "sync" })).status === 502, "statusul");
+  check(w.done("save").length === 0 && w.done("release").length === 1, "nesalvat, lacătul liber");
+  check(w.logs.join() === "watch-coros sync mcp_503", "jurnalul: " + w.logs.join());
+});
+
+Deno.test("acordul nou ajunge în bază cu versiunea lui", async () => {
+  const w = world();
+  check((await w.send({ action: "consent", consent: "v2" })).body.agreed === true, "răspunsul");
+  check(w.done("consent")[0].consent === "v2", "versiunea");
+  check((await w.send({ action: "consent" })).status === 400, "fără versiune");
 });
 
 Deno.test("deconectarea reușește și când marca nu răspunde", async () => {

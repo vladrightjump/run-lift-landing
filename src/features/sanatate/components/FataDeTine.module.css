@@ -1,5 +1,4 @@
 .cap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-20); }
-.perioade { display: flex; gap: var(--space-8); }
 .trup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20) var(--space-40); align-items: center; }
 @media (min-width: 900px) { .trup { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
 .fiole { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(var(--space-6), 1.4vw, var(--space-16)); }
@@ -17,10 +16,6 @@
 .banda { position: absolute; left: -9px; right: -9px; border: 2px solid var(--color-text); border-width: 2px 0; background: #f1efe624; }
 .cifra { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-12); }
 .cifra strong { font: 400 var(--fs-7xl)/1.2 var(--font-display); }
-.tabel { height: 274px; margin-top: var(--space-16); overflow: auto; }
-.tabel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.tabel :is(th, td) { padding: var(--space-8) var(--space-12) var(--space-8) 0; border-bottom: 1px solid #f1efe621; font-weight: 400; text-align: left; }
-.tabel td { font-weight: 700; text-align: right; }
 .jos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-20); }
 .jos i { width: 16px; height: 11px; }
 @media (prefers-reduced-motion: reduce) { .val { animation: none; } .fiola { transition: none; } }

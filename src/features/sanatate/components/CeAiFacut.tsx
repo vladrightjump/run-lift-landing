@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { AZI, luneaDin, type Zi } from '../lib/zile';
 import { minute, ziData, ziNume } from '../lib/text';
-import { TREPTE } from './CatDeGreu';
+import { TREPTE } from './Bare';
 import sticla from './Sticla.module.css';
 import styles from './Miscare.module.css';
 

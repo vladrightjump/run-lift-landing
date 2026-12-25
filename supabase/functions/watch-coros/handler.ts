@@ -18,6 +18,8 @@ const headers = (origin: string) => ({
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const short = (value: unknown, max: number): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= max;
+/** Numai felul erorii: textul de la marcă poate conține date de sănătate. */
+const kind = (error: unknown) => error instanceof Error && /^[\w:]{1,60}$/.test(error.message) ? error.message : "failed";
 /** Reîmprospătăm din timp, cât accesul vechi încă merge. */
 const EARLY = 86400000;
 
@@ -81,7 +83,7 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
         await renew();
         return openSession(tokens.access, request);
       });
-      const saved = await exchange(session, "save", { lock, ...await collect(call, claim.days) });
+      const saved = await exchange(session, "save", { lock, ...await collect(call, claim.days, (error) => log("watch-coros skip " + kind(error))) });
       return saved.error ? fail(saved.error, 409) : reply({ left: saved.left });
     } catch (error) {
       const lost = error instanceof Refused || error instanceof Unauthorized;
@@ -89,6 +91,12 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
       if (lost) return fail("lost", 409);
       throw error;
     }
+  }
+
+  /** Acordul la un text nou, pentru un ceas legat deja. */
+  async function agree(session: string, consent: string) {
+    const { error } = await exchange(session, "consent", { consent });
+    return error ? fail(error, 403) : reply({ agreed: true });
   }
 
   async function disconnect(session: string) {
@@ -119,11 +127,11 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
       if (action === "start" && short(consent, 40)) return await start(session, consent, callback);
       if (action === "finish" && short(code, 4096) && short(state, 200)) return await finish(session, code, state, callback);
       if (action === "sync") return await sync(session);
+      if (action === "consent" && short(consent, 40)) return await agree(session, consent);
       if (action === "disconnect") return await disconnect(session);
       return fail("invalid");
     } catch (error) {
-      // Numai felul erorii: textul de la marcă poate conține date de sănătate.
-      log(`watch-coros ${/^\w{1,20}$/.test(action) ? action : "?"} ${error instanceof Error && /^[\w:]{1,60}$/.test(error.message) ? error.message : "failed"}`);
+      log(`watch-coros ${/^\w{1,20}$/.test(action) ? action : "?"} ${kind(error)}`);
       return error instanceof Refused ? fail("refused", 409) : fail("unavailable", 502);
     }
   }

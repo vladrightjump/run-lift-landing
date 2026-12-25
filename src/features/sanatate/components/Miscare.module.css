@@ -20,6 +20,7 @@
 .bare { display: grid; align-content: space-evenly; gap: var(--space-16); flex: 1; }
 .bara p { display: flex; align-items: baseline; gap: var(--space-8); margin: 0 0 var(--space-8); }
 .bara b { flex: 1; }
+.bara small { display: block; color: var(--color-text-soft); font-size: var(--fs-sm); font-weight: 400; }
 .bara span { font-size: var(--fs-md); }
 .bara strong { width: 2.4em; font: 400 var(--fs-6xl)/1.1 var(--font-display); text-align: right; }
 .jgheab { height: clamp(16px, 2.2vw, 28px); overflow: hidden; border-radius: var(--radius-pill); background: #1214108c; box-shadow: inset 0 0 0 1px #f1efe629; }

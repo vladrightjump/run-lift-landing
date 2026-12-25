@@ -32,18 +32,18 @@ export type Workout = {
   bpm: number | null;
 };
 
-const number = (text: string, pattern: RegExp) => {
+export const number = (text: string, pattern: RegExp) => {
   const found = text.match(pattern)?.[1];
   return found === undefined ? null : Number(found);
 };
-const within = (value: number | null, min: number, max: number) =>
+export const within = (value: number | null, min: number, max: number) =>
   value !== null && value >= min && value <= max ? Math.round(value) : null;
 const day = (iso: string) => Date.parse(iso + "T00:00:00Z") / 60000;
 const minuteOf = (time: string) =>
   Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 /** Bucata fiecărei zile. Data încheie titlul: singură, după câteva cuvinte, între liniuțe sau cu două puncte. */
-function byDay(text: string) {
+export function byDay(text: string) {
   const days = new Map<string, string>();
   const heads = [
     ...text.matchAll(/^[A-Za-z \t-]{0,40}(\d{4})-?(\d{2})-?(\d{2})(?:[ \t]*-{2,})?(?=[ \t]*(?:$|[:(]))/gm),
@@ -83,7 +83,7 @@ export function parseWorkouts(text: string): Workout[] {
   return found;
 }
 
-const duration = (text: string | undefined) => {
+export const duration = (text: string | undefined) => {
   const part = text?.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?/);
   return part && (part[1] || part[2]) ? Number(part[1] ?? 0) * 60 + Number(part[2] ?? 0) : null;
 };

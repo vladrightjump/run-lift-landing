@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ACORD } from '../../../src/features/sanatate/data/api';
 import { caRol, porneste, reseteaza, type BazaTest } from './db';
 
 type Rand = Record<string, unknown>;
@@ -21,9 +22,9 @@ const acces = (cui: string) => db.query("insert into runlift.app_config(key,valu
 const numar = async (tabel: string) => Number((await db.query<{ n: number }>(`select count(*) n from runlift.${tabel}`)).rows[0].n);
 const zi = async (inapoi: number) => (await db.query<{ d: string }>('select (runlift.watch_today()-$1::int)::text d', [inapoi])).rows[0].d;
 
-const conecteaza = async (cine: typeof ana, stare = 'stare') => {
-  await usa(cine, 'start', { state: stare, verifier: 'sigilat', consent: '2026-12-25' });
-  const { consent_at, consent_version } = await usa(cine, 'take', { state: stare });
+const conecteaza = async (cine: typeof ana) => {
+  await usa(cine, 'start', { state: 'stare', verifier: 'sigilat', consent: ACORD });
+  const { consent_at, consent_version } = await usa(cine, 'take', { state: 'stare' });
   return usa(cine, 'link', { tokens: 'tokenuri-sigilate', client: { client_id: 'aplicatia' }, consent_at, consent_version });
 };
 const salveaza = async (cine: typeof ana, days: object[], workouts: object[] = []) => {
@@ -86,7 +87,35 @@ it('recitește ultimele patru zile, dar nu mai des de zece minute, și nu pierde
   expect((await usa(ana, 'claim') as { days: string[] }).days).toEqual([await zi(3), await zi(2), await zi(1), await zi(0)]);
   await db.exec('update runlift.watch_links set sync_until=null');
   await salveaza(ana, [{ day: await zi(0), hrv: 65 }]);
-  expect((await vede(ana)).days.at(-1)).toEqual({ day: await zi(0), hrv: 65, resting: 50, heart, sleep: { minutes: 400 } });
+  expect((await vede(ana)).days.at(-1)).toEqual({ day: await zi(0), hrv: 65, resting: 50, heart, sleep: { minutes: 400 }, stats: null });
+});
+
+it('păstrează cifrele zilei, fișa antrenamentului și forma, iar o citire fără ele nu le șterge', async () => {
+  await conecteaza(ana);
+  const [azi, id] = [await zi(0), '1'], at = azi + 'T10:00:00Z';
+  const { lock } = await usa(ana, 'claim');
+  await usa(ana, 'save', { lock, fitness: { vo2max: 48 }, days: [{ day: azi, stats: { kcal: 700, load7: 60 } }],
+    workouts: [alergare(id, at, { details: { kcal: 500, laps: [{ seconds: 300 }] } })] });
+  await db.exec("update runlift.watch_days set fetched_at=now()-interval '1 hour'");
+  const { lock: alDoilea } = await usa(ana, 'claim');
+  await usa(ana, 'save', { lock: alDoilea, fitness: null, days: [{ day: azi, stats: { kcal: 900 } }], workouts: [alergare(id, at, { details: { kcal: 510 } })] });
+  const { link, days, workouts } = await vede(ana);
+  expect(link).toMatchObject({ fitness: { vo2max: 48 } });
+  expect(days.at(-1)).toMatchObject({ stats: { kcal: 900, load7: 60 } });
+  expect(workouts[0]).toMatchObject({ details: { kcal: 510, laps: [{ seconds: 300 }] } });
+});
+
+it('acordul vechi arată datele de până acum, dar nu mai aduce nimic până la cel nou', async () => {
+  await conecteaza(ana);
+  await salveaza(ana, [{ day: await zi(30), hrv: 60 }]);
+  await db.exec("update runlift.watch_links set consent_version='2026-12-25'");
+  expect(await vede(ana)).toMatchObject({ link: { agreed: false }, days: [{ hrv: 60 }] });
+  expect(await usa(ana, 'claim')).toEqual({ error: 'consent' });
+  expect(await usa(ion, 'consent', { consent: ACORD })).toEqual({ error: 'unlinked' });
+  expect(await usa(ana, 'consent', { consent: ACORD })).toEqual({ ok: true });
+  // Și ziua citită deja se aduce din nou, cu ce nu aveam voie să păstrăm înainte.
+  expect((await vede(ana)).link).toMatchObject({ agreed: true, left: 90 });
+  expect(await usa(ana, 'claim')).toMatchObject({ tokens: 'tokenuri-sigilate' });
 });
 
 it('un antrenament șters în aplicația ceasului dispare, iar cele din alte zile rămân', async () => {
@@ -159,7 +188,7 @@ it('șterge ce iese din cele 90 de zile și se poate rula de două ori', async (
   await db.exec("update runlift.watch_days set fetched_at=now()-interval '1 hour'");
   await salveaza(ana, [{ day: await zi(0) }]);
   expect(await numar('watch_days')).toBe(1);
-  await db.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-ceas.sql'), 'utf8'));
+  for (const pas of ['ceas', 'ceas-performanta']) await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${pas}.sql`), 'utf8'));
   expect(await numar('watch_links')).toBe(1);
 });
 
