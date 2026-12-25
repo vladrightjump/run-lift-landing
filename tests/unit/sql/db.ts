@@ -59,6 +59,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-invitatie-admin.sql',
   '../../../supabase/sql/supabase-migration-parola-organizator.sql',
   '../../../supabase/sql/supabase-migration-termene-pastrare.sql',
+  '../../../supabase/sql/supabase-migration-bot-siguranta.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -140,6 +141,7 @@ const TABELE_SALA = [
   'attendance',
   'attendance_log',
   'bot_announcements',
+  'bot_seen_updates',
   'bot_config',
   'bot_actions',
   'telegram_unmatched',
