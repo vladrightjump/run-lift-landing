@@ -203,11 +203,13 @@ Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`sesiu
 
 Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`profil_dashboard`), înainte de merge-ul PR-ului #155. Înainte, corpurile live ale celor cinci funcții recreate erau identice cu instantaneul. Verificat după aplicare: cele 12 funcții live sunt identice cu fișierul, `anon` nu poate chema `link_member_account` și nu citește tabelele noi. O probă într-o tranzacție anulată (cod, confirmare, „Vin”) a mers și n-a lăsat date. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor, împreună cu celelalte migrări din listă care sunt deja live.
 
-## Anunțurile botului în grup — 19 decembrie 2026 (NEAPLICATĂ)
+## Anunțurile botului în grup — 19 decembrie 2026 (aplicată pe 25 decembrie 2026)
 
 [Migrarea supabase-migration-bot-anunturi](supabase/sql/supabase-migration-bot-anunturi.sql) creează `public.bot_announcements`, unde botul rezervă o singură dată fiecare anunț din grup: pragurile atinse (10, 25, 50… antrenamente) și rezumatul lunar din ziua de 1. Doar cheia de service îl folosește. Până la aplicare, botul sare peste cele două anunțuri; `/eu` și `/prezenta` merg și fără ea. Ordinea nu contează (botul tolerează tabelul lipsă). Întoarcere: `drop table public.bot_announcements;`.
 
 **Verificare după aplicare:** `select count(*) from public.bot_announcements;` (0), apoi a doua zi după un antrenament, de la 10:00, rândurile `milestone:*` cu `outcome = 'sent'`.
+
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`bot_anunturi`), fără `begin`/`commit` din fișier. Botul live (deploy-ul din 25 decembrie) tolera deja tabelul lipsă, deci nu cere deploy. Verificat după aplicare: 0 rânduri, RLS activ, `anon` și `authenticated` nu citesc tabelul, `service_role` scrie. Primele anunțuri pot pleca pe 26 decembrie, de la 10:00, pentru antrenamentele din ultimele trei zile. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## O singură adresă pe profil — 19 decembrie 2026 (APLICATĂ)
 
