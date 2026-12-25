@@ -39,6 +39,10 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
  * suita rulează cu tabelele închise de tot. Are testul ei, `gymStaff.test.ts`.
  */
 const MIGRARI_NEAPLICATE = [
+  // Gym-app e abandonat, deci Run + Lift închide singur accesul lui la `members`
+  // și `payments`. Merge înaintea lui member-activation, care se oprește cât timp
+  // `anon` sau `authenticated` mai au drepturi pe cele două tabele.
+  '../../../supabase/sql/supabase-migration-gym-app-acces-inchis.sql',
   '../../../supabase/sql/supabase-migration-member-activation.sql',
   '../../../supabase/sql/supabase-migration-access-paths.sql',
   '../../../supabase/sql/supabase-migration-adresa-unica.sql',
@@ -55,6 +59,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-invitatie-admin.sql',
   '../../../supabase/sql/supabase-migration-parola-organizator.sql',
   '../../../supabase/sql/supabase-migration-termene-pastrare.sql',
+  '../../../supabase/sql/supabase-migration-bot-siguranta.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -136,6 +141,7 @@ const TABELE_SALA = [
   'attendance',
   'attendance_log',
   'bot_announcements',
+  'bot_seen_updates',
   'bot_config',
   'bot_actions',
   'telegram_unmatched',
@@ -161,15 +167,6 @@ export const porneste = async ({ aplicaMigrari = true } = {}): Promise<BazaTest>
   await db.exec(SCHEMA_SQL);
   await db.exec(SALA_SQL);
   if (aplicaMigrari) {
-    // Simulate the prerequisite permission change by the shared gym owner in
-    // the isolated fixture only. The Run + Lift migration must never make it.
-    await db.exec(`
-      drop policy if exists "Authenticated read members" on public.members;
-      drop policy if exists "Authenticated write members" on public.members;
-      drop policy if exists "Authenticated read payments" on public.payments;
-      drop policy if exists "Authenticated write payments" on public.payments;
-      revoke all on public.members, public.payments from public, anon, authenticated;
-    `);
     for (const migrare of MIGRARI_NEAPLICATE) await db.exec(migrare);
   }
   return db;

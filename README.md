@@ -269,6 +269,7 @@ De ce arată lucrurile așa, ca să nu se redeschidă degeaba:
 - **`bot/README.md`** — botul de Telegram ca serviciu: deploy pe Railway, mutarea, întoarcerea.
 - **`MIGRATIONS.md`** — migrările DB + granița față de `public` (tabelele grupului din parc).
 - **`ANTI-BOT.md`** — Turnstile + lockdown RLS: cum funcționează, configurare, runbook de deploy.
+- **`CHEI-SCURSE.md`** — ce faci când o cheie scapă: ce rotești, în ce ordine, cum verifici.
 - **`ERROR-HANDLING.md`** — tratarea erorilor, monitoring și garda CSP↔config la build.
 - **`CI-CD.md`** — pipeline-ul de testare + deploy Vercel verificat pe live.
 - **`BACKLOG.md`** — lucruri deschise (GDPR, FAQ, rezultate, Turnstile, creștere…).

@@ -16,6 +16,7 @@ interface TelegramResponse<T = unknown> {
   description?: string;
   error_code?: number;
   http_status?: number;
+  parameters?: { retry_after?: number };
 }
 
 function botToken(): string {
@@ -24,10 +25,44 @@ function botToken(): string {
   return token;
 }
 
+const MAX_RATE_LIMIT_RETRIES = 2;
+const MAX_RATE_LIMIT_WAIT_S = 10;
+
+// Waits out a rate limit; false when the caller's signal ends first.
+function pause(ms: number, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const done = (waited: boolean) => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      resolve(waited);
+    };
+    const onAbort = () => done(false);
+    const timer = setTimeout(() => done(true), ms);
+    signal?.addEventListener("abort", onAbort);
+  });
+}
+
+// Telegram asks to slow down with a 429 and retry_after: wait that long and
+// retry a limited number of times, never earlier. A longer wait, or one the
+// caller's signal does not outlast, returns the 429 for the caller to retry later.
 async function call<T>(
   method: string,
   body: Record<string, unknown>,
-  signal = AbortSignal.timeout(10_000),
+  signal?: AbortSignal,
+): Promise<TelegramResponse<T>> {
+  for (let retries = 0; ; retries++) {
+    const reply = await send<T>(method, body, signal ?? AbortSignal.timeout(10_000));
+    const wait = reply.ok || reply.error_code !== 429 ? undefined : reply.parameters?.retry_after;
+    if (retries >= MAX_RATE_LIMIT_RETRIES || typeof wait !== "number" || !(wait >= 0) || wait > MAX_RATE_LIMIT_WAIT_S) return reply;
+    if (!await pause(wait * 1000, signal)) return reply;
+  }
+}
+
+async function send<T>(
+  method: string,
+  body: Record<string, unknown>,
+  signal: AbortSignal,
 ): Promise<TelegramResponse<T>> {
   const res = await fetch(`${API_BASE}/bot${botToken()}/${method}`, {
     method: "POST",

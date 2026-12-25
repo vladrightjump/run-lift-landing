@@ -234,13 +234,15 @@ test("the confirmation says what was done: a reminder", async () => {
   assert.ok(!h.last().text.includes("?"));
 });
 
-test("Telegram refuses the notice → the organizer sees the reason, the audit is 'failed' (R26)", async () => {
+test("Telegram refuses the notice → the organizer sees the step and a code, not Telegram's text; the audit is 'failed'", async (t) => {
+  t.mock.method(console, "error", () => {});
   const h = harness();
   h.ports.send = async () => "Bad Request: chat not found";
   await h.say("/anuleaza ploaie");
   await h.tap(button(h, "c:ok:"));
   assert.match(h.last().text, /doar o parte/);
-  assert.match(h.last().text, /chat not found/);
+  assert.match(h.last().text, /anunțul \(cod [a-z0-9]{6,8}\)/);
+  assert.doesNotMatch(h.last().text, /chat not found/);
   assert.equal(h.audits[0].status, "failed");
 });
 
