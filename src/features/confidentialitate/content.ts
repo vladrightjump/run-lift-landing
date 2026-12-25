@@ -35,7 +35,7 @@ export const SERVICII = [
   ['Google', 'Intrarea cu contul Google, dacă o alegi, harta locului și fonturile site-ului'],
   ['YouTube', 'Clipurile, când le pornești'],
   ['Telegram', 'Grupul și mesajele botului'],
-  ['COROS', 'Datele ceasului tău, dacă îl conectezi'],
+  ['COROS sau Suunto', 'Datele ceasului tău, dacă îl conectezi'],
 ];
 
 export const TERMENE = [
