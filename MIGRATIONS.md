@@ -45,7 +45,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 6. Politica de confidențialitate pe site, cu link din ecranul „Acordul tău”.
 7. `watch_access` devine `all`.
 
-**Aplicată** pe 25 decembrie 2026: cele șase funcții sunt identice cu fișierul, cele cinci tabele au RLS și niciun rol nu le citește direct. Funcția Edge e publicată, site-ul e live, iar `watch_access` conține un singur cont, cel de probă. Rămân proba de la pasul 5 și pașii 6 și 7.
+**Aplicată** pe 25 decembrie 2026, împreună cu migrarea cheii: cele șase funcții sunt identice cu fișierul, cele cinci tabele au RLS și niciun rol nu le citește direct. Funcția Edge e publicată, site-ul e live, iar `watch_access` conține un singur cont, cel de probă. Rămân proba de la pasul 5 și pașii 6 și 7.
 
 **Verificare după aplicare:**
 
