@@ -47,6 +47,8 @@ import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useNow } from '../../../shared/lib/useNow';
 import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { fazaSite, type EcranAdmin } from '../data/stareCurenta';
+import { Clopotel, useNoutati } from '../noutati';
+import { NotificariZona } from '../../../shared/ui/NotificariZona';
 import { Toast, useToast } from '../../../shared/ui/ToastAdmin';
 
 type Props = {
@@ -136,6 +138,8 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
     if (estePeEditie(ecran)) setEditie(CURRENT_EDITION);
     schimbaTab(ecran);
   };
+
+  const noutati = useNoutati(deschideDinAcum);
 
   const all = useMemo(() => rows ?? [], [rows]);
   const waitAll = waitlist ?? [];
@@ -239,6 +243,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
           cd.done ? null : `Anunț în ${cd.zile}z ${cd.ore}h ${cd.minute}m ${cd.secunde}s`
         }
         contorEcran={contorEcran}
+        clopotel={<Clopotel noutati={noutati} onEcran={deschideDinAcum} />}
         onLogout={onLogout}
         selectorEditie={
           /* Selectorul de ediție apare DOAR pe ecranele care filtrează pe
@@ -375,6 +380,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
       </FurnizorSala>
 
       <DialoguriParticipanti participanti={participanti} />
+      <NotificariZona notificari={noutati.pePagina} onInchide={noutati.inchideNotificarea} />
     </>
   );
 };

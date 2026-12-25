@@ -59,6 +59,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     admin_sala_rezumat: null,
     admin_trial_data: trialData(),
     admin_goals: [],
+    admin_noutati: [],
     admin_giveaway_date: dateGiveaway({ giveaway: null }),
     ...overrides,
   };
