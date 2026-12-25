@@ -47,20 +47,21 @@ test('landing: lista în încărcare încape la 320px', async ({ page, network }
   expect(overflow).toBe(0);
 });
 
-test('homepage-ul grupului: lupa galeriei apucată cu degetul rămâne pe fotografia ei', async ({ page, network }) => {
+test('homepage-ul grupului: fotografiile curg, se opresc din buton și se deschid la atingere', async ({ page, network }) => {
   network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
   await page.goto('/');
-  const glisor = page.getByRole('slider', { name: 'Alege fotografia' });
-  await glisor.scrollIntoViewIfNeeded();
-  const lupa = page.locator('[aria-label="Alege fotografia"] + span');
-  for (const tasta of ['Home', 'End']) {
-    await glisor.press(tasta);
-    const ales = await glisor.inputValue();
-    // Așteaptă lupa să se oprească la capăt, apoi o apasă în mijloc.
-    await lupa.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
-    await lupa.click({ force: true });
-    await expect(glisor).toHaveValue(ales);
-  }
+  const galerie = page.getByRole('region', { name: 'Fotografii de la antrenamente' });
+  await galerie.scrollIntoViewIfNeeded();
+  const coloana = galerie.getByRole('list').first();
+  const sus = async () => (await coloana.boundingBox())!.y;
+  const start = await sus();
+  await expect.poll(sus).toBeLessThan(start);
+  await galerie.getByRole('button', { name: 'Oprește mișcarea fotografiilor' }).click();
+  const oprit = await sus();
+  await page.waitForTimeout(300);
+  expect(await sus()).toBe(oprit);
+  await galerie.getByRole('listitem').first().getByRole('button').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
 
 test('homepage-ul grupului: meniul încape în pagină la 320px', async ({ page, network }) => {
