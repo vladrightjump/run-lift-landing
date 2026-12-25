@@ -75,6 +75,26 @@ test('homepage-ul grupului: culoarele pistei nu trec peste text, oricât de lung
   }
 });
 
+for (const url of ['/', '/despre-noi', '/confidentialitate']) {
+  test(`${url}: bara de sus stă pe loc la derulare și pagina nu iese în lateral`, async ({ page, network }) => {
+    network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
+    await page.goto(url);
+    const bara = page.getByRole('banner');
+    await expect(bara).toHaveCSS('position', 'sticky');
+    // Tremurul se vede doar în Safari, care nu rulează aici, deci păzim cauza lui: tăierea și izolarea pe același element.
+    expect(await bara.evaluate((element) => {
+      for (let sus = element.parentElement; sus; sus = sus.parentElement) {
+        const { overflowX, isolation } = getComputedStyle(sus);
+        if (overflowX !== 'visible' && isolation === 'isolate') return sus.className;
+      }
+      return null;
+    })).toBeNull();
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+    await expect.poll(() => bara.evaluate((element) => element.getBoundingClientRect().top)).toBe(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+}
+
 test('homepage-ul grupului: fotografiile curg, se opresc din buton și se deschid la atingere', async ({ page, network }) => {
   network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
   await page.goto('/');
