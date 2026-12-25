@@ -47,10 +47,10 @@ export function VedereAlergare({ zile, forma, deschide }: { zile: Zi[]; forma: F
   const curse = CURSE.flatMap(({ cheie, nume, km: lungime }) => { const t = forma?.[cheie]; return t ? [{ nume, valoare: durata(t), nota: ritm(t / lungime) }] : []; });
   return <>
     <section className={sticla.panou}><h2 className={sticla.titlu}>Forma ta</h2>
-      <p className={sticla.sub}>{cifre.length ? 'Pragul e ritmul pe care l-ai putea ține cam o oră. Valorile le calculează COROS din alergările tale.' : 'Apare după câteva alergări cu ceasul la mână. COROS calculează pragul și VO2 max din ele.'}</p>
+      <p className={sticla.sub}>{cifre.length ? 'Pragul e ritmul pe care l-ai putea ține cam o oră. Valorile le calculează ceasul din alergările tale.' : 'Apare după câteva alergări cu ceasul la mână. Ceasul calculează pragul și VO2 max din ele.'}</p>
       {cifre.length > 0 && <Cifre cifre={cifre} />}</section>
     {curse.length > 0 && <section className={sticla.panou}><h2 className={sticla.titlu}>Cât ai scoate azi</h2>
-      <p className={sticla.sub}>Timpii estimați de COROS după forma ta de acum, pe teren plat.</p><Cifre cifre={curse} /></section>}
+      <p className={sticla.sub}>Timpii estimați de ceas după forma ta de acum, pe teren plat.</p><Cifre cifre={curse} /></section>}
     <Ritmuri zile={zile} deschide={deschide} />
     <Saptamani zile={zile} sapt={sapt} aleasa={aleasa} alege={setAleasa} masuri={['km']} titlu="Kilometri pe săptămână" />
   </>;

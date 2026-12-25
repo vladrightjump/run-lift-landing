@@ -31,7 +31,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     public_training_reels: [],
     public_weekly_workouts: [],
     public_giveaway: null,
-    member_watch: { access: false, link: null, days: [], workouts: [] },
+    member_watch: { access: false, brands: [], link: null, days: [], workouts: [] },
     admin_accounts: [],
     admin_check_token: true,
     admin_login: 'token-test',

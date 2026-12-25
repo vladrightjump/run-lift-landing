@@ -6,6 +6,7 @@ import { Dialog } from '../../../shared/ui/Dialog';
 import { Tabs } from '../../../shared/ui/Tabs';
 import type { DateCeas } from '../data/api';
 import type { Sanatate } from '../data/useSanatate';
+import { MARCI } from '../lib/marci';
 import { AZI, fataDeObicei, reperele, ZILE_CEAS, zilele, type Antrenament } from '../lib/zile';
 import { ceas } from '../lib/text';
 import { Acord, Conectare } from './Conectare';
@@ -18,9 +19,9 @@ import sticla from './Sticla.module.css';
 import styles from './TabSanatate.module.css';
 
 const PROBLEME = {
-  refuzat: 'Nu ai dat acordul la COROS, deci nu am legat nimic.',
+  refuzat: 'Nu ai dat acordul la marca ceasului, deci nu am legat nimic.',
   conectare: 'Conectarea nu a reușit. Încearcă din nou.',
-  citire: 'COROS nu a răspuns. Ce aveam deja a rămas aici.',
+  citire: 'Nu am putut citi datele ceasului. Ce aveam deja a rămas aici.',
   acord: 'Acordul nu s-a salvat. Încearcă din nou.',
   deconectare: 'Ceasul nu a fost deconectat. Încearcă din nou.',
 };
@@ -42,15 +43,15 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
   const [fisa, setFisa] = useState<Antrenament>();
   const [ales, setAles] = useState(AZI);
   const [intreaba, setIntreaba] = useState(false);
-  const ora = oraLaChisinau(acum), { link } = date;
+  const ora = oraLaChisinau(acum), { link } = date, marca = link && MARCI[link.provider].nume;
   const tonus = (fataDeObicei(zile, 'somn', ales) ?? 0) - (fataDeObicei(zile, 'puls', ales) ?? 0) + (fataDeObicei(zile, 'hrv', ales) ?? 0);
   return <>
     <Lumina tonus={tonus} />
-    {link?.lost ? <div className={`${sticla.sticla} ${styles.veste}`}><p>COROS a închis accesul, deci zilele noi nu mai vin.</p><Button compact size="small" onClick={reconecteaza}>Conectează din nou</Button></div>
+    {link?.lost ? <div className={`${sticla.sticla} ${styles.veste}`}><p>{marca} a închis accesul, deci zilele noi nu mai vin.</p><Button compact size="small" onClick={reconecteaza}>Conectează din nou</Button></div>
       : link && !link.agreed ? <div className={styles.acordNou}><p>Acum putem arăta și caloriile, stresul, pașii, încărcarea, recuperarea, forma și turele. Ca să le aducem, avem nevoie din nou de acordul tău. Până atunci rămâne ce ai deja, fără zile noi.</p>
-        <Acord titlu="Acordul tău s-a schimbat" buton="Sunt de acord, adu datele" ocupat={sursa.lucreaza === 'acord'} trimite={() => void sursa.accepta()} /></div>
+        <Acord marca={link.provider} titlu="Acordul tău s-a schimbat" buton="Sunt de acord, adu datele" ocupat={sursa.lucreaza === 'acord'} trimite={() => void sursa.accepta()} /></div>
       // Ultimele patru zile se recitesc la fiecare deschidere; doar prima aducere merită anunțată.
-      : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>COROS e conectat. Aducem zilele: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
+      : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>{marca} e conectat. Aducem zilele: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
         <div aria-hidden="true" className={styles.progres}><span className={sticla.curge} style={{ width: `${(1 - link.left / ZILE_CEAS) * 100}%` }} /></div></div>}
     <div className={styles.vederi}><Tabs variant="line" label="Ce vezi din datele ceasului" tabs={VEDERI} selected={vedere} onSelect={setVedere} tabId={tabId} panelId={panelId} /></div>
     {VEDERI.map(({ id }) => <div key={id} role="tabpanel" id={panelId(id)} aria-labelledby={tabId(id)} hidden={id !== vedere} className={styles.vedere}>{id === vedere && {
@@ -62,8 +63,10 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
     <section className={styles.final}>
       <div><h2 className={sticla.titlu}>Doar tu vezi asta</h2>
         <p>Organizatorii și ceilalți membri nu au acces la datele tale. Comparăm valorile doar cu ale tale din cele 28 de zile dinainte. Nu e un sfat medical.</p>
-        {link?.synced_at && <p>COROS, citit ultima dată la {ceas(oraLaChisinau(Date.parse(link.synced_at)))}.</p>}</div>
-      <Button compact variant="secondary" size="small" onClick={() => setIntreaba(true)}>Deconectează ceasul</Button>
+        {link?.synced_at && <p>{marca}, citit ultima dată la {ceas(oraLaChisinau(Date.parse(link.synced_at)))}.</p>}</div>
+      <div className={styles.actiuni}>
+        {date.brands.length > 1 && <Button compact variant="secondary" size="small" onClick={reconecteaza}>Schimbă ceasul</Button>}
+        <Button compact variant="secondary" size="small" onClick={() => setIntreaba(true)}>Deconectează ceasul</Button></div>
     </section>
     {fisa && <Fisa a={fisa} zi={zile[fisa.i]} repere={repere} inchide={() => setFisa(undefined)} />}
     {intreaba && <Dialog titlu="Deconectezi ceasul?" rol="alertdialog" clasa={styles.dialog} onInchide={() => setIntreaba(false)}>
@@ -82,8 +85,8 @@ export function TabSanatate({ sursa, acum, azi, urmatoarele }: { sursa: Sanatate
   return <div className={styles.radacina} data-css="sanatate">
     {problema && <div className={`${sticla.sticla} ${styles.veste}`} role="alert"><p>{PROBLEME[problema]}</p>
       {problema === 'citire' && <Button compact variant="secondary" size="small" onClick={sursa.reincearca}>Încearcă din nou</Button>}</div>}
-    {lucreaza === 'conectare' && !date.link && window.location.hash === '#sanatate' && <p role="status">Se leagă ceasul…</p>}
-    {!date.link || reconecteaza ? <><Lumina /><Conectare sursa={sursa} renunta={reconecteaza ? () => setReconecteaza(false) : undefined} /></>
+    {lucreaza === 'conectare' && !reconecteaza && window.location.hash === '#sanatate' && <p role="status">Se leagă ceasul…</p>}
+    {!date.link || reconecteaza ? <><Lumina /><Conectare sursa={sursa} date={date} renunta={reconecteaza ? () => setReconecteaza(false) : undefined} /></>
       : <Panou sursa={sursa} date={date} acum={acum} azi={azi} urmatoarele={urmatoarele} reconecteaza={() => setReconecteaza(true)} />}
   </div>;
 }

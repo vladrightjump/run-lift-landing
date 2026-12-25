@@ -1,7 +1,7 @@
 /**
- * Legătura cu serverul COROS (MCP peste HTTP), cât ne trebuie: o sesiune și unelte de citire.
+ * Legătura cu serverul unei mărci (MCP peste HTTP), cât ne trebuie: o sesiune și unelte de citire.
  *
- * Accesul dat de om permite și scrierea în contul lui, deci numele uneltelor vin dintr-o listă închisă.
+ * Accesul dat de om permite și scrierea în contul lui, deci numele uneltelor COROS vin dintr-o listă închisă.
  */
 export type ReadTool =
   | "querySportRecords"
@@ -19,15 +19,26 @@ export class Unauthorized extends Error {}
 /** Unealta a răspuns, dar nu are ce da. */
 export class ToolError extends Error {}
 
-export const ownHost = (url: string) => {
+export type Server = {
+  endpoint: string;
+  /** Unde spune serverul cum se cere accesul. */
+  discovery: string;
+  /** Domeniul mărcii. Numai adreselor de sub el le trimitem tokenul. */
+  domain: string;
+};
+export const own = ({ domain }: Server, url: string) => {
   const { protocol, hostname } = new URL(url);
-  return protocol === "https:" && hostname.endsWith(".coros.com");
+  return protocol === "https:" && hostname.endsWith("." + domain);
+};
+export type Session = {
+  /** Orice unealtă. Cine citește își închide singur lista, cum face `Call`. */
+  call: (tool: string, args: Record<string, string | number>) => Promise<string>;
+  /** Ce unelte oferă serverul. */
+  tools: () => Promise<object[]>;
 };
 
-const ENDPOINT = "https://mcp.coros.com/mcp";
-
-export async function openSession(token: string, request: typeof fetch): Promise<Call> {
-  let endpoint = ENDPOINT;
+export async function openSession(server: Server, token: string, request: typeof fetch): Promise<Session> {
+  let { endpoint } = server;
   let session: string | null = null;
   let id = 0;
 
@@ -54,7 +65,7 @@ export async function openSession(token: string, request: typeof fetch): Promise
         return response;
       }
       const next = new URL(response.headers.get("location") ?? "", endpoint).href;
-      if (!ownHost(next)) throw new Error("mcp_redirect");
+      if (!own(server, next)) throw new Error("mcp_redirect");
       endpoint = next;
     }
     throw new Error("mcp_redirect");
@@ -82,11 +93,14 @@ export async function openSession(token: string, request: typeof fetch): Promise
   });
   await (await send({ method: "notifications/initialized" })).body?.cancel();
 
-  return async (tool, args) => {
-    const result = await ask("tools/call", { name: tool, arguments: args });
-    const text = result.content?.find((part: { type: string }) => part.type === "text")?.text;
-    if (result.isError || typeof text !== "string") throw new ToolError("mcp_tool_" + tool);
-    // Unele răspunsuri vin ca un șir JSON: cu ghilimele și `\n` scris.
-    return text.startsWith('"') ? JSON.parse(text) : text;
+  return {
+    async call(tool, args) {
+      const result = await ask("tools/call", { name: tool, arguments: args });
+      const text = result.content?.find((part: { type: string }) => part.type === "text")?.text;
+      if (result.isError || typeof text !== "string") throw new ToolError("mcp_tool_" + tool);
+      // Unele răspunsuri vin ca un șir JSON: cu ghilimele și `\n` scris.
+      return text.startsWith('"') ? JSON.parse(text) : text;
+    },
+    tools: async () => (await ask("tools/list", {})).tools ?? [],
   };
 }

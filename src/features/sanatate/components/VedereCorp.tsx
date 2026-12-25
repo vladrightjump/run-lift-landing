@@ -22,7 +22,7 @@ function Incarcarea({ zile, ales, alege }: Props) {
   const { cifre } = zile[i], banda = bandaIncarcarii(cifre), fata = fataDeBanda(cifre), benzi = zile.map((z) => bandaIncarcarii(z.cifre));
   const sir = zile.map((z) => z.cifre.load7 ?? null), v = cifre.load7;
   return <section className={sticla.panou}><h2 className={sticla.titlu}>Încărcarea ta</h2>
-    <p className={sticla.sub}>Cât ai muncit în ultimele 7 zile, după COROS. Banda e între 0,8 și 1,3 din media ultimelor șase săptămâni: sub ea forma scade încet, iar mult peste ea se adună oboseala.</p>
+    <p className={sticla.sub}>Cât ai muncit în ultimele 7 zile, după ceas. Banda e între 0,8 și 1,3 din media ultimelor șase săptămâni: sub ea forma scade încet, iar mult peste ea se adună oboseala.</p>
     <div className={styles.principal} aria-live="polite"><strong>{v ?? 'Fără date'}</strong><span>{ziData(zile[i])}{fata !== null && banda && `, ${INCARCARE[fata]}, ${banda[0]}–${banda[1]}`}</span></div>
     <Grafic axa={axa([0, ...valori(sir), ...benzi.flatMap((b) => b ?? [])], 20)} linii={[{ valori: sir, lime: true }]} benzi={benzi} treapta={String} ales={i} muta={alege}
       eticheta="Alege ziua din graficul încărcării" citit={`${ziData(zile[i])}, ${v === undefined ? 'fără date' : `încărcare ${v}`}`} etichete={[0, 30, 60, AZI].map((k) => ziData(zile[k]))} />

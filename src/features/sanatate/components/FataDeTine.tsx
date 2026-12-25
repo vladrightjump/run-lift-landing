@@ -22,7 +22,7 @@ export function FataDeTine({ zile, ales, alege }: { zile: Zi[]; ales: number; al
     return v.length ? [{ m, axa: axa(v, METRICI[m].pas) }] : [];
   }), [zile]);
   if (!axe.length) return <section className={sticla.panou}><h2 className={sticla.titlu}>Tu față de tine</h2>
-    <p className={sticla.sub}>Somnul, pulsul în repaus și HRV apar aici după prima noapte cu ceasul la mână. În aplicația COROS trebuie pornite măsurarea somnului și HRV.</p></section>;
+    <p className={sticla.sub}>Somnul, pulsul în repaus și HRV apar aici după prima noapte cu ceasul la mână. În aplicația ceasului trebuie pornite măsurarea somnului și HRV.</p></section>;
 
   const { m: metrica, axa: scala } = axe.find(({ m }) => m === aleasa) ?? axe[0];
   const start = ZILE_CEAS - perioada, vazute = zile.slice(start), i = Math.max(0, ales - start), z = vazute[i];

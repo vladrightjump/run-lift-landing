@@ -15,7 +15,7 @@ const AZI = '2026-10-07';
 const ACORD = '2026-12-25-2';
 const plin = dateCeas(AZI);
 type DateCeas = ReturnType<typeof dateCeas>;
-const nelegat: DateCeas = { access: true, link: null, days: [], workouts: [] };
+const nelegat: DateCeas = { access: true, brands: ['coros'], link: null, days: [], workouts: [] };
 type Cerere = { action: string; session: string; [cheie: string]: unknown };
 /** Ce are serverul acum; funcția Edge simulată îl schimbă, ca în realitate. */
 let date: DateCeas;
@@ -69,7 +69,7 @@ it('conectarea cere acordul separat și nu pleacă pe altă adresă decât a mă
   fireEvent.click(screen.getByRole('checkbox', { name: /^Sunt de acord ca datele mele de sănătate/ }));
   apasa('Conectează COROS');
   expect((await screen.findByRole('alert')).textContent).toContain('Conectarea nu a reușit');
-  expect(cereri).toEqual([{ action: 'start', session: 'sesiune', consent: ACORD }]);
+  expect(cereri).toEqual([{ action: 'start', session: 'sesiune', provider: 'coros', consent: ACORD }]);
 });
 
 it('la întoarcerea de la COROS leagă ceasul o dată, scoate codul din adresă și aduce zilele pe bucăți', async () => {
@@ -91,6 +91,45 @@ it('un acord refuzat la COROS nu leagă nimic și o spune', async () => {
   deschide(nelegat, '/cont?error=access_denied&state=stare');
   expect((await screen.findByRole('alert')).textContent).toContain('Nu ai dat acordul');
   expect([cereri.length, window.location.search]).toEqual([0, '']);
+});
+
+it('trecerea pe Suunto spune ce se șterge, cere acordul pentru el și nu citește ceasul vechi cât se leagă', async () => {
+  const doua = { ...plin, brands: ['coros', 'suunto'] } satisfies DateCeas;
+  const { unmount } = deschide(doua);
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  apasa('Schimbă ceasul');
+  apasa(/^Suunto/);
+  expect(screen.getByText('Când Suunto e conectat, ștergem de aici datele aduse de la COROS.')).toBeTruthy();
+  expect(screen.getByText(/^Run \+ Lift va păstra din contul tău Suunto/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Sunt de acord/ }));
+  functia(() => [{ url: 'https://mcp.coros.com/' }]);
+  apasa('Conectează Suunto');
+  await screen.findByRole('alert');
+  expect(cereri).toEqual([{ action: 'start', session: 'sesiune', provider: 'suunto', consent: ACORD }]);
+  unmount();
+  cereri = [];
+  let leaga = () => {};
+  const legat = new Promise<void>((gata) => { leaga = gata; });
+  server.use(functionHandler('watch-coros', async ({ request }) => {
+    cereri.push(await request.json() as Cerere);
+    if (cereri.length === 1) await legat;
+    date = { ...doua, link: { ...plin.link!, provider: 'suunto', left: 0 } };
+    return HttpResponse.json({ linked: true });
+  }));
+  deschide({ ...doua, link: { ...plin.link!, left: 4 } }, '/cont?code=cod&state=stare');
+  await screen.findByText('Se leagă ceasul…');
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  expect(cereri.map((c) => c.action)).toEqual(['finish']);
+  leaga();
+  await screen.findByText(/^Suunto, citit ultima dată/);
+  expect(cereri.map((c) => c.action)).toEqual(['finish']);
+});
+
+it('merge și cu baza dinaintea mai multor mărci: rămâne COROS, fără schimbarea ceasului', async () => {
+  const { brands: _, ...vechi } = plin;
+  deschide(vechi as DateCeas);
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  expect(screen.queryByRole('button', { name: 'Schimbă ceasul' })).toBeNull();
 });
 
 it('ziua aleasă mută toată pagina: săptămâna, graficul, calendarul și cadranul', async () => {
@@ -147,7 +186,7 @@ it('fără nopți cu ceasul, pagina arată pulsul și antrenamentele și spune c
 it('o citire picată păstrează ce era pe pagină și se reia la cerere; accesul pierdut cere reconectarea', async () => {
   functia(() => [{ error: 'unavailable' }, 502]);
   deschide({ ...plin, link: { ...plin.link!, left: 2 } });
-  expect((await screen.findByRole('alert')).textContent).toContain('COROS nu a răspuns');
+  expect((await screen.findByRole('alert')).textContent).toContain('Nu am putut citi');
   expect(screen.getByRole('heading', { name: 'Ziua în cifre' })).toBeTruthy();
   functia(() => { date = { ...plin, link: { ...plin.link!, lost: true, left: 2 } }; return [{ error: 'lost' }, 409]; });
   apasa('Încearcă din nou');

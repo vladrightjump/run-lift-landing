@@ -47,6 +47,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-ceas.sql',
   '../../../supabase/sql/supabase-migration-ceas-cheie.sql',
   '../../../supabase/sql/supabase-migration-ceas-performanta.sql',
+  '../../../supabase/sql/supabase-migration-ceas-marci.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `

@@ -1,26 +1,29 @@
 import * as fixtures from "./fixtures.ts";
 import { handler } from "./handler.ts";
 import { sealer } from "./seal.ts";
+import { describe } from "./suunto.ts";
 
 const session = "00000000-0000-4000-8000-000000000001";
 const box = await sealer(btoa("k".repeat(32)));
 const NOW = Date.parse("2026-03-04T08:00:00Z");
 const check = (ok: boolean, what: string) => { if (!ok) throw new Error(what); };
 
-/** Baza și serverul COROS, cu ce au primit. */
-function world(options: { expires?: number; refuse?: boolean; closed?: boolean; text?: string; revokeFails?: boolean; noPerformance?: boolean; down?: string } = {}) {
+/** Baza și serverul mărcii, cu ce au primit. */
+function world(options: { suunto?: boolean; before?: boolean; elsewhere?: boolean; expires?: number; refuse?: boolean; closed?: boolean; text?: string; revokeFails?: boolean; noPerformance?: boolean; down?: string } = {}) {
   const calls: [string, Record<string, unknown>][] = [];
   const tools: string[] = [];
   const posts: URLSearchParams[] = [];
   const authorized: string[] = [];
   const logs: string[] = [];
   let client: unknown = null, verifier: unknown;
-  const oauth = "https://mcpeu.coros.com/oauth2/";
+  const provider = options.suunto ? "suunto" : "coros";
+  const host = options.suunto ? "https://mcp.suunto.com" : "https://mcpeu.coros.com", oauth = host + "/oauth2/";
   const request = (async (input: string, init: RequestInit = {}) => {
     const url = String(input);
     if (url.includes(".well-known")) {
+      check(new URL(url).hostname === `mcp.${provider}.com`, "altă marcă: " + url);
       return Response.json({
-        registration_endpoint: "https://mcpeu.coros.com/connect/register",
+        registration_endpoint: (options.elsewhere ? "https://suunto.com.alt-site.test" : host) + "/connect/register",
         authorization_endpoint: oauth + "authorize", token_endpoint: oauth + "token", revocation_endpoint: oauth + "revoke",
       });
     }
@@ -35,7 +38,7 @@ function world(options: { expires?: number; refuse?: boolean; closed?: boolean; 
       return new Response(null, { status: options.revokeFails ? 500 : 200 });
     }
     if (url === "https://mcp.coros.com/mcp") return new Response(null, { status: 307, headers: { location: "https://mcpeu.coros.com/mcp" } });
-    check(url === "https://mcpeu.coros.com/mcp", "adresă neașteptată: " + url);
+    check(url === (options.suunto ? host + "/open/mcp" : host + "/mcp"), "adresă neașteptată: " + url);
     authorized.push(new Headers(init.headers).get("authorization")!);
     const { id, method, params } = JSON.parse(init.body as string);
     if (id === undefined) return new Response(null, { status: 202 });
@@ -43,6 +46,7 @@ function world(options: { expires?: number; refuse?: boolean; closed?: boolean; 
       headers: { "content-type": "text/event-stream", "mcp-session-id": "sesiune" },
     });
     if (method === "initialize") return answer({});
+    if (method === "tools/list") return answer({ tools: options.suunto && [{ name: "somn", annotations: { readOnlyHint: true } }, { name: "plan" }] });
     tools.push(params.name);
     const day = String(params.arguments.startDate).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3");
     const { section, endDate } = params.arguments;
@@ -67,10 +71,11 @@ function world(options: { expires?: number; refuse?: boolean; closed?: boolean; 
       const given = data as Record<string, unknown>;
       if (action === "client") { client = given.client ?? client; return { client }; }
       if (action === "start") { verifier = given.verifier; return options.closed ? { error: "closed" } : { ok: true }; }
-      if (action === "take") return { verifier, consent_at: "2026-03-04T07:59:00Z", consent_version: "v1" };
+      if (action === "take") return { provider, verifier, consent_at: "2026-03-04T07:59:00Z", consent_version: "v1" };
       const link = { client: { client_id: "aplicatia", token: oauth + "token", revoke: oauth + "revoke" },
         tokens: await box.seal({ access: "acces-vechi", refresh: "reimprospatare-veche", expires: options.expires ?? NOW + 20 * 86400000 }) };
-      if (action === "claim") return { ...link, lock: "lacat", days: ["2026-03-02", "2026-03-03"] };
+      if (action === "link") return { ok: true, ...(options.before ? { before: link } : {}) };
+      if (action === "claim") return { ...link, provider, lock: "lacat", days: ["2026-03-02", "2026-03-03"] };
       if (action === "disconnect") return link;
       return action === "save" ? { left: 7 } : { ok: true };
     },
@@ -102,6 +107,31 @@ Deno.test("conectarea: PKCE, verificatorul și tokenurile ajung în bază numai 
   check(link.consent_at === "2026-03-04T07:59:00Z" && !JSON.stringify(w.calls).includes("acces-nou"), "token în clar");
   check((await box.open<{ access: string }>(link.tokens as string)).access === "acces-nou", "tokenul salvat");
   check((await world({ closed: true }).send({ action: "start", consent: "v1" })).status === 403, "acces închis");
+});
+
+Deno.test("Suunto: adresa, permisiunea și aplicația lui, iar o marcă închisă nu e întrebată nimic", async () => {
+  const w = world({ suunto: true, before: true });
+  const url = new URL((await w.send({ action: "start", consent: "v1", provider: "suunto" })).body.url);
+  check(url.origin === "https://mcp.suunto.com" && url.searchParams.get("scope") === "mcp:tools", "adresa: " + url);
+  check([...w.done("start"), ...w.done("client")].every((data) => data.provider === "suunto"), "marca din bază");
+  await w.send({ action: "finish", code: "cod", state: "stare" });
+  check(w.done("link")[0].provider === "suunto", "marca legată");
+  check(w.posts.slice(1).map((body) => body.get("token")).join() === "reimprospatare-veche,acces-vechi", "accesul de dinainte rămâne deschis");
+  const closed = world({ suunto: true, closed: true });
+  check((await closed.send({ action: "start", consent: "v1", provider: "suunto" })).body.error === "closed" && !closed.done("client").length, "marca închisă");
+  check((await world({ suunto: true, elsewhere: true }).send({ action: "start", consent: "v1", provider: "suunto" })).status === 502, "alt domeniu");
+  check((await world().send({ action: "start", consent: "v1", provider: "constructor" })).status === 400, "marcă necunoscută");
+});
+
+Deno.test("Suunto: până știm forma datelor, citirea notează doar uneltele și nu salvează nimic", async () => {
+  const w = world({ suunto: true });
+  check((await w.send({ action: "sync" })).status === 502 && !w.done("save").length && w.done("release").length === 1, "salvat");
+  // „plan” nu spune că doar citește, deci nu e întrebat.
+  check(w.tools.join() === "somn", "unelte: " + w.tools.join());
+  check(w.logs.map((line) => line.split(" ").slice(1, 4).join(" ")).join() === 'suunto tool {"name":"somn","annotations":{"readOnlyHint":true}},suunto tool {"name":"plan"},suunto answer somn,sync suunto_unread', w.logs.join("|"));
+  const json = describe('{"nights":[{"date":"2026-12-24","deep":95.5,"note":"Ana, prost"},{}],"empty":null}');
+  check(json === '{"nights":[{"date":"9999-99-99","deep":"99.9","note":"aaa, aaaaa"}],"empty":null}', json);
+  check(describe("Sleep 24: 7 h Ana\nAna a dormit 7 ore") === '["Sleep 99: 9 a aaa","aaa a aaaaaa 9 aaa"]', describe("Sleep 24: 7 h Ana\nAna a dormit 7 ore"));
 });
 
 Deno.test("citirea urmează regiunea, cheamă doar unelte de citire și salvează zilele cerute", async () => {
