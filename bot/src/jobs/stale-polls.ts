@@ -17,7 +17,13 @@ export async function redrawStalePolls(ports: StalePollPorts = stalePollPorts())
     await ports.mark(date, false);
     const started = performance.now();
     let error: unknown = null;
-    const failed = await ports.redraw(date).then((detail) => detail !== null, (e: unknown) => { error = e; return true; });
+    let failed: boolean;
+    try {
+      failed = !!(await ports.redraw(date));
+    } catch (e) {
+      error = e;
+      failed = true;
+    }
     if (failed) {
       await ports.mark(date, true);
       botFailure('poll.redraw_stale', 'telegram', started, error, 'failed', { sessionDate: date });

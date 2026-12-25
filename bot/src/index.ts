@@ -112,6 +112,8 @@ async function checkSilence(pollDays: number[], pollTime: string): Promise<void>
   const now = Date.now();
   const slots = pollSlots(now, pollDays, pollTime);
   if (!slots.length) return;
+  // An update after the newest poll already rules the alert out: skip the read.
+  if (lastUpdateAt !== null && lastUpdateAt >= slots[0].sentAt) return;
   const rows = await readPollSessions(slots.map((slot) => slot.sessionDate), AbortSignal.timeout(10_000));
   const pollSentAt = lastPollSentAt(slots, rows);
   if (!silenceAlertDue({ now, startedAt, lastUpdateAt, pollSentAt, alertedPoll: silenceAlertedPoll })) return;
