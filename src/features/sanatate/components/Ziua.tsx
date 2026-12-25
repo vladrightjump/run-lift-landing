@@ -5,13 +5,13 @@ import { sfatulDeAzi, sfatulZilei, STARI, stareaDeStart, titlulZilei, ziData, zi
 import styles from './Ziua.module.css';
 
 /** Ce spune ziua, într-o propoziție, și un singur lucru de făcut. */
-export function Ziua({ zile, ales, urmatoarele, ora, alege }: {
-  zile: Zi[]; ales: number; urmatoarele: Training[]; ora: number; alege: (i: number) => void;
+export function Ziua({ zile, ales, urmatoarele, ora, usor, alege }: {
+  zile: Zi[]; ales: number; urmatoarele: Training[]; ora: number; usor?: number; alege: (i: number) => void;
 }) {
   const [simte, setSimte] = useState<number>();
   const zi = zile[ales], eAzi = ales === AZI, stare = simte ?? stareaDeStart(zile, AZI);
   const { titlu, rezumat } = titlulZilei(zile, ales, eAzi);
-  const sfat = eAzi ? sfatulDeAzi(zile, stare, urmatoarele, ora) : sfatulZilei(zi);
+  const sfat = eAzi ? sfatulDeAzi(zile, stare, urmatoarele, ora, usor) : sfatulZilei(zi);
   return <div className={styles.ziua}>
     <div aria-live="polite">
       <div className={styles.nume}>{eAzi && 'Azi, '}{ziNume(zi)} {ziData(zi)}</div>

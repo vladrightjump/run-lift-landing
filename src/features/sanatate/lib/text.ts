@@ -1,5 +1,5 @@
 import type { Training } from '../../../shared/lib/member';
-import { fataDeObicei, procente, saptamanaDin, type Metrica, type Zi } from './zile';
+import { bandaIncarcarii, fataDeBanda, fataDeObicei, procente, saptamanaDin, type Metrica, type Zi } from './zile';
 
 const ZILE = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
 const LUNI = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -11,6 +11,15 @@ export const ceas = (h: number) => {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 export const km = (v: number) => v.toFixed(1).replace('.', ',') + ' km';
+const miiFmt = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 });
+/** 1.188, cu punct la mii. */
+export const mii = (v: number) => miiFmt.format(v);
+/** Un cronometru: 4:56 sau 1:02:30. */
+export const durata = (secunde: number) => {
+  const s = Math.round(secunde), rest = `${String(Math.floor(s / 60) % 60).padStart(s < 3600 ? 1 : 2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  return s < 3600 ? rest : `${Math.floor(s / 3600)}:${rest}`;
+};
+export const ritm = (secunde: number) => durata(secunde) + ' /km';
 /** „1 minut”, „12 minute”, „20 de minute”. */
 export const minute = (n: number) => n === 1 ? '1 minut' : `${n} ${n % 100 >= 20 || (n && n % 100 === 0) ? 'de ' : ''}minute`;
 
@@ -21,14 +30,25 @@ export const METRICI: Record<Metrica, { nume: string; arata: (v: number) => stri
 };
 export const FATA_DE = { '-1': 'sub ce ai de obicei', 0: 'ca de obicei', 1: 'peste ce ai de obicei' };
 
-/** Câte dintre valorile zilei arată oboseală. */
-const slabe = (zile: Zi[], i: number) => [
-  fataDeObicei(zile, 'somn', i) === -1, fataDeObicei(zile, 'puls', i) === 1, fataDeObicei(zile, 'hrv', i) === -1,
-].filter(Boolean).length;
+/** Numele date de COROS treptelor de recuperare și de stres. */
+export const numeRecuperare = (v: number) => v < 20 ? 'epuizat' : v < 70 ? 'obosit' : v < 90 ? 'normal' : 'odihnit';
+export const numeStres = (v: number) => v <= 25 ? 'în repaus' : v <= 50 ? 'mic' : v <= 75 ? 'mediu' : 'mare';
+
+/** Câte dintre valorile zilei arată oboseală. O recuperare sub 20% ajunge și singură. */
+const slabe = (zile: Zi[], i: number) => {
+  const { recovery = 100 } = zile[i].cifre;
+  return [
+    fataDeObicei(zile, 'somn', i) === -1, fataDeObicei(zile, 'puls', i) === 1, fataDeObicei(zile, 'hrv', i) === -1,
+    recovery < 70, recovery < 20, fataDeBanda(zile[i].cifre) === 1,
+  ].filter(Boolean).length;
+};
 
 export function titlulZilei(zile: Zi[], i: number, eAzi: boolean): { titlu: string; rezumat: string } {
-  const z = zile[i];
-  const parti = [z.somn !== null && `${ore(z.somn)} de somn`, z.puls !== null && `puls în repaus ${z.puls}`, z.hrv !== null && `HRV ${z.hrv} ms`].filter((p) => p !== false);
+  const z = zile[i], { recovery, load7 } = z.cifre, banda = bandaIncarcarii(z.cifre), fata = fataDeBanda(z.cifre);
+  const parti = [
+    z.somn !== null && `${ore(z.somn)} de somn`, z.puls !== null && `puls în repaus ${z.puls}`, z.hrv !== null && `HRV ${z.hrv} ms`,
+    recovery !== undefined && `recuperare ${recovery}%`, load7 !== undefined && `încărcare ${load7} pe 7 zile` + (banda ? `, obișnuit ${banda[0]}–${banda[1]}` : ''),
+  ].filter((p) => p !== false);
   if (!parti.length) {
     const antr = z.antr.map((a) => `${a.nume}, ${minute(a.minute)}`).join('; ');
     if (antr) return { titlu: eAzi ? 'Te-ai mișcat azi' : 'O zi cu mișcare', rezumat: `${antr}. Poartă ceasul și noaptea, ca să vezi cum te odihnești.` };
@@ -42,7 +62,10 @@ export function titlulZilei(zile: Zi[], i: number, eAzi: boolean): { titlu: stri
     : somn === -1 ? 'Ai dormit mai puțin ca de obicei'
     : fataDeObicei(zile, 'puls', i) === 1 ? 'Pulsul e peste ce ai de obicei'
     : fataDeObicei(zile, 'hrv', i) === -1 ? 'HRV e sub ce ai de obicei'
+    : fata === 1 ? 'Ai încărcat mai mult ca de obicei'
+    : fata === -1 ? 'Ai loc pentru mai mult'
     : somn === 1 ? 'Ai dormit mai mult ca de obicei'
+    : fata === 0 ? (eAzi ? 'Ești în ritmul tău' : 'O zi în ritmul tău')
     : (['somn', 'puls', 'hrv'] as const).every((m) => fataDeObicei(zile, m, i) === null) ? 'Încă învățăm ce e obișnuit pentru tine'
     : eAzi ? 'Ești în ritmul tău' : 'O zi în ritmul tău';
   return { titlu, rezumat: text[0].toUpperCase() + text.slice(1) + '.' };
@@ -53,9 +76,9 @@ export const STARI = ['Fără energie', 'Normal', 'În formă'] as const;
 export const stareaDeStart = (zile: Zi[], i: number) => slabe(zile, i) > 1 ? 0 : 1;
 
 export type Sfat = { titlu: string; motiv: string };
-/** `h` e ora de acum. */
-export function sfatulDeAzi(zile: Zi[], stare: number, urmatoarele: Training[], h: number): Sfat {
-  const azi = zile[zile.length - 1];
+/** `h` e ora de acum, iar `usor` pulsul de la care efortul nu mai e ușor. */
+export function sfatulDeAzi(zile: Zi[], stare: number, urmatoarele: Training[], h: number, usor?: number): Sfat {
+  const azi = zile[zile.length - 1], ritmUsor = usor ? `Ține pulsul sub ${usor}, adică un ritm la care poți vorbi.` : 'Ține un ritm la care poți vorbi.';
   const urm = urmatoarele.find((t) => t.status === 'scheduled' && t.date >= azi.iso && !(t.date === azi.iso && Number(t.starts_at.slice(0, 2)) < h));
   if (azi.antr.length) return {
     titlu: 'Ajunge pe azi',
@@ -73,13 +96,13 @@ export function sfatulDeAzi(zile: Zi[], stare: number, urmatoarele: Training[], 
   };
   if (stare === 2) return {
     titlu: 'Aleargă ușor 40 de minute',
-    motiv: 'La final adaugă 6 accelerări de câte 20 de secunde.' + (cand ? ` Următorul Run + Lift e ${cand}.` : ''),
+    motiv: `${ritmUsor} La final adaugă 6 accelerări de câte 20 de secunde.` + (cand ? ` Următorul Run + Lift e ${cand}.` : ''),
   };
   const efort = saptamanaDin(zile, azi.i).reduce<[number, number, number]>((s, z) => [s[0] + z.efort[0], s[1] + z.efort[1], s[2] + z.efort[2]], [0, 0, 0]);
-  const usor = procente(efort)[0], cu30 = procente([efort[0] + 30, efort[1], efort[2]])[0];
+  const acum = procente(efort)[0], cu30 = procente([efort[0] + 30, efort[1], efort[2]])[0];
   return {
     titlu: 'Aleargă ușor 30 de minute',
-    motiv: (cu30 > usor && usor + efort[1] + efort[2] > 0 ? `Săptămâna asta ai mers ușor ${usor}% din timp. Cu încă 30 de minute ajungi la ${cu30}%. ` : '') + 'Ține un ritm la care poți vorbi.',
+    motiv: (cu30 > acum && acum + efort[1] + efort[2] > 0 ? `Săptămâna asta ai mers ușor ${acum}% din timp. Cu încă 30 de minute ajungi la ${cu30}%. ` : '') + ritmUsor,
   };
 }
 

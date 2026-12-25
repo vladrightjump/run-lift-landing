@@ -3,6 +3,8 @@ import { Button } from '../../../shared/ui/Button';
 import { axa, fataDeObicei, obisnuit, ZILE_CEAS, type Metrica, type Zi } from '../lib/zile';
 import { FATA_DE, METRICI, ziData, ziNume } from '../lib/text';
 import { Grafic } from './Grafic';
+import { Pastile } from './Pastile';
+import { Tabel } from './Tabel';
 import sticla from './Sticla.module.css';
 import styles from './FataDeTine.module.css';
 
@@ -27,8 +29,7 @@ export function FataDeTine({ zile, ales, alege }: { zile: Zi[]; ales: number; al
   const banda = obisnuit(zile, metrica, ales), M = METRICI[metrica];
   return <section className={sticla.panou}>
     <div className={styles.cap}><h2 className={sticla.titlu}>Tu față de tine</h2>
-      <div role="group" aria-label="Perioada" className={styles.perioade}>
-        {PERIOADE.map((p) => <button key={p} type="button" className={sticla.contur} aria-pressed={p === perioada} onClick={() => setPerioada(p)}>{p} de zile</button>)}</div></div>
+      <Pastile eticheta="Perioada" lista={PERIOADE.map((p) => [p, `${p} de zile`])} aleasa={perioada} alege={setPerioada} /></div>
     <div className={styles.trup}>
       <div role="group" aria-label="Ce arată graficul" className={styles.fiole}>
         {axe.map(({ m, axa: { jos, sus } }) => {
@@ -52,8 +53,7 @@ export function FataDeTine({ zile, ales, alege }: { zile: Zi[]; ales: number; al
       </div>
       <div>
         <div className={styles.cifra}><strong>{arata(metrica, z[metrica])}</strong><span>{M.nume}, {ziData(z)}</span></div>
-        {tabel ? <div className={styles.tabel} tabIndex={0} role="region" aria-label={`${M.nume}, tabel`}><table><tbody>
-          {[...vazute].reverse().map((r) => <tr key={r.iso}><th scope="row">{ziNume(r)}, {ziData(r)}</th><td>{arata(metrica, r[metrica])}</td></tr>)}</tbody></table></div>
+        {tabel ? <Tabel nume={M.nume} randuri={[...vazute].reverse().map((r) => ({ cheie: r.iso, celule: [`${ziNume(r)}, ${ziData(r)}`, arata(metrica, r[metrica])] }))} />
           : <Grafic axa={scala} linii={[{ valori: vazute.map((r) => r[metrica]), lime: true }]} banda={banda} treapta={M.treapta} ales={i} muta={(k) => alege(start + k)}
             eticheta="Alege ziua din grafic" citit={`${ziData(z)}, ${arata(metrica, z[metrica])}`} etichete={[0, 1 / 3, 2 / 3, 1].map((q) => ziData(vazute[Math.round(q * (perioada - 1))]))} />}
         <div className={styles.jos}>

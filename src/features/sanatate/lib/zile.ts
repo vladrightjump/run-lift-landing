@@ -56,7 +56,7 @@ const MARGINI = [0.85, 0.9, 0.95, 1];
  */
 export type Repere = { prag: number | null; maxim: number | null; usor: number; greu: number; zone: number[] | null };
 export function reperele(date: Pick<DateCeas, 'days' | 'workouts'>): Repere | null {
-  const prag = date.days.findLast((d) => d.stats?.threshold)?.stats?.threshold ?? null;
+  const prag = date.days.filter((d) => d.stats?.threshold).at(-1)?.stats?.threshold ?? null;
   const maxim = pulsMaxim(date.workouts);
   if (prag) {
     const zone = MARGINI.map((m) => Math.ceil(prag * m));
@@ -113,8 +113,9 @@ export function zilele(date: Pick<DateCeas, 'days' | 'workouts'>, azi: string): 
 }
 
 /** Între ce valori stai de obicei: media celor 28 de zile dinainte, plus-minus abaterea lor. */
-export function obisnuit(zile: Zi[], metrica: Metrica, i: number): [number, number] | null {
-  const v = valori(zile.slice(Math.max(0, i - 28), i).map((z) => z[metrica]));
+export const obisnuit = (zile: Zi[], metrica: Metrica, i: number) => intervalul(zile, (z) => z[metrica], i);
+export function intervalul(zile: Zi[], din: (z: Zi) => number | null, i: number): [number, number] | null {
+  const v = valori(zile.slice(Math.max(0, i - 28), i).map(din));
   if (v.length < MINIM_OBISNUIT) return null;
   const medie = v.reduce((a, b) => a + b, 0) / v.length;
   const abatere = Math.sqrt(v.reduce((a, b) => a + (b - medie) ** 2, 0) / v.length);
@@ -128,6 +129,15 @@ export function fataDeObicei(zile: Zi[], metrica: Metrica, i: number): -1 | 0 | 
   return v < banda[0] ? -1 : v > banda[1] ? 1 : 0;
 }
 
+/** Între ce valori rămâne de obicei încărcarea pe 7 zile: 0,8–1,3 din media pe 6 săptămâni. */
+export const bandaIncarcarii = ({ load42 }: CifreCeas): [number, number] | null => load42 ? [Math.round(load42 * 0.8), Math.round(load42 * 1.3)] : null;
+/** -1 sub interval, 0 în el, 1 peste. */
+export function fataDeBanda(cifre: CifreCeas): -1 | 0 | 1 | null {
+  const banda = bandaIncarcarii(cifre);
+  if (!banda || cifre.load7 === undefined) return null;
+  return cifre.load7 < banda[0] ? -1 : cifre.load7 > banda[1] ? 1 : 0;
+}
+
 /** Indicele zilei de luni din săptămâna zilei `i`; poate fi înaintea primei zile. */
 export const luneaDin = (zile: Zi[], i: number) => i - (zile[i].w + 6) % 7;
 export const saptamanaDin = (zile: Zi[], i: number) => {
@@ -135,12 +145,13 @@ export const saptamanaDin = (zile: Zi[], i: number) => {
   return zile.filter((z) => z.i >= luni && z.i < luni + 7);
 };
 
-/** Procente întregi care fac 100. */
-export function procente(efort: Efort): Efort {
-  const total = efort[0] + efort[1] + efort[2];
-  if (!total) return [0, 0, 0];
-  const usor = Math.round(efort[0] / total * 100), greu = Math.min(100 - usor, Math.round(efort[2] / total * 100));
-  return [usor, 100 - usor - greu, greu];
+/** Procente întregi care fac 100. Diferența de la rotunjire merge la partea cea mai mare. */
+export function procente(parti: number[]): number[] {
+  const total = parti.reduce((a, b) => a + b, 0);
+  if (!total) return parti.map(() => 0);
+  const pct = parti.map((v) => Math.round(v / total * 100));
+  pct[parti.indexOf(Math.max(...parti))] += 100 - pct.reduce((a, b) => a + b, 0);
+  return pct;
 }
 
 /** Capetele și treptele unei axe, rotunde, cu cel mult cinci linii. */

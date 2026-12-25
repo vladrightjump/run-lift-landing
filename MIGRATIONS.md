@@ -31,6 +31,23 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Datele de performanță de la ceas
+
+[Migrarea supabase-migration-ceas-performanta](supabase/sql/supabase-migration-ceas-performanta.sql) adaugă `watch_days.stats`, `watch_workouts.details` și `watch_links.fitness`, funcția `watch_consent()` cu versiunea minimă a acordului, și înlocuiește `member_watch` și `watch_exchange`. După ea nu se mai rulează `supabase-migration-ceas.sql`, care ar pune la loc funcțiile vechi.
+
+**Ordinea:**
+
+1. Migrarea. Site-ul vechi arată mai departe datele aduse, dar nu mai aduce zile noi: acordul vechi nu acoperă datele noi.
+2. `supabase functions deploy watch-coros --no-verify-jwt`.
+3. Merge-ul, imediat după. Cine are ceasul conectat vede „Acordul tău s-a schimbat”; după ce acceptă, cele 90 de zile se citesc din nou.
+
+**Verificare după aplicare:**
+
+- `select has_function_privilege('anon','runlift.watch_exchange(uuid,text,jsonb)','execute'), has_function_privilege('anon','runlift.member_watch(uuid)','execute'), has_function_privilege('anon','runlift.watch_consent()','execute');` întoarce `false, true, false`.
+- După acord: `select count(*) filter (where stats is not null) from runlift.watch_days;` și `select count(*) filter (where details is not null) from runlift.watch_workouts;` cresc. În jurnalul funcției, `watch-coros skip` spune ce nu a trimis COROS.
+
+**Întoarcere:** corpurile vechi ale celor două funcții sunt în `supabase-migration-ceas.sql`, iar coloanele pot rămâne. Site-ul și funcția Edge se întorc odată cu ele.
+
 ## Datele de la ceas — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-ceas](supabase/sql/supabase-migration-ceas.sql) adaugă tabelele `runlift.watch_*`, citirea `member_watch` pentru pagina contului și `watch_exchange` pentru funcția Edge `watch-coros`. Schimbă punctual `member_email_exchange`, peste corpul live, ca unirea conturilor să mute și ceasul; dacă textul căutat nu apare exact o dată, se oprește fără să schimbe nimic. Cum funcționează: [docs/features/sanatate.md](docs/features/sanatate.md).

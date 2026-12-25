@@ -1,5 +1,5 @@
-import { type Call, Unauthorized } from "./mcp.ts";
-import { addStages, parseHeart, parseHrv, parseResting, parseSleep, parseWorkouts, tenMinutes } from "./parse.ts";
+import { type Call, ToolError } from "./mcp.ts";
+import { addStages, FormatError, parseHeart, parseHrv, parseResting, parseSleep, parseWorkouts, tenMinutes } from "./parse.ts";
 import {
   type Details,
   type Fitness,
@@ -47,14 +47,15 @@ async function inTurn<T, R>(items: T[], work: (item: T) => Promise<R>): Promise<
 /**
  * Tot ce arată pagina pentru zilele cerute (în ordine, cel mult 14). O eroare la somn, puls sau
  * lista de antrenamente oprește salvarea. Datele de performanță pot lipsi la un ceas mai vechi sau
- * la un antrenament importat: acolo eroarea ajunge la `skip`, iar restul se salvează.
+ * la un antrenament importat: acolo refuzul uneltei ajunge la `skip`, iar restul se salvează.
+ * O cădere a serverului oprește și aici, altfel zilele ar rămâne citite cu goluri.
  */
 export async function collect(call: Call, days: string[], skip: (error: unknown) => void) {
   async function optional<T>(ask: () => Promise<T>, otherwise: T): Promise<T> {
     try {
       return await ask();
     } catch (error) {
-      if (error instanceof Unauthorized) throw error;
+      if (!(error instanceof ToolError || error instanceof FormatError)) throw error;
       skip(error);
       return otherwise;
     }
