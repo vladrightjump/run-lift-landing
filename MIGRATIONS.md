@@ -66,6 +66,8 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 [Migrarea supabase-migration-gym-app-acces-inchis](supabase/sql/supabase-migration-gym-app-acces-inchis.sql) șterge politicile „Authenticated read/write members” și „Authenticated read/write payments” și revocă orice drept de la `public`, `anon` și `authenticated` pe `public.members` și `public.payments`. Gym-app nu mai e folosit, iar politicile lui lăsau orice utilizator autentificat să citească și să schimbe toți membrii și toate plățile. Datele nu se ating. Botul, adminul și funcțiile Edge folosesc cheia de service sau funcții `security definer`, deci nu sunt afectate. Deblochează paza din migrarea activării conturilor de membri.
 
+Este închiderea completă pe care o așteaptă migrarea `gym_staff` de mai sus. Dacă gym-app nu mai e folosit, ajunge aceasta singură. Dacă `gym_staff` s-a aplicat înainte, aceasta îi șterge și politicile și ia drepturile pe `monthly_summary`; tabelul `gym_staff` rămâne, fără efect.
+
 **Ordinea:**
 
 1. Supabase Dashboard → Authentication → Sign In / Providers: oprește „Allow new users to sign up” (vezi `CHEI-SCURSE.md`).

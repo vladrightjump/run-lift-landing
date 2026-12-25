@@ -12,6 +12,11 @@
 -- `supabase-migration-member-activation.sql` se oprește până când migrarea
 -- aceasta e aplicată.
 --
+-- Dacă înainte s-a aplicat `supabase-migration-gym-staff.sql` (accesul numai
+-- pentru conturile din `public.gym_staff`), migrarea aceasta șterge și politicile
+-- ei și ia drepturile pe `monthly_summary`: la oprirea gym-app nu mai are nimeni
+-- nevoie de ele. Tabelul `gym_staff` rămâne, fără niciun efect.
+--
 -- ORDINE: întâi se opresc înregistrările noi în Supabase Dashboard
 -- (Authentication), apoi se aplică migrarea, apoi member-activation.
 --
@@ -29,7 +34,10 @@ drop policy if exists "Authenticated read members" on public.members;
 drop policy if exists "Authenticated write members" on public.members;
 drop policy if exists "Authenticated read payments" on public.payments;
 drop policy if exists "Authenticated write payments" on public.payments;
+drop policy if exists "Gym staff members" on public.members;
+drop policy if exists "Gym staff payments" on public.payments;
 
 revoke all on table public.members, public.payments from public, anon, authenticated;
+revoke all on table public.monthly_summary from public, anon, authenticated;
 
 commit;
