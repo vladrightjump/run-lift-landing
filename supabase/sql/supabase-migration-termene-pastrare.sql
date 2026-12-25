@@ -13,7 +13,7 @@ begin;
 
 -- Dezabonarea e a persoanei și stă pe înscrierile ei. Când pleacă înscrierea,
 -- rămâne amprenta adresei, ca o înscriere nouă să nu-i pornească iar anunțurile.
--- Adresa nu se poate citi din ea.
+-- Adresa nu se poate citi din ea, dar cine o știe deja o poate verifica.
 create table if not exists runlift.dezabonari (
   amprenta text primary key,
   dezabonat_la timestamptz not null
