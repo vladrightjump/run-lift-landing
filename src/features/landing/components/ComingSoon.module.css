@@ -1,67 +1,21 @@
-
-  .cs-nav {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-8) var(--space-24);
-  }
-  .cs-tab {
-    font-size: var(--fs-2xs);
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    text-decoration: none;
-    padding-bottom: var(--space-4);
-    border-bottom: 2px solid transparent;
-    transition: color var(--dur) ease, border-color var(--dur) ease;
-  }
-  .cs-tab:hover {
-    color: var(--color-accent);
-    border-color: var(--color-accent);
-  }
+  .cs-nav { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-4) var(--space-8); }
+  /* Pe telefon încape un singur lucru lângă siglă; ediția e scrisă și sub bară. */
+  @media (max-width: 640px) { .cs-nav > :not(.cs-tab) { display: none; } }
+  .cs-tab { composes: pastila from '../../../shared/ui/Sticla.module.css'; }
   .cs-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-10);
-    border: 1px solid var(--color-accent-dim);
-    padding: var(--space-8) var(--space-14);
-    font-size: var(--fs-2xs);
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--color-accent);
-    animation: fade-up var(--dur-reveal) ease-out both;
+    display: inline-flex; align-items: center; min-height: 38px; box-sizing: border-box; padding: var(--space-6) var(--space-16);
+    border: 1px solid var(--color-accent-dim); border-radius: var(--radius-pill);
+    font-size: var(--fs-lg); font-weight: 600; color: var(--color-accent); animation: fade-up var(--dur-reveal) ease-out both;
   }
   .cs-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(64px, 16vw, 168px);
-    line-height: 0.92;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--color-text);
+    margin: 0; font: 400 clamp(3.75rem, 13vw, 9.4rem)/1 var(--font-display); text-transform: uppercase; color: var(--color-text);
     animation: fade-up var(--dur-reveal) ease-out 0.1s both;
   }
-  .cs-title--diacritice {
-    line-height: 1.04;
-  }
-  .cs-countdown {
-    display: flex;
-    gap: var(--space-12);
-    margin-top: var(--space-8);
-    animation: fade-up var(--dur-reveal) ease-out var(--dur-slow) both;
-  }
+  .cs-title--diacritice { line-height: 1.16; }
+  .cs-countdown { display: flex; gap: var(--space-8); margin-top: var(--space-8); animation: fade-up var(--dur-reveal) ease-out var(--dur-slow) both; }
   .cs-cd-unit {
-    min-width: 74px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-6);
-    padding: var(--space-16) var(--space-10);
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
+    composes: sticla from '../../../shared/ui/Sticla.module.css';
+    box-sizing: border-box; min-width: 84px; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-14) var(--space-10); border-radius: var(--radius-xl);
   }
   .cs-cd-value {
     font-family: var(--font-display);
@@ -70,18 +24,11 @@
     color: var(--color-text);
     font-variant-numeric: tabular-nums;
   }
-  .cs-cd-label {
-    font-size: var(--fs-3xs);
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--color-muted);
-  }
+  .cs-cd-label { font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-soft); }
   .cs-marquee {
     position: relative;
     z-index: 1;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
+    border-top: 1px solid var(--glass-border);
     padding: var(--space-14) 0;
     overflow: hidden;
     white-space: nowrap;
@@ -114,8 +61,11 @@
     position: relative;
     width: 100%;
     max-width: 440px;
-    background: var(--color-bg-deep);
-    border: 1px solid var(--color-border);
+    box-sizing: border-box;
+    background: var(--color-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--glass-shadow);
     padding: var(--space-32) var(--space-28) var(--space-28);
     animation: pop-in var(--dur-slow) var(--ease-spring) both;
   }
@@ -123,8 +73,8 @@
     position: absolute;
     top: var(--space-16);
     right: var(--space-16);
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     font-weight: 400;
     line-height: 1;
@@ -139,7 +89,7 @@
   }
   .cs-modal-sub { margin: 0 0 var(--space-24); font-size: var(--fs-md); line-height: 1.5; color: var(--color-muted); }
 
-  .cs-form { --field-bg: var(--color-bg); --field-danger: var(--color-danger-strong); display: grid; gap: var(--space-14); }
+  .cs-form { --field-danger: var(--color-danger-strong); display: grid; gap: var(--space-14); }
   .cs-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-14); }
   .cs-submit { margin-top: var(--space-4); }
 
@@ -147,8 +97,9 @@
   .cs-success-check {
     width: 56px;
     height: 56px;
-    background: var(--color-accent);
-    color: var(--color-bg);
+    border-radius: 50%;
+    background: var(--fill-accent);
+    color: var(--color-on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -157,14 +108,14 @@
   }
   @media (max-width: 480px) {
     .cs-form-row { grid-template-columns: 1fr; }
-    .cs-cd-unit { min-width: 62px; padding: var(--space-14) var(--space-8); }
+    .cs-cd-unit { min-width: 70px; padding: var(--space-12) var(--space-8); }
     .cs-cd-value { font-size: var(--fs-7xl); }
   }
   .cs-dupa-proba {
     position: relative;
     z-index: 1;
     box-sizing: border-box;
-    padding: 0 var(--space-20) var(--space-48);
+    padding: 0 var(--gutter) var(--space-48);
   }
   .cs-dupa-proba .cs-dupa-proba-card { margin-top: 0; }
   @keyframes marquee {

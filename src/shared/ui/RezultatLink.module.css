@@ -1,15 +1,15 @@
-/* Iconița rezultatului: bifă pe lime, sau ✕ conturat cu roșu. Regulile kitului
-   sunt în `:where()`; varianta de eroare stă după cea de bază. */
+/* Iconița rezultatului: o lentilă lime într-un inel de sticlă, sau una goală, conturată cu roșu.
+   Regulile sunt în `:where()`; varianta de eroare stă după cea de bază. */
 :where(.icon) {
-    width: var(--space-64); height: var(--space-64);
-    background: var(--color-accent); color: var(--color-on-accent);
-    display: flex; align-items: center; justify-content: center;
-    font-size: var(--fs-7xl); animation: pop-in var(--dur-slow) ease-out both;
-  }
-:where(.icon.eroare) { background: transparent; border: 2px solid var(--color-danger-strong); color: var(--color-danger-strong); }
+  box-sizing: border-box; width: 6.5rem; height: 6.5rem; border: 12px solid #f1efe61f; border-radius: 50%;
+  background: var(--fill-accent) padding-box; box-shadow: var(--button-shadow), 0 0 0 1px var(--glass-border); color: var(--color-on-accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-7xl); animation: pop-in var(--dur-slow) ease-out both;
+}
+:where(.icon.eroare) { background: var(--glass-fill) padding-box; box-shadow: inset 0 0 0 2px var(--color-danger-strong), 0 0 0 1px var(--glass-border); color: var(--color-danger); }
 
 @keyframes pop-in {
-    0%   { transform: scale(0); }
-    70%  { transform: scale(1.15); }
-    100% { transform: scale(1); }
-  }
+  0%   { transform: scale(0); }
+  70%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
