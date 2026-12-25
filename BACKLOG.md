@@ -30,6 +30,13 @@ Ultima actualizare: 4 august 2026.
       Nu era suficient widgetul: insert-ul direct din browser a fost închis (RLS) și mutat în
       funcția Edge `submit-form`, care verifică token-ul la Cloudflare. Vezi **`ANTI-BOT.md`**.
 - [x] **`npm audit`** periodic — Dependabot propune actualizările săptămânal (`.github/dependabot.yml`).
+- [ ] **Botul cu cheile lui** — azi botul folosește cheia de service, care ajunge la tot proiectul
+      Supabase. O identitate proprie, cu acces doar la tabelele și funcțiile botului, micșorează ce
+      se pierde dacă scapă cheia. Mai simplu după oprirea completă a gym-app.
+- [ ] **Oprire de urgență completă** — comutatorul din admin oprește sondajele și anunțurile, dar nu
+      coada de comenzi, mesajele de probă și răspunsurile la webhook.
+- [ ] **Ștergerea la termen în tabelele botului** — membri ieșiți, prezențe vechi,
+      `telegram_unmatched` și `bot_seen_updates` (update-urile organizatorilor deja văzute).
 
 ## Conversie (înainte de eveniment)
 - [ ] **FAQ scurt pe pagină** (durată, nivel, preț, vreme, spectatori, parcare) — acordeon, ~30 min.
