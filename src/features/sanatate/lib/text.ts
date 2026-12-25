@@ -54,7 +54,7 @@ export function titlulZilei(zile: Zi[], i: number, eAzi: boolean): { titlu: stri
     if (antr) return { titlu: eAzi ? 'Te-ai mișcat azi' : 'O zi cu mișcare', rezumat: `${antr}. Poartă ceasul și noaptea, ca să vezi cum te odihnești.` };
     if (z.inima) return { titlu: eAzi ? 'Ziua ta de până acum' : 'O zi fără antrenament', rezumat: 'Ceasul nu a înregistrat somnul. Poartă-l noaptea, ca să vezi cum te odihnești.' };
     return eAzi
-      ? { titlu: 'Încă nu avem datele de azi', rezumat: 'Deschide aplicația COROS pe telefon, ca ceasul să se sincronizeze, apoi revino aici.' }
+      ? { titlu: 'Încă nu avem datele de azi', rezumat: 'Deschide aplicația ceasului pe telefon, ca ceasul să se sincronizeze, apoi revino aici.' }
       : { titlu: 'Nimic de la ceas', rezumat: 'În ziua asta ceasul nu a trimis nimic.' };
   }
   const somn = fataDeObicei(zile, 'somn', i), text = parti.join(', ');

@@ -1,8 +1,9 @@
 import { SUPABASE } from '../../../shared/lib/backend';
 import { memberToken } from '../../../shared/lib/googleMember';
 import { rpcStrict } from '../../../shared/lib/rpc';
+import type { Marca } from '../lib/marci';
 
-/** Textul acordului de pe ecranul de conectare. Schimbi textul, schimbi data. */
+/** Versiunea acordului de pe ecranul de conectare. Schimbi un text din `lib/marci.ts`, schimbi data. */
 export const ACORD = '2026-12-25-2';
 
 export type Faza = 'deep' | 'light' | 'rem' | 'awake';
@@ -17,7 +18,7 @@ export type CifreCeas = Partial<Record<
 export type Tura = { name?: string; rest?: true } & Partial<Record<'seconds' | 'meters' | 'bpm' | 'max' | 'power' | 'cadence', number>>;
 export type FisaCeas = { focus?: string; laps?: Tura[] } & Partial<Record<
   'total' | 'adjusted' | 'best' | 'cadence' | 'stride' | 'power' | 'up' | 'down' | 'kcal' | 'load' | 'aerobic' | 'anaerobic', number>>;
-/** Forma de acum și timpii estimați de COROS la 5, 10, 21 și 42 km, în secunde. */
+/** Forma de acum și timpii estimați de marcă la 5, 10, 21 și 42 km, în secunde. */
 export type FormaCeas = Partial<Record<'vo2max' | 'level' | 'pace' | 'resting' | 'k5' | 'k10' | 'k21' | 'k42', number>>;
 export type ZiCeas = {
   day: string; sleep: Noapte | null; resting: number | null; hrv: number | null;
@@ -35,8 +36,10 @@ export type AntrenamentCeas = {
 };
 export type DateCeas = {
   access: boolean;
+  /** Mărcile care se pot conecta acum. */
+  brands: Marca[];
   link: {
-    provider: 'coros'; synced_at: string | null; lost: boolean; left: number;
+    provider: Marca; synced_at: string | null; lost: boolean; left: number;
     /** Omul a dat acordul la textul de acum. Altfel zilele noi nu mai vin. */
     agreed: boolean;
     fitness: FormaCeas | null;
@@ -71,7 +74,7 @@ export function raspunsulMarcii(): 'acceptat' | 'refuzat' | undefined {
   if (!q.has('state')) return undefined;
   return q.has('code') ? 'acceptat' : q.has('error') ? 'refuzat' : undefined;
 }
-/** COROS întoarce omul la `/cont?code=…&state=…`. Codul iese din adresă la prima citire. */
+/** Marca întoarce omul la `/cont?code=…&state=…`. Codul iese din adresă la prima citire. */
 export function iaIntoarcerea(): Intoarcere | undefined {
   const adresa = new URL(window.location.href);
   if (!raspunsulMarcii()) return undefined;

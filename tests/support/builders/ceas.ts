@@ -47,5 +47,5 @@ export function dateCeas(azi: string, rest: Partial<DateCeas> = {}): DateCeas {
       },
     });
   }
-  return { access: true, link: { provider: 'coros', synced_at: `${azi}T13:20:00Z`, lost: false, left: 0, agreed: true, fitness: { vo2max: 51, level: 78.9, pace: 281, resting: 54, k5: 1335, k10: 2790, k21: 6180, k42: 13020 } }, days, workouts, ...rest };
+  return { access: true, brands: ['coros'], link: { provider: 'coros', synced_at: `${azi}T13:20:00Z`, lost: false, left: 0, agreed: true, fitness: { vo2max: 51, level: 78.9, pace: 281, resting: 54, k5: 1335, k10: 2790, k21: 6180, k42: 13020 } }, days, workouts, ...rest };
 }

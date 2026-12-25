@@ -17,16 +17,21 @@ const cont = async (subiect: string) => (await caRol(db, 'service_role', () => d
 const usa = async (cine: typeof ana, actiune: string, date: object = {}) => (await caRol(db, 'service_role', () =>
   db.query<{ r: Rand }>('select runlift.watch_exchange($1,$2,$3) r', [cine.token, actiune, JSON.stringify(date)]))).rows[0].r;
 const vede = async (cine: typeof ana) => (await caRol(db, 'anon', () =>
-  db.query<{ r: { access: boolean; link: Rand | null; days: Rand[]; workouts: Rand[] } }>('select runlift.member_watch($1) r', [cine.token]))).rows[0].r;
+  db.query<{ r: { access: boolean; brands: string[]; link: Rand | null; days: Rand[]; workouts: Rand[] } }>('select runlift.member_watch($1) r', [cine.token]))).rows[0].r;
 const acces = (cui: string) => db.query("insert into runlift.app_config(key,value) values('watch_access',$1) on conflict(key) do update set value=excluded.value", [cui]);
 const numar = async (tabel: string) => Number((await db.query<{ n: number }>(`select count(*) n from runlift.${tabel}`)).rows[0].n);
 const zi = async (inapoi: number) => (await db.query<{ d: string }>('select (runlift.watch_today()-$1::int)::text d', [inapoi])).rows[0].d;
 
-const conecteaza = async (cine: typeof ana) => {
-  await usa(cine, 'start', { state: 'stare', verifier: 'sigilat', consent: ACORD });
+const conecteaza = async (cine: typeof ana, marca: object = {}) => {
+  await usa(cine, 'start', { state: 'stare', verifier: 'sigilat', consent: ACORD, ...marca });
   const { consent_at, consent_version } = await usa(cine, 'take', { state: 'stare' });
-  return usa(cine, 'link', { tokens: 'tokenuri-sigilate', client: { client_id: 'aplicatia' }, consent_at, consent_version });
+  return usa(cine, 'link', { tokens: 'tokenuri-sigilate', client: { client_id: 'aplicatia' }, consent_at, consent_version, ...marca });
 };
+const marci = (lista: string) => db.query("insert into runlift.app_config(key,value) values('watch_brands',$1) on conflict(key) do update set value=excluded.value", [lista]);
+/** Garmin conectat, cu id-ul pe care îl dă marca omului. */
+const conecteazaGarmin = async (cine: typeof ana, person = 'g-1') => { await marci('coros, garmin'); return conecteaza(cine, { provider: 'garmin', person }); };
+const trimite = async (person: string, actiune: string, date: object = {}) => (await caRol(db, 'service_role', () =>
+  db.query<{ n: number }>('select runlift.watch_push($1,$2,$3) n', [person, actiune, JSON.stringify(date)]))).rows[0].n;
 const salveaza = async (cine: typeof ana, days: object[], workouts: object[] = []) => {
   const { lock } = await usa(cine, 'claim');
   return usa(cine, 'save', { lock, days, workouts });
@@ -41,7 +46,7 @@ beforeEach(async () => {
 
 it('tabul e închis până când îl deschide configurarea, pentru toți sau pentru conturile numite', async () => {
   await db.exec("delete from runlift.app_config where key='watch_access'");
-  expect(await vede(ana)).toEqual({ access: false, link: null, days: [], workouts: [] });
+  expect(await vede(ana)).toEqual({ access: false, brands: ['coros'], link: null, days: [], workouts: [] });
   expect(await usa(ana, 'start', { state: 's', verifier: 'v', consent: 'c' })).toEqual({ error: 'closed' });
   await acces(`${crypto.randomUUID()}, ${ana.user_id}`);
   expect([(await vede(ana)).access, (await vede(ion)).access]).toEqual([true, false]);
@@ -63,6 +68,76 @@ it('fiecare adresă a site-ului are înregistrarea ei la marcă, iar prima răm�
   await usa(ana, 'client', { callback: veche, client: { client_id: 'a' } });
   expect(await usa(ion, 'client', { callback: veche, client: { client_id: 'b' } })).toEqual({ client: { client_id: 'a' } });
   expect(await usa(ion, 'client', { callback: noua })).toEqual({ client: null });
+});
+
+it('o marcă se conectează numai cât e deschisă, iar înregistrările lor nu se amestecă', async () => {
+  const garmin = { state: 'g', verifier: 'v', consent: ACORD, provider: 'garmin' };
+  expect(await usa(ana, 'start', garmin)).toEqual({ error: 'closed' });
+  await marci('coros, garmin');
+  expect((await vede(ana)).brands).toEqual(['coros', 'garmin']);
+  expect(await usa(ana, 'start', garmin)).toEqual({ ok: true });
+  expect(await usa(ana, 'take', { state: 'g' })).toMatchObject({ provider: 'garmin' });
+  const callback = 'https://runlift.md/cont';
+  await usa(ana, 'client', { callback, client: { client_id: 'la-coros' } });
+  expect(await usa(ana, 'client', { callback, provider: 'suunto' })).toEqual({ client: null });
+  await usa(ana, 'client', { callback, provider: 'suunto', client: { client_id: 'la-suunto' } });
+  expect(await usa(ana, 'client', { callback })).toEqual({ client: { client_id: 'la-coros' } });
+});
+
+it('ce trimite Garmin ajunge numai la omul cu acel id, se adună peste ce știam și nu cere nicio citire', async () => {
+  await conecteazaGarmin(ana);
+  await conecteaza(ion);
+  const [azi, vechi] = [await zi(0), await zi(120)];
+  expect((await vede(ana)).link).toMatchObject({ provider: 'garmin', left: 0, synced_at: null });
+  expect(await usa(ana, 'claim')).toEqual({ days: [] });
+  expect(await trimite('g-1', 'save', { days: [{ day: azi, stats: { kcal: 300 }, resting: 50 }, { day: vechi, hrv: 40 }], workouts: [alergare('7', azi + 'T10:00:00Z')] })).toBe(1);
+  expect(await trimite('g-1', 'save', { days: [{ day: azi, stats: { kcal: 420, steps: 9000 }, hrv: 61 }], workouts: [] })).toBe(1);
+  const { link, days, workouts } = await vede(ana);
+  expect(link!.synced_at).toBeTruthy();
+  expect(days).toEqual([{ day: azi, sleep: null, resting: 50, hrv: 61, heart: null, stats: { kcal: 420, steps: 9000 } }]);
+  // O trimitere fără antrenamente nu le șterge pe cele știute.
+  expect(workouts.map(({ id }) => id)).toEqual(['7']);
+  expect((await vede(ion)).days).toEqual([]);
+});
+
+it('trecerea pe altă marcă șterge zilele vechi și întoarce accesul de retras; același om la Garmin le păstrează', async () => {
+  await conecteaza(ana);
+  await salveaza(ana, [{ day: await zi(0), hrv: 60 }]);
+  await marci('coros, suunto, garmin');
+  expect(await conecteaza(ana, { provider: 'suunto' })).toEqual({ ok: true, before: { provider: 'coros', tokens: 'tokenuri-sigilate', client: { client_id: 'aplicatia' } } });
+  expect(await vede(ana)).toMatchObject({ link: { provider: 'suunto', left: 90 }, days: [] });
+  await conecteazaGarmin(ana);
+  await trimite('g-1', 'save', { days: [{ day: await zi(0), hrv: 61 }], workouts: [] });
+  await trimite('g-1', 'lost');
+  expect(await conecteazaGarmin(ana)).toEqual({ ok: true, before: null });
+  expect(await vede(ana)).toMatchObject({ link: { lost: false }, days: [{ hrv: 61 }] });
+  await conecteazaGarmin(ana, 'g-2');
+  expect((await vede(ana)).days).toEqual([]);
+});
+
+it('accesul la Garmin se reînnoiește o dată pe lună, altfel deconectarea nu l-ar mai putea opri', async () => {
+  await conecteazaGarmin(ana);
+  await db.exec("update runlift.watch_links set renewed_at=now()-interval '31 days'");
+  expect((await vede(ana)).link).toMatchObject({ left: 1 });
+  const { lock, days, provider } = await usa(ana, 'claim');
+  expect([days, provider]).toEqual([[await zi(0)], 'garmin']);
+  await usa(ana, 'tokens', { lock, tokens: 'noi' });
+  await usa(ana, 'release', { lock });
+  expect((await vede(ana)).link).toMatchObject({ left: 0, synced_at: null });
+});
+
+it('Garmin nu poate scrie la un om deconectat, fără acordul de acum sau dintr-un rol public', async () => {
+  const pachet = { days: [{ day: await zi(0), hrv: 60 }], workouts: [] };
+  expect(await trimite('g-1', 'save', pachet)).toBe(0);
+  await conecteazaGarmin(ana);
+  await db.exec("update runlift.watch_links set consent_version='2026-12-25'");
+  await trimite('g-1', 'save', pachet);
+  expect(await numar('watch_days')).toBe(0);
+  expect(await trimite('g-1', 'lost')).toBe(1);
+  expect((await vede(ana)).link).toMatchObject({ lost: true });
+  await usa(ana, 'disconnect');
+  expect([await trimite('g-1', 'save', pachet), await numar('watch_days')]).toEqual([0, 0]);
+  await expect(caRol(db, 'anon', () => db.query("select runlift.watch_push('g-1','lost')"))).rejects.toThrow('permission denied');
 });
 
 it('cere zilele lipsă pe bucăți, de la cea mai nouă, și o singură citire odată', async () => {
@@ -143,7 +218,7 @@ it('recunoaște Run + Lift după ora antrenamentului, nu și când omul a răspu
 it('nimeni altcineva nu vede datele, nici direct din tabele', async () => {
   await conecteaza(ana);
   await salveaza(ana, [{ day: await zi(0), hrv: 60 }]);
-  expect(await vede(ion)).toEqual({ access: true, link: null, days: [], workouts: [] });
+  expect(await vede(ion)).toEqual({ access: true, brands: ['coros'], link: null, days: [], workouts: [] });
   expect(JSON.stringify(await vede(ana))).not.toContain('sigilate');
   for (const rol of ['anon', 'authenticated', 'service_role']) for (const tabel of ['watch_links', 'watch_days', 'watch_workouts', 'watch_states'])
     await expect(caRol(db, rol, () => db.query(`select * from runlift.${tabel}`))).rejects.toThrow('permission denied');
@@ -165,7 +240,7 @@ it('deconectarea șterge tot și întoarce tokenurile pentru retragere; accesul 
   await acces('');
   expect((await vede(ana)).access).toBe(true);
   await db.exec("update runlift.watch_links set tokens='sigilate'");
-  expect(await usa(ana, 'disconnect')).toEqual({ tokens: 'sigilate', client: { client_id: 'aplicatia' } });
+  expect(await usa(ana, 'disconnect')).toEqual({ provider: 'coros', tokens: 'sigilate', client: { client_id: 'aplicatia' } });
   expect([await numar('watch_links'), await numar('watch_days'), await numar('watch_workouts')]).toEqual([0, 0, 0]);
 });
 
@@ -188,7 +263,7 @@ it('șterge ce iese din cele 90 de zile și se poate rula de două ori', async (
   await db.exec("update runlift.watch_days set fetched_at=now()-interval '1 hour'");
   await salveaza(ana, [{ day: await zi(0) }]);
   expect(await numar('watch_days')).toBe(1);
-  for (const pas of ['ceas', 'ceas-performanta']) await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${pas}.sql`), 'utf8'));
+  for (const pas of ['ceas', 'ceas-performanta', 'ceas-marci', 'ceas-marci']) await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${pas}.sql`), 'utf8'));
   expect(await numar('watch_links')).toBe(1);
 });
 

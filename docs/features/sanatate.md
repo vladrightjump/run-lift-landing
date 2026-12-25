@@ -1,6 +1,18 @@
 # Sănătate: datele de la ceas în cont
 
-Tabul **Sănătate** din `/cont` arată membrului antrenamentele, caloriile, forma și odihna măsurate de ceasul lui. Prima marcă e COROS. Tabul apare numai conturilor cărora li s-a dat acces (vezi „Pornirea”). Designul aprobat: <https://claude.ai/artifact/TAPvPLWThzwcBRPjs6gPq2>.
+Tabul **Sănătate** din `/cont` arată membrului antrenamentele, caloriile, forma și odihna măsurate de ceasul lui. Tabul apare numai conturilor cărora li s-a dat acces (vezi „Pornirea”). Designul aprobat: <https://claude.ai/artifact/TAPvPLWThzwcBRPjs6gPq2>.
+
+## Mărcile
+
+Un cont are un singur ceas legat. „Schimbă ceasul” îl înlocuiește abia după ce noua marcă acceptă: zilele vechi se șterg, iar accesul la marca dinainte se retrage.
+
+| Marca | Starea | Cum vin datele |
+| --- | --- | --- |
+| COROS | Merge | Le citim noi, prin serverul MCP al COROS |
+| Suunto | Conectarea e scrisă, citirea nu | Le citim noi, prin serverul MCP al Suunto. El nu publică numele uneltelor și forma răspunsurilor. La prima citire jurnalul funcției primește lista uneltelor și forma răspunsurilor, fără valori (`watch-coros suunto …`). După ele se scrie citirea, în `suunto.ts` |
+| Garmin | Pregătită numai în bază | Le va trimite Garmin singur, după ce ne acceptă în programul lui. `runlift.watch_push` le pune la omul cu acel id de Garmin |
+
+Ce scrie în acord pentru fiecare marcă și domeniul pe care îl poate deschide pagina sunt în `src/features/sanatate/lib/marci.ts`. Adresele serverelor sunt în `supabase/functions/watch-coros/brands.ts`. Funcția își păstrează numele de la prima marcă, fiindcă adresa ei e deja folosită.
 
 ## Ce se vede
 
@@ -35,20 +47,20 @@ O valoare pe care ceasul n-o trimite deloc nu apare. Cine nu poartă ceasul noap
 | Date | Unde | De ce |
 | --- | --- | --- |
 | Acordul: când și pentru ce text | `runlift.watch_links` | Datele de sănătate cer acord explicit, dat separat |
-| Accesul la contul COROS, criptat | `runlift.watch_links.tokens` | Cheia o creează baza singură și o ține în Supabase Vault, criptată la rândul ei. O citește numai funcția Edge |
+| Accesul la contul de la marcă, criptat | `runlift.watch_links.tokens` | Cheia o creează baza singură și o ține în Supabase Vault, criptată la rândul ei. O citește numai funcția Edge |
 | Somnul cu faze, pulsul în repaus, HRV, pulsul la zece minute | `runlift.watch_days` | Cadranul, fiolele, graficul |
 | Pașii, caloriile, stresul, încărcarea, recuperarea, VO2 max și pragul, pe zi | `runlift.watch_days.stats` | Ziua în cifre, Corp, Alergare |
 | Antrenamentele: început, durată, distanță, puls pe minute | `runlift.watch_workouts` | Calendarul, efortul, comparația |
 | Caloriile, încărcarea, cadența, puterea, urcarea și turele fiecărui antrenament | `runlift.watch_workouts.details` | Săptămânile și fișa antrenamentului |
 | Forma de acum și timpii estimați | `runlift.watch_links.fitness` | Alergare |
 
-Nu se păstrează traseul GPS, coordonatele și locul. La fiecare citire se șterge ce e mai vechi de 90 de zile. Deconectarea șterge tot, apoi retrage accesul la COROS. Ștergerea contului șterge și datele de la ceas, iar unirea a două conturi le mută.
+Nu se păstrează traseul GPS, coordonatele și locul. La fiecare citire se șterge ce e mai vechi de 90 de zile. Deconectarea șterge tot, apoi retrage accesul la marcă. Ștergerea contului șterge și datele de la ceas, iar unirea a două conturi le mută.
 
-Textul acordului e în `Conectare.tsx`, iar versiunea lui în `ACORD` din `src/features/sanatate/data/api.ts` și în `runlift.watch_consent()`. Se schimbă împreună, iar politica din `src/features/confidentialitate` numește aceleași date. Cine a dat un acord mai vechi își vede datele de până atunci, dar nu mai primește zile noi până nu acceptă textul de acum; apoi toate cele 90 de zile se citesc din nou.
+Textul acordului e în `Conectare.tsx` și în `lib/marci.ts`, iar versiunea lui în `ACORD` din `src/features/sanatate/data/api.ts` și în `runlift.watch_consent()`. Se schimbă împreună, iar politica din `src/features/confidentialitate` numește aceleași date. Cine a dat un acord mai vechi își vede datele de până atunci, dar nu mai primește zile noi până nu acceptă textul de acum; apoi toate cele 90 de zile se citesc din nou.
 
 ## Cum circulă datele
 
-1. **Conectarea.** Pagina cere funcției Edge `watch-coros` adresa de autorizare. Omul acceptă la COROS și se întoarce în `/cont` cu un cod. Pagina trimite codul cu sesiunea ei, iar baza verifică că aceeași sesiune a pornit cererea. Altfel, un link trimis de altcineva ar lega ceasul omului de contul străin.
+1. **Conectarea.** Pagina cere funcției Edge `watch-coros` adresa de autorizare. Omul acceptă la marcă și se întoarce în `/cont` cu un cod. Pagina trimite codul cu sesiunea ei, iar baza verifică că aceeași sesiune a pornit cererea. Altfel, un link trimis de altcineva ar lega ceasul omului de contul străin.
 2. **Aducerea datelor.** Când membrul deschide Sănătate, funcția citește zilele lipsă, câte 14, de la cea mai nouă. Ultimele patru zile se recitesc, fiindcă ceasul se poate sincroniza târziu. Nu rulează nimic în lipsa omului.
 3. **Citirea.** Pagina citește numai rândurile contului deschis, prin `runlift.member_watch`. Organizatorii nu au nicio funcție care le citește.
 
@@ -58,8 +70,8 @@ Accesul dat de COROS permite și scrierea în contul omului. Funcția cheamă nu
 
 ## Mutarea pe alt domeniu
 
-Adresa nouă se adaugă în `ORIGINS` din `supabase/functions/watch-coros/handler.ts`, apoi funcția se deployează. Aplicația se înregistrează singură la COROS pentru adresa nouă, iar ceasurile legate deja rămân legate.
+Adresa nouă se adaugă în `ORIGINS` din `supabase/functions/watch-coros/handler.ts`, apoi funcția se deployează. Aplicația se înregistrează singură la fiecare marcă pentru adresa nouă, iar ceasurile legate deja rămân legate.
 
 ## Pornirea
 
-`app_config.watch_access` decide cine vede tabul: lipsă înseamnă nimeni, o listă de id-uri înseamnă doar acele conturi, `all` înseamnă toți. Cine e deja conectat vede tabul oricum, ca să-și poată șterge datele. Pașii de lansare sunt în [MIGRATIONS.md](../../MIGRATIONS.md).
+`app_config.watch_access` decide cine vede tabul: lipsă înseamnă nimeni, o listă de id-uri înseamnă doar acele conturi, `all` înseamnă toți. Cine e deja conectat vede tabul oricum, ca să-și poată șterge datele. `app_config.watch_brands` decide ce mărci se pot conecta: lipsă înseamnă numai COROS, altfel o listă, de exemplu `coros, suunto`. O marcă nouă se deschide tuturor numai cu acordul ei și după ce politica de confidențialitate o numește. Pașii de lansare sunt în [MIGRATIONS.md](../../MIGRATIONS.md).

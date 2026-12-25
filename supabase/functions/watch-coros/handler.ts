@@ -1,11 +1,11 @@
-import { collect } from "./collect.ts";
+import { type Brand, brands, kind } from "./brands.ts";
 import { openSession, Unauthorized } from "./mcp.ts";
 import { authorizeUrl, type Client, exchangeCode, random, refresh, Refused, register, revoke, type Tokens } from "./oauth.ts";
 import type { Sealer } from "./seal.ts";
 
 /**
  * Adresele site-ului. La mutarea pe alt domeniu se adaugă cea nouă, iar cea veche rămâne cât merge și site-ul de acolo.
- * Aplicația se înregistrează singură la COROS pentru fiecare adresă, iar ceasurile legate deja nu se pierd.
+ * Aplicația se înregistrează singură la marcă pentru fiecare adresă, iar ceasurile legate deja nu se pierd.
  */
 const ORIGINS = ["https://runlift.md", "https://parktraining.fit"];
 const headers = (origin: string) => ({
@@ -18,8 +18,6 @@ const headers = (origin: string) => ({
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const short = (value: unknown, max: number): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= max;
-/** Numai felul erorii: textul de la marcă poate conține date de sănătate. */
-const kind = (error: unknown) => error instanceof Error && /^[\w:]{1,60}$/.test(error.message) ? error.message : "failed";
 /** Reîmprospătăm din timp, cât accesul vechi încă merge. */
 const EARLY = 86400000;
 
@@ -38,30 +36,42 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
   const reply = (body: object, status = 200) => Response.json(body, { status });
   const fail = (error: string, status = 400) => reply({ error }, status);
 
-  async function start(session: string, consent: string, callback: string) {
+  async function start(session: string, provider: string, brand: Brand, consent: string, callback: string) {
     const box = await sealer();
-    let { client, error } = await exchange(session, "client", { callback });
-    if (error) return fail(error, 403);
-    if (!client) ({ client } = await exchange(session, "client", { callback, client: await register(request, callback) }));
     const state = random(), verifier = random();
-    const saved = await exchange(session, "start", { state, consent, verifier: await box.seal(verifier) });
+    // Întâi baza: ea știe dacă marca e deschisă pentru contul ăsta. Abia apoi o întrebăm pe marcă.
+    const saved = await exchange(session, "start", { provider, state, consent, verifier: await box.seal(verifier) });
     if (saved.error) return fail(saved.error, 403);
-    return reply({ url: await authorizeUrl(client, state, verifier) });
+    let { client } = await exchange(session, "client", { provider, callback });
+    if (!client) ({ client } = await exchange(session, "client", { provider, callback, client: await register(request, brand, callback) }));
+    return reply({ url: await authorizeUrl(client, brand.scope, state, verifier) });
+  }
+
+  /** Retragerea accesului la marca de la care pleacă omul. Datele noastre sunt deja șterse. */
+  async function leave({ tokens, client }: Reply) {
+    if (!tokens) return;
+    const revoked = await sealer().then((box) => box.open<Tokens>(tokens)).then((open) => revoke(request, client as Client, open)).catch(() => false);
+    if (!revoked) log("watch-coros revoke failed");
   }
 
   async function finish(session: string, code: string, state: string, callback: string) {
     const box = await sealer();
     const taken = await exchange(session, "take", { state });
     if (taken.error) return fail(taken.error, 403);
-    const { client } = await exchange(session, "client", { callback });
+    const { provider } = taken;
+    const { client } = await exchange(session, "client", { provider, callback });
     const tokens = await exchangeCode(request, client, code, await box.open<string>(taken.verifier), now());
     const linked = await exchange(session, "link", {
+      provider,
       tokens: await box.seal(tokens),
       client,
       consent_at: taken.consent_at,
       consent_version: taken.consent_version,
     });
-    return linked.error ? fail(linked.error, 403) : reply({ linked: true });
+    if (linked.error) return fail(linked.error, 403);
+    // A trecut de la o marcă la alta.
+    if (linked.before) await leave(linked.before);
+    return reply({ linked: true });
   }
 
   async function sync(session: string) {
@@ -70,6 +80,7 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
     if (!claim.days.length) return reply({ left: 0 });
     const { lock, client } = claim;
     try {
+      const brand = brands.get(claim.provider)!;
       const box = await sealer();
       let tokens = await box.open<Tokens>(claim.tokens);
       const renew = async () => {
@@ -78,12 +89,12 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
         await exchange(session, "tokens", { lock, tokens: await box.seal(tokens) });
       };
       if (tokens.expires - now() < EARLY) await renew();
-      const call = await openSession(tokens.access, request).catch(async (error) => {
+      const open = await openSession(brand, tokens.access, request).catch(async (error) => {
         if (!(error instanceof Unauthorized)) throw error;
         await renew();
-        return openSession(tokens.access, request);
+        return openSession(brand, tokens.access, request);
       });
-      const saved = await exchange(session, "save", { lock, ...await collect(call, claim.days, (error) => log("watch-coros skip " + kind(error))) });
+      const saved = await exchange(session, "save", { lock, ...await brand.read(open, claim.days, (line) => log("watch-coros " + line)) });
       return saved.error ? fail(saved.error, 409) : reply({ left: saved.left });
     } catch (error) {
       const lost = error instanceof Refused || error instanceof Unauthorized;
@@ -101,14 +112,9 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
 
   async function disconnect(session: string) {
     // Întâi datele: ele nu depind de răspunsul mărcii.
-    const { error, tokens, client } = await exchange(session, "disconnect");
-    if (error) return fail(error, 403);
-    let revoked = !tokens;
-    if (tokens && client) {
-      revoked = await sealer().then((box) => box.open<Tokens>(tokens)).then((open) => revoke(request, client as Client, open))
-        .catch(() => false);
-    }
-    if (!revoked) log("watch-coros revoke failed");
+    const left = await exchange(session, "disconnect");
+    if (left.error) return fail(left.error, 403);
+    await leave(left);
     return reply({ disconnected: true });
   }
 
@@ -121,10 +127,11 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
     let action = "";
     try {
       const body = await incoming.json();
-      const { session, consent, code, state } = body;
+      // Pagina dinaintea alegerii mărcii știa numai COROS.
+      const { session, consent, code, state, provider = "coros" } = body, brand = brands.get(provider);
       action = String(body.action);
       if (!short(session, 36) || !uuid.test(session)) return fail("session", 403);
-      if (action === "start" && short(consent, 40)) return await start(session, consent, callback);
+      if (action === "start" && brand && short(consent, 40)) return await start(session, provider, brand, consent, callback);
       if (action === "finish" && short(code, 4096) && short(state, 200)) return await finish(session, code, state, callback);
       if (action === "sync") return await sync(session);
       if (action === "consent" && short(consent, 40)) return await agree(session, consent);
@@ -139,7 +146,7 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
   return async (incoming: Request) => {
     const origin = incoming.headers.get("origin") ?? "";
     if (!ORIGINS.includes(origin)) return fail("origin", 403);
-    // Omul se întoarce de la COROS pe site-ul de pe care a plecat.
+    // Omul se întoarce de la marcă pe site-ul de pe care a plecat.
     const response = await answer(incoming, origin + "/cont");
     for (const [name, value] of Object.entries(headers(origin))) response.headers.set(name, value);
     return response;

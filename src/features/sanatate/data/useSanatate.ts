@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { googleMembers } from '../../../shared/lib/memberAccess';
+import { MARCI, type Marca } from '../lib/marci';
 import { ACORD, cereCeas, citesteCeas, EroareCeas, iaIntoarcerea, raspunsulMarcii, type DateCeas } from './api';
 
 type Problema = 'refuzat' | 'conectare' | 'citire' | 'acord' | 'deconectare';
@@ -31,7 +32,8 @@ export function useSanatate(id: string, deschis: boolean) {
   }, [id, refetch]);
 
   const link = data?.link;
-  const lipsesc = !!link && !link.lost && link.agreed && link.left > 0;
+  // Cât se leagă alt ceas, cel vechi nu se mai citește.
+  const lipsesc = !!link && !link.lost && link.agreed && link.left > 0 && lucreaza !== 'conectare';
   const aduce = useRef(false);
   const seVede = useRef(deschis);
   useEffect(() => { seVede.current = deschis; }, [deschis]);
@@ -54,13 +56,13 @@ export function useSanatate(id: string, deschis: boolean) {
     })();
   }, [deschis, lipsesc, problema, id, refetch]);
 
-  const conecteaza = async () => {
+  const conecteaza = async (marca: Marca) => {
     setProblema(undefined);
     setLucreaza('conectare');
     try {
-      const { url } = await cereCeas<{ url: string }>(id, 'start', { consent: ACORD });
+      const { url } = await cereCeas<{ url: string }>(id, 'start', { provider: marca, consent: ACORD });
       const tinta = new URL(url);
-      if (tinta.protocol !== 'https:' || !tinta.hostname.endsWith('.coros.com')) throw new EroareCeas('url');
+      if (tinta.protocol !== 'https:' || !tinta.hostname.endsWith('.' + MARCI[marca].domeniu)) throw new EroareCeas('url');
       window.location.assign(tinta.href);
     } catch { setProblema('conectare'); setLucreaza(undefined); }
   };
