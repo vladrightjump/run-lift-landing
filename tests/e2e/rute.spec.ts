@@ -100,7 +100,7 @@ test('Coming Soon nu descarcă interfața sau API-ul admin', async ({ page }) =>
   const scripts = readdirSync(assets).filter((name) => name.endsWith('.js'))
     .map((name) => ({ name, code: readFileSync(resolve(assets, name), 'utf8') }));
   const adminUi = scripts.filter(({ code }) => code.includes('Ieși din cont'));
-  const adminApi = scripts.filter(({ code }) => /["']admin_[a-z0-9_]+["']/.test(code));
+  const adminApi = scripts.filter(({ code }) => /["'`]admin_[a-z0-9_]+["'`]/.test(code));
   expect(adminUi).toHaveLength(1);
   expect(adminApi.length).toBeGreaterThan(0);
   const adminAssets = [...new Set([...adminUi, ...adminApi].map(({ name }) => name))];
