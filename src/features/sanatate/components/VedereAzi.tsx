@@ -1,5 +1,5 @@
 import type { Training } from '../../../shared/lib/member';
-import { ultimaCu, ZILNICE, type Zilnica } from '../lib/performanta';
+import { ZILNICE, type Zilnica } from '../lib/performanta';
 import { numeRecuperare, numeStres, ziData } from '../lib/text';
 import { AZI, bandaIncarcarii, intervalul, type Antrenament, type Repere, type Zi } from '../lib/zile';
 import { Lista } from './Antrenamente';
@@ -33,14 +33,14 @@ function cifreleZilei(zile: Zi[], ales: number): Cifra[] {
 export function VedereAzi({ zile, ales, alege, urmatoarele, ora, repere, deschide }: {
   zile: Zi[]; ales: number; alege: (i: number) => void; urmatoarele: Training[]; ora: number; repere: Repere | null; deschide: (a: Antrenament) => void;
 }) {
-  const zi = zile[ales], cifre = cifreleZilei(zile, ales), ultima = ultimaCu(zile, 'load7');
+  const zi = zile[ales], cifre = cifreleZilei(zile, ales), trimite = zile.some((z) => Object.keys(z.cifre).length > 0);
   return <>
     <Saptamana zile={zile} ales={ales} alege={alege} />
     <section className={styles.erou} aria-label="Ziua aleasă">
       <Cadran zi={zi} acum={ales === AZI ? ora : null} />
       <Ziua zile={zile} ales={ales} urmatoarele={urmatoarele} ora={ora} usor={repere?.usor} alege={alege} />
     </section>
-    {(ultima || zi.antr.length > 0) && <section className={sticla.panou}><h2 className={sticla.titlu}>Ziua în cifre</h2>
+    {(trimite || zi.antr.length > 0) && <section className={sticla.panou}><h2 className={sticla.titlu}>Ziua în cifre</h2>
       <p className={sticla.sub}>{ziData(zi)}. Caloriile active sunt cele arse prin mișcare, peste ce consumă corpul în repaus.</p>
       {cifre.length > 0 ? <Cifre cifre={cifre} /> : <p>Ceasul nu a trimis încă valorile acestei zile.</p>}
       {zi.antr.length > 0 && <Lista antr={zi.antr} zile={zile} deschide={deschide} />}</section>}

@@ -132,6 +132,18 @@ it('merge și cu baza dinaintea mai multor mărci: rămâne COROS, fără schimb
   expect(screen.queryByRole('button', { name: 'Schimbă ceasul' })).toBeNull();
 });
 
+it('Garmin trimite singur: până la prima sincronizare pagina spune ce urmează, apoi arată cifrele și fără încărcare', async () => {
+  const garmin = { ...plin, brands: ['coros', 'garmin'], link: { ...plin.link!, provider: 'garmin', synced_at: null, fitness: null }, days: [], workouts: [] } satisfies DateCeas;
+  const { unmount } = deschide(garmin);
+  await screen.findByText(/^Garmin e conectat\. Zilele apar aici după ce se sincronizează ceasul/);
+  expect(cereri).toEqual([]);
+  unmount();
+  deschide({ ...garmin, link: { ...garmin.link, synced_at: plin.link!.synced_at }, days: plin.days.map((z) => ({ ...z, stats: { kcal: 640, steps: 9100 } })) });
+  await screen.findByRole('heading', { name: 'Ziua în cifre' });
+  expect(screen.getByText('640 kcal')).toBeTruthy();
+  expect(screen.queryByText(/^Garmin e conectat/)).toBeNull();
+});
+
 it('ziua aleasă mută toată pagina: săptămâna, graficul, calendarul și cadranul', async () => {
   deschide(plin);
   await screen.findByText('Azi, miercuri 7 oct');

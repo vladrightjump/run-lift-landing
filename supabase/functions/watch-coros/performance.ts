@@ -19,7 +19,7 @@ export type Details =
 
 type Numbers = Record<string, number | null>;
 /** Numai ce s-a găsit. */
-const known = <T>(values: Numbers) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null)) as T;
+export const known = <T>(values: Numbers) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null)) as T;
 /** Un număr scris cu virgulă la mii: 13,402. */
 const whole = (text: string, pattern: RegExp, max: number) => {
   const found = text.match(pattern)?.[1];

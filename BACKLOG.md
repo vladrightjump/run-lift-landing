@@ -53,7 +53,7 @@ Lipsesc datele, deci nu apar în pagină (vezi `docs/features/panou-membru.md`):
 ## Datele de la ceas, ce a rămas
 Livrat pentru COROS, închis până la lansare (vezi `docs/features/sanatate.md` și `MIGRATIONS.md`):
 - [ ] **Suunto**: conectarea merge numai pentru probă. Rămân citirea datelor, după ce vedem uneltele serverului lui, și acordul Suunto înainte să se deschidă altor membri.
-- [ ] **Garmin**: funcția care primește datele și conectarea; cer întâi acceptarea în programul lui. Baza e pregătită.
+- [ ] **Garmin**: scris, neîncercat. Rămân acceptarea în programul lui, cheile, proba cu un ceas adevărat și deschiderea din `watch_brands` (vezi `MIGRATIONS.md`).
 
 ## Intrarea în cont din Telegram, ce a rămas
 Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/features/panou-membru.md`).

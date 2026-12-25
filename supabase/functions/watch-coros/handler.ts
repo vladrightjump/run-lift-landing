@@ -1,6 +1,6 @@
-import { type Brand, brands, kind } from "./brands.ts";
-import { openSession, Unauthorized } from "./mcp.ts";
-import { authorizeUrl, type Client, exchangeCode, random, refresh, Refused, register, revoke, type Tokens } from "./oauth.ts";
+import { type Brand, kind } from "./brands.ts";
+import { Unauthorized } from "./mcp.ts";
+import { authorizeUrl, type Client, exchangeCode, random, refresh, Refused, type Tokens } from "./oauth.ts";
 import type { Sealer } from "./seal.ts";
 
 /**
@@ -27,14 +27,22 @@ type Dependencies = {
   /** `runlift.watch_exchange`: verifică sesiunea la fiecare pas. */
   exchange: (session: string, action: string, data?: object) => Promise<Reply>;
   sealer: () => Promise<Sealer>;
+  brands: Map<string, Brand>;
   request: typeof fetch;
   now: () => number;
   log: (line: string) => void;
 };
 
-export function handler({ exchange, sealer, request, now, log }: Dependencies) {
+export function handler({ exchange, sealer, brands, request, now, log }: Dependencies) {
   const reply = (body: object, status = 200) => Response.json(body, { status });
   const fail = (error: string, status = 400) => reply({ error }, status);
+
+  /** Aplicația noastră la marcă. Cea înregistrată singură rămâne în bază, câte una pentru fiecare adresă de întoarcere. */
+  async function clientOf(session: string, provider: string, brand: Brand, callback: string): Promise<Client> {
+    if (brand.app) return brand.app(callback);
+    const { client } = await exchange(session, "client", { provider, callback });
+    return client ?? (await exchange(session, "client", { provider, callback, client: await brand.register!(request, callback) })).client;
+  }
 
   async function start(session: string, provider: string, brand: Brand, consent: string, callback: string) {
     const box = await sealer();
@@ -42,15 +50,13 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
     // Întâi baza: ea știe dacă marca e deschisă pentru contul ăsta. Abia apoi o întrebăm pe marcă.
     const saved = await exchange(session, "start", { provider, state, consent, verifier: await box.seal(verifier) });
     if (saved.error) return fail(saved.error, 403);
-    let { client } = await exchange(session, "client", { provider, callback });
-    if (!client) ({ client } = await exchange(session, "client", { provider, callback, client: await register(request, brand, callback) }));
-    return reply({ url: await authorizeUrl(client, brand.scope, state, verifier) });
+    return reply({ url: await authorizeUrl(await clientOf(session, provider, brand, callback), brand.scope, state, verifier) });
   }
 
   /** Retragerea accesului la marca de la care pleacă omul. Datele noastre sunt deja șterse. */
-  async function leave({ tokens, client }: Reply) {
+  async function leave({ provider, tokens, client }: Reply) {
     if (!tokens) return;
-    const revoked = await sealer().then((box) => box.open<Tokens>(tokens)).then((open) => revoke(request, client as Client, open)).catch(() => false);
+    const revoked = await sealer().then((box) => box.open<Tokens>(tokens)).then((open) => brands.get(provider)!.leave(request, client, open, now())).catch(() => false);
     if (!revoked) log("watch-coros revoke failed");
   }
 
@@ -58,11 +64,12 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
     const box = await sealer();
     const taken = await exchange(session, "take", { state });
     if (taken.error) return fail(taken.error, 403);
-    const { provider } = taken;
-    const { client } = await exchange(session, "client", { provider, callback });
-    const tokens = await exchangeCode(request, client, code, await box.open<string>(taken.verifier), now());
+    const { provider } = taken, brand = brands.get(provider)!;
+    const client = await clientOf(session, provider, brand, callback);
+    const tokens = await exchangeCode(request, client, brand.secret, code, await box.open<string>(taken.verifier), now());
     const linked = await exchange(session, "link", {
       provider,
+      person: await brand.person?.(request, tokens.access),
       tokens: await box.seal(tokens),
       client,
       consent_at: taken.consent_at,
@@ -84,17 +91,25 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
       const box = await sealer();
       let tokens = await box.open<Tokens>(claim.tokens);
       const renew = async () => {
-        tokens = await refresh(request, client, tokens, now());
+        tokens = await refresh(request, client, brand.secret, tokens, now());
         // Fiecare reîmprospătare o anulează pe cea dinainte, deci se salvează înaintea oricărui alt pas.
         await exchange(session, "tokens", { lock, tokens: await box.seal(tokens) });
       };
+      const { read } = brand;
+      if (!read) {
+        // Marca trimite singură zilele. Accesul se reînnoiește ca deconectarea să-l poată opri.
+        await renew();
+        await exchange(session, "release", { lock });
+        return reply({ left: 0 });
+      }
+      const bring = () => read(request, tokens.access, claim.days, (line) => log("watch-coros " + line));
       if (tokens.expires - now() < EARLY) await renew();
-      const open = await openSession(brand, tokens.access, request).catch(async (error) => {
+      const found = await bring().catch(async (error) => {
         if (!(error instanceof Unauthorized)) throw error;
         await renew();
-        return openSession(brand, tokens.access, request);
+        return bring();
       });
-      const saved = await exchange(session, "save", { lock, ...await brand.read(open, claim.days, (line) => log("watch-coros " + line)) });
+      const saved = await exchange(session, "save", { lock, ...found });
       return saved.error ? fail(saved.error, 409) : reply({ left: saved.left });
     } catch (error) {
       const lost = error instanceof Refused || error instanceof Unauthorized;
