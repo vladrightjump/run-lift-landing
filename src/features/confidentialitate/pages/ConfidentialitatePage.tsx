@@ -58,10 +58,10 @@ export const ConfidentialitatePage = () => {
       </Sectiune>
 
       <Sectiune id="ceas" titlu="Datele de la ceasul tău">
-        <p>Conectarea ceasului e în probă și se deschide pe rând. Dacă îți conectezi ceasul COROS, vezi în cont antrenamentele și date despre sănătate. Le citim din contul tău COROS, după ce ne dai acces pe pagina lor, și ținem cheia de acces criptată. Le păstrăm numai cu acordul tău explicit, dat separat, înainte de conectare. Contul și antrenamentele merg la fel și fără ceas.</p>
+        <p>Conectarea ceasului e în probă și se deschide pe rând. Dacă îți conectezi ceasul COROS sau Suunto, vezi în cont antrenamentele și date despre sănătate. Le citim din contul tău de la marca ceasului, după ce ne dai acces pe pagina ei, și ținem cheia de acces criptată. Le păstrăm numai cu acordul tău explicit, dat separat, înainte de conectare. Contul și antrenamentele merg la fel și fără ceas.</p>
         <ul className={styles.lista}>
           <li><strong>Ce păstrăm din antrenamente:</strong> felul, ora, durata, distanța, pulsul, caloriile, încărcarea, ritmul, cadența, puterea, urcarea și turele.</li>
-          <li><strong>Ce păstrăm din restul zilei:</strong> pulsul la fiecare zece minute, somnul cu fazele lui, pulsul în repaus, variația pulsului (HRV), stresul, pașii, caloriile, încărcarea, recuperarea și nivelul de formă estimat de COROS.</li>
+          <li><strong>Ce păstrăm din restul zilei:</strong> pulsul la fiecare zece minute, somnul cu fazele lui, pulsul în repaus, variația pulsului (HRV), stresul, pașii, caloriile, încărcarea, recuperarea și nivelul de formă, dacă ceasul tău le trimite.</li>
           <li><strong>Ce nu păstrăm:</strong> traseul GPS.</li>
           <li><strong>De ce:</strong> ca să-ți vezi propriile date în timp. Nu punem diagnostice și nu dăm sfaturi medicale.</li>
           <li><strong>Cine le vede:</strong> doar tu. Organizatorii și ceilalți membri nu le văd în site. Cine întreține baza de date are acces tehnic, folosit doar pentru reparații.</li>
