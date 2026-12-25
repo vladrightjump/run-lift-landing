@@ -8,8 +8,10 @@ import { useLaunchForm } from '../../inscriere';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { firstVisitHref } from '../../../shared/content/sitePages';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
+import { Bara } from '../../../shared/ui/Bara';
 import { Button } from '../../../shared/ui/Button';
 import { Field } from '../../../shared/ui/Field';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { usePublicTrialStare } from '../../trial';
 import { usePublicHomepage, type HomepageState } from '../../../shared/lib/usePublicHomepage';
@@ -103,10 +105,8 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
   };
 
   return (
-    <div className={shared1['cs-root']} data-css={"cs-root"}>
-      <div className={shared1['cs-bg']} data-css={"cs-bg"} aria-hidden="true" />
-
-      <header className={shared1['cs-topbar']} data-css={"cs-topbar"}>
+    <Pagina className={shared1['cs-root']} data-css="cs-root">
+      <Bara className={shared1['cs-topbar']} data-css="cs-topbar">
         <span className={shared1['cs-logo']} data-css={"cs-logo"}>
           R<span className={shared1['cs-accent']} data-css={"cs-accent"}>+</span>L
         </span>
@@ -116,7 +116,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
           </span>
           <a className={styles['cs-tab']} data-css={"cs-tab"} href="/despre-noi">Află mai multe</a>
         </nav>
-      </header>
+      </Bara>
 
       <main className={shared1['cs-main']} data-css={"cs-main"}>
         <span className={styles['cs-badge']} data-css={"cs-badge"}>
@@ -216,10 +216,10 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
       }} />}
       <footer className={shared1['cs-footer']} data-css={"cs-footer"}>
         <span>Run + Lift · Chișinău</span>
-        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+        <a className={shared1.legatura} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
           Instagram {INSTAGRAM_HANDLE}
         </a>
-        <a href="/confidentialitate">Confidențialitate</a>
+        <a className={shared1.legatura} href="/confidentialitate">Confidențialitate</a>
       </footer>
 
       <div className={styles['cs-marquee']} data-css={"cs-marquee"} aria-hidden="true">
@@ -335,6 +335,6 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
           </div>
         </div>
       )}
-    </div>
+    </Pagina>
   );
 };

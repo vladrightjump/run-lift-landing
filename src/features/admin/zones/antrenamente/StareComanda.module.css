@@ -1,5 +1,5 @@
 
   .admin-sala-comanda { font-size: var(--fs-xs); color: var(--color-muted); }
-  .admin-sala-comanda--done { color: var(--color-accent-text); }
+  .admin-sala-comanda--done { color: var(--color-ok); }
   .admin-sala-comanda--failed { color: var(--color-danger); }
   .admin-sala-comanda--pending { color: var(--color-warn); }

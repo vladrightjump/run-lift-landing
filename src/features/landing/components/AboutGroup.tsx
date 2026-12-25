@@ -1,42 +1,40 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type CSSProperties } from 'react';
 import { PlusIcon } from '@phosphor-icons/react/Plus';
-import { defaultCrop, groupPhotos, type GroupSettings } from '../../../shared/content/groupHome';
-import { GroupPhoto } from '../../../shared/ui/GroupPhoto';
+import type { GroupSettings } from '../../../shared/content/groupHome';
+import { intre01, useAparut, useLaDerulare } from '../lib/miscare';
 import styles from './AboutGroup.module.css';
 
 const TEME = [
-  { camp: 'visit', nume: 'Prima vizită', poza: 'mobility-on-the-steps' },
-  { camp: 'approach', nume: 'Cum ne antrenăm', poza: 'park-kettlebell-lift' },
-  { camp: 'story', nume: 'Povestea noastră', poza: 'park-circuit-team' },
+  { camp: 'visit', nume: 'Prima vizită' },
+  { camp: 'approach', nume: 'Cum ne antrenăm' },
+  { camp: 'story', nume: 'Povestea noastră' },
 ] as const;
+const nr = (i: number) => ({ '--i': i }) as CSSProperties;
 
-/**
- * Grupul, în trei panouri din care unul singur e deschis; fotografia de alături îl urmează.
- * O fotografie scoasă din carusel în admin nu apare nici aici.
- */
-export function AboutGroup({ settings, stare }: { settings: GroupSettings; stare: 'pending' | 'error' | 'success' }) {
+/** Câte cuvinte din introducere sunt aprinse: niciunul când intră în ecran, toate când ajunge spre mijlocul lui. */
+const aprinde = (text: HTMLElement) => {
+  const { top, height } = text.getBoundingClientRect(), ecran = window.innerHeight;
+  text.style.setProperty('--aprinse', (intre01((ecran * 0.86 - top) / (ecran * 0.34 + height)) * text.childElementCount).toFixed(2));
+};
+
+/** Grupul pe scurt: introducerea și trei panouri, din care unul singur e deschis. */
+export function AboutGroup({ settings }: { settings: GroupSettings }) {
   const [deschis, deschide] = useState<number | null>(0);
-  const [poza, arata] = useState(0);
+  const { loc, aparut } = useAparut<HTMLElement>();
+  const intro = useRef<HTMLParagraphElement>(null);
+  useLaDerulare(intro, aprinde);
   const id = useId();
-  const vizibile = stare === 'success' ? groupPhotos.filter((photo) => !settings.hiddenPhotos.includes(photo.id)) : [];
-  const poze = vizibile.length ? TEME.map((tema, i) => vizibile.find((photo) => photo.id === tema.poza) ?? vizibile[i % vizibile.length]) : [];
-  return <section className={styles.despre} id="despre-noi" aria-label="Despre noi">
-    <div className={styles.text}>
-      <p className={styles.intro}>{settings.intro}</p>
-      <div className={styles.panouri}>
-        {TEME.map(({ camp, nume }, i) => <div key={camp} className={styles.panou} data-deschis={i === deschis}>
-          <h2><button type="button" id={`${id}-${camp}`} aria-expanded={i === deschis} aria-controls={`${id}-${camp}-text`} onClick={() => { deschide(i === deschis ? null : i); arata(i); }}>
-            {nume}<span aria-hidden="true" className={styles.semn}><PlusIcon weight="bold" /></span>
-          </button></h2>
-          <div className={styles.rand} id={`${id}-${camp}-text`} role="region" aria-labelledby={`${id}-${camp}`}><div><p>{settings[camp]}</p></div></div>
-        </div>)}
-      </div>
-    </div>
-    {/* Cât se încarcă setările, rama îi păstrează locul fotografiei. */}
-    {(stare === 'pending' || poze.length > 0) && <div className={styles.rama}>
-      {poze.map((photo, i) => <div key={TEME[i].camp} className={styles.poza} data-aleasa={i === poza} aria-hidden={i !== poza}>
-        <GroupPhoto id={photo.id} alt={photo.alt} crop={settings.crops[photo.id] ?? defaultCrop(photo.fit)} />
+  return <section ref={loc} className={styles.despre} id="despre-noi" aria-label="Despre noi" data-aparut={aparut}>
+    {/* Bucățile de la numere impare sunt spațiile și rândurile noi scrise în admin. */}
+    <p ref={intro} className={styles.intro}>{settings.intro.split(/(\s+)/).map((bucata, i) =>
+      i % 2 ? bucata : <span key={i} className={styles.cuvant} style={nr(i / 2)}>{bucata}</span>)}</p>
+    <div>
+      {TEME.map(({ camp, nume }, i) => <div key={camp} className={styles.panou} data-deschis={i === deschis} style={nr(i)}>
+        <h2><button type="button" id={`${id}-${camp}`} aria-expanded={i === deschis} aria-controls={`${id}-${camp}-text`} onClick={() => deschide(i === deschis ? null : i)}>
+          {nume}<span aria-hidden="true" className={styles.semn}><PlusIcon /></span>
+        </button></h2>
+        <div className={styles.rand} id={`${id}-${camp}-text`} role="region" aria-labelledby={`${id}-${camp}`}><div><p>{settings[camp]}</p></div></div>
       </div>)}
-    </div>}
+    </div>
   </section>;
 }

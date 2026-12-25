@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
+import { Bara } from '../../../shared/ui/Bara';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { OPERATOR, SERVICII, SITUATII, TERMENE, VERSIUNE } from '../content';
 import styles from './ConfidentialitatePage.module.css';
 
@@ -28,8 +30,8 @@ export const ConfidentialitatePage = () => {
     return () => { document.title = inainte; };
   }, []);
 
-  return <div className={styles.pagina}>
-    <header className={styles.antet}><a href="/">Run <b>+</b> Lift</a></header>
+  return <Pagina className={styles.pagina}>
+    <Bara className={styles.antet}><a href="/">Run <b>+</b> Lift</a></Bara>
 
     <main className={styles.continut}>
       <h1>Politica de confidențialitate</h1>
@@ -117,6 +119,6 @@ export const ConfidentialitatePage = () => {
       </Sectiune>
     </main>
 
-    <footer className={styles.subsol}><a href="/">Înapoi la pagina principală</a></footer>
-  </div>;
+    <footer className={styles.subsol}><a className={styles.legatura} href="/">Înapoi la pagina principală</a></footer>
+  </Pagina>;
 };

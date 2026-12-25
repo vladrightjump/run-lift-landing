@@ -1,42 +1,38 @@
+/* Intrarea în cont, pentru sportivi și organizatori: fotografia într-o ramă rotunjită, formularul lângă ea. */
 .shell {
-  display:grid; grid-template-columns: 49% minmax(0,1fr); min-height:100dvh;
-  background:var(--color-bg); color:var(--color-text); color-scheme:dark;
-  font: 400 var(--fs-xl)/1.5 Archivo,system-ui,sans-serif; text-align:left;
-  --access-muted:var(--color-text-soft); --access-line:#42473b; --access-accent:var(--color-accent); --access-danger:var(--color-danger-text);
+  display: grid; grid-template-columns: 49% minmax(0, 1fr); box-sizing: border-box; min-height: calc(100dvh - var(--space-12));
+  color: var(--color-text); font: 400 var(--fs-xl)/1.5 var(--font-body); text-align: left;
 }
-.shell[data-admin=true] {
-  background:var(--color-surface); color:var(--color-text); color-scheme:light;
-  --access-muted:var(--color-muted); --access-line:var(--color-border); --access-accent:var(--color-graph); --access-danger:var(--color-danger);
-}
-.shell * { box-sizing:border-box; }
+.shell * { box-sizing: border-box; }
 .cover {
-  position:relative; isolation:isolate; color:var(--color-text); display:flex; flex-direction:column;
-  align-items:flex-start; padding:clamp(var(--space-32),4vw,5rem); overflow:hidden; background:#22251e;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden;
+  margin: 0 0 var(--space-12) var(--space-12); padding: var(--space-24) var(--space-32) var(--space-32); border-radius: var(--radius-2xl);
+  background: var(--color-bg); color: var(--color-text);
 }
-.cover img,.cover::after { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
-.cover img { object-fit:cover; object-position:50% 55%; }
-.cover::after { content:''; background:linear-gradient(180deg,rgba(10,12,7,.6),transparent 32%,transparent 50%,rgba(9,11,6,.88)); }
-.back { display:inline-flex; align-items:center; gap:var(--space-10); color:inherit; font-size:var(--fs-lg); font-weight:600; min-height:44px; text-decoration:none; }
-.back:focus-visible { outline:2px solid var(--color-accent); outline-offset:4px; }
-.back svg { transition:transform var(--dur) ease; }
-.back:hover svg { transform:translateX(-4px); }
-.mark { margin-top:auto; padding-top:1em; font:400 10.3vw/1 var(--font-display); letter-spacing:-.025em; text-transform:uppercase; white-space:nowrap; }
-.mark span,.place svg { color:var(--color-accent); }
-.place { display:flex; align-items:center; gap:var(--space-8); font-size:var(--fs-xs); text-transform:uppercase; font-weight:650; letter-spacing:.16em; margin-top:var(--space-20); }
-.panel { padding:clamp(var(--space-32),6vh,5rem) clamp(var(--space-24),4vw,5rem); display:grid; place-items:center; min-width:0; }
-.inner { width:min(100%,25rem); min-width:0; overflow-wrap:anywhere; }
-.eyebrow { font-size:var(--fs-xs); line-height:1; font-weight:750; letter-spacing:.15em; color:var(--access-accent); text-transform:uppercase; margin:0 0 var(--space-16); display:flex; align-items:center; gap:var(--space-12); }
-.eyebrow::before { content:""; width:1.6rem; height:.9rem; background:repeating-linear-gradient(90deg,currentColor 0 22%,transparent 22% 39%); transform:skewX(-23deg); margin-left:var(--space-2); }
-.inner h1 { font:400 clamp(2.75rem,4.5vw,4rem)/1.12 var(--font-display); letter-spacing:-.015em; text-transform:uppercase; margin:0; text-wrap:balance; }
-.inner h1 + p { margin:var(--space-12) 0 0; line-height:1.55; color:var(--access-muted); font-size:var(--fs-xl); text-wrap:pretty; }
-@media(max-width:760px) {
-  .shell { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; }
-  .cover { padding: var(--space-10) var(--space-24) var(--space-20); height:clamp(8rem,23svh,13rem); }
-  .cover img { object-position:50% 53%; }
-  .cover::after { background:linear-gradient(90deg,rgba(10,12,7,.83),rgba(10,12,7,.08) 84%); }
-  .mark { font-size:clamp(2.45rem,11vw,4.5rem); padding-top:0; }
-  .place { display:none; }
-  .back { font-size:var(--fs-md); }
-  .panel { align-items:start; padding:var(--space-32) var(--space-24); }
-  .eyebrow { font-size:var(--fs-2xs); margin-bottom:var(--space-12); }
+.cover img, .cover::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.cover img { object-fit: cover; object-position: 50% 55%; }
+.cover::after { content: ''; background: linear-gradient(180deg, #14171a80, transparent 30%, transparent 50%, #14171ad9); }
+.back {
+  display: inline-flex; align-items: center; gap: var(--space-10); min-height: 48px; padding-inline: var(--space-16) var(--space-20);
+  border-radius: var(--radius-pill); background: var(--color-text); color: var(--color-bg); font-size: var(--fs-lg); font-weight: 650; text-decoration: none;
+}
+.back:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.back svg { transition: transform var(--dur) ease; }
+.back:hover svg { transform: translateX(-4px); }
+.mark { margin-top: auto; padding-top: 1em; font: var(--display-weight) 8.6vw/1 var(--font-display); letter-spacing: -.05em; white-space: nowrap; }
+.mark span, .place svg { color: var(--color-accent); }
+.place { display: flex; align-items: center; gap: var(--space-8); margin-top: var(--space-12); font-size: var(--fs-lg); font-weight: 600; }
+.panel { display: grid; place-items: center; min-width: 0; padding: clamp(var(--space-32), 6vh, 5rem) clamp(var(--space-24), 4vw, 5rem); }
+.inner { width: min(100%, 25rem); min-width: 0; overflow-wrap: anywhere; }
+.eyebrow { margin: 0 0 var(--space-6); color: var(--color-muted); font-size: var(--fs-lg); font-weight: 600; line-height: 1.3; }
+.inner h1 { margin: 0; font: var(--display-weight) clamp(2.25rem, 3.6vw, 3.1rem)/1.08 var(--font-display); letter-spacing: var(--display-spacing); text-wrap: balance; }
+.inner h1 + p { margin: var(--space-12) 0 0; color: var(--color-text-soft); font-size: var(--fs-xl); line-height: 1.55; text-wrap: pretty; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .cover { height: clamp(9rem, 25svh, 14rem); margin: 0 var(--space-12); padding: var(--space-10) var(--space-10) var(--space-16); }
+  .cover img { object-position: 50% 53%; }
+  .mark { padding: 0 0 0 var(--space-10); font-size: clamp(2.45rem, 12vw, 4.5rem); }
+  .place { display: none; }
+  .back { min-height: 44px; font-size: var(--fs-md); }
+  .panel { align-items: start; padding: var(--space-28) var(--space-20) var(--space-40); }
 }

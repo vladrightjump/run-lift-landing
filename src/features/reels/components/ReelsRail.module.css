@@ -6,22 +6,22 @@
   /* `hidden`, altfel cuvântul-fantomă (lat cât toată banda) împinge scroll
      orizontal pe `<body>`. */
   overflow: hidden;
-  padding: clamp(72px, 10vw, 120px) clamp(var(--space-20), 5vw, var(--space-40));
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-deep);
+  padding: clamp(72px, 10vw, 120px) var(--gutter, clamp(var(--space-20), 5vw, var(--space-40)));
+  border-bottom: 1px solid var(--section-fill, var(--color-border));
+  background: var(--section-fill, var(--color-bg-deep));
 }
 .e3-reels-ghost {
   position: absolute;
   top: 4%;
   left: -2%;
   z-index: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-display); font-weight: var(--display-weight);
   font-size: clamp(56px, 13vw, 168px);
   line-height: 1;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  letter-spacing: var(--display-spacing, -0.02em);
+  text-transform: var(--display-case);
   white-space: nowrap;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   /* Textură, nu text. Sub coloana din dreapta trece pe sub un paragraf care
      trebuie citit, deci pragul e „se simte", nu „se citește". */
   opacity: 0.045;
@@ -32,7 +32,7 @@
 .e3-reels-inner {
   position: relative;
   z-index: 1;
-  max-width: 1200px;
+  max-width: var(--frame, 1200px);
   margin: 0 auto;
   display: grid;
   gap: clamp(var(--space-32), 6vw, 88px);
@@ -81,7 +81,6 @@
   width: 100%;
   aspect-ratio: 9 / 16;
   overflow: hidden;
-  border-radius: 0;
   -webkit-tap-highlight-color: transparent;
   scale: 0.9;
   opacity: 0.5;
@@ -124,7 +123,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-family: var(--font-display);
+  font-family: var(--font-display); font-weight: var(--display-weight);
   font-size: clamp(64px, 12vw, 104px);
   line-height: 1;
   color: var(--color-text);
@@ -154,9 +153,10 @@
   place-items: center;
   padding-left: var(--space-4); /* triunghiul optic nu e centrat geometric */
   border: 0;
+  border-radius: var(--button-radius, 0);
   cursor: pointer;
   background: var(--color-accent);
-  color: var(--color-bg);
+  color: var(--color-on-accent);
   font-size: var(--fs-lg);
   transition: scale var(--dur) var(--ease-spring), background var(--dur) ease;
 }
@@ -183,28 +183,30 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--color-border);
-  background: transparent;
+  border: 1px solid var(--button-quiet-border, var(--color-border));
+  border-radius: var(--button-radius, 0);
+  background: var(--button-quiet-fill, transparent);
+  box-shadow: none;
   color: var(--color-text);
   font-size: var(--fs-3xl);
   cursor: pointer;
   transition: border-color var(--dur) ease, color var(--dur) ease, background var(--dur) ease, transform var(--dur-fast) ease;
 }
-.e3-reels-arrow:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
+.e3-reels-arrow:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent-text); }
 .e3-reels-arrow:active:not(:disabled) { transform: translateY(1px); }
 .e3-reels-arrow:disabled { opacity: 0.3; cursor: default; }
 
 .e3-reels-count {
   flex: none;
   margin: 0 var(--space-6) 0 var(--space-10);
-  font-family: var(--font-display);
+  font-family: var(--font-display); font-weight: var(--display-weight);
   font-size: var(--fs-4xl);
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: var(--display-spacing, 0.02em);
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
 }
-.e3-reels-count-now { color: var(--color-accent); }
+.e3-reels-count-now { color: var(--color-accent-text); }
 .e3-reels-count-sep { margin: 0 var(--space-4); color: var(--color-border-control); }
 .e3-reels-count-total { color: var(--color-border-control); }
 .e3-reels-segments {
@@ -253,7 +255,7 @@
   transition: color var(--dur) ease;
 }
 .e3-reel-out:hover,
-.e3-reel-out:focus-visible { color: var(--color-accent); }
+.e3-reel-out:focus-visible { color: var(--color-accent-text); }
 
 .e3-reels-body {
   margin: 0 0 var(--space-24);
@@ -270,9 +272,9 @@
   gap: var(--space-6);
   font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--color-accent);
+  letter-spacing: var(--label-spacing, 1px);
+  text-transform: var(--label-case, uppercase);
+  color: var(--color-accent-text);
 }
 
 @media (min-width: 900px) {

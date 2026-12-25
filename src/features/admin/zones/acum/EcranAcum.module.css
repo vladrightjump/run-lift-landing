@@ -6,13 +6,13 @@
   }
   .admin-viu { display: inline-flex; align-items: center; gap: var(--space-6); color: var(--color-ok); font-weight: 600; }
   .admin-viu-punct {
-    width: 8px; height: 8px; border-radius: 50%; background: var(--color-graph);
+    width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent);
     animation: admin-puls 2s infinite;
   }
   @keyframes admin-puls {
-    0% { box-shadow: 0 0 0 0 rgba(77, 100, 16, 0.5); }
-    70% { box-shadow: 0 0 0 8px rgba(77, 100, 16, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(77, 100, 16, 0); }
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 50%, transparent); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
   }
   .admin-acum-titlu { margin: 0; display: flex; align-items: center; gap: var(--space-8); font-size: var(--fs-lg); font-weight: 700; color: var(--color-text); }
   .admin-numar--titlu { margin-left: 0; }
@@ -29,10 +29,10 @@
     display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-6); min-height: 190px;
   }
   .admin-sapt-zi { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6); border-radius: var(--radius-md); background: var(--color-surface-hover); }
-  .admin-sapt-zi--azi { background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px rgba(77, 100, 16, 0.35); }
+  .admin-sapt-zi--azi { background: var(--color-surface); box-shadow: inset 0 0 0 1.5px var(--color-ink), inset 0 4px 0 var(--color-accent); }
   .admin-sapt-data { margin: 0; display: flex; align-items: baseline; gap: var(--space-6); padding: var(--space-2) var(--space-4) var(--space-6); font-size: var(--fs-sm); font-weight: 600; color: var(--color-muted); }
   .admin-sapt-data b { font-size: var(--fs-3xl); color: var(--color-text); }
-  .admin-sapt-azi { color: var(--color-ok); }
+  .admin-sapt-azi { color: var(--color-text); font-weight: 700; }
   .admin-sapt-ev {
     display: flex; flex-direction: column; gap: var(--space-2); width: 100%; padding: var(--space-8); text-align: left;
     border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);
@@ -43,7 +43,7 @@
   .admin-sapt-ev span { color: var(--color-muted); }
   button.admin-sapt-ev:hover { border-color: var(--color-border-control); background: var(--color-surface-hover); }
   .admin-sapt-ev--antrenament { border-left: 3px solid var(--color-graph); }
-  .admin-sapt-ev--cursa { border-left: 3px solid var(--color-graph-warn); }
+  .admin-sapt-ev--cursa { border-left: 3px solid var(--color-accent); }
   .admin-sapt-ev--termen { border-left: 3px solid var(--color-danger); }
   .admin-sapt-ev--anuntul { border-left: 3px solid var(--color-graph-2); }
   .admin-sapt-ev--trecut { opacity: 0.7; }
@@ -92,11 +92,11 @@
   .admin-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
   /* Cardul antrenamentului: bara răspunsurilor și cele trei cifre. */
-  .admin-raport { display: flex; gap: var(--space-2); height: 8px; border-radius: 2px; overflow: hidden; }
+  .admin-raport { display: flex; gap: var(--space-2); height: 10px; border-radius: var(--radius-pill); overflow: hidden; }
   .admin-raport span { display: block; min-width: 3px; transition: flex-grow var(--dur-slow) var(--ease-out); }
   .admin-raport-vin { background: var(--color-graph); }
   .admin-raport-nu { background: var(--color-graph-2); }
-  .admin-raport-fara { background: var(--color-graph-warn); }
+  .admin-raport-fara { background: var(--color-border-strong); }
   .admin-cifre-antr { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6); }
   .admin-cifra-buton {
     display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 56px; padding: var(--space-4) var(--space-6);
@@ -104,7 +104,7 @@
     font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--color-muted);
   }
   .admin-cifra-buton:hover { background: var(--color-surface-hover); }
-  .admin-cifra { display: inline-block; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.05; color: var(--color-text); }
+  .admin-cifra { display: inline-block; font-family: var(--font-display); font-weight: var(--display-weight); font-size: 30px; line-height: 1.05; color: var(--color-text); }
   .admin-cifra--atentie { color: var(--color-warn); }
   .admin-salt { animation: admin-salt var(--dur-slow) var(--ease-spring); }
   @keyframes admin-salt { 40% { transform: scale(1.12); } }
@@ -130,7 +130,7 @@
   .admin-banda-puncte { display: flex; gap: var(--space-4); height: 6px; }
   .admin-punct { width: 6px; height: 6px; border-radius: 50%; background: var(--color-graph-2); }
   .admin-punct--antrenament { background: var(--color-graph); }
-  .admin-punct--cursa { background: var(--color-graph-warn); }
+  .admin-punct--cursa { background: var(--color-accent); }
   .admin-punct--termen { background: var(--color-danger); }
   .admin-punct--sondaj { background: var(--color-border-control); }
   .admin-banda-zi--azi .admin-punct { background: var(--color-accent); }

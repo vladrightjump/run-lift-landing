@@ -1,6 +1,6 @@
   /* ---- Linia de timp a ediției (primul bloc din backoffice) ---- */
   .admin-linie {
-    border: 1px solid var(--color-border); border-left: 3px solid var(--color-accent-text);
+    overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--card-radius);
     background: var(--color-surface); display: grid; gap: 0;
     animation: stat-pop 0.45s ease-out both;
   }
@@ -16,7 +16,7 @@
     display: inline-flex; align-items: center; gap: var(--space-8);
     font-size: var(--fs-lg); font-weight: 600; color: var(--color-text);
   }
-  /* Lime cât timp pagina e „vie", stins în rest; pulsează doar în ziua cursei,
+  /* Portocaliu cât timp pagina e „vie", stins în rest; pulsează doar în ziua cursei,
      singurul moment în care starea se schimbă sub ochii tăi. */
   .admin-linie-punct-faza {
     width: 9px; height: 9px; border-radius: 50%; flex: none;
@@ -51,7 +51,7 @@
   }
   .admin-linie-nod.trecut .admin-linie-punct { background: var(--color-muted-soft); }
   .admin-linie-nod.urmatorul .admin-linie-punct {
-    border-color: var(--color-accent-text); border-width: 2px;
+    border: 3px solid var(--color-ink); background: var(--color-accent);
   }
   .admin-linie-nod.problema .admin-linie-punct { border-color: var(--color-danger-strong); }
 
@@ -84,7 +84,7 @@
   .admin-linie-atentie-semnal {
     font-family: inherit; font-size: var(--fs-sm); line-height: 1.4;
     background: transparent; color: var(--color-text-soft);
-    border: 1px solid var(--color-border); padding: var(--space-8) var(--space-12); cursor: pointer;
+    border: 1px solid var(--color-border-control); border-radius: var(--radius-pill); padding: var(--space-8) var(--space-14); cursor: pointer;
     transition: border-color var(--dur) ease, color var(--dur) ease, background var(--dur) ease;
   }
   .admin-linie-atentie-semnal:hover {

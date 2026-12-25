@@ -17,3 +17,8 @@
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
 }
+
+/* Pe paginile în tema „linii" e un link obișnuit din meniu, cu un punct portocaliu. */
+:global([data-forma='linii']) .giveaway-link { gap: var(--space-8); padding: 0; border: 0; color: var(--color-text); font-size: inherit; font-weight: 600; letter-spacing: normal; text-transform: none; }
+:global([data-forma='linii']) .giveaway-link::before { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); content: ''; }
+:global([data-forma='linii']) .giveaway-link:hover { background: none; }

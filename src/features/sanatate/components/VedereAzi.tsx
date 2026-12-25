@@ -9,7 +9,7 @@ import { CeAiFacut } from './CeAiFacut';
 import { Cifre, type Cifra } from './Cifre';
 import { Saptamana } from './Saptamana';
 import { Ziua } from './Ziua';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './TabSanatate.module.css';
 
 /** Ziua în cifre: fiecare valoare cu ce e obișnuit pentru omul acesta. */
@@ -40,8 +40,8 @@ export function VedereAzi({ zile, ales, alege, urmatoarele, ora, repere, deschid
       <Cadran zi={zi} acum={ales === AZI ? ora : null} />
       <Ziua zile={zile} ales={ales} urmatoarele={urmatoarele} ora={ora} usor={repere?.usor} alege={alege} />
     </section>
-    {(trimite || zi.antr.length > 0) && <section className={sticla.panou}><h2 className={sticla.titlu}>Ziua în cifre</h2>
-      <p className={sticla.sub}>{ziData(zi)}. Caloriile active sunt cele arse prin mișcare, peste ce consumă corpul în repaus.</p>
+    {(trimite || zi.antr.length > 0) && <section className={suprafete.panou}><h2 className={suprafete.titlu}>Ziua în cifre</h2>
+      <p className={suprafete.sub}>{ziData(zi)}. Caloriile active sunt cele arse prin mișcare, peste ce consumă corpul în repaus.</p>
       {cifre.length > 0 ? <Cifre cifre={cifre} /> : <p>Ceasul nu a trimis încă valorile acestei zile.</p>}
       {zi.antr.length > 0 && <Lista antr={zi.antr} zile={zile} deschide={deschide} />}</section>}
     <div className={styles.doua}><CeAiFacut zile={zile} ales={ales} alege={alege} /><CatDeGreu zile={zile} ales={ales} repere={repere} /></div>

@@ -5,6 +5,7 @@ import styles from './AdminAntrenamentTab.module.css';
 import { continutSaptamana, FAZE_SAPTAMANA, textSaptamana, type CheieFaza, type ContinutSaptamana } from '../../../antrenament/index';
 import { InserareBlocAntrenament } from './InserareBlocAntrenament';
 import { Button } from '../../../../shared/ui/Button';
+import { Segmente } from '../../../../shared/ui/Segmente';
 
 type Props = {
   continut: ContinutSaptamana;
@@ -49,13 +50,13 @@ export const EditorCorpSaptamana = ({ continut, onSchimba }: Props) => {
   return (
     <div className={styles['editor-corp']}>
       <div className={styles['bara-format']}>
-        <div className={styles.segmentat} role="group" aria-label="Formatul antrenamentului">
+        <Segmente eticheta="Formatul antrenamentului">
           {moduri.map(([mod, eticheta]) => (
             <button key={mod} type="button" aria-pressed={continut.mod === mod} onClick={() => schimbaModul(mod)}>
               {eticheta}
             </button>
           ))}
-        </div>
+        </Segmente>
         {continut.mod === 'faze' && (
           <div className={styles['progres-faze']}>
             <progress max={totalFaze} value={completate} aria-label="Faze completate" />

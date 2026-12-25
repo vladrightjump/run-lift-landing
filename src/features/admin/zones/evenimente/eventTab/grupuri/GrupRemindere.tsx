@@ -10,6 +10,7 @@ import { remindereleProgramate, urmatorulReminder, nuMaiPleaca, esteNereusit, ty
 import { ETICHETE_SABLOANE, areEroareIndexata } from '../ajutoare';
 import { useSesiuneAdmin } from '../../../../data/adminSession';
 import { Button } from '../../../../../../shared/ui/Button';
+import { CampNumar } from '../../../../../../shared/ui/CampNumar';
 
 /**
  * Semnul din dreptul fiecărui rând.
@@ -106,9 +107,8 @@ export const GrupRemindere = ({ ciorna, seteazaRemindere, erori, acum, livrari }
                 <label className={adminStyles['admin-config-eticheta']} data-css="admin-config-eticheta" htmlFor={`rem-ore-${i}`}>
                   Cu câte ore înainte de start
                 </label>
-                <input
+                <CampNumar
                   id={`rem-ore-${i}`}
-                  type="number"
                   min={1}
                   max={720}
                   autoComplete="off"

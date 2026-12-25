@@ -88,12 +88,12 @@ export const ScenaGiveaway = ({ giveaway, extrasId, instagram, eligibile, reinca
         : 'Poți începe extragerea după închiderea înscrierilor.');
 
   return (
-    <section className={styles.scena} aria-labelledby={titluId}>
+    <section className={styles.scena} data-fond="cerneala" aria-labelledby={titluId}>
       <header className={styles.antet}>
         <Button compact variant="ghost" className={styles.inapoi} onClick={onInapoi} disabled={ocupat}>
           <ArrowLeft size={17} aria-hidden="true" /> Înapoi la giveaway
         </Button>
-        <span className={styles.marca}>RUN <span>+</span> LIFT</span>
+        <span className={styles.marca}>Run <span>+</span> Lift</span>
       </header>
 
       <div className={styles.continut}>

@@ -4,7 +4,7 @@ import { FELURI, trece, type Filtru } from '../lib/performanta';
 import { ceas, durata, km, mii, ritm, ziData, ziNume } from '../lib/text';
 import type { Antrenament, Zi } from '../lib/zile';
 import { Pastile } from './Pastile';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Performanta.module.css';
 
 type Deschide = (a: Antrenament) => void;
@@ -30,8 +30,8 @@ export function Antrenamente({ zile, deschide }: { zile: Zi[]; deschide: Deschid
   const filtre = ([['toate', 'Toate'], ['grup', 'Run + Lift'], ...Object.entries(FELURI)] as [Filtru, string][]).filter(([f]) => antr.some((a) => trece(a, f)));
   const vazute = antr.filter((a) => trece(a, filtru));
   if (!antr.length) return null;
-  return <section className={sticla.panou}><h2 className={sticla.titlu}>Toate antrenamentele</h2>
-    <p className={sticla.sub}>Apasă pe unul ca să vezi pulsul minut cu minut, zonele și turele.</p>
+  return <section className={suprafete.panou}><h2 className={suprafete.titlu}>Toate antrenamentele</h2>
+    <p className={suprafete.sub}>Apasă pe unul ca să vezi pulsul minut cu minut, zonele și turele.</p>
     {filtre.length > 2 && <Pastile eticheta="Ce antrenamente vezi" lista={filtre} aleasa={filtru} alege={(f) => { setFiltru(f); setToate(false); }} />}
     <Lista antr={toate ? vazute : vazute.slice(0, PRIMELE)} zile={zile} deschide={deschide} />
     {vazute.length > PRIMELE && !toate && <div className={styles.jos}><Button variant="link" onClick={() => setToate(true)}>Arată toate cele {vazute.length}</Button></div>}

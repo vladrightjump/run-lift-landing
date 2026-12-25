@@ -1,0 +1,11 @@
+.camp { position: relative; display: inline-grid; min-width: 0; max-width: 100%; vertical-align: top; }
+.camp > input { width: 100%; min-width: 9rem; padding-inline-end: 88px; appearance: textfield; font-variant-numeric: tabular-nums; }
+.camp > input::-webkit-inner-spin-button { display: none; }
+.pasi { position: absolute; inset: 1px 1px 1px auto; display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-4); }
+.pasi button {
+  display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text); cursor: pointer;
+  transition: background-color var(--dur-fast), color var(--dur-fast), scale var(--dur) var(--ease-spring);
+}
+.pasi button:hover:not(:disabled) { background: var(--color-text); color: var(--color-surface); }
+.pasi button:active:not(:disabled) { scale: .86; }
+.pasi button:disabled { color: var(--color-muted); cursor: not-allowed; }

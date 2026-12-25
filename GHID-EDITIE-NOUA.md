@@ -111,12 +111,12 @@ Din acel moment site-ul public servește configul nou. Un tab deja deschis îl p
 poll, fără reload.
 
 Când homepage-ul e în modul de grup, evenimentul apare acolo singur, cu data, locul și butonul de
-înscriere: întâi într-un card, iar cu șapte zile înainte pe cadranul săptămânii. La final dispare.
+înscriere: întâi într-un card, iar cu șapte zile înainte pe pista săptămânii. La final dispare.
 
-Cadranul arată și antrenamentele grupului. Pe cel următor îl ia de la bot, iar pe celelalte din
+Pista arată și antrenamentele grupului. Pe cel următor îl ia de la bot, iar pe celelalte din
 „Program recurent afișat" (pagina „Setări Run + Lift · Pagina principală"): zilele scrise cu litere
 și ora ca `06:10`, de exemplu „Marți și joi, de la 06:10". Dacă textul nu are o oră sau botul nu are
-niciun antrenament programat, zilele nu apar pe cadran.
+niciun antrenament programat, zilele nu apar pe pistă.
 
 Versiunea publicată anterior rămâne salvată: dacă ceva e greșit, „**Revino la asta**" din
 *Versiuni anterioare* o readuce, tot într-o singură tranzacție.

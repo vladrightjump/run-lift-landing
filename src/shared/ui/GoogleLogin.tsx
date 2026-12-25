@@ -30,8 +30,10 @@ function loadGoogle() {
  */
 const teme = {member:'outline_dark', admin:'outline'};
 
-export function GoogleLogin({kind, onSuccess, alone = false}: {
+export function GoogleLogin({kind, rotund = false, onSuccess, alone = false}: {
   kind: 'admin' | 'member'; onSuccess: (result: Result) => void;
+  /** Capete rotunde, pe paginile în tema „linii". */
+  rotund?: boolean;
   /** Fără „sau”, când butonul e singura cale de pe ecran. */
   alone?: boolean;
 }) {
@@ -78,7 +80,7 @@ export function GoogleLogin({kind, onSuccess, alone = false}: {
         const width = Math.min(400, container.clientWidth || 400);
         container.replaceChildren();
         api.renderButton(container, {
-          theme:teme[kind], size:'large', locale:'ro', text:'continue_with', logo_alignment:'center', width:String(width),
+          theme:teme[kind], size:'large', locale:'ro', text:'continue_with', logo_alignment:'center', shape:rotund ? 'pill' : 'rectangular', width:String(width),
         });
       };
       render();
@@ -95,7 +97,7 @@ export function GoogleLogin({kind, onSuccess, alone = false}: {
       }
     }).catch(() => { if (!signal.aborted) setError('Butonul Google nu s-a putut încărca. Verifică conexiunea sau un blocant de reclame.'); });
     return () => { controller.abort(); container.replaceChildren(); };
-  }, [kind, onSuccess, nonce]);
+  }, [kind, rotund, onSuccess, nonce]);
   return <>
     {!alone && <div className={styles.separator}>sau</div>}
     <div className={styles.google}>

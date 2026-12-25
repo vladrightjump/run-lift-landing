@@ -569,7 +569,7 @@ test.describe('Mișcare — pagina „Despre noi"', () => {
     }
   });
 
-  test('cardurile primesc tentă lime la hover', async ({ page }) => {
+  test('cardurile se ridică și primesc contur de cerneală la hover', async ({ page }) => {
     await page.goto('/despre-noi');
     await settle(page);
     const card = page.locator("[data-css~=\"dn-step\"]").first();
@@ -580,9 +580,9 @@ test.describe('Mișcare — pagina „Despre noi"', () => {
         async () => {
           await card.hover();
           const [r, g, b] = await rgbOf(page, "[data-css~=\"dn-step\"]", 'borderTopColor');
-          return g > 200 && r > 150 && b < 130;
+          return Math.max(r, g, b) < 40;
         },
-        { message: 'bordura nu a devenit lime la hover', timeout: 10_000 }
+        { message: 'bordura nu a devenit de cerneală la hover', timeout: 10_000 }
       )
       .toBe(true);
   });
@@ -590,15 +590,15 @@ test.describe('Mișcare — pagina „Despre noi"', () => {
   test('parallaxul din hero pornește', async ({ page }) => {
     await page.goto('/despre-noi');
     await settle(page);
-    // Regresie: `.dn-hero` trebuie să rămână pe `overflow: clip`. Pe `hidden`
-    // devine container de scroll fără overflow, iar `view(block)` nu avansează.
-    expect(await translateY(page, "[data-css~=\"e3-hero-copy\"]")).toBe(0);
-    await scrollTo(page, 500);
+    // Regresie: rama trebuie să rămână pe `overflow: clip`. Pe `hidden`
+    // devine container de scroll fără overflow, iar timeline-ul nu avansează.
+    expect(await translateY(page, '[data-css~="dn-hero-video"]')).toBe(0);
+    await scrollTo(page, 900);
     await expect
-      .poll(() => translateY(page, "[data-css~=\"e3-hero-copy\"]"), {
-        message: 'hero-ul nu s-a mișcat — timeline-ul de view nu e activ',
+      .poll(() => translateY(page, '[data-css~="dn-hero-video"]'), {
+        message: 'filmul nu s-a mișcat — timeline-ul de view nu e activ',
       })
-      .toBeLessThan(-5);
+      .toBeGreaterThan(5);
   });
 });
 

@@ -8,6 +8,7 @@ import { saveTrialConfig, type TrialConfig } from './api';
 import { trialLink } from '../../../trial';
 import { useTrials } from './useTrials';
 import { Button } from '../../../../shared/ui/Button';
+import { CampNumar } from '../../../../shared/ui/CampNumar';
 
 const TEXT_FIELDS = [
   ['bot_username', 'Username-ul botului'], ['welcome_text', 'Mesaj de bun venit'],
@@ -49,7 +50,7 @@ export function TrialSettings({ onDirty }: { onDirty?: (dirty: boolean) => void 
           <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={!Object.hasOwn(form.message_texts ?? {}, messageKey)} onClick={() => { const messages = { ...form.message_texts }; delete messages[messageKey]; set('message_texts', messages); }}>Restabilește mesajul implicit</Button>
           <div className={sharedProbe['admin-probe-preview']} data-css="admin-probe-preview" aria-label="Previzualizarea textului"><p>{form.message_texts?.[messageKey] ?? TRIAL_COPY[messageKey].text}</p><small>{TRIAL_COPY[messageKey].context}</small></div>
         </fieldset>
-        <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Durata antrenamentului (minute)<input type="number" min={15} max={480} value={form.duration_minutes} onChange={e => set('duration_minutes', Number(e.target.value))} /></label>
+        <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Durata antrenamentului (minute)<CampNumar min={15} max={480} value={form.duration_minutes} onChange={e => set('duration_minutes', Number(e.target.value))} /></label>
         <label className={adminStyles['admin-config-camp']} data-css="admin-config-camp">Organizatorul care primește notificările<select value={form.organizer_telegram_id ?? ''} onChange={e => set('organizer_telegram_id', e.target.value ? Number(e.target.value) : null)}><option value="">Alege organizatorul</option>{date.organizers.map(o => <option key={o.id} value={o.telegram_user_id}>{o.full_name}</option>)}</select></label>
         <label className={sharedSala['admin-sala-bifa']} data-css="admin-sala-bifa"><input type="checkbox" checked={form.enabled} disabled={!form.enabled && (incomplete || !verified)} onChange={e => set('enabled', e.target.checked)} /> Activează înscrierile la probă și butonul public</label>
       </fieldset>

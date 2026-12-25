@@ -63,7 +63,7 @@ export const EDITORIAL_KINDS = {
   cta: 'Îndemn la acțiune',
 } as const;
 export const BANNER_VARIANTS = { strip: 'Bandă de anunț', split: 'Imagine alăturată', poster: 'Afiș pe imagine' } as const;
-export const BLOCK_TONES = { dark: 'Închis', light: 'Deschis', accent: 'Verde Runlift' } as const;
+export const BLOCK_TONES = { dark: 'Închis', light: 'Deschis', accent: 'Culoarea Run + Lift' } as const;
 export const BLOCK_MOTIONS = { none: 'Fără animație', reveal: 'Apariție treptată', slide: 'Ridicare discretă' } as const;
 export const PAGE_SECTION_MAX = 20;
 export const PAGE_TEXT_LIMITS = { eyebrow: 60, title: 100, body: 700, label: 44, href: 300 } as const;

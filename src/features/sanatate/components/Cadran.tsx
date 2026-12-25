@@ -3,7 +3,7 @@ import { LATURA, oraDinPunct, peCadran, punct } from '../../../shared/lib/inel';
 import { cadran, LINIUTE, LINIUTE_MARI, opresteLa, razaPuls } from '../lib/cadran';
 import { ceas } from '../lib/text';
 import { clipa, oraDePornire, type Zi } from '../lib/zile';
-import sticla from './Sticla.module.css';
+import suprafete from './Suprafete.module.css';
 import styles from './Cadran.module.css';
 import { useLupa } from './useLupa';
 
@@ -35,19 +35,18 @@ export function Cadran({ zi, acum }: { zi: Zi; acum: number | null }) {
   const legenda = [
     ...(['deep', 'rem', 'light'] as const).filter((f) => zi.somnPeCadran.some(([, , x]) => x === f)).map((f) => FAZE[f]),
     ...(zi.somnPeCadran.some(([, , f]) => f === null) ? [['somn', '--sn-somn'] as const] : []),
-    ...zi.antr.map((a) => [a.nume, a.grup ? '--color-text' : '--sn-alta'] as const),
+    ...zi.antr.map((a) => [a.nume, a.grup ? '--color-accent' : '--sn-alta'] as const),
   ];
   return <div className={styles.cadru}>
     <div ref={fata} className={styles.cadran} data-css="cadran"
       onPointerDown={(e) => { if (e.pointerType !== 'touch') { prinde(e); laPunct(e); } }}
       onPointerMove={(e) => { if (trage.current) laPunct(e); }}
       onPointerUp={() => { trage.current = false; }} onPointerCancel={() => { trage.current = false; }} onClick={laPunct}>
-      <div aria-hidden="true" className={`${sticla.sticla} ${styles.disc}`} />
+      <div aria-hidden="true" className={`${suprafete.cutie} ${styles.disc}`} />
       {bpm !== null && <div aria-hidden="true" className={styles.bate} style={{ animationDuration: `${(60 / (Math.round(bpm / 8) * 8)).toFixed(2)}s` }} />}
       <svg aria-hidden="true" className={styles.desen} viewBox={`${-LATURA / 2} ${-LATURA / 2} ${LATURA} ${LATURA}`}>
         <defs>
           <clipPath id="cadran-taie"><circle cx={lx} cy={ly} r="31" /></clipPath>
-          <linearGradient id="cadran-luciu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset=".45" stopColor="#fff" stopOpacity=".18" /><stop offset="1" stopColor="var(--color-accent-hover)" stopOpacity=".8" /></linearGradient>
         </defs>
         <g id="cadran-fata">
           <circle r="160" className={styles.pista} />
@@ -60,8 +59,7 @@ export function Cadran({ zi, acum }: { zi: Zi; acum: number | null }) {
         <path d={`M${punct(62, h)}L${punct(129, h)}`} className={styles.ac} />
         {bpm !== null && <circle cx={px} cy={py} r="6" className={styles.varf} />}
         <g clipPath="url(#cadran-taie)"><circle cx={lx} cy={ly} r="31" className={styles.fundLupa} /><use href="#cadran-fata" transform={`translate(${lx} ${ly}) scale(1.4) translate(${-lx} ${-ly})`} /></g>
-        <circle cx={lx} cy={ly} r="31" fill="none" stroke="url(#cadran-luciu)" strokeWidth="3.5" />
-        <path d={`M${lx - 20} ${ly - 12}A23 23 0 0 1 ${lx - 4} ${ly - 22.6}`} className={styles.reflex} />
+        <circle cx={lx} cy={ly} r="31" className={styles.rama} />
       </svg>
       {ORE.map(([text, left, top]) => <span key={text} aria-hidden="true" className={styles.ora} data-sub-lupa={Math.abs((h - Number(text) + 36) % 24 - 12) < 1.1} style={{ left: `${left}%`, top: `${top}%` }}>{text}</span>)}
       <div aria-hidden="true" className={styles.mijloc}>
@@ -74,7 +72,7 @@ export function Cadran({ zi, acum }: { zi: Zi; acum: number | null }) {
         onChange={(e) => muta(Math.min(Number(e.target.value) * 24 / PASI, acum ?? 24))} />
       <div aria-hidden="true" className={styles.maner} style={peCadran([lx, ly])} data-css="cadran-lupa" onPointerDown={(e) => { e.stopPropagation(); prinde(e); }} />
     </div>
-    {!!legenda.length && <div className={`${sticla.legenda} ${styles.legenda}`}>
+    {!!legenda.length && <div className={`${suprafete.legenda} ${styles.legenda}`}>
       {legenda.map(([nume, culoare], i) => <span key={i}><i style={{ '--culoare': `var(${culoare})` } as CSSProperties} />{nume}</span>)}
     </div>}
   </div>;

@@ -1,15 +1,13 @@
-/* Iconița rezultatului: bifă pe lime, sau ✕ conturat cu roșu. Regulile kitului
-   sunt în `:where()`; varianta de eroare stă după cea de bază. */
+/* Semnul rezultatului: un disc de cerneală cu bifa portocalie, sau unul gol, conturat cu roșu.
+   Regulile sunt în `:where()`; varianta de eroare stă după cea de bază. */
 :where(.icon) {
-    width: var(--space-64); height: var(--space-64);
-    background: var(--color-accent); color: var(--color-on-accent);
-    display: flex; align-items: center; justify-content: center;
-    font-size: var(--fs-7xl); animation: pop-in var(--dur-slow) ease-out both;
-  }
-:where(.icon.eroare) { background: transparent; border: 2px solid var(--color-danger-strong); color: var(--color-danger-strong); }
+  box-sizing: border-box; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: var(--color-text); color: var(--color-accent);
+  display: flex; align-items: center; justify-content: center; font-size: var(--fs-8xl); font-weight: 700; animation: pop-in var(--dur-slow) ease-out both;
+}
+:where(.icon.eroare) { border: 2px solid var(--color-danger-strong); background: var(--color-surface); color: var(--color-danger); }
 
 @keyframes pop-in {
-    0%   { transform: scale(0); }
-    70%  { transform: scale(1.15); }
-    100% { transform: scale(1); }
-  }
+  0%   { transform: scale(0); }
+  70%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}

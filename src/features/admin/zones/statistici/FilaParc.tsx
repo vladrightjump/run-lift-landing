@@ -8,6 +8,8 @@ import { Clasament, GraficPerioade, Tendinta, virgula } from './Grafice';
 import { Antet, Cifra, comuta, descarca } from './parti';
 import { Button } from '../../../../shared/ui/Button';
 import { Card } from '../../../../shared/ui/Card';
+import { CampTimp } from '../../../../shared/ui/CampTimp';
+import { Segmente } from '../../../../shared/ui/Segmente';
 
 const UNITATE: Record<Masura, string> = {
   medie: 'oameni în medie',
@@ -76,11 +78,11 @@ export const FilaParc = ({ date, config, schimba, vede }: {
               <>
                 <label className={styles.camp}>
                   <span>De la</span>
-                  <input type="date" value={config.de} max={config.pana || date.azi} onChange={(e) => actualizeaza({ de: e.target.value })} />
+                  <CampTimp type="date" value={config.de} max={config.pana || date.azi} onChange={(e) => actualizeaza({ de: e.target.value })} />
                 </label>
                 <label className={styles.camp}>
                   <span>Până la</span>
-                  <input type="date" value={config.pana} min={config.de || undefined} max={date.azi} onChange={(e) => actualizeaza({ pana: e.target.value })} />
+                  <CampTimp type="date" value={config.pana} min={config.de || undefined} max={date.azi} onChange={(e) => actualizeaza({ pana: e.target.value })} />
                 </label>
               </>
             )}
@@ -93,12 +95,12 @@ export const FilaParc = ({ date, config, schimba, vede }: {
             </label>
             <div className={styles.camp}>
               <span>Zile</span>
-              <div className={styles.segmente} role="group" aria-label="Zilele antrenamentelor">
+              <Segmente multe eticheta="Zilele antrenamentelor">
                 {ZILE_FILTRU.map(([z, eticheta]) => (
                   <button key={z} type="button" aria-pressed={config.zile.includes(z)}
                     onClick={() => actualizeaza({ zile: comuta(config.zile, z) })}>{eticheta}</button>
                 ))}
-              </div>
+              </Segmente>
             </div>
           </div>
           <div className={styles.randJos}>
@@ -155,11 +157,11 @@ export const FilaParc = ({ date, config, schimba, vede }: {
                 {MASURI.map(([m, eticheta]) => <option key={m} value={m}>{eticheta}</option>)}
               </select>
             </label>
-            <div className={styles.segmente} role="group" aria-label="Grupează">
+            <Segmente eticheta="Grupează">
               {([['luna', 'Pe luni'], ['saptamana', 'Pe săptămâni']] as const).map(([g, eticheta]) => (
                 <button key={g} type="button" aria-pressed={config.grupare === g} onClick={() => actualizeaza({ grupare: g })}>{eticheta}</button>
               ))}
-            </div>
+            </Segmente>
           </Antet>
           <GraficPerioade perioade={grup.perioade} masura={config.masura} numeMasura={MASURI.find(([m]) => m === config.masura)![1]}
             unitate={UNITATE[config.masura]} cea={grup.ceaMaiBuna?.cheie ?? null} aleasa={aleasa} onAlege={setAleasa} />

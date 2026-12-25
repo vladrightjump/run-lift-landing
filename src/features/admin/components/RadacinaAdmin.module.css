@@ -1,85 +1,55 @@
 /*
- * Tema stă pe <body>, ca și ferestrele puse direct în el să o primească. Fără fundal
- * propriu, <html> îl ia pe al lui <body>, și la derularea peste margine.
+ * Adminul are paleta și litera site-ului: `AdminApp` pune `data-forma="linii"` pe <html>. Aici
+ * stă doar ce e al lui, adică densitatea, stările și butonul principal de cerneală. Valorile stau
+ * pe <body>, ca și ferestrele puse direct în el să le primească.
  */
 :global(html.admin-pagina) { background: transparent; }
 :global(html.admin-pagina) body { background: var(--color-bg); color: var(--color-text); }
 
   :global(html.admin-pagina) body, .admin-app {
-    /* Suprafețe și linii */
-    --color-bg: #eeede4;
-    --color-surface: #fbfaf6;
-    --color-surface-hover: #f3f2ea;
-    --color-surface-strong: #e9e8de;
-    --color-input: #ffffff;
-    --color-pop: #ffffff;
-    --color-scrim: rgba(22, 24, 15, 0.38);
-    --color-border: #dad8c9;
-    --color-border-soft: #e6e4d8;
-    --color-border-strong: #c6c4b3;
-    --color-border-control: #85887a;
+    /* Suprafețe și linii pe care site-ul nu le are */
+    --color-surface-strong: #e6e8ea;
+    --color-input: var(--color-surface);
+    --color-border-soft: #e3e5e8;
+    --color-muted-soft: #62686e;
 
-    /* Text */
-    --color-text: #16180f;
-    --color-text-soft: #343729;
-    --color-muted: #565a4a;
-    --color-muted-soft: #63675a;
-    /* Suprafața inversată: butonul principal, fila activă, toastul. */
-    --color-ink: #16180f;
-    --color-on-ink: #f3f2ea;
+    /* Un rând ales sau o etichetă stau pe gri; portocaliul rămâne pentru „acum”. */
+    --color-accent-soft: var(--color-surface-hover);
 
-    /* Accent */
-    --color-accent: #c9f24b;
-    --color-accent-hover: #d6f86a;
-    --color-accent-text: #3f5208;
-    --color-accent-soft: #e9f6c0;
-    --color-on-accent: #16180f;
+    /* Suprafața inversată: butonul principal, ce e ales, toastul. */
+    --color-ink: var(--color-text);
+    --color-on-ink: var(--color-surface);
+    --color-on-ink-danger: #ff8fa6;
     --color-action: var(--color-ink);
-    --color-action-hover: var(--color-text-soft);
+    --color-action-hover: var(--color-ink);
     --color-on-action: var(--color-on-ink);
-    --color-outline-hover: var(--color-text);
-    --color-focus: #16180f;
-    --color-focus-soft: rgba(77, 100, 16, 0.22);
 
     /* Stări și grafice */
-    --color-ok: #3f5208;
-    --color-warn: #8a5300;
-    --color-warn-soft: #fbecd2;
-    --color-danger: #b42318;
-    --color-danger-strong: #c4321f;
-    --color-danger-text: #b42318;
-    --color-danger-soft: #fde7e4;
-    --color-on-danger: #ffffff;
-    --color-graph: #4d6410;
-    --color-graph-2: #8c8f80;
+    --color-graph: var(--color-ink);
+    --color-graph-2: #868c92;
     --color-graph-warn: #b26b00;
 
-    --font-body: Archivo, system-ui, sans-serif;
-    --shadow-raised: 0 1px 2px rgba(40, 44, 20, 0.06);
-    --shadow-overlay: 0 16px 40px rgba(40, 44, 20, 0.16), 0 1px 2px rgba(40, 44, 20, 0.08);
-    --shadow-accent: none;
-    --shadow-focus: 0 0 0 3px var(--color-focus-soft);
-    --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
-    --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+    --shadow-raised: none;
+    --shadow-overlay: 0 16px 40px rgba(20, 23, 26, 0.18), 0 1px 2px rgba(20, 23, 26, 0.08);
 
-    /* Controalele: o singură scară de înălțimi (R9). 44 px pentru ce atingi des,
+    /* Densitatea: o singură scară de înălțimi (R9). 44 px pentru ce atingi des,
        36 px pentru acțiunile de pe un rând de tabel. */
     --control-h: 44px;
     --control-h-sm: 36px;
     --control-font: var(--fs-md);
     --control-font-sm: var(--fs-sm);
     --control-label: var(--fs-sm);
-    --control-radius: var(--radius-md);
-    --button-px: 14px;
-    --button-px-sm: 12px;
-    --button-weight: 600;
-    --button-wrap: nowrap;
-    --button-text: var(--color-text-soft);
-    --button-fill-hover: var(--color-surface-hover);
-    --card-radius: var(--radius-lg);
-    --card-padding: var(--space-20);
-    --control-choice: 18px;
+    --control-choice: 20px;
     --textarea-min: 96px;
+    --button-px: 18px;
+    --button-px-sm: 14px;
+    --button-wrap: nowrap;
+    --button-quiet-border: var(--color-border-control);
+    /* Butonul principal e de cerneală, deci pe el trece portocaliul. */
+    --button-run-action: linear-gradient(var(--color-accent), var(--color-accent));
+    --button-run-action-text: var(--color-on-accent);
+    --card-radius: var(--radius-xl);
+    --card-padding: var(--space-20);
   }
   .admin-app {
     min-height: 100dvh; background: var(--color-bg); color: var(--color-text);
@@ -87,12 +57,7 @@
     -webkit-font-smoothing: antialiased;
   }
   .admin-app ::selection { background: var(--color-accent); color: var(--color-on-accent); }
-  .admin-app :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-  .admin-app :where(input, select, textarea, summary) { border-radius: var(--radius-md); }
-  .admin-app :where(summary) {
-    transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
-  }
+  .admin-app :focus-visible { outline: var(--contur-focus, 2px solid var(--color-focus)); outline-offset: 2px; }
   /* Forma unui buton fără stil propriu. În strat, ca orice clasă, și `Button`, să câștige. */
   @layer admin-elemente {
     .admin-app button {
@@ -105,65 +70,19 @@
   .admin-app :where(button, summary):where(:not(:disabled, [aria-disabled="true"])) { cursor: pointer; }
   .admin-app :where(button, summary):where(:active:not(:disabled, [aria-disabled="true"])) { filter: brightness(0.92); }
   .admin-app :where(button):where(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
-  .admin-app :where(summary) { min-height: var(--control-h); align-content: center; }
-  .admin-app :where(summary:hover) { color: var(--color-accent-text); }
-  .admin-app :where(input, textarea, select)::placeholder { color: var(--color-muted-soft); }
   .admin-app { color-scheme: light; }
-  .admin-app :where(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea) {
-    box-sizing: border-box; min-width: 0; height: var(--control-h); margin: 0;
-    padding: 0 var(--control-px);
-    background-color: var(--color-input); color: var(--color-text);
-    border: 1px solid var(--color-border-control); border-radius: var(--radius-md);
-    font-family: var(--font-body); font-size: var(--control-font); font-weight: 500; line-height: 1.3;
-    outline: none; box-shadow: none; transform: none;
-    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
-  }
-  .admin-app :where(textarea) {
-    height: auto; min-height: var(--textarea-min); padding: var(--space-12) var(--control-px);
-    line-height: 1.5; resize: vertical;
-  }
-  .admin-app :where(select:not([multiple])) {
-    appearance: none; cursor: pointer; padding-right: var(--space-32);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23565a4a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px;
-  }
-  .admin-app option { background: var(--color-input); color: var(--color-text); }
-  .admin-app :where(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea):where(:hover:not(:disabled, [readonly], :focus)) {
-    border-color: var(--color-text-soft);
-  }
-  .admin-app :where(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea):focus {
-    border-color: var(--color-accent-text); box-shadow: var(--shadow-focus); transform: none;
-  }
-
-  .admin-app :is(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea):focus-visible { outline: none; }
   .admin-app :where(:global([data-css~="admin-config-camp"]):global(.atentie)) :where(input, select, textarea) { border-color: var(--color-graph-warn); }
   .admin-app :where([aria-invalid='true'], :global([data-css~="admin-config-camp"]):global(.invalid) :is(input, select, textarea)) {
     border-color: var(--color-danger);
   }
   .admin-app :where([aria-invalid='true'], :global([data-css~="admin-config-camp"]):global(.invalid) :is(input, select, textarea)):focus {
-    border-color: var(--color-danger); box-shadow: 0 0 0 3px var(--color-danger-soft);
-  }
-  .admin-app :where(input, select, textarea):disabled {
-    background-color: var(--color-surface-hover); color: var(--color-muted-soft); border-color: var(--color-border);
-    cursor: not-allowed;
-  }
-  .admin-app :where(input, textarea)[readonly] { background-color: var(--color-surface-hover); border-color: var(--color-border); }
-  .admin-app :where(input[type=checkbox], input[type=radio]) {
-    inline-size: var(--control-choice); block-size: var(--control-choice);
-    flex: none; margin: 0; vertical-align: middle;
-    accent-color: var(--color-accent-text); cursor: pointer;
+    border-color: var(--color-danger); box-shadow: 0 0 0 1px var(--color-danger);
   }
   .admin-app :where(label:has(> input:is([type=checkbox], [type=radio]))) {
     min-block-size: var(--control-h); cursor: pointer;
   }
   .admin-app :where(label:has(> input:is([type=checkbox], [type=radio]):disabled)) {
     color: var(--color-muted); cursor: not-allowed;
-  }
-  .admin-app :where(input[type=checkbox], input[type=radio]):disabled { cursor: not-allowed; }
-  @media (forced-colors: active) {
-    .admin-app :is(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select, textarea):focus-visible {
-      outline: 2px solid Highlight; outline-offset: 2px;
-    }
   }
   @media (max-width: 760px) {
     .admin-app :where(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select:not([multiple]), textarea) {

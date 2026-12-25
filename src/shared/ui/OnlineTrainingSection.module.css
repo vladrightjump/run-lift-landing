@@ -1,5 +1,4 @@
 .section {
-  --online-accent: var(--color-accent);
   width: min(100% - 36px, 1080px);
   margin: clamp(var(--space-40), 7vw, 90px) auto;
   color: var(--color-text);
@@ -12,9 +11,9 @@
   grid-template-columns: 1fr .88fr;
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid #ffffff26;
-  border-radius: var(--radius-xl);
-  background: #222719;
+  border: 1px solid var(--color-border);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
 }
 
 .heading {
@@ -26,12 +25,12 @@
 
 .heading h2 {
   margin: 0;
-  font: 400 clamp(38px, 6.5cqi, 78px)/1.02 var(--font-display);
+  font: var(--display-weight) clamp(38px, 6cqi, 72px)/1.02 var(--font-display); letter-spacing: var(--display-spacing);
 }
 
 .heading p, .program p {
   margin: 0;
-  color: #d2d6c7;
+  color: var(--color-text-soft);
   line-height: 1.5;
 }
 
@@ -58,7 +57,7 @@
   align-items: start;
   gap: var(--space-14) var(--space-32);
   padding: clamp(var(--space-20), 3cqi, var(--space-32)) 0;
-  border-bottom: 1px solid #ffffff26;
+  border-bottom: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
 
@@ -84,15 +83,15 @@
   align-items: center;
   gap: var(--space-10);
   padding: var(--space-8) var(--space-16);
-  border-radius: var(--radius-md);
-  background: var(--online-accent);
-  color: #141610;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 700;
   text-decoration: none;
 }
 
-a.buy:hover { background: #e3ff79; }
-a.buy:focus-visible { outline: 2px solid var(--online-accent); outline-offset: 3px; }
+a.buy:hover { background: var(--color-text); color: var(--color-surface); }
+a.buy:focus-visible { outline: 3px solid var(--color-text); outline-offset: 3px; }
 
 @container (max-width: 560px) {
   .intro, .program { grid-template-columns: 1fr; }

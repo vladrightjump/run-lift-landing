@@ -21,5 +21,5 @@
 .photoThumb { position: relative; flex: 0 0 clamp(3.15rem, 10vw, 4.65rem); aspect-ratio: 1; overflow: hidden; padding: 0; border: 0; border-radius: var(--radius-sm); background: var(--color-text-soft); cursor: pointer; }
 .photoThumb[aria-pressed="true"]::after { position: absolute; inset: 0; border: 3px solid var(--color-accent); border-radius: inherit; content: ''; pointer-events: none; }
 .photoThumb:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
-.photoThumb span { position: absolute; inset: auto var(--space-4) var(--space-4); border-radius: 2px; background: #121410; color: #fff; font-size: var(--fs-2xs); line-height: 1.4; text-align: center; }
+.photoThumb span { position: absolute; inset: auto var(--space-4) var(--space-4); border-radius: var(--radius-sm); background: var(--color-ink); color: var(--color-on-ink); font-size: var(--fs-2xs); line-height: 1.4; text-align: center; }
 .photoPosition { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; text-align: center; }

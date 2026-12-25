@@ -1,0 +1,9 @@
+.dialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--color-bg); color: var(--color-text); }
+.dialog::backdrop { background: var(--color-bg); }
+.dialog img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.controls { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: var(--space-8); padding: var(--space-12); pointer-events: none; }
+.controls button { pointer-events: auto; background-color: var(--color-surface); }
+.circle { composes: picatura from '../../../shared/ui/Suprafete.module.css'; display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; font-size: var(--fs-4xl); }
+.close { margin-inline-start: auto; }
+.name { composes: cutie mata from '../../../shared/ui/Suprafete.module.css'; position: absolute; left: var(--space-12); bottom: var(--space-12); display: flex; flex-wrap: wrap; gap: 0 var(--space-10); box-sizing: border-box; max-width: calc(100% - 2 * var(--space-12)); margin: 0; padding: var(--space-10) var(--space-16); border-radius: var(--radius-xl); font-size: var(--fs-lg); line-height: 1.4; }
+.name span { font-variant-numeric: tabular-nums; }

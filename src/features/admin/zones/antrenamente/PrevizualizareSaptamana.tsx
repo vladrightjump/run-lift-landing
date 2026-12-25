@@ -4,6 +4,7 @@ import { Dialog } from '../../../../shared/ui/Dialog';
 import { CardSaptamana } from '../../../antrenament/index';
 import { Button } from '../../../../shared/ui/Button';
 import styles from './AdminAntrenamentTab.module.css';
+import { Segmente } from '../../../../shared/ui/Segmente';
 
 type Saptamana = { numar: number | string; titlu: string; corp: string };
 
@@ -35,14 +36,14 @@ export const DialogPrevizualizareSaptamana = ({ saptamana, onInchide }: { saptam
   return (
     <Dialog titlu="Previzualizare sportiv" clasa={styles['dialog-previz']} onInchide={onInchide}>
       <div className={styles['bara-previz']}>
-        <div className={`${styles.segmentat} ${styles.dispozitive}`} role="group" aria-label="Dispozitivul de previzualizare">
+        <Segmente eticheta="Dispozitivul de previzualizare" className={styles.dispozitive}>
           <button type="button" aria-pressed={latime === 'telefon'} onClick={() => setLatime('telefon')}>
             <DeviceMobileIcon size={17} aria-hidden="true" /> Telefon
           </button>
           <button type="button" aria-pressed={latime === 'desktop'} onClick={() => setLatime('desktop')}>
             <DesktopIcon size={17} aria-hidden="true" /> Desktop
           </button>
-        </div>
+        </Segmente>
         <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={onInchide}>
           <XIcon size={17} aria-hidden="true" /> Închide
         </Button>

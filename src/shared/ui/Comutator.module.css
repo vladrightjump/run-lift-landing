@@ -1,0 +1,16 @@
+.comutator {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); min-height: var(--control-h); padding: var(--space-8) var(--space-14);
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text);
+  font: 600 var(--control-font)/1.3 var(--font-body); text-align: start; cursor: pointer; transition: border-color var(--dur-fast);
+}
+.comutator:hover:not(:disabled), .comutator[aria-pressed='true'] { border-color: var(--color-text); }
+.comutator:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.comutator:disabled { color: var(--color-muted); cursor: not-allowed; }
+.comutator > span { flex: none; box-sizing: border-box; width: 42px; height: 24px; padding: var(--space-4); border-radius: var(--radius-pill); background: var(--color-border-control); transition: background-color var(--dur) var(--ease-out); }
+.comutator > span::after { display: block; width: 16px; height: 16px; border-radius: var(--radius-pill); background: var(--color-surface); content: ''; transition: transform var(--dur-slow) var(--ease-spring), width var(--dur) var(--ease-out), background-color var(--dur-fast); }
+.comutator[aria-pressed='true'] > span { background: var(--color-text); }
+.comutator[aria-pressed='true'] > span::after { transform: translateX(18px); background: var(--color-accent); }
+/* Cât ții apăsat, butonul se întinde spre partea în care va merge. */
+.comutator:active:not(:disabled) > span::after { width: 21px; }
+.comutator[aria-pressed='true']:active:not(:disabled) > span::after { transform: translateX(13px); }
+@media (prefers-reduced-motion: reduce) { .comutator > span, .comutator > span::after { transition: none; } }

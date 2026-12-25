@@ -1,30 +1,25 @@
 .admin-control { display: grid; gap: var(--space-6); }
-.admin-control-eticheta {
-    font-size: var(--control-label); font-weight: 600; color: var(--color-text-soft); padding: 0;
-  }
-.admin-buton-icon {
-    width: var(--control-h); height: var(--control-h); flex: none; display: inline-grid; place-items: center;
-    padding: 0; border: 0; background: transparent; color: var(--color-muted); cursor: pointer;
-  }
-.admin-buton-icon:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text); }
-.admin-buton-icon[aria-expanded="true"] { background: var(--color-surface-strong); color: var(--color-text); }
+.admin-control-eticheta { padding: 0; font-size: var(--control-label); font-weight: 600; color: var(--color-text-soft); }
 
+.admin-buton-icon {
+  width: var(--control-h); height: var(--control-h); flex: none; display: inline-grid; place-items: center;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-muted); cursor: pointer;
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+.admin-buton-icon:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text); }
+.admin-buton-icon[aria-expanded='true'] { background: var(--color-text); color: var(--color-surface); }
+
+/* Filtrul scurt. Ales, e cerneală plină cu semnul portocaliu. */
 .admin-buton-compact {
-    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-6);
-    min-height: var(--control-h-sm); padding: 0 var(--space-12);
-    background: transparent; border: 1px solid var(--color-border-control); color: var(--color-text-soft);
-    font-family: var(--font-body); font-size: var(--control-font-sm); font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-6);
+  min-height: var(--control-h-sm); padding: 0 var(--space-14); border: 1px solid var(--color-border-control); border-radius: var(--radius-pill);
+  background: transparent; color: var(--color-text-soft); font-family: var(--font-body); font-size: var(--control-font-sm); font-weight: 600; cursor: pointer;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
-.admin-buton-compact:hover:not(:disabled) {
-    background: var(--color-surface-hover); border-color: var(--color-text-soft); color: var(--color-text);
+.admin-buton-compact:hover:not(:disabled) { border-color: var(--color-text); color: var(--color-text); }
+.admin-buton-compact:where([aria-pressed='true'], :global(.activ)),
+.admin-buton-compact:where([aria-pressed='true'], :global(.activ)):hover:not(:disabled) {
+  border-color: var(--color-text); background: var(--semn-ales), var(--color-text); color: var(--color-surface);
 }
-.admin-buton-compact:where([aria-pressed="true"], :global(.activ)),
-.admin-buton-compact:where([aria-pressed="true"], :global(.activ)):hover:not(:disabled) {
-    background: var(--color-accent); border-color: var(--color-accent-text); color: var(--color-on-accent);
-}
-.admin-buton-compact:disabled:not([aria-pressed="true"], :global(.activ)) {
-    background: var(--color-surface-strong); border-color: var(--color-border); color: var(--color-muted-soft);
-}
-@media (pointer: coarse) {
-    .admin-buton-compact { min-height: var(--control-h); }
-}
+.admin-buton-compact:disabled:not([aria-pressed='true'], :global(.activ)) { border-color: var(--color-border); background: var(--color-surface-strong); color: var(--color-muted-soft); }
+@media (pointer: coarse) { .admin-buton-compact { min-height: var(--control-h); } }

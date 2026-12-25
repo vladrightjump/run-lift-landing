@@ -2,7 +2,7 @@
      Erau doua butoane pe FIECARE rand, unul mereu dezactivat la capete, iar
      mutarea ultimului element pe primul loc cerea noua clicuri. */
   .admin-ordonabila { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
-  .admin-ordonabila-rand {
+  .admin-ordonabila-rand { border-radius: var(--radius-lg);
     display: flex; align-items: center; gap: var(--space-12);
     border: 1px solid var(--color-border); background: var(--color-surface);
     padding: var(--space-10) var(--space-14);

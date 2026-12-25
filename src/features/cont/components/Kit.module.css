@@ -2,20 +2,19 @@
 .grila, .coloana { display: grid; align-content: start; gap: 2.25rem; min-width: 0; }
 @media (min-width: 900px) { .grila { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-48); } }
 .pill { display: inline-flex; align-items: center; flex: none; min-height: 1.6rem; padding: var(--space-2) var(--space-10); border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-muted); font-size: var(--fs-sm); font-weight: 700; line-height: 1.2; white-space: nowrap; }
-.pill[data-tone=ok] { color: var(--color-accent); background: #c9f24b14; border-color: #c9f24b40; }
-.pill[data-tone=wait] { color: var(--color-warn); background: #f2b84b14; border-color: #f2b84b40; }
+.pill[data-tone=ok] { color: var(--color-ok); background: var(--color-ok-soft); border-color: transparent; }
+.pill[data-tone=wait] { color: var(--color-warn); background: var(--color-warn-soft); border-color: transparent; }
 .pill[data-tone=bad] { color: var(--color-danger-text); background: var(--color-danger-soft); border-color: transparent; }
 .sectiune { min-width: 0; }
-.sectiune h2 { margin: 0 0 var(--space-12); color: var(--color-text); font: 400 var(--fs-7xl)/1.15 var(--font-display); text-transform: uppercase; }
+.sectiune h2 { margin: 0 0 var(--space-12); color: var(--color-text); font: var(--display-weight) var(--fs-7xl)/1.15 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); }
 .sectiune h3 { margin: var(--space-20) 0 var(--space-4); color: var(--color-text); font-size: var(--fs-xl); }
 .sectiune p { margin: var(--space-6) 0; color: var(--color-text-soft); line-height: 1.5; }
 .rand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6) var(--space-14); flex-wrap: wrap; min-height: 3rem; padding: var(--space-10) 0; border-top: 1px solid var(--color-border); color: var(--color-text); line-height: 1.4; }
 .rand small { display: block; color: var(--color-muted); font-size: var(--fs-md); }
 .eroare { color: var(--color-danger-text); }
 .sectiune .eroare { color: var(--color-danger-text); }
-.reusit { color: var(--color-accent); }
-.sectiune .reusit { color: var(--color-accent); }
-.form { display: grid; gap: var(--space-16); margin-top: var(--space-8); --field-bg: var(--color-bg-deep); }
+.reusit, .sectiune .reusit { color: var(--color-ok); }
+.form { display: grid; gap: var(--space-16); margin-top: var(--space-8); }
 .campuri { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
 /* Pe telefon, butoanele stau unul sub altul, pe toată lățimea. */
 .actiuni { display: flex; flex-wrap: wrap; gap: var(--space-10); }

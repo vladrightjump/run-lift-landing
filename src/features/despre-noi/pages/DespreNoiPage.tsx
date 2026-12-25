@@ -1,13 +1,14 @@
 import shared5 from '../../../shared/ui/PublicControls.module.css';
 import shared4 from '../../../shared/ui/PublicSurface.module.css';
-import shared3 from '../../../shared/ui/PublicLayout.module.css';
 import shared2 from '../../../shared/ui/PublicMotion.module.css';
 import styles from './DespreNoiPage.module.css';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ABOUT_STORY, initialPageBlocks, isEditorialBlock, type SystemPageBlock } from '../../../shared/content/sitePages';
+import { Bara } from '../../../shared/ui/Bara';
 import { Button } from '../../../shared/ui/Button';
 import { Field, FormError } from '../../../shared/ui/Field';
 import { FormResult } from '../../../shared/ui/FormResult';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { CardAntrenament } from '../../antrenament';
@@ -182,7 +183,7 @@ export const DespreNoi = () => {
                 <li key={activitate.href}>
                   <h3>{activitate.titlu}</h3>
                   <p>{activitate.text}</p>
-                  <a href={activitate.href}>{activitate.link} →</a>
+                  <a className={styles.legatura} href={activitate.href}>{activitate.link} →</a>
                 </li>
               ))}
             </ul>
@@ -218,15 +219,15 @@ export const DespreNoi = () => {
           <div className={styles['dn-container']}>
             <SectionHead num={nr(block.kind)} hook="dn-section">Prima vizită</SectionHead>
             <div className={styles.intrebari}>
-              <details open>
+              <details open className={styles.intrebare}>
                 <summary>Cum rezerv o probă?</summary>
                 <p>Când înscrierile sunt deschise, apasă „Aleg ziua în Telegram”. În conversația privată cu botul apeși Start, citești condițiile, îți scrii numele și alegi o sesiune. Confirmarea și mesajul de reamintire vin în aceeași conversație.</p>
               </details>
-              <details>
+              <details className={styles.intrebare}>
                 <summary>Ce fac dacă mi se schimbă programul?</summary>
                 <p>Revino la confirmarea din Telegram. De acolo poți anula rezervarea și alege o altă zi disponibilă.</p>
               </details>
-              <details>
+              <details className={styles.intrebare}>
                 <summary>Cum intru în grup după probă?</summary>
                 <p>După ce organizatorul confirmă că ai participat, botul te întreabă dacă vrei să continui. Dacă alegi „Da, vreau să continui”, botul verifică cererea și îți trimite invitația în grupul de antrenament.</p>
               </details>
@@ -261,6 +262,7 @@ export const DespreNoi = () => {
                 {loc && (
                   <Button
                     size="small"
+                    variant="secondary"
                     href={loc.directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -300,7 +302,7 @@ export const DespreNoi = () => {
         </section>
       );
       case 'about-news': return (
-        <section className={styles['dn-section'] + ' ' + styles['dn-section-form']} data-css={"dn-section dn-section-form"} id="informatii">
+        <section className={styles['dn-section']} data-css={"dn-section dn-section-form"} id="informatii">
           <div className={styles['dn-form-grid']} data-css={"dn-form-grid"}>
             <div>
               <SectionHead num={nr(block.kind)} hook="dn-section">Vrei mai multe informații?</SectionHead>
@@ -386,11 +388,11 @@ export const DespreNoi = () => {
   };
 
   return (
-    <div className={`${styles['dn-root']} ${shared4['e3-grain']}`} data-css={"dn-root e3-grain"}>
+    <Pagina className={styles['dn-root']} data-css="dn-root">
       {/* Firul de progres al paginii, ca pe landing. Decorativ — dublează bara
           nativă de scroll, în culoarea brandului. */}
       <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
-      <header className={styles['dn-topbar']} data-css={"dn-topbar"}>
+      <Bara className={styles['dn-topbar']} data-css="dn-topbar">
         <a className={styles['dn-logo']} data-css={"dn-logo"} href="/">
           Run <span className={styles['dn-accent']} data-css={"dn-accent"}>+</span> Lift
         </a>
@@ -398,15 +400,11 @@ export const DespreNoi = () => {
         {setari.gata && hasSection('prima-vizita') && <a className={styles['dn-topbar-cta']} data-css="dn-topbar-cta" href="#prima-vizita">
           Vin prima dată <ArrowDownRightIcon size={18} weight="bold" aria-hidden="true" />
         </a>}
-      </header>
+      </Bara>
 
       <main>
-      <section className={styles['dn-hero']} data-css={"dn-hero"}>
-        <HeroFilm />
-        <div className={styles['dn-hero-fade']} data-css={"dn-hero-fade"} aria-hidden="true" />
-        <div aria-hidden="true" className={styles.cortina} />
-        {/* `e3-hero-copy` retrage textul la ieșirea din ecran. */}
-        <div className={styles['dn-hero-inner'] + ' ' + shared3['e3-hero-copy']} data-css={"dn-hero-inner e3-hero-copy"}>
+      <section data-css="dn-hero">
+        <div className={styles['dn-hero-inner']} data-css="dn-hero-inner">
           <p className={styles['dn-kicker']} data-css={"dn-kicker"}>Cine suntem</p>
           <h1 className={styles['dn-hero-title']} data-css={"dn-hero-title"}>
             {/* Cuvintele cresc din linia de bază prin mască, ca pe landing. */}
@@ -422,10 +420,11 @@ export const DespreNoi = () => {
             Facem antrenamente de grup în Chișinău. Alergăm împreună, apoi lucrăm la forță. Poți începe cu o sesiune de probă.
           </p>
           <a href={hasSection('program') ? '#program' : '/antrenament'} className={styles.programLink}>Vezi programul <ArrowDownRightIcon size={20} aria-hidden="true" /></a>
+          <HeroFilm />
         </div>
       </section>
 
-      <Marquee items={marquee(loc?.where ?? null)} />
+      <div className={styles.banda}><Marquee items={marquee(loc?.where ?? null)} /></div>
 
       {setari.gata && <PublishedPageBlocks blocks={blocks} renderSystem={renderSystem} />}
 
@@ -450,6 +449,6 @@ export const DespreNoi = () => {
           Confidențialitate
         </a>
       </footer>
-    </div>
+    </Pagina>
   );
 };

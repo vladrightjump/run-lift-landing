@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { PlusIcon } from '@phosphor-icons/react';
 import { Button } from '../../../../shared/ui/Button';
 import styles from './AdminAntrenamentTab.module.css';
+import { CampNumar } from '../../../../shared/ui/CampNumar';
 
 const numarIntreg = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
 const pozitiv = (value: string) => numarIntreg(value) && Number(value) > 0;
@@ -41,15 +42,15 @@ export const InserareBlocAntrenament = ({
       )}
       <label>
         {alergare ? 'Repetări' : 'Serii'}
-        <input ref={alergare ? primulCamp : undefined} type="number" min={1} step={1} inputMode="numeric" value={repetari} onChange={(e) => setRepetari(e.target.value)} />
+        <CampNumar ref={alergare ? primulCamp : undefined} min={1} step={1} inputMode="numeric" value={repetari} onChange={(e) => setRepetari(e.target.value)} />
       </label>
       <label>
         {alergare ? 'Distanță (m)' : 'Repetări'}
-        <input type="number" min={1} step={1} inputMode="numeric" value={cantitate} onChange={(e) => setCantitate(e.target.value)} />
+        <CampNumar min={1} step={1} inputMode="numeric" value={cantitate} onChange={(e) => setCantitate(e.target.value)} />
       </label>
       <label>
         Pauză (s)
-        <input type="number" min={0} step={1} inputMode="numeric" value={pauza} onChange={(e) => setPauza(e.target.value)} placeholder="Opțional" />
+        <CampNumar min={0} step={1} inputMode="numeric" value={pauza} onChange={(e) => setPauza(e.target.value)} placeholder="Opțional" />
       </label>
       <Button compact variant="ghost" onClick={adauga} data-css="admin-btn-ghost" disabled={!valid}>
         <PlusIcon size={16} aria-hidden="true" /> Inserează

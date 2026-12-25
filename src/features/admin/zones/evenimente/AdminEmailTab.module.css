@@ -1,5 +1,5 @@
 
-  .admin-email-unsub-tag {
+  .admin-email-unsub-tag { border-radius: var(--radius-pill);
     display: inline-block; margin-left: var(--space-8); padding: 1px var(--space-6);
     border: 1px solid var(--color-danger-soft); color: var(--color-danger);
     font-size: var(--fs-3xs); font-weight: 700;

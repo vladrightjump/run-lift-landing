@@ -7,6 +7,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Mesaj, type Raspuns } from './Mesaj';
 import kit from './Kit.module.css';
 import styles from './Recorduri.module.css';
+import { DateField } from '../../../shared/ui/DateField';
 
 export function Recorduri({ sursa, azi }: { sursa: Panou; azi: string }) {
   const [deschis, setDeschis] = useState(false);
@@ -44,7 +45,7 @@ export function Recorduri({ sursa, azi }: { sursa: Panou; azi: string }) {
       <SelectField compact label="Proba" name="proba" defaultValue="run_5k">{Object.entries(PROBE).map(([id, nume]) => <option key={id} value={id}>{nume}</option>)}</SelectField>
       <div className={kit.campuri}>
         <Field compact label="Timp" name="timp" placeholder="24:10" autoComplete="off" required maxLength={8} />
-        <Field compact label="Data" name="data" type="date" defaultValue={azi} min="2000-01-01" max={azi} required />
+        <DateField compact label="Data" name="data" defaultValue={azi} min="2000-01-01" max={azi} required />
       </div>
       <div className={kit.actiuni}>
         <Button compact size="large" type="submit" disabled={sursa.ocupat === 'dash_result_add'}>{sursa.ocupat === 'dash_result_add' ? 'Se salvează…' : 'Salvează rezultatul'}</Button>

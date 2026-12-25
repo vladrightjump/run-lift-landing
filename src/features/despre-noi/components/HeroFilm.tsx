@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { PauseIcon } from '@phosphor-icons/react/Pause';
 import { PlayIcon } from '@phosphor-icons/react/Play';
 import { HERO_POSTER, heroVideoSrc } from '../../../shared/lib/media';
-import layout from '../../../shared/ui/PublicLayout.module.css';
 import styles from './HeroFilm.module.css';
 
 export function HeroFilm() {
@@ -18,11 +17,11 @@ export function HeroFilm() {
     return () => preference.removeEventListener('change', update);
   }, []);
   return (
-    <>
+    <div className={styles.rama}>
       <img className={styles.poster} src={HERO_POSTER} alt="" />
       {!reduced && !failed && (
         <>
-          <video ref={video} className={styles.film + ' ' + layout['e3-hero-video']} data-css="dn-hero-video e3-hero-video"
+          <video ref={video} className={styles.film} data-css="dn-hero-video"
             autoPlay muted loop playsInline preload="metadata" poster={HERO_POSTER} aria-hidden="true"
             onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(true)}
             src={source} />
@@ -38,6 +37,6 @@ export function HeroFilm() {
           </button>
         </>
       )}
-    </>
+    </div>
   );
 }

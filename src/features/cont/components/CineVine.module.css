@@ -1,2 +1,2 @@
 .nume { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-12) 0 0; padding: 0; list-style: none; }
-.nume li { padding: var(--space-4) var(--space-12); border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-text); font-size: var(--fs-md); font-weight: 600; }
+.nume li { padding: var(--space-4) var(--space-12); border-radius: var(--radius-pill); background: var(--color-surface-hover); color: var(--color-text); font-size: var(--fs-md); font-weight: 600; }

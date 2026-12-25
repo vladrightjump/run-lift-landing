@@ -1,25 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <!-- Sursa lui og.png. Fără dată, ediție sau loc: imaginea rămâne live și între evenimente. -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#121410"/>
-      <stop offset="1" stop-color="#1A1D17"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-
-  <rect x="72" y="70" width="56" height="56" fill="#C9F24B"/>
-  <text x="100" y="109" font-family="Anton, Impact, sans-serif" font-size="28" text-anchor="middle" fill="#121410">RL</text>
-  <text x="148" y="109" font-family="Anton, Impact, sans-serif" font-size="30" letter-spacing="1.5" fill="#F1EFE6">RUN + LIFT</text>
-
-  <g font-family="Anton, Impact, sans-serif" font-size="132" fill="#F1EFE6">
-    <text x="68" y="274">ALERGI.</text>
-    <text x="68" y="404" fill="#C9F24B">RIDICI.</text>
-    <text x="68" y="534">REPEȚI.</text>
+  <rect width="1200" height="630" fill="#f3f4f5"/>
+  <g fill="none" stroke="#14171a" stroke-opacity=".25" stroke-width="2">
+    <circle cx="1200" cy="0" r="220"/><circle cx="1200" cy="0" r="268"/><circle cx="1200" cy="0" r="316"/><circle cx="1200" cy="0" r="364"/><circle cx="1200" cy="0" r="412"/>
   </g>
-
-  <g font-family="Archivo, Arial, sans-serif" font-weight="700" text-anchor="end">
-    <text x="1128" y="488" font-size="28" fill="#F1EFE6">Antrenamente în grup în Chișinău</text>
-    <text x="1128" y="530" font-size="28" fill="#C9F24B">runlift.md</text>
+  <circle cx="1200" cy="0" r="316" pathLength="360" fill="none" stroke="#ff4e17" stroke-width="13" stroke-linecap="round" stroke-dasharray="28 332" stroke-dashoffset="-112"/>
+  <g transform="translate(68.27 111.16) scale(0.05256)"><path fill="#14171a" d="M206 0H71V-715H361.4Q437.9 -715 495.6 -687.6Q553.3 -660.1 585.5 -611.1Q617.8 -562.2 617.8 -496.7Q617.8 -431.8 585.5 -382.5Q553.3 -333.3 495.6 -305.8Q437.9 -278.4 361.4 -278.4H196V-392.2H361.4Q416.7 -392.2 448.7 -420.1Q480.8 -448.1 480.8 -496.7Q480.8 -545.3 448.7 -573.2Q416.7 -601.2 361.4 -601.2H206ZM691.4 0H525.9L272.9 -333H427.6ZM1208.1 0H1077.1V-96L1076.1 -124V-503H1208.1ZM1083 -209.9 1109.6 -192Q1111.6 -130.2 1087.4 -83.5Q1063.2 -36.8 1018.5 -10.4Q973.7 16 913.6 16Q825.2 16 772.9 -36.7Q720.6 -89.4 720.6 -189.4V-503H852.6V-202.9Q852.6 -148.8 879.3 -121.2Q905.9 -93.6 951.6 -93.6Q985 -93.6 1013.1 -108.3Q1041.2 -123 1060.1 -149.3Q1079 -175.6 1083 -209.9ZM1773.9 0H1641.9V-290.7Q1641.9 -350.2 1615 -379.8Q1588.2 -409.4 1542.4 -409.4Q1510 -409.4 1481.1 -392.2Q1452.2 -375 1434.3 -338.8Q1416.4 -302.7 1416.4 -244.2V0H1284.4V-503H1415.4V-346.7H1398.7Q1407.7 -414.4 1436.3 -451.6Q1464.9 -488.8 1503.5 -503.9Q1542.2 -519 1580.5 -519Q1669.9 -519 1721.9 -463.8Q1773.9 -408.6 1773.9 -304.2ZM3259.9 0H2787V-715H2922V-116.6H3259.9ZM3442.4 0H3310.4V-503H3442.4ZM3376.1 -590.4Q3343.1 -590.4 3319.8 -612.6Q3296.5 -634.9 3296.5 -667Q3296.5 -700.6 3319.8 -722.8Q3343.1 -745 3375.9 -745Q3410.1 -745 3432.9 -722.7Q3455.7 -700.4 3455.7 -667.2Q3455.7 -634.9 3432.9 -612.6Q3410 -590.4 3376.1 -590.4ZM3715.2 0H3583.2V-579Q3583.2 -720 3724.2 -720H3840.3V-617.1H3769.5Q3740 -617.1 3727.6 -604.4Q3715.2 -591.8 3715.2 -561.7ZM3840.3 -396.6H3495.3V-503H3840.3ZM4215.9 0H4090.1Q4021.6 0 3987.3 -34.3Q3953 -68.6 3953 -137.1V-636H4085V-159.6Q4085 -132.5 4096.8 -120.2Q4108.6 -108 4135.4 -108H4215.9ZM4210.1 -396.6H3865.1V-503H4210.1Z"/><path fill="#ff4e17" d="M2494.9 -304.6H2047.1V-410.6H2494.9ZM2324 -133.7H2218V-581.5H2324Z"/></g>
+  <g font-family="'Wix Madefor Display', Arial, sans-serif" fill="#14171a">
+    <g font-size="128" font-weight="650" letter-spacing="-5.8"><text x="67" y="284">Alergi.</text><text x="67" y="412">Ridici.</text><text x="67" y="540">Repeți.</text></g>
+    <g font-size="28" font-weight="600" text-anchor="end"><text x="1128" y="500" fill="#565c62">Antrenamente în grup în Chișinău</text><text x="1128" y="542">runlift.md</text></g>
   </g>
 </svg>

@@ -14,7 +14,7 @@
   --block-button-text: var(--color-bg);
   background: var(--block-surface);
   border: 1px solid color-mix(in srgb, var(--block-text) 15%, transparent);
-  border-radius: var(--radius-md);
+  border-radius: var(--card-radius);
   color: var(--block-text);
   isolation: isolate;
   overflow: hidden;
@@ -38,26 +38,32 @@
   --block-button-text: var(--color-accent);
 }
 
+/* În tema „linii" cele trei fonduri sunt cerneala, albul și portocaliul. */
+:global([data-forma='linii']) .frame { --block-surface: var(--color-text); --block-text: var(--color-surface); --block-detail: var(--color-accent); --block-button: var(--color-accent); --block-button-text: var(--color-on-accent); }
+:global([data-forma='linii']) .frame[data-tone='light'] { --block-surface: var(--color-surface); --block-text: var(--color-text); --block-detail: var(--color-muted); --block-button: var(--color-text); --block-button-text: var(--color-surface); }
+:global([data-forma='linii']) .frame[data-tone='accent'] { --block-surface: var(--color-accent); --block-text: var(--color-text); --block-detail: var(--color-text); --block-button: var(--color-text); --block-button-text: var(--color-surface); }
+:global([data-forma='linii']) .frame[data-layout='poster'][data-has-image='true'] { --block-text: #fff; --block-detail: #fff; --block-button: var(--color-accent); --block-button-text: var(--color-on-accent); --color-bg-deep: var(--color-text); }
+
 .copy { padding: clamp(var(--space-20), 6cqw, 76px); min-width: 0; }
 .copy > h2 {
   font-family: var(--font-display);
   font-size: clamp(31px, 8cqw, 92px);
-  font-weight: 400;
+  font-weight: var(--display-weight);
   line-height: .97;
   margin: 0;
   max-width: 18ch;
   overflow-wrap: anywhere;
-  text-transform: uppercase;
+  text-transform: var(--display-case); letter-spacing: var(--display-spacing, normal);
   text-wrap: balance;
 }
 .eyebrow {
   color: var(--block-detail);
   font-size: clamp(10px, 1.7cqw, 13px);
-  font-weight: 800;
-  letter-spacing: .13em;
+  font-weight: 700;
+  letter-spacing: var(--label-spacing, .13em);
   margin: 0 0 var(--space-12);
   overflow-wrap: anywhere;
-  text-transform: uppercase;
+  text-transform: var(--label-case, uppercase);
 }
 .body {
   font-size: clamp(14px, 2cqw, 19px);
@@ -70,7 +76,7 @@
 .action {
   align-items: center;
   background: var(--block-button);
-  border-radius: var(--radius-sm);
+  border-radius: var(--button-radius, var(--radius-sm));
   color: var(--block-button-text);
   display: inline-flex;
   font-size: clamp(12px, 1.8cqw, 16px);
@@ -106,7 +112,7 @@ a.action:focus-visible { outline: 2px solid var(--block-text); outline-offset: 4
   z-index: -2;
 }
 .frame[data-layout='poster'][data-has-image='true']::after {
-  background: linear-gradient(25deg, rgb(12 14 10 / .98), rgb(12 14 10 / .48) 70%);
+  background: linear-gradient(25deg, var(--color-bg-deep), color-mix(in srgb, var(--color-bg-deep) 48%, transparent) 70%);
   content: '';
   inset: 0;
   position: absolute;

@@ -3,12 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 /**
- * Tema „Panoul" a adminului (R31, R32, R36; KTD2 din planul
- * docs/plans/2026-10-06-1331-feat-redesign-admin-panoul-plan.md).
+ * Tema adminului: paleta și litera site-ului (tema „linii" din `tokens.css`), cu densitatea,
+ * stările și butonul principal de cerneală adăugate pe rădăcina adminului.
  *
- * Ce păzește: adminul are valorile LUI pentru jetoanele comune, definite o singură
- * dată pe rădăcina adminului. Fără ele, o schimbare de culoare pe landing ar vopsi și
- * backoffice-ul — sau invers, tema luminoasă ar ajunge pe pagina publică.
+ * Ce păzește: o culoare de bază are o singură valoare, în `tokens.css`, iar ce adaugă
+ * adminul e definit o singură dată.
  *
  * Contrastul se calculează din valorile jetoanelor, nu din ochi: o pereche
  * text/suprafață sub 4.5:1 e o etichetă pe care organizatorul n-o citește în
@@ -37,7 +36,10 @@ for (const m of blocTema.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
   jetoane.set(m[1], [...(jetoane.get(m[1]) ?? []), m[2].trim()]);
 }
 const comune = readFileSync(resolve(__dirname, '../../src/shared/styles/tokens.css'), 'utf8');
-const publice = new Map([...comune.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+// Tema „linii" vine după cea închisă și o acoperă; panourile de cerneală sunt altă suprafață.
+const publice = new Map(
+  [...comune.replace(/\[data-fond='cerneala'\] \{[^}]*\}/, '').matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])
+);
 /** Valoarea din admin, urmată până la capăt când un jeton trimite la altul. */
 const val = (nume: string): string => {
   const valoare = jetoane.get(nume)?.[0] ?? publice.get(nume) ?? '';
@@ -56,7 +58,7 @@ const contrast = (a: string, b: string): number => {
   return (x + 0.05) / (y + 0.05);
 };
 
-describe('tema Panoul a adminului', () => {
+describe('tema adminului', () => {
   it('are un bloc de jetoane pe rădăcina adminului', () => {
     expect(blocTema).not.toBe('');
     expect(jetoane.size).toBeGreaterThan(20);
@@ -88,6 +90,9 @@ describe('tema Panoul a adminului', () => {
     ['--color-danger', '--color-danger-soft'],
     ['--color-warn', '--color-warn-soft'],
     ['--color-on-ink', '--color-ink'],
+    ['--color-ok', '--color-surface'],
+    ['--color-ok', '--color-ok-soft'],
+    ['--color-on-danger', '--color-danger-strong'],
   ])('textul %s pe %s are contrast de cel puțin 4.5:1', (text, fundal) => {
     expect(contrast(val(text), val(fundal))).toBeGreaterThanOrEqual(4.5);
   });
@@ -103,13 +108,11 @@ describe('tema Panoul a adminului', () => {
     expect(contrast(val(c), val(fundal))).toBeGreaterThanOrEqual(3);
   });
 
-  it('blocurile site-ului își păstrează tema publică în previzualizările din admin', () => {
-    const bloc = [...comune.matchAll(/:root, \[data-tema='public'\] \{([^}]*)\}/g)].map((m) => m[1]).join('\n');
-    const dinAdmin = [...jetoane.keys()].filter((nume) => publice.has(nume) && !nume.startsWith('--font-'));
-    expect(dinAdmin.filter((nume) => !bloc.includes(`${nume}:`))).toEqual([]);
-    for (const f of ['shared/ui/EditorialPageBlock', 'shared/ui/OnlineTrainingSection', 'features/antrenament/components/CardSaptamana']) {
-      expect(readFileSync(resolve(__dirname, `../../src/${f}.tsx`), 'utf8'), f).toContain('data-tema="public"');
-    }
+  it('paleta e cea a site-ului: adminul nu are altă valoare pentru o culoare de bază', () => {
+    const deBaza = ['--color-bg', '--color-surface', '--color-surface-hover', '--color-border', '--color-border-control',
+      '--color-text', '--color-text-soft', '--color-muted', '--color-accent', '--color-ok', '--color-warn', '--color-danger'];
+    expect(deBaza.filter((nume) => jetoane.has(nume))).toEqual([]);
+    expect(readFileSync(join(dirAdmin, 'components/RadacinaAdmin.tsx'), 'utf8')).toContain("dataset.forma = 'linii'");
   });
 
   it('are durate de mișcare și anulează mișcarea când sistemul o cere', () => {

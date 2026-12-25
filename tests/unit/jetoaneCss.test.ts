@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 
 const src = resolve(__dirname, '../../src');
 const JETOANE = 'shared/styles/tokens.css';
-/** Tema adminului: aceleași nume `--color-*`, cu valorile lui. */
+/** Ce adaugă adminul peste tema site-ului. */
 const TEMA_ADMIN = 'features/admin/components/RadacinaAdmin.module.css';
 
 const faraComentarii = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -59,7 +59,7 @@ export const tranzitiiFaraJeton = (css: string): string[] =>
 
 /** Umbrele care ridică o cutie. Libere: inelele și liniile `inset`, care desenează un contur. */
 export const umbreFaraJeton = (css: string): string[] =>
-  declaratii(css, 'box-shadow').flatMap((v) => v.split(/,(?![^(]*\))/)).map((v) => v.trim())
+  declaratii(css, 'box-shadow').flatMap((v) => v.split(/,(?![^()]*(?:\([^()]*\)[^()]*)*\))/)).map((v) => v.trim())
     .filter((v) => !/^(?:none|inherit|inset\b.*|var\(.*\)|0 0 0 .*)$/.test(v));
 
 const PRAGURI = [480, 640, 760, 900, 1100];
@@ -77,14 +77,10 @@ const abateri = (cauta: (css: string) => string[], fara: string[]): Record<strin
     [...stiluri].filter(([f]) => !fara.includes(f)).map(([f, css]) => [f, cauta(css)] as const).filter(([, g]) => g.length)
   );
 
-/** O strălucire, o scenă de film și trei umbre orientate după locul lor. */
+/** Două umbre orientate după locul lor. */
 const UMBRE_UNICE = {
-  'features/admin/components/InvelisEditare.module.css': ['0 -10px 28px rgba(40, 44, 20, 0.14)'],
-  'features/admin/zones/site/AdminPagesTab.module.css': ['0 1px 3px rgb(0 0 0 / .12)'],
-  'features/antrenament/components/OnlineProgramReader.module.css': ['0 14px 55px #0008'],
   'features/landing/components/TopBar.module.css': ['0 10px 30px rgba(0,0,0,0.5)'],
   'features/reels/components/ReelsRail.module.css': ['0 24px 48px -12px rgba(10, 14, 8, 0.7)'],
-  'shared/ui/CadruScurt.module.css': ['0 0 24px 4px rgba(201,242,75,0.22)'],
 };
 
 /** Lățimea la care un conținut anume nu mai încape; cele sub 420px sunt telefoanele foarte înguste. */
@@ -100,31 +96,12 @@ const PRAGURI_UNICE = {
   'shared/ui/OnlineTrainingSection.module.css': ['560px'],
 };
 
-/**
- * `AdminPagesTab`, `GroupHomeEditor` și `ScenaGiveaway` desenează site-ul public în
- * miniatură, pe tema luminoasă a adminului. Celelalte au o nuanță proprie, folosită o dată.
- */
+/** Nuanțe folosite o singură dată: treptele de gri ale graficelor și lumina de pe paginile evenimentului. */
 const CULORI_UNICE = {
-  'features/admin/zones/site/AdminPagesTab.module.css': [
-    '#151811', '#1c2017', '#1c2215', '#21251c', '#272b22', '#333b2b', '#3a4431', '#434b37', '#555d49',
-    '#9aab80', '#a6ae98', '#aaaf9d', '#bac2af', '#c7cbbc', '#eeefe6', '#f1efe6',
-  ],
-  'features/admin/zones/site/GroupHomeEditor.module.css': ['#121410'],
-  'features/admin/zones/site/ScenaGiveaway.module.css': [
-    '#171a12', '#171a15', '#21271a', '#252f1b', '#333a2a', '#353930', '#495536', '#69705e', '#69774c',
-    '#b6bab0', '#f4f4ed', '#ffb9aa',
-  ],
-  'features/admin/zones/statistici/Grafice.module.css': ['#a3c24a'],
-  'features/antrenament/components/OnlineProgramReader.module.css': [
-    '#151811', '#21271b', '#444b38', '#c4c8b8', '#d4ff3f', '#f2f2e8',
-  ],
   // Fazele somnului și treptele efortului: culori de date, folosite numai în graficele tabului.
-  'features/sanatate/components/TabSanatate.module.css': ['#6f872b', '#98b73a', '#a3a898', '#a5c740', '#e6ff9a'],
+  'features/sanatate/components/TabSanatate.module.css': ['#5b636b', '#6d757d', '#b9bec4'],
   'features/trial/components/TrialTraining.module.css': ['#c7e78e', '#d6efa9', '#e5ffb9'],
-  'shared/ui/AccessLayout.module.css': ['#22251e', '#42473b'],
   'shared/ui/EditorialPageBlock.module.css': ['#354410', '#4a5a22'],
-  'shared/ui/OnlineTrainingSection.module.css': ['#141610', '#222719', '#d2d6c7', '#e3ff79'],
-  'shared/ui/ToastAdmin.module.css': ['#ff8f80'],
 };
 
 describe('stilurile folosesc jetoanele comune', () => {
@@ -134,10 +111,7 @@ describe('stilurile folosesc jetoanele comune', () => {
   });
 
   it('spațierea vine din `--space-*`', () => {
-    expect(abateri((css) => spatiiFaraJeton(css, TREPTE), [JETOANE])).toEqual({
-      // Marginea dintre buton și capătul comutatorului: 36 × 22px cu un buton de 16px.
-      'features/admin/zones/antrenamente/EcranConturi.module.css': ['3px'],
-    });
+    expect(abateri((css) => spatiiFaraJeton(css, TREPTE), [JETOANE])).toEqual({});
   });
 
   it('colțurile vin din `--radius-*`', () => {
@@ -164,10 +138,6 @@ describe('stilurile folosesc jetoanele comune', () => {
     expect(abateri((css) => [...new Set(culoriOpace(css))].sort(), [JETOANE, TEMA_ADMIN])).toEqual(CULORI_UNICE);
   });
 
-  /**
-   * Adminul are paleta lui și nu citește jetoanele publice (`temaAdmin.test.ts`), deci
-   * previzualizările site-ului din admin scriu culorile publice ca valori.
-   */
   it('o culoare care are jeton nu se scrie de mână', () => {
     const paleta = (css: string) =>
       new Set([...css.matchAll(/--color-[\w-]+:\s*(#[0-9a-fA-F]{3,8})\b/g)].map((m) => m[1].toLowerCase()));
@@ -177,7 +147,7 @@ describe('stilurile folosesc jetoanele comune', () => {
     expect(admin.size).toBeGreaterThan(0);
     const gasite = [...stiluri]
       .filter(([f]) => f !== JETOANE && f !== TEMA_ADMIN)
-      .map(([f, css]) => [f, culoriCuJeton(css, f.startsWith('features/admin/') ? admin : publica)] as const)
+      .map(([f, css]) => [f, culoriCuJeton(css, new Set([...publica, ...(f.startsWith('features/admin/') ? admin : [])]))] as const)
       .filter(([, g]) => g.length);
     expect(Object.fromEntries(gasite), 'Folosește jetonul `--color-*`').toEqual({});
   });
@@ -195,26 +165,24 @@ describe('stilurile folosesc jetoanele comune', () => {
 });
 
 /**
- * Un nume, două teme: `tokens.css` are valorile publice, tema adminului pe ale lui. O
- * componentă comună arată corect în ambele doar dacă fiecare nume are ambele valori.
+ * Un nume, două teme: cea închisă, a paginilor de eveniment, și „linii", a restului. O
+ * componentă comună arată corect în ambele doar dacă fiecare culoare are ambele valori.
  */
 describe('numele comune și temele lor', () => {
   const declarate = (css: string) => new Map([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const [inchisa, restul] = jetoane.split(/:root:has\(\[data-forma='linii'\]\)/);
+  const linii = declarate(restul.split('}')[0]);
   const publice = declarate(jetoane);
   const admin = declarate(stiluri.get(TEMA_ADMIN)!);
   const cerute = (css: string) => [...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
-  /** Nuanțe fără pereche în tema luminoasă. Niciun stil al adminului nu le cere. */
-  const DOAR_PUBLICE = ['--color-bg-deep', '--color-text-bright', '--color-accent-dim'];
 
   it('numele vechi nu se întorc', () => {
     expect(abateri((css) => css.match(/--(?:e3|pa)-[\w-]+/g) ?? [], [])).toEqual({});
   });
 
-  it('fiecare culoare și umbră publică are valoarea ei în admin', () => {
-    const fara = [...publice.keys()].filter((nume) => /^--(color|shadow)-/.test(nume) && !admin.has(nume));
-    expect(fara).toEqual(DOAR_PUBLICE);
-    const inAdmin = abateri((css) => cerute(css).filter((nume) => DOAR_PUBLICE.includes(nume)), [JETOANE]);
-    expect(Object.keys(inAdmin).filter((f) => f.startsWith('features/admin/'))).toEqual([]);
+  it('fiecare culoare și umbră a temei închise are valoarea ei în „linii”', () => {
+    const fara = [...declarate(inchisa).keys()].filter((nume) => /^--(color|shadow)-/.test(nume) && !linii.has(nume));
+    expect(fara).toEqual([]);
   });
 
   it('un nume definit doar în admin nu e cerut de paginile publice', () => {
@@ -225,7 +193,7 @@ describe('numele comune și temele lor', () => {
 
   /** Pe `<body>`, ferestrele puse direct în el primesc tema; pe `<html>` ar rămâne și după ieșirea din admin. */
   it('tema adminului nu ajunge pe `<html>`', () => {
-    const selector = /([^{}]+)\{[^{}]*--color-bg:/.exec(stiluri.get(TEMA_ADMIN)!)![1].trim();
+    const selector = /([^{}]+)\{[^{}]*--color-ink:/.exec(stiluri.get(TEMA_ADMIN)!)![1].trim();
     expect(selector).toBe(':global(html.admin-pagina) body, .admin-app');
   });
 });

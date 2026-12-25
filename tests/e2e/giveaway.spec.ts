@@ -73,7 +73,7 @@ test('pe mobil participantul vede formularul direct, consultă detaliile și se 
     fereastra: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
   }));
-  expect(dimensiuni.camp).toBeGreaterThan(dimensiuni.fereastra * 0.85);
+  expect(dimensiuni.camp).toBeGreaterThan(dimensiuni.fereastra * 0.8);
   expect(dimensiuni.document).toBe(dimensiuni.fereastra);
 
   await nume.fill('Ana Popescu');

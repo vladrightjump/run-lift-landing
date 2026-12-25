@@ -2,7 +2,7 @@
 .trial-training * { box-sizing: border-box; }
 .trial-training {
   position: relative;
-  width: min(1240px, calc(100% - 48px));
+  width: min(var(--frame, 1240px), 100% - 2 * var(--gutter, 24px));
   margin: var(--space-48) auto;
   padding: clamp(var(--space-24), 4vw, 56px);
   display: grid;
@@ -11,7 +11,7 @@
   gap: var(--space-40);
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-accent-dim);
+  border: 1px solid var(--color-accent-dim); border-radius: var(--card-radius);
   text-align: left;
   /* Verdele probei e mai stins decât accentul site-ului, deci nu trece pe el. */
   --proba-verde: #c7e78e;
@@ -19,10 +19,10 @@
   --proba-verde-focus: #e5ffb9;
 }
 .trial-training-label { margin: 0 0 var(--space-12); color: var(--proba-verde); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; }
-.trial-training :is(h2, h3) { margin: 0 0 var(--space-16); font: inherit; font-size: clamp(28px, 3vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; }
+.trial-training :is(h2, h3) { margin: 0 0 var(--space-16); font: var(--card-title, 700 clamp(28px, 3vw, 44px)/1.08 var(--font-body)); letter-spacing: var(--card-title-spacing, -.035em); text-transform: var(--card-title-case, none); }
 .trial-training-copy > p:not(.trial-training-label) { margin: 0; color: var(--color-text-soft); font-size: var(--fs-xl); line-height: 1.65; max-width: 58ch; }
 .trial-training-actions { min-width: 0; }
-.trial-training-button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); padding: var(--space-20) var(--space-24); background: var(--proba-verde); color: var(--color-on-accent); text-decoration: none; font-weight: 700; line-height: 1.4; }
+.trial-training-button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); padding: var(--space-20) var(--space-24); border-radius: var(--button-radius, 0); background: var(--proba-verde); color: var(--color-on-accent); text-decoration: none; font-weight: 700; line-height: 1.4; }
 .trial-training-button:hover { background: var(--proba-verde-hover); }
 .trial-training a:focus-visible { outline: 3px solid var(--proba-verde-focus); outline-offset: 5px; }
 .trial-training-actions p { font-size: var(--fs-xs); line-height: 1.6; color: var(--color-text-soft); margin: var(--space-12) 0 0; }
@@ -37,3 +37,9 @@
 .detalii:empty { display: none; }
 .detalii dt { color: var(--color-text-soft); font-size: var(--fs-md); }
 .detalii dd { margin: var(--space-4) 0 0; }
+
+/* Tema „linii": butonul e portocaliu, iar cerneala trece prin el ca prin butonul comun. */
+:global([data-forma='linii']) .trial-training { --proba-verde: var(--color-accent); --proba-verde-hover: var(--color-text); --proba-verde-focus: var(--color-text); }
+:global([data-forma='linii']) .trial-training-label { color: var(--color-muted); font-size: var(--fs-lg); font-weight: 600; letter-spacing: normal; text-transform: none; }
+:global([data-forma='linii']) .trial-training-actions p { font-size: var(--fs-md); }
+:global([data-forma='linii']) .trial-training-button:hover { color: var(--color-surface); }

@@ -29,7 +29,7 @@ export const CardSaptamana = ({
     continut.mod === 'faze' && cheie !== 'notite' && continut.faze[cheie]
   );
   return (
-    <article className={className ? `${styles.card} ${className}` : styles.card} data-tema="public" data-structurat={continut.mod === 'faze' || undefined}>
+    <article className={className ? `${styles.card} ${className}` : styles.card} data-structurat={continut.mod === 'faze' || undefined}>
       <div className={styles.interior}>
         <p className={styles.eticheta}>Săptămâna {numar}</p>
         <Titlu className={styles.titlu}>{titlu}</Titlu>
