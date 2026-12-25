@@ -1,19 +1,24 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'npm:jose@6.3.1';
 
 const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
-const origin = 'https://parktraining.fit';
-const headers = {
+// Adresa veche rămâne permisă pentru paginile deschise înainte de mutare.
+const origins = ['https://runlift.md', 'https://parktraining.fit'];
+const headersFor = (origin: string) => ({
   'Access-Control-Allow-Origin': origin,
+  Vary: 'Origin',
   'Access-Control-Allow-Headers': 'content-type, apikey',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Cache-Control': 'no-store',
-};
+});
 type Identity = { p_kind: string; p_nonce: string; p_subject: string; p_email: string };
 
 export function handler(client: string, exchange: (args: Identity) => Promise<unknown>, getKey: JWTVerifyGetKey = keys) {
   return async (request: Request) => {
+    const origin = request.headers.get('origin') ?? '';
+    const known = origins.includes(origin);
+    const headers = headersFor(known ? origin : origins[0]);
     const fail = (status: number) => Response.json({ error: 'signin_failed' }, { headers, status });
-    if (request.headers.get('origin') !== origin) return fail(403);
+    if (!known) return fail(403);
     if (request.method === 'OPTIONS') return new Response(null, { headers, status: 204 });
     if (request.method !== 'POST' || !request.headers.get('content-type')?.startsWith('application/json')) return fail(400);
     if (!client) return fail(503);

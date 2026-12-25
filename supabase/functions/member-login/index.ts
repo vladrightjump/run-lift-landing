@@ -1,4 +1,4 @@
-import { handler } from "./handler.ts";
+import { handler, hosts } from "./handler.ts";
 
 const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -31,7 +31,7 @@ Deno.serve(handler({
     );
     if (!response.ok) return false;
     const result = await response.json();
-    return result.success === true && result.hostname === "parktraining.fit";
+    return result.success === true && hosts.includes(result.hostname);
   },
   exchange: (args) => rpc("password_exchange", args),
   attach: (args) => rpc("member_email_exchange", args),
@@ -42,7 +42,7 @@ Deno.serve(handler({
       ? "Confirmă adresa de email"
       : "Resetează parola";
     const message = purpose === "existing"
-      ? "Intră în cont cu parola ta sau alege „Ai uitat parola?” pe https://parktraining.fit/cont."
+      ? "Intră în cont cu parola ta sau alege „Ai uitat parola?” pe https://runlift.md/cont."
       : "Codul tău de verificare este " + code +
         ". Expiră în 10 minute. Nu îl transmite nimănui.";
     const response = await fetch("https://api.resend.com/emails", {

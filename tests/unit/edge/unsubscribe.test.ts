@@ -82,7 +82,7 @@ describe('GET — navigare umană', () => {
     const res = await f.cheama(cerere('GET', TOKEN));
     expect(res.status).toBe(302);
     expect(res.headers.get('Location')).toBe(
-      `https://parktraining.fit/unsubscribe?token=${TOKEN}`
+      `https://runlift.md/unsubscribe?token=${TOKEN}`
     );
     expect(f.catre(RPC)).toHaveLength(0);
   });
@@ -90,7 +90,7 @@ describe('GET — navigare umană', () => {
   it('fără token duce tot la pagină, fără parametru gol', async () => {
     const f = await incarca();
     const res = await f.cheama(cerere('GET'));
-    expect(res.headers.get('Location')).toBe('https://parktraining.fit/unsubscribe');
+    expect(res.headers.get('Location')).toBe('https://runlift.md/unsubscribe');
   });
 
   it('un token cu caractere ciudate e encodat, nu concatenat', async () => {
@@ -98,7 +98,7 @@ describe('GET — navigare umană', () => {
     const res = await f.cheama(cerere('GET', 'a%20b%26c=d'));
     const location = res.headers.get('Location')!;
     expect(new URL(location).searchParams.get('token')).toBe('a b&c=d');
-    expect(location.startsWith('https://parktraining.fit/unsubscribe?token=')).toBe(true);
+    expect(location.startsWith('https://runlift.md/unsubscribe?token=')).toBe(true);
   });
 });
 

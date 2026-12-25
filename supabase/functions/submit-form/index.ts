@@ -81,14 +81,15 @@ const MIN_FORM_MS = 3_000;
 // Listăm și dev server-ul Vite, altfel formularele nu se pot testa local.
 //
 // Preview-urile Vercel NU sunt aici, deliberat. `redirectCanonic` mută
-// vizitatorul pe parktraining.fit DOAR de pe producție (`env !== 'production'
+// vizitatorul pe runlift.md DOAR de pe producție (`env !== 'production'
 // → null`, vezi src/shared/lib/canonicalHost.ts), deci un preview rămâne pe
 // `*.vercel.app` și formularele lui primesc refuz de CORS. Consecința, scrisă
 // pe față: formularele se testează local sau pe producție, nu pe preview.
 // Alternativa ar fi un pattern `*.vercel.app` aici plus cheia Turnstile în
 // scope-ul Preview din Vercel — mai multă suprafață pentru un mediu pe care
 // oricum nu-l folosim la înscrieri reale.
-const ORIGINI = ["https://parktraining.fit", "http://localhost:5173"];
+// parktraining.fit rămâne permis pentru paginile deschise înainte de mutare.
+const ORIGINI = ["https://runlift.md", "https://parktraining.fit", "http://localhost:5173"];
 
 const corsFor = (req: Request): Record<string, string> => {
   const origin = req.headers.get("origin") ?? "";

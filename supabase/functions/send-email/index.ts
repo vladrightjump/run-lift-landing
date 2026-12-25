@@ -34,7 +34,7 @@
 // jurnalul, `mesaj.ts` textul și HTML-ul, `trimitere.ts` apelul spre Resend, iar fiecare
 // mod stă în `moduri/`.
 
-import { CORS, json, RESEND_API_KEY, type Mod, type Payload } from "./baza.ts";
+import { CORS, json, origineaPentru, RESEND_API_KEY, type Mod, type Payload } from "./baza.ts";
 import { access } from "./moduri/access.ts";
 import { admin } from "./moduri/admin.ts";
 import { alerta } from "./moduri/alert.ts";
@@ -59,7 +59,7 @@ const MODURI = new Map<unknown, Mod>([
   ["broadcast", broadcast],
 ]);
 
-Deno.serve(async (req: Request) => {
+const raspunde = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
 
@@ -81,4 +81,10 @@ Deno.serve(async (req: Request) => {
 
   const trimite = MODURI.get(mode);
   return trimite ? trimite(payload, req) : json(400, { error: "unknown_mode" });
+};
+
+Deno.serve(async (req: Request) => {
+  const res = await raspunde(req);
+  res.headers.set("Access-Control-Allow-Origin", origineaPentru(req));
+  return res;
 });

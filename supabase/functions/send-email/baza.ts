@@ -15,10 +15,19 @@ export const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 // Tabelele/funcțiile Run + Lift stau în schema `runlift` a proiectului ironworks-gym.
 const DB_SCHEMA = Deno.env.get("DB_SCHEMA") ?? "runlift";
 
+// Adresa veche rămâne permisă pentru paginile deschise înainte de mutare.
+const ORIGINI = ["https://runlift.md", "https://parktraining.fit"];
+
+export const origineaPentru = (req: Request): string => {
+  const origin = req.headers.get("origin") ?? "";
+  return ORIGINI.includes(origin) ? origin : ORIGINI[0];
+};
+
 export const CORS = {
   // Doar site-ul propriu poate apela din browser. Apelurile server-side
   // (curl, cron) nu trec prin CORS, deci broadcast-ul manual merge în continuare.
-  "Access-Control-Allow-Origin": "https://parktraining.fit",
+  "Access-Control-Allow-Origin": ORIGINI[0],
+  Vary: "Origin",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-broadcast-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };

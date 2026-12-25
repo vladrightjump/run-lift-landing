@@ -21,7 +21,7 @@ const KEY =
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
   Deno.env.get("SUPABASE_ANON_KEY")!;
 const DB_SCHEMA = Deno.env.get("DB_SCHEMA") ?? "runlift";
-const PAGE = "https://parktraining.fit/unsubscribe";
+const PAGE = "https://runlift.md/unsubscribe";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",

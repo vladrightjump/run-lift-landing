@@ -93,7 +93,7 @@ async function trimiteCuReincercare(
 }
 
 const linkDezabonarePagina = (token?: string): string | undefined =>
-  token ? `https://parktraining.fit/unsubscribe?token=${token}` : undefined;
+  token ? `https://runlift.md/unsubscribe?token=${token}` : undefined;
 
 const linkDezabonareApi = (supabaseUrl: string, token?: string): string | undefined =>
   token ? `${supabaseUrl}/functions/v1/unsubscribe?token=${token}` : undefined;
@@ -167,7 +167,7 @@ export async function anunt(
       deps,
       { to: testTo, subject: `[TEST] ${subject}`, text: body },
       badge,
-      "https://parktraining.fit/unsubscribe",
+      "https://runlift.md/unsubscribe",
       `${deps.supabaseUrl}/functions/v1/unsubscribe`
     );
     await deps.logSends([
