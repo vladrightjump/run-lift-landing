@@ -20,6 +20,7 @@ import { plusZile, urmatorulSondaj } from './sondaj';
 import { zileAnulate } from './model';
 import { stareBot } from './stareBot';
 import { useSala } from './useSala';
+import { useNow } from '../../../../shared/lib/useNow';
 import { Button } from '../../../../shared/ui/Button';
 
 type Props = {
@@ -40,6 +41,7 @@ type Props = {
  */
 export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
   const { date, eroare, ocupat, fa } = useSala();
+  const acum = new Date(useNow(30_000));
   const salvat = date ? dinServer(date.config) : null;
   const [trialDirty, setTrialDirty] = useState(false);
   const [ciorna, setCiorna] = useState<SalaConfig | null>(null);
@@ -84,10 +86,10 @@ export const EcranBot = ({ inregistreazaGardaIesire }: Props) => {
   const activi = date.membri.filter(m => m.status === 'active' && m.telegram_membership === 'in_group');
   const mesajeActive = activi.filter(m => m.bot_dm_enabled && m.telegram_user_id).length;
   const probleme = problemeConfig(forma);
-  const stare = stareBot(date.config?.enabled ?? null, date.comenzi, new Date());
+  const stare = stareBot(date.config?.enabled ?? null, date.comenzi, acum);
   const anulate = zileAnulate(date);
-  const sondaj = urmatorulSondaj(salvat.poll_days, salvat.poll_time, new Date(), anulate);
-  const exempluData = urmatorulSondaj(forma.poll_days, forma.poll_time, new Date())?.antrenament ?? date.azi;
+  const sondaj = urmatorulSondaj(salvat.poll_days, salvat.poll_time, acum, anulate);
+  const exempluData = urmatorulSondaj(forma.poll_days, forma.poll_time, acum)?.antrenament ?? date.azi;
   // O comandă la fel, încă în așteptare: a doua apăsare n-ar trimite nimic în plus.
   const inAsteptare = new Set(date.comenzi.filter((c) => c.status === 'pending').map((c) => c.action));
   // „Trimite acum" e mereu despre antrenamentul de mâine (ziua de la Chișinău).

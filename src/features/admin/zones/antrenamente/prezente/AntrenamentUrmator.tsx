@@ -2,6 +2,7 @@ import sharedSala from '../SalaStyles.module.css';
 import adminStyles from '../../../components/AdminStyles.module.css';
 import styles from '../EcranPrezente.module.css';
 import { Button } from '../../../../../shared/ui/Button';
+import { useNow } from '../../../../../shared/lib/useNow';
 import type { SalaAntrenament, SalaDate, SalaMembru } from '../api';
 import type { FiltruUrmatorul } from '../filtruUrmatorul';
 import { cineVine, deMarcatDeMana, zileAnulate } from '../model';
@@ -28,12 +29,13 @@ type PropsUrmator = {
 
 /** Cine vine la antrenamentul următor: cifrele mari, apoi numele, cu corectura lângă fiecare. */
 export const AntrenamentUrmator = ({ date, antrenament: a, filtru, onFiltru, ocupat, onMarcheaza, onAnuleaza }: PropsUrmator) => {
+  const acum = useNow(30_000);
   const c = cineVine(date, a.id);
   const arata = (lista: FiltruUrmatorul) => filtru === 'toti' || filtru === lista;
   const sondaj = a.poll_sent
     ? 'Sondajul a plecat în grup.'
     : (() => {
-        const s = urmatorulSondaj(date.config?.poll_days, date.config?.poll_time, new Date(), zileAnulate(date));
+        const s = urmatorulSondaj(date.config?.poll_days, date.config?.poll_time, new Date(acum), zileAnulate(date));
         return s && s.antrenament === a.session_date ? frazaSondaj(s) : 'Sondajul n-a plecat încă.';
       })();
 
@@ -115,7 +117,8 @@ export const AntrenamentUrmator = ({ date, antrenament: a, filtru, onFiltru, ocu
 
 /** Fără antrenament creat: botul îl creează când trimite sondajul. */
 export const FaraAntrenament = ({ date }: { date: SalaDate }) => {
-  const s = urmatorulSondaj(date.config?.poll_days, date.config?.poll_time, new Date(), zileAnulate(date));
+  const acum = useNow(30_000);
+  const s = urmatorulSondaj(date.config?.poll_days, date.config?.poll_time, new Date(acum), zileAnulate(date));
   return (
     <section className={styles['admin-sala-urmator']} data-css="admin-sala-urmator" aria-labelledby="sala-urmator">
       <p className={styles['admin-saptamanal-eticheta']} data-css="admin-saptamanal-eticheta">Antrenamentul următor</p>

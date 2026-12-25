@@ -81,8 +81,8 @@ jobs:
     if: ${{ !cancelled() && needs.reuse.outputs.ok != 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           # Același Node peste tot: local (fnm/nvm citesc `.nvmrc`), aici, pe
           # Vercel și pe Railway (`engines` = 24.x). LTS-ul curent.
@@ -126,8 +126,8 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -139,7 +139,7 @@ jobs:
           --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
           --reporter=default --reporter=blob
           --outputFile.blob=.vitest-reports/blob-${{ matrix.shard }}.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vitest-blob-${{ matrix.shard }}
           path: .vitest-reports/
@@ -154,13 +154,13 @@ jobs:
     if: ${{ !cancelled() && needs.unit-shard.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: vitest-blob-*
           path: .vitest-reports
@@ -184,8 +184,8 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -204,7 +204,7 @@ jobs:
       # sunt urmele scrise de `trace: 'on-first-retry'`, în `test-results/`.
       - name: Urmele Playwright, la eșec
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-traces-${{ matrix.shard }}
           path: test-results/
@@ -221,8 +221,8 @@ jobs:
     env:
       VITE_MEMBER_ACCOUNTS: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -243,7 +243,7 @@ jobs:
 
       - name: Urmele Playwright, la eșec
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-traces-variante
           path: test-results/
@@ -296,8 +296,8 @@ jobs:
       run:
         working-directory: bot
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -359,7 +359,7 @@ jobs:
       # `vercel.json` (din care citește CSP-ul așteptat). Un checkout parțial
       # e destul — și nu există `setup-node`, pentru că scriptul e Node pur,
       # iar runner-ul vine deja cu Node 20+.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             scripts/check-live-deploy.mjs

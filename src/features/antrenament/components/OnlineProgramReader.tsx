@@ -1,5 +1,6 @@
 import type { WorkoutResult } from '../../../shared/lib/member';
 import { useEffect, useId, useState } from 'react';
+import { useNow } from '../../../shared/lib/useNow';
 import { parseProgramDate, programWeekdayIndex, programWeekdays, validProgramDate, type OnlineProgram } from '../data/onlineProgram';
 import { ProgramStartPicker, ProgramWeekPicker } from './OnlineProgramPickers';
 import { WorkoutBlock } from './WorkoutBlock';
@@ -100,7 +101,7 @@ function TrainingLog({ storageKey, session, day, journal }: {
 
 export function OnlineProgramReader({ program, preview = false, journal }: { program: OnlineProgram; journal?: Journal; preview?: boolean }) {
   const titleId = useId();
-  const today = todayFormat.format(new Date());
+  const today = todayFormat.format(useNow(60_000));
   const [start, setStart] = useState(() => {
     if (journal) return journal.start;
     if (preview) return program.sourceStart || today;
