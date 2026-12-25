@@ -36,11 +36,11 @@ describe('zilele de la ceas', () => {
     expect(pulsMaxim([inima(180), inima(150)])).toBeNull();
     expect(pulsMaxim([inima(180), inima(150), inima(120)])).toBe(180);
     const cu = (n: number) => zilele({ days: [], workouts: Array.from({ length: n }, (_, k) =>
-      ({ id: String(k), day: AZI_ISO, start: 600 + k * 60, sport: 100, seconds: 600, meters: null, bpm: null, group: false, heart: [100, 100, 150, 180] })) }, AZI_ISO)[AZI];
+      ({ id: String(k), day: AZI_ISO, start: 600 + k * 60, sport: 100, seconds: 600, meters: null, bpm: null, group: false, heart: [100, 100, 150, 180], details: null })) }, AZI_ISO)[AZI];
     expect(cu(2).efort).toEqual([0, 0, 0]);
     expect(cu(3).efort).toEqual([15, 7.5, 7.5]);
     expect(procente([15, 7.5, 7.5])).toEqual([50, 25, 25]);
-    expect(procente([1, 1, 1])).toEqual([33, 34, 33]);
+    expect(procente([1, 1, 1])).toEqual([34, 33, 33]);
     expect(procente([0, 0, 0])).toEqual([0, 0, 0]);
   });
 
@@ -56,7 +56,7 @@ describe('cadranul', () => {
   const noapte = { minutes: 420, deep: 20, light: 55, rem: 25, awake: 5, from: -40, to: 390, stages: [[-40, 30, 'light'], [30, 90, 'deep'], [90, 390, 'rem']] as [number, number, 'light'][] };
   const zile = zilele({
     days: [ziCeas('2026-10-06', { heart: Array(144).fill(55) as number[] }), ziCeas(AZI_ISO, { sleep: noapte })],
-    workouts: [{ id: '1', day: '2026-10-06', start: 600, sport: 100, seconds: 1800, meters: 5000, bpm: 140, heart: [130, null], group: false }],
+    workouts: [{ id: '1', day: '2026-10-06', start: 600, sport: 100, seconds: 1800, meters: 5000, bpm: 140, heart: [130, null], group: false, details: null }],
   }, AZI_ISO);
   const [ieri, azi] = zile.slice(-2);
 
@@ -108,11 +108,11 @@ describe('textele zilei', () => {
     expect(titlulZilei(cu({ ...bine, somn: sus + 30 }), AZI, true).titlu).toBe('Ai dormit mai mult ca de obicei');
     const obosit = cu({ ...bine, somn: 240, hrv: 20 });
     expect([titlulZilei(obosit, AZI, true).titlu, stareaDeStart(obosit, AZI)]).toEqual(['O zi bună pentru ceva ușor', 0]);
-    expect(titlulZilei(cu({ somn: 432, puls: null, hrv: 61 }), AZI, true).rezumat).toBe('7 h 12 de somn, HRV 61 ms.');
+    expect(titlulZilei(cu({ somn: 432, puls: null, hrv: 61, cifre: {} }), AZI, true).rezumat).toBe('7 h 12 de somn, HRV 61 ms.');
   });
 
   it('spune ce lipsește când ceasul nu e purtat noaptea', () => {
-    const fara = { somn: null, puls: null, hrv: null };
+    const fara = { somn: null, puls: null, hrv: null, cifre: {} };
     expect(titlulZilei(cu({ ...fara, antr: zile.flatMap((z) => z.antr).slice(0, 1) }), AZI, true).rezumat).toContain('Poartă ceasul și noaptea');
     expect(titlulZilei(cu({ ...fara, inima: [60] }), AZI, true).titlu).toBe('Ziua ta de până acum');
     expect(titlulZilei(goale, AZI, true).titlu).toBe('Încă nu avem datele de azi');

@@ -9,10 +9,15 @@ export type ReadTool =
   | "querySleepStages"
   | "querySleepHrv"
   | "queryDailyHealthData"
-  | "queryHeartRateTimeSeries";
+  | "queryHeartRateTimeSeries"
+  | "queryEvoLab"
+  | "queryActivitySummary"
+  | "queryActivityLapData";
 export type Call = (tool: ReadTool, args: Record<string, string | number>) => Promise<string>;
 
 export class Unauthorized extends Error {}
+/** Unealta a răspuns, dar nu are ce da. */
+export class ToolError extends Error {}
 
 export const ownHost = (url: string) => {
   const { protocol, hostname } = new URL(url);
@@ -80,7 +85,7 @@ export async function openSession(token: string, request: typeof fetch): Promise
   return async (tool, args) => {
     const result = await ask("tools/call", { name: tool, arguments: args });
     const text = result.content?.find((part: { type: string }) => part.type === "text")?.text;
-    if (result.isError || typeof text !== "string") throw new Error("mcp_tool_" + tool);
+    if (result.isError || typeof text !== "string") throw new ToolError("mcp_tool_" + tool);
     // Unele răspunsuri vin ca un șir JSON: cu ghilimele și `\n` scris.
     return text.startsWith('"') ? JSON.parse(text) : text;
   };

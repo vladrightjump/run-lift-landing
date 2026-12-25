@@ -2,18 +2,17 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import type { Training } from '../../../shared/lib/member';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
+import { Tabs } from '../../../shared/ui/Tabs';
 import type { DateCeas } from '../data/api';
 import type { Sanatate } from '../data/useSanatate';
-import { AZI, fataDeObicei, oraLaChisinau, pulsMaxim, ZILE_CEAS, zilele } from '../lib/zile';
+import { AZI, fataDeObicei, oraLaChisinau, reperele, ZILE_CEAS, zilele, type Antrenament } from '../lib/zile';
 import { ceas } from '../lib/text';
-import { AtunciSiAcum } from './AtunciSiAcum';
-import { Cadran } from './Cadran';
-import { CatDeGreu } from './CatDeGreu';
-import { CeAiFacut } from './CeAiFacut';
-import { Conectare } from './Conectare';
-import { FataDeTine } from './FataDeTine';
-import { Saptamana } from './Saptamana';
-import { Ziua } from './Ziua';
+import { Acord, Conectare } from './Conectare';
+import { Fisa } from './Fisa';
+import { VedereAlergare } from './VedereAlergare';
+import { VedereAntrenament } from './VedereAntrenament';
+import { VedereAzi } from './VedereAzi';
+import { VedereCorp } from './VedereCorp';
 import sticla from './Sticla.module.css';
 import styles from './TabSanatate.module.css';
 
@@ -21,8 +20,13 @@ const PROBLEME = {
   refuzat: 'Nu ai dat acordul la COROS, deci nu am legat nimic.',
   conectare: 'Conectarea nu a reușit. Încearcă din nou.',
   citire: 'COROS nu a răspuns. Ce aveam deja a rămas aici.',
+  acord: 'Acordul nu s-a salvat. Încearcă din nou.',
   deconectare: 'Ceasul nu a fost deconectat. Încearcă din nou.',
 };
+
+const VEDERI = [{ id: 'azi', content: 'Ziua' }, { id: 'antrenament', content: 'Antrenament' }, { id: 'alergare', content: 'Alergare' }, { id: 'corp', content: 'Corp' }] as const;
+type Vedere = (typeof VEDERI)[number]['id'];
+const tabId = (v: Vedere) => `sanatate-${v}`, panelId = (v: Vedere) => `vedere-${v}`;
 
 /** Lumina de sub sticlă. Crește când valorile zilei arată odihnă. */
 const Lumina = ({ tonus = 0 }: { tonus?: number }) =>
@@ -32,7 +36,9 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
   sursa: Sanatate; date: DateCeas; acum: number; azi: string; urmatoarele: Training[]; reconecteaza: () => void;
 }) {
   const zile = useMemo(() => zilele(date, azi), [date, azi]);
-  const maxim = useMemo(() => pulsMaxim(date.workouts), [date]);
+  const repere = useMemo(() => reperele(date), [date]);
+  const [vedere, setVedere] = useState<Vedere>('azi');
+  const [fisa, setFisa] = useState<Antrenament>();
   const [ales, setAles] = useState(AZI);
   const [intreaba, setIntreaba] = useState(false);
   const ora = oraLaChisinau(acum), { link } = date;
@@ -40,25 +46,27 @@ function Panou({ sursa, date, acum, azi, urmatoarele, reconecteaza }: {
   return <>
     <Lumina tonus={tonus} />
     {link?.lost ? <div className={`${sticla.sticla} ${styles.veste}`}><p>COROS a închis accesul, deci zilele noi nu mai vin.</p><Button compact size="small" onClick={reconecteaza}>Conectează din nou</Button></div>
+      : link && !link.agreed ? <div className={styles.acordNou}><p>Acum putem arăta și caloriile, stresul, pașii, încărcarea, recuperarea, forma și turele. Ca să le aducem, avem nevoie din nou de acordul tău. Până atunci rămâne ce ai deja, fără zile noi.</p>
+        <Acord titlu="Acordul tău s-a schimbat" buton="Sunt de acord, adu datele" ocupat={sursa.lucreaza === 'acord'} trimite={() => void sursa.accepta()} /></div>
       // Ultimele patru zile se recitesc la fiecare deschidere; doar prima aducere merită anunțată.
       : link && link.left > 4 && sursa.problema !== 'citire' && <div className={`${sticla.sticla} ${styles.veste}`} role="status"><p>COROS e conectat. Aducem zilele: {ZILE_CEAS - link.left} din {ZILE_CEAS}.</p>
         <div aria-hidden="true" className={styles.progres}><span className={sticla.curge} style={{ width: `${(1 - link.left / ZILE_CEAS) * 100}%` }} /></div></div>}
-    <Saptamana zile={zile} ales={ales} alege={setAles} />
-    <section className={styles.erou} aria-label="Ziua aleasă">
-      <Cadran zi={zile[ales]} acum={ales === AZI ? ora : null} />
-      <Ziua zile={zile} ales={ales} urmatoarele={urmatoarele} ora={ora} alege={setAles} />
-    </section>
-    <FataDeTine zile={zile} ales={ales} alege={setAles} />
-    <div className={styles.doua}><CeAiFacut zile={zile} ales={ales} alege={setAles} /><CatDeGreu zile={zile} ales={ales} maxim={maxim} /></div>
-    <AtunciSiAcum zile={zile} />
+    <div className={styles.vederi}><Tabs variant="line" label="Ce vezi din datele ceasului" tabs={VEDERI} selected={vedere} onSelect={setVedere} tabId={tabId} panelId={panelId} /></div>
+    {VEDERI.map(({ id }) => <div key={id} role="tabpanel" id={panelId(id)} aria-labelledby={tabId(id)} hidden={id !== vedere} className={styles.vedere}>{id === vedere && {
+      azi: <VedereAzi zile={zile} ales={ales} alege={setAles} urmatoarele={urmatoarele} ora={ora} repere={repere} deschide={setFisa} />,
+      antrenament: <VedereAntrenament zile={zile} repere={repere} deschide={setFisa} />,
+      alergare: <VedereAlergare zile={zile} forma={link?.fitness ?? null} deschide={setFisa} />,
+      corp: <VedereCorp zile={zile} ales={ales} alege={setAles} />,
+    }[id]}</div>)}
     <section className={styles.final}>
       <div><h2 className={sticla.titlu}>Doar tu vezi asta</h2>
         <p>Organizatorii și ceilalți membri nu au acces la datele tale. Comparăm valorile doar cu ale tale din cele 28 de zile dinainte. Nu e un sfat medical.</p>
         {link?.synced_at && <p>COROS, citit ultima dată la {ceas(oraLaChisinau(Date.parse(link.synced_at)))}.</p>}</div>
       <Button compact variant="secondary" size="small" onClick={() => setIntreaba(true)}>Deconectează ceasul</Button>
     </section>
+    {fisa && <Fisa a={fisa} zi={zile[fisa.i]} repere={repere} inchide={() => setFisa(undefined)} />}
     {intreaba && <Dialog titlu="Deconectezi ceasul?" rol="alertdialog" clasa={styles.dialog} onInchide={() => setIntreaba(false)}>
-      <div className={styles.intrebare}><p>Ștergem somnul, pulsul și antrenamentele păstrate aici. În aplicația ceasului rămân neatinse.</p>
+      <div className={styles.intrebare}><p>Ștergem toate datele aduse de la ceas și păstrate aici. În aplicația ceasului rămân neatinse.</p>
         <div className={styles.actiuni}>
           <Button compact variant="danger-outline" size="small" disabled={sursa.lucreaza === 'deconectare'} onClick={() => void sursa.deconecteaza().then(() => setIntreaba(false))}>Deconectează și șterge</Button>
           <Button compact variant="secondary" size="small" onClick={() => setIntreaba(false)}>Păstrează</Button></div></div>

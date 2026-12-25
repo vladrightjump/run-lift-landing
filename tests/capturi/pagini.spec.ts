@@ -177,15 +177,31 @@ const CADRE: Cadru[] = [
   },
   {
     nume: 'cont-sanatate', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas(ceas), pregateste: fila('Sănătate'),
-    gata: (p) => p.getByRole('heading', { name: 'Tu față de tine' }),
+    gata: (p) => p.getByRole('heading', { name: 'Ziua în cifre' }),
+  },
+  ...([['Antrenament', 'Toate antrenamentele'], ['Alergare', 'Ritmul alergărilor'], ['Corp', 'Tu față de tine']] as const).map(([vedere, titlu]): Cadru => ({
+    nume: `cont-sanatate-${vedere.toLowerCase()}`, url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas(ceas),
+    pregateste: async (p) => { await fila('Sănătate')(p); await fila(vedere)(p); },
+    gata: (p) => p.getByRole('heading', { name: titlu }),
+  })),
+  {
+    nume: 'cont-sanatate-fisa', url: '/cont', cont: true, pixeli: 300, fereastra: true, raspunsuri: cuCeas(ceas),
+    pregateste: async (p) => { await fila('Sănătate')(p); await fila('Antrenament')(p); await p.getByRole('button', { name: /^Alergare/ }).last().click(); },
+    gata: (p) => p.getByRole('dialog'),
+  },
+  {
+    nume: 'cont-sanatate-acord-nou', url: '/cont', cont: true, pixeli: 300, fereastra: true,
+    raspunsuri: cuCeas({ ...ceas, link: { ...ceas.link, agreed: false, fitness: null }, days: ceas.days.map((z) => ({ ...z, stats: null })), workouts: ceas.workouts.map((a) => ({ ...a, details: null })) }),
+    pregateste: fila('Sănătate'), gata: (p) => p.getByRole('heading', { name: 'Acordul tău s-a schimbat' }),
   },
   {
     // Bara de sticlă și lumina de fundal stau pe loc, deci se văd corect numai în fereastră.
     nume: 'cont-sanatate-sus', url: '/cont', cont: true, pixeli: 300, fereastra: true, raspunsuri: cuCeas(ceas), pregateste: fila('Sănătate'),
-    gata: (p) => p.getByRole('heading', { name: 'Tu față de tine' }),
+    gata: (p) => p.getByRole('heading', { name: 'Ziua în cifre' }),
   },
   {
-    nume: 'cont-sanatate-fara-nopti', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas(faraNopti), pregateste: fila('Sănătate'),
+    nume: 'cont-sanatate-fara-nopti', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas(faraNopti),
+    pregateste: async (p) => { await fila('Sănătate')(p); await fila('Corp')(p); },
     gata: (p) => p.getByRole('heading', { name: 'Tu față de tine' }),
   },
   {

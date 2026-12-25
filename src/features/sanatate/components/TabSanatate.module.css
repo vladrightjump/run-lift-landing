@@ -1,9 +1,11 @@
-/* Culorile proprii: fazele somnului, treptele efortului și lichidul din butoane. */
-.radacina {
+/* Culorile proprii: fazele somnului, treptele efortului și lichidul din butoane. Dialogurile stau în afara contului, deci și le iau singure. */
+.radacina, .dialog {
   --sn-lime: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent) 55%, #b4db3c);
   --sn-adanc: var(--color-accent); --sn-rem: #98b73a; --sn-somn: #6f872b;
   --sn-usor: #6f872b; --sn-mediu: #a5c740; --sn-greu: #e6ff9a; --sn-alta: #a3a898;
   --control-radius: var(--radius-pill);
+}
+.radacina {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); color: var(--color-text); line-height: 1.45;
 }
 .radacina :where(button, input):focus-visible { outline: 2px solid var(--color-text); outline-offset: 3px; }
@@ -22,6 +24,11 @@
   .doua { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
 
+.vederi { --tab-font: clamp(0.72rem, 3.3vw, var(--fs-2xl)); --tab-px: 0; max-width: 36rem; border-bottom: 1px solid #f1efe629; }
+.vedere { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); }
+.vedere[hidden] { display: none; }
+.acordNou > p { max-width: 46rem; margin: 0; }
+
 .veste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10) var(--space-20); padding: var(--space-14) var(--space-20); }
 .veste p { flex: 1 1 16rem; margin: 0; }
 .progres { flex: 1 1 100%; height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: #121410a6; }
@@ -30,8 +37,7 @@
 .final { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16) var(--space-32); padding: var(--space-20) var(--space-4); }
 .final > div { flex: 1 1 20rem; max-width: 44rem; }
 .final p { margin: var(--space-8) 0 0; color: var(--color-text-soft); }
-/* Dialogul stă în afara contului, deci își ia singur fundalul public. */
-.dialog { box-sizing: border-box; border-radius: var(--radius-2xl); background: var(--color-surface); color-scheme: dark; }
+.dialog { box-sizing: border-box; border-radius: var(--radius-2xl); background: var(--color-surface); color: var(--color-text); color-scheme: dark; }
 .dialog p { color: var(--color-text-soft); font-size: var(--fs-lg); }
 .intrebare { display: grid; gap: var(--space-16); }
 .intrebare p { margin: 0; line-height: 1.5; }
