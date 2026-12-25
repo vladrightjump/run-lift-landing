@@ -101,7 +101,7 @@ Un tabel găsit de a doua interogare se raportează organizatorilor înainte de 
 
 ---
 
-## Siguranța botului — 25 decembrie 2026 (NEAPLICATĂ)
+## Siguranța botului — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-bot-siguranta](supabase/sql/supabase-migration-bot-siguranta.sql) adaugă tabelul `public.bot_seen_updates` (update-urile organizatorilor deja tratate, ca o comandă retrimisă de Telegram să nu ruleze de două ori), coloana `claimed_at` pe `public.bot_actions` și funcțiile `public.bot_claim_actions` și `public.bot_finish_action` (o comandă din coadă se execută cel mult o dată; una preluată de peste 5 minute devine „neconfirmat”). Toate sunt doar pentru cheia de service. Stările din `bot_actions` rămân `pending|done|failed`, deci adminul nu se schimbă.
 
@@ -114,6 +114,8 @@ Un tabel găsit de a doua interogare se raportează organizatorilor înainte de 
 - O comandă din admin (de exemplu un mesaj în grup) ajunge `done`, cu `claimed_at` completat.
 
 **Întoarcere:** blocul `ÎNTOARCERE` din fișier. Întâi botul la versiunea veche dacă e nevoie; botul nou merge și fără obiectele șterse.
+
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`bot_siguranta`), fără `begin`/`commit` din fișier, după deploy-ul botului din PR #203 și cu o singură instanță pe Railway. Înainte, coada nu avea nicio comandă `pending`. Verificat după aplicare: RLS activ pe `bot_seen_updates`, `anon` și `authenticated` nu citesc tabelul și nu pot executa `bot_claim_actions` sau `bot_finish_action`, `service_role` poate, coloana `claimed_at` există. Jurnalul botului nu are erori după aplicare. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ---
 
