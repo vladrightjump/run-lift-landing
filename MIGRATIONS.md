@@ -62,7 +62,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Întoarcere:** `select cron.unschedule('runlift_termene');`, apoi `drop function runlift.sterge_la_termen();`. `runlift.dezabonari` și noul `anunt_recipients()` rămân: fără ele, cei dezabonați ar primi iar anunțuri. Ce s-a șters se recuperează numai din copie.
 
-## Accesul gym-app închis — 25 decembrie 2026 (NEAPLICATĂ)
+## Accesul gym-app închis — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-gym-app-acces-inchis](supabase/sql/supabase-migration-gym-app-acces-inchis.sql) șterge politicile „Authenticated read/write members” și „Authenticated read/write payments” și revocă orice drept de la `public`, `anon` și `authenticated` pe `public.members` și `public.payments`. Gym-app nu mai e folosit, iar politicile lui lăsau orice utilizator autentificat să citească și să schimbe toți membrii și toate plățile. Datele nu se ating. Botul, adminul și funcțiile Edge folosesc cheia de service sau funcții `security definer`, deci nu sunt afectate. Deblochează paza din migrarea activării conturilor de membri.
 
@@ -99,9 +99,11 @@ Un tabel găsit de a doua interogare se raportează organizatorilor înainte de 
 
 **Întoarcere:** blocul `ÎNTOARCERE` din fișier recreează drepturile și politicile din `supabase/schema/sala.sql`. Nu are rost cât timp gym-app e oprit.
 
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`gym_app_acces_inchis`), după `gym_staff`. Înainte rămăseseră doar politicile „Gym staff members” și „Gym staff payments”. Verificat după aplicare: nicio politică pe `members` și `payments`; `anon` și `authenticated` nu au niciun drept pe `members`, `payments` și `monthly_summary`; interogarea pe toată schema `public` nu întoarce niciun tabel cu RLS oprit sau cu o politică deschisă; jurnalul botului fără erori. `get_advisors`: membrii și plățile apar ca „RLS fără politici” (informativ, starea dorită); `public.is_gym_staff()` rămâne apelabilă de `authenticated`, dar spune doar dacă apelantul e pe listă și nu mai deschide nimic. Pasul cu oprirea înregistrărilor noi nu mai e necesar pentru aceste tabele: un cont nou nu ajunge la ele. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+
 ---
 
-## Siguranța botului — 25 decembrie 2026 (NEAPLICATĂ)
+## Siguranța botului — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-bot-siguranta](supabase/sql/supabase-migration-bot-siguranta.sql) adaugă tabelul `public.bot_seen_updates` (update-urile organizatorilor deja tratate, ca o comandă retrimisă de Telegram să nu ruleze de două ori), coloana `claimed_at` pe `public.bot_actions` și funcțiile `public.bot_claim_actions` și `public.bot_finish_action` (o comandă din coadă se execută cel mult o dată; una preluată de peste 5 minute devine „neconfirmat”). Toate sunt doar pentru cheia de service. Stările din `bot_actions` rămân `pending|done|failed`, deci adminul nu se schimbă.
 
@@ -114,6 +116,8 @@ Un tabel găsit de a doua interogare se raportează organizatorilor înainte de 
 - O comandă din admin (de exemplu un mesaj în grup) ajunge `done`, cu `claimed_at` completat.
 
 **Întoarcere:** blocul `ÎNTOARCERE` din fișier. Întâi botul la versiunea veche dacă e nevoie; botul nou merge și fără obiectele șterse.
+
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`bot_siguranta`), fără `begin`/`commit` din fișier, după deploy-ul botului din PR #203 și cu o singură instanță pe Railway. Înainte, coada nu avea nicio comandă `pending`. Verificat după aplicare: RLS activ pe `bot_seen_updates`, `anon` și `authenticated` nu citesc tabelul și nu pot executa `bot_claim_actions` sau `bot_finish_action`, `service_role` poate, coloana `claimed_at` există. Jurnalul botului nu are erori după aplicare. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ---
 
