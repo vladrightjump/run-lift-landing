@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ListIcon } from '@phosphor-icons/react/List';
 import { XIcon } from '@phosphor-icons/react/X';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
@@ -16,9 +16,17 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  // Meniul rămâne pe ecran la derulare, deci o atingere în afara lui îl închide.
+  useEffect(() => {
+    if (!open) return;
+    const inAfara = (event: PointerEvent) => { if (!nav.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', inAfara);
+    return () => document.removeEventListener('pointerdown', inAfara);
+  }, [open]);
   return <header className={styles.header}>
     <a className={styles.brand} href="/" aria-label="Run + Lift, acasă">R<b>+</b>L</a>
-    <nav className={styles.nav} aria-label="Navigare principală" onKeyDown={event => {
+    <nav ref={nav} className={styles.nav} aria-label="Navigare principală" onKeyDown={event => {
       if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
     }} onBlur={event => {
       // `null` = click în gol sau Safari, care nu focalizează linkul apăsat: închiderea ar anula click-ul.

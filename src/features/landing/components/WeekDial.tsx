@@ -46,8 +46,8 @@ export function WeekDial({ zile, acum, program, eveniment }: { zile: Zi[]; acum:
   return <section className={styles.saptamana} aria-label="Săptămâna grupului">
     <div className={styles.cadru}>
       <div ref={fata} className={styles.cadran} data-plin={zile[ales].urmeaza !== null}
-        onPointerDown={(e) => { if (e.pointerType !== 'touch') { prinde(e); laPunct(e, false); } }}
-        onPointerMove={(e) => { if (tine.current) laPunct(e, true); }}
+        onPointerDown={(e) => { if (e.pointerType !== 'touch' && !e.button) { prinde(e); laPunct(e, false); } }}
+        onPointerMove={(e) => { if (!tine.current) return; if (e.buttons) laPunct(e, true); else elibereaza(); }}
         onPointerUp={elibereaza} onPointerCancel={elibereaza} onClick={(e) => laPunct(e, false)}>
         <div aria-hidden="true" className={styles.disc} />
         <div aria-hidden="true" className={styles.miez} />
@@ -71,7 +71,7 @@ export function WeekDial({ zile, acum, program, eveniment }: { zile: Zi[]; acum:
         <div aria-hidden="true" className={styles.mijloc}><b>{text.zi}</b><strong>{text.cifra}</strong><span>{text.peste}</span></div>
         <input className={styles.tasta} type="range" min="0" max="6" step="1" value={ales} aria-label="Ziua de pe cadran" aria-valuetext={text.data}
           onChange={(e) => alege(zile[Number(e.target.value)].iso)} />
-        <div aria-hidden="true" className={styles.maner} style={peCadran(centru)} onPointerDown={(e) => { e.stopPropagation(); prinde(e); }} />
+        <div aria-hidden="true" className={styles.maner} style={peCadran(centru)} onPointerDown={(e) => { e.stopPropagation(); if (!e.button) prinde(e); }} />
       </div>
       <p className={styles.legenda}>
         {zile.some((z) => z.grup) && <span><i />antrenament în grup</span>}
@@ -82,7 +82,7 @@ export function WeekDial({ zile, acum, program, eveniment }: { zile: Zi[]; acum:
       <div className={styles.text} aria-live="polite">
         <p className={styles.data}>{text.data}</p>
         <h2>{text.titlu}</h2>
-        {zile[ales].urmeaza === 'eveniment' && eveniment ? <EventActions eveniment={eveniment} /> : <p>{text.text}</p>}
+        {zile[ales].urmeaza === 'eveniment' && eveniment ? <EventActions eveniment={eveniment} /> : text.text && <p>{text.text}</p>}
       </div>
       {urmeaza.length > 1 && <div className={styles.urmeaza} role="group" aria-label="Ce urmează">
         {urmeaza.map((z) => <button key={z.iso} type="button" className={styles.clipa} aria-pressed={z.i === ales} onClick={() => alege(z.iso)}>

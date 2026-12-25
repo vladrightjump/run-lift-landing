@@ -9,17 +9,17 @@ type Sesiune = { starts_at: string; location: string };
 
 /**
  * Cardul de rezervare: programul, locul și butonul principal al paginii. Următorul antrenament
- * (`departe`) se scrie aici doar când nu încape în săptămâna de pe cadran.
+ * se scrie aici doar când nu e deja pe cadran (`peCadran`): e mai târziu de o săptămână sau în ziua evenimentului.
  */
-export function GroupBooking({ trial: { config, gata, status }, schedule, location, sesiune, departe }: {
-  trial: ReturnType<typeof usePublicTrialStare>; schedule: string; location: string; sesiune: Sesiune | null; departe: boolean;
+export function GroupBooking({ trial: { config, gata, status }, schedule, location, sesiune, peCadran }: {
+  trial: ReturnType<typeof usePublicTrialStare>; schedule: string; location: string; sesiune: Sesiune | null; peCadran: boolean;
 }) {
   const href = config && (sesiune || config.next_session === undefined) ? trialLink(config.bot_username) : null;
   const buton = href ? { href, text: 'Rezervă primul antrenament' }
     : gata && status === 'error' ? { href: '/despre-noi#prima-vizita', text: 'Verifică disponibilitatea' } : null;
   return <section className={styles.card} id="about" aria-label="Program și locație">
     {schedule && <p><strong>{schedule}</strong></p>}
-    {sesiune && departe && <p><span>Următorul antrenament</span>: <time dateTime={sesiune.starts_at}>{momentComplet(sesiune.starts_at)}</time></p>}
+    {sesiune && !peCadran && <p><span>Următorul antrenament</span>: <time dateTime={sesiune.starts_at}>{momentComplet(sesiune.starts_at)}</time></p>}
     {location && <address>
       <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`} target="_blank" rel="noopener noreferrer">{location}</a>
     </address>}

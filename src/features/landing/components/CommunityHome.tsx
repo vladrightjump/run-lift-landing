@@ -62,7 +62,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
       <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
         aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
       <main>
-        {blocks ? <ModularHome blocks={blocks} /> : <GroupHome homepage={homepage} settings={settings} incarcat={query.data !== undefined} />}
+        {blocks ? <ModularHome blocks={blocks} /> : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
         <OnlineTrainingSection blocks={online} />
       </main>
       <footer className={styles.footer}><a className={styles.pastila} href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a className={styles.pastila} href="#home">Sus în pagină</a></footer>

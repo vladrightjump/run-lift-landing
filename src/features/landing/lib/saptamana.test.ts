@@ -16,6 +16,10 @@ describe('programul scris de organizator', () => {
     ['06:10, miercuri', [[3, 370]]],
     ['Luni–miercuri, 18:30', [[1, 1110], [2, 1110], [3, 1110]]],
     ['De vineri până duminică, de la 08:00', [[5, 480], [6, 480], [0, 480]]],
+    ['06:10–07:30, marți și joi', [[2, 370], [4, 370]]],
+    ['Marți de la 06:10 până la 07:30, joi de la 18:30', [[2, 370], [4, 1110]]],
+    ['06:10 marți, 09:00 sâmbătă', [[2, 370], [6, 540]]],
+    ['De luni până la miercuri, 18:30', [[1, 1110], [2, 1110], [3, 1110]]],
     ['Marți și joi', []],
     ['Programul se anunță în grup, după ora 18:00', []],
   ])('%s', (text, asteptat) => { expect([...programul(text)]).toEqual(asteptat); });
@@ -50,18 +54,28 @@ describe('textele zilei', () => {
     expect(text(0)).toMatchObject({ zi: 'Azi', cifra: '25', peste: 'fără antrenament', data: 'Azi, vineri, 25 decembrie', titlu: 'Azi nu e antrenament', text: 'Următorul antrenament e marți, la 06:10.' });
     expect(text(1)).toMatchObject({ zi: 'Sâmbătă', cifra: '11:00', peste: 'mâine', scurt: 'Sâmbătă, 26 dec', data: 'Sâmbătă, 26 decembrie, ora 11:00', titlu: 'Antrenament special' });
     expect(text(4)).toMatchObject({ cifra: '06:10', peste: 'peste 4 zile', titlu: 'Următorul antrenament', text: 'Sala grupului' });
+    expect(text(2, vineri, zile({ sesiune: { ...sesiune, starts_at: '2026-12-27T04:10:00Z' } })).peste).toBe('poimâine');
     expect(text(5)).toMatchObject({ titlu: 'Nu e antrenament', text: 'Următorul antrenament e joi, la 06:10.' });
     expect(text(6)).toMatchObject({ titlu: 'Antrenament în grup', text: PROGRAM });
   });
 
-  it('în ziua antrenamentului numără orele, apoi îl arată încheiat', () => {
+  it('antrenamentul din ziua evenimentului rămâne următorul', () => {
+    const z = zile({ eveniment: { ...eveniment, start: Date.parse('2026-12-29T11:00:00+02:00') } });
+    expect(z[4]).toMatchObject({ urmeaza: 'eveniment', grupInainte: true });
+    expect(text(0, vineri, z).text).toBe('Următorul antrenament e marți, la 06:10.');
+    expect(text(6, vineri, z).titlu).toBe('Antrenament în grup');
+  });
+
+  it('în ziua antrenamentului numără orele, apoi spune că azi nu mai e', () => {
     const la = (ora: string) => Date.parse(`2026-12-29T${ora}:00+02:00`);
     expect(text(0, la('00:05')).peste).toBe('peste 6 ore');
+    const seara = la('00:05'), z = zile({ acum: seara, eveniment: null, sesiune: { ...sesiune, starts_at: '2026-12-29T18:30:00Z' } });
+    expect(text(0, seara, z).peste).toBe('peste 20 de ore');
     expect(text(0, la('05:10')).peste).toBe('peste o oră');
     expect(text(0, la('06:00')).peste).toBe('în mai puțin de o oră');
     const dupa = la('08:00');
     expect(text(0, dupa, zile({ acum: dupa, eveniment: null, sesiune: { ...sesiune, starts_at: '2026-12-31T04:10:00Z' } })))
-      .toMatchObject({ cifra: '29', peste: 's-a încheiat', titlu: 'Programul de azi s-a încheiat', text: 'Următorul antrenament e joi, la 06:10.' });
+      .toMatchObject({ cifra: '29', peste: 'gata pe azi', titlu: 'Azi nu mai e antrenament', text: 'Următorul antrenament e joi, la 06:10.' });
   });
 
   it('evenimentul în curs rămâne pe cadran', () => {

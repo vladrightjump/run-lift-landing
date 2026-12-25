@@ -54,6 +54,8 @@ function GallerySlats({ photos, crops }: { photos: Photo[]; crops: GroupSettings
   const focusActive = (index: number) => slats.current?.children[index]?.querySelector('button')?.focus({ preventScroll: true });
 
   function onKeys(event: KeyboardEvent<HTMLElement>) {
+    // Trasul s-a terminat; altfel Enter pe fotografie ar fi luat drept clicul de la capătul lui.
+    drag.current = null;
     const keys: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: last };
     if (!Object.hasOwn(keys, event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();

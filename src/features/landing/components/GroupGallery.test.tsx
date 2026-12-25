@@ -65,6 +65,11 @@ it('trasul peste fâșii mută fotografia fără să o deschidă', () => {
   fireEvent.click(second);
   expect(within(list).getByRole('button', { name: groupPhotos[3].title }).getAttribute('aria-current')).toBe('true');
   expect(screen.queryByRole('dialog')).toBeNull();
+  // După tras, Enter pe fotografia aleasă o deschide.
+  const aleasa = within(list).getByRole('button', { name: groupPhotos[3].title });
+  fireEvent.keyDown(aleasa, { key: 'Enter' });
+  fireEvent.click(aleasa);
+  expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
 it('afișează doar fotografiile rămase și ascunde galeria dacă nu mai are fotografii', () => {

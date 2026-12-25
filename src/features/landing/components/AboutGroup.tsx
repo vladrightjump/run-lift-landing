@@ -14,11 +14,11 @@ const TEME = [
  * Grupul, în trei panouri din care unul singur e deschis; fotografia de alături îl urmează.
  * O fotografie scoasă din carusel în admin nu apare nici aici.
  */
-export function AboutGroup({ settings, cuPoze }: { settings: GroupSettings; cuPoze: boolean }) {
+export function AboutGroup({ settings, stare }: { settings: GroupSettings; stare: 'pending' | 'error' | 'success' }) {
   const [deschis, deschide] = useState<number | null>(0);
   const [poza, arata] = useState(0);
   const id = useId();
-  const vizibile = cuPoze ? groupPhotos.filter((photo) => !settings.hiddenPhotos.includes(photo.id)) : [];
+  const vizibile = stare === 'success' ? groupPhotos.filter((photo) => !settings.hiddenPhotos.includes(photo.id)) : [];
   const poze = vizibile.length ? TEME.map((tema, i) => vizibile.find((photo) => photo.id === tema.poza) ?? vizibile[i % vizibile.length]) : [];
   return <section className={styles.despre} id="despre-noi" aria-label="Despre noi">
     <div className={styles.text}>
@@ -32,7 +32,8 @@ export function AboutGroup({ settings, cuPoze }: { settings: GroupSettings; cuPo
         </div>)}
       </div>
     </div>
-    {(!cuPoze || poze.length > 0) && <div className={styles.rama}>
+    {/* Cât se încarcă setările, rama îi păstrează locul fotografiei. */}
+    {(stare === 'pending' || poze.length > 0) && <div className={styles.rama}>
       {poze.map((photo, i) => <div key={TEME[i].camp} className={styles.poza} data-aleasa={i === poza} aria-hidden={i !== poza}>
         <GroupPhoto id={photo.id} alt={photo.alt} crop={settings.crops[photo.id] ?? defaultCrop(photo.fit)} />
       </div>)}

@@ -60,3 +60,34 @@ it('după termen evenimentul rămâne, fără buton', () => {
   expect(screen.getByText('Înscrierile s-au închis.')).toBeTruthy();
   expect(screen.queryByRole('link', { name: /Înscrie-te/ })).toBeNull();
 });
+
+it('lupa trasă duce ziua după ea până la ridicarea degetului', () => {
+  const fata = cadran(null).parentElement!, maner = fata.lastElementChild!;
+  fata.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 }) as DOMRect;
+  // jsdom nu are PointerEvent cu coordonate; un MouseEvent cu același nume le poartă.
+  const deget = (unde: Element, tip: string, peste: MouseEventInit = {}, pointerType = 'touch') =>
+    fireEvent(unde, Object.assign(new MouseEvent(tip, { bubbles: true, buttons: 1, ...peste }), { pointerType, pointerId: 1 }));
+  const peAzi = { clientX: 140, clientY: 20 }, peJoi = { clientX: 60, clientY: 20 };
+
+  // Pe inel, degetul derulează pagina; doar lupa se trage.
+  deget(fata, 'pointerdown', peAzi);
+  deget(fata, 'pointermove', peAzi);
+  expect(titlu()).toBe('Următorul antrenament');
+
+  deget(maner, 'pointerdown');
+  deget(fata, 'pointermove', peAzi);
+  expect(titlu()).toBe('Azi nu e antrenament');
+  const tras = maner.getAttribute('style');
+  deget(fata, 'pointerup');
+  expect(maner.getAttribute('style')).not.toBe(tras);
+  deget(fata, 'pointermove', peJoi);
+  expect(titlu()).toBe('Azi nu e antrenament');
+
+  // Butonul drept nu prinde lupa, iar un buton ridicat în afara paginii o lasă.
+  deget(maner, 'pointerdown', { button: 2, buttons: 2 }, 'mouse');
+  deget(fata, 'pointermove', peJoi, 'mouse');
+  expect(titlu()).toBe('Azi nu e antrenament');
+  deget(maner, 'pointerdown', {}, 'mouse');
+  deget(fata, 'pointermove', { ...peJoi, buttons: 0 }, 'mouse');
+  expect(titlu()).toBe('Azi nu e antrenament');
+});
