@@ -30,7 +30,7 @@ function loadGoogle() {
  */
 const teme = {member:'outline_dark', admin:'outline'};
 
-export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSuccess: (result: Result) => void}) {
+export function GoogleLogin({kind, rotund = false, onSuccess}: {kind: 'admin' | 'member'; /** Capete rotunde, pe paginile de sticlă. */ rotund?: boolean; onSuccess: (result: Result) => void}) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,7 +74,7 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
         const width = Math.min(400, container.clientWidth || 400);
         container.replaceChildren();
         api.renderButton(container, {
-          theme:teme[kind], size:'large', locale:'ro', text:'continue_with', logo_alignment:'center', width:String(width),
+          theme:teme[kind], size:'large', locale:'ro', text:'continue_with', logo_alignment:'center', shape:rotund ? 'pill' : 'rectangular', width:String(width),
         });
       };
       render();
@@ -91,7 +91,7 @@ export function GoogleLogin({kind, onSuccess}: {kind: 'admin' | 'member'; onSucc
       }
     }).catch(() => { if (!signal.aborted) setError('Butonul Google nu s-a putut încărca. Verifică conexiunea sau un blocant de reclame.'); });
     return () => { controller.abort(); container.replaceChildren(); };
-  }, [kind, onSuccess, nonce]);
+  }, [kind, rotund, onSuccess, nonce]);
   return <>
     <div className={styles.separator}>sau</div>
     <div className={styles.google}>

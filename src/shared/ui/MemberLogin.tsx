@@ -96,7 +96,7 @@ export function MemberLogin({page=false, join=false, signup}: {page?:boolean;joi
       </Button>
     </div>}
     {(entering || step==='register') && <div className={styles.alt} inert={busy}>
-      <GoogleLogin kind="member" onSuccess={saveGoogleMember}/>
+      <GoogleLogin kind="member" rotund={page} onSuccess={saveGoogleMember}/>
     </div>}
     <div className={styles.switch}>
       {signup ? <>Ai deja cont? <a href="/cont">Intră în cont</a></>

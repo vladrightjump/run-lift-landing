@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
+import { PaginaSticla } from './PaginaSticla';
 import styles from './AccessLayout.module.css';
 
 export function AccessLayout({children, admin=false, join=false}: {children:ReactNode; admin?:boolean; join?:boolean}) {
-  return <main className={styles.shell} data-admin={admin} data-css={admin ? 'admin-auth' : 'member-auth'}>
+  const ecran = <main className={styles.shell} data-admin={admin} data-css={admin ? 'admin-auth' : 'member-auth'}>
     <div className={styles.cover} data-tema="public">
       <img src="/run-lift/tree-lined-group-run.webp" alt="Grupul Run + Lift la alergare în parc" fetchPriority="high" />
       <a href="/" className={styles.back}>
@@ -24,4 +25,6 @@ export function AccessLayout({children, admin=false, join=false}: {children:Reac
       </div>
     </div>
   </main>;
+  // Adminul are tema lui luminoasă, deci rămâne în afara sticlei.
+  return admin ? ecran : <PaginaSticla>{ecran}</PaginaSticla>;
 }
