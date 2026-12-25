@@ -34,7 +34,7 @@
 .progres span { display: block; height: 100%; border-radius: inherit; background: var(--color-accent); }
 
 .final { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16) var(--space-32); padding: var(--space-20) var(--space-4); }
-.final > div { flex: 1 1 20rem; max-width: 44rem; }
+.final > div:first-child { flex: 1 1 20rem; max-width: 44rem; }
 .final p { margin: var(--space-8) 0 0; color: var(--color-text-soft); }
 .dialog { box-sizing: border-box; border-radius: var(--radius-2xl); background: var(--color-surface); color: var(--color-text); color-scheme: dark; }
 .dialog p { color: var(--color-text-soft); font-size: var(--fs-lg); }

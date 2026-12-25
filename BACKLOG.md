@@ -52,7 +52,8 @@ Lipsesc datele, deci nu apar în pagină (vezi `docs/features/panou-membru.md`):
 
 ## Datele de la ceas, ce a rămas
 Livrat pentru COROS, închis până la lansare (vezi `docs/features/sanatate.md` și `MIGRATIONS.md`):
-- [ ] **Garmin și Suunto**: cer aprobarea mărcii, pe numele unei organizații. Suunto nu trimite pulsul din timpul zilei.
+- [ ] **Suunto**: conectarea merge numai pentru probă. Rămân citirea datelor, după ce vedem uneltele serverului lui, și acordul Suunto înainte să se deschidă altor membri.
+- [ ] **Garmin**: funcția care primește datele și conectarea; cer întâi acceptarea în programul lui. Baza e pregătită.
 
 ## Intrarea în cont din Telegram, ce a rămas
 Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/features/panou-membru.md`).

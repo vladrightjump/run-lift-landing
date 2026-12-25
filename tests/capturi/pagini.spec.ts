@@ -206,8 +206,13 @@ const CADRE: Cadru[] = [
     gata: (p) => p.getByRole('heading', { name: 'Tu față de tine' }),
   },
   {
-    nume: 'cont-sanatate-conectare', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas({ access: true, link: null, days: [], workouts: [] }),
+    nume: 'cont-sanatate-conectare', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas({ access: true, brands: ['coros'], link: null, days: [], workouts: [] }),
     pregateste: async (p) => { await fila('Sănătate')(p); await p.getByRole('button', { name: /^COROS/ }).click(); },
+    gata: (p) => p.getByRole('heading', { name: 'Acordul tău' }),
+  },
+  {
+    nume: 'cont-sanatate-schimbare', url: '/cont', cont: true, pixeli: 300, raspunsuri: cuCeas({ ...ceas, brands: ['coros', 'suunto'] }),
+    pregateste: async (p) => { await fila('Sănătate')(p); await p.getByRole('button', { name: 'Schimbă ceasul' }).click(); await p.getByRole('button', { name: /^Suunto/ }).click(); },
     gata: (p) => p.getByRole('heading', { name: 'Acordul tău' }),
   },
   {

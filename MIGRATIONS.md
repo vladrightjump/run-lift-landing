@@ -31,6 +31,26 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Mai multe mărci de ceas — de aplicat
+
+[Migrarea supabase-migration-ceas-marci](supabase/sql/supabase-migration-ceas-marci.sql) lasă un cont să lege Suunto sau Garmin în loc de COROS. Înlocuiește `watch_pending`, `member_watch` și `watch_exchange` și adaugă `watch_brands`, `watch_store` și `watch_push`. După ea nu se mai rulează celelalte migrări ale ceasului, care ar pune la loc funcțiile vechi.
+
+**Ordinea:**
+
+1. Migrarea. Nu se schimbă nimic la vedere: fără `watch_brands` se poate conecta numai COROS, iar pagina și funcția Edge vechi merg cu ea.
+2. `supabase functions deploy watch-coros --no-verify-jwt`.
+3. Merge-ul. Site-ul nou merge și fără migrare, dar atunci numai cu COROS.
+4. Pentru probă, `watch_brands` devine `coros, suunto`. Suunto îl văd numai conturile din `watch_access`.
+
+**Verificare după aplicare:**
+
+- `select runlift.watch_brands(), has_function_privilege('anon','runlift.watch_push(text,text,jsonb)','execute'), has_function_privilege('service_role','runlift.watch_push(text,text,jsonb)','execute');` întoarce `{coros}, false, true`.
+- Numărul de rânduri din `watch_links`, `watch_days` și `watch_workouts` rămâne același.
+
+**Înainte să se deschidă altor membri:** acordul mărcii, citirea scrisă și probată, iar politica din `src/features/confidentialitate` să numească marca.
+
+**Întoarcere:** se șterge rândul `watch_brands`, apoi se rulează corpurile vechi ale funcțiilor din `supabase-migration-ceas-performanta.sql`, odată cu site-ul și funcția Edge vechi. Înainte, cheia tabelului `watch_clients` revine la `callback`, după ce se șterg rândurile altor mărci. Conturile legate la altă marcă trebuie deconectate întâi.
+
 ## Datele de performanță de la ceas — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-ceas-performanta](supabase/sql/supabase-migration-ceas-performanta.sql) adaugă `watch_days.stats`, `watch_workouts.details` și `watch_links.fitness`, funcția `watch_consent()` cu versiunea minimă a acordului, și înlocuiește `member_watch` și `watch_exchange`. După ea nu se mai rulează `supabase-migration-ceas.sql`, care ar pune la loc funcțiile vechi.

@@ -1,8 +1,8 @@
-import { ownHost } from "./mcp.ts";
+import { own, type Server } from "./mcp.ts";
 
 /**
- * Autorizarea la COROS: OAuth 2.0 cu PKCE. Aplicația se înregistrează singură, o dată, și nu are
- * secret, deci înregistrarea poate sta în bază.
+ * Autorizarea la o marcă: OAuth 2.0 cu PKCE. Aplicația se înregistrează singură, o dată pentru fiecare
+ * marcă și adresă de întoarcere, și nu are secret, deci înregistrarea poate sta în bază.
  */
 export type Client = {
   client_id: string;
@@ -20,18 +20,18 @@ const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 export const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 
-export async function register(request: typeof fetch, redirect_uri: string): Promise<Client> {
+export async function register(request: typeof fetch, server: Server, redirect_uri: string): Promise<Client> {
   const signal = AbortSignal.timeout(15000);
-  const found = await request("https://mcp.coros.com/.well-known/oauth-authorization-server", { signal });
+  const found = await request(server.discovery, { signal });
   if (!found.ok) throw new Error("discovery");
-  const server = await found.json();
+  const metadata = await found.json();
   const endpoints = [
-    server.registration_endpoint,
-    server.authorization_endpoint,
-    server.token_endpoint,
-    server.revocation_endpoint,
+    metadata.registration_endpoint,
+    metadata.authorization_endpoint,
+    metadata.token_endpoint,
+    metadata.revocation_endpoint,
   ];
-  if (!endpoints.every((url) => typeof url === "string" && ownHost(url))) throw new Error("discovery");
+  if (!endpoints.every((url) => typeof url === "string" && own(server, url))) throw new Error("discovery");
   const response = await request(endpoints[0], {
     method: "POST",
     signal,
@@ -45,11 +45,11 @@ export async function register(request: typeof fetch, redirect_uri: string): Pro
     }),
   });
   const { client_id } = response.ok ? await response.json() : {};
-  if (typeof client_id !== "string") throw new Error("registration");
+  if (typeof client_id !== "string") throw new Error("registration_" + response.status);
   return { client_id, redirect_uri, authorize: endpoints[1], token: endpoints[2], revoke: endpoints[3] };
 }
 
-export async function authorizeUrl(client: Client, state: string, verifier: string) {
+export async function authorizeUrl(client: Client, scope: string, state: string, verifier: string) {
   const challenge = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   const url = new URL(client.authorize);
   for (
@@ -60,7 +60,7 @@ export async function authorizeUrl(client: Client, state: string, verifier: stri
       state,
       code_challenge: base64url(challenge),
       code_challenge_method: "S256",
-      scope: "openid mcp.tools offline_access",
+      scope,
     })
   ) url.searchParams.set(name, value);
   return url.href;
