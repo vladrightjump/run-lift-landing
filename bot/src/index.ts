@@ -27,20 +27,28 @@ import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
 import { createAdminClient } from "./lib/supabase.js";
 import { createBotMonitor, monitorStatusRoute } from "./lib/monitor-status.js";
+import { createFrequentWebhookCheck, expectedWebhookUrl, webhookProblems } from "./lib/webhook-health.js";
+import { lastPollSentAt, pollSlots, silenceAlertDue } from "./lib/silence-alert.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const monitorToken = process.env.BOT_MONITOR_TOKEN;
+async function readPollSessions(dates: string[], signal: AbortSignal) {
+  const { data, error } = await createAdminClient().from("training_sessions")
+    .select("id, session_date, status, poll_message_id")
+    .in("session_date", dates).abortSignal(signal);
+  if (error) throw error;
+  return data ?? [];
+}
 const monitor = createBotMonitor({
   schedulerEnabled: schedulerEnabled(),
   wasPollAccepted,
-  async readSessions(dates, signal) {
-    const { data, error } = await createAdminClient().from("training_sessions")
-      .select("id, session_date, status, poll_message_id")
-      .in("session_date", dates).abortSignal(signal);
-    if (error) throw error;
-    return data ?? [];
-  },
+  readSessions: readPollSessions,
 });
+// The last update Telegram delivered in this process; the silence alert counts
+// from the process start until the first one.
+const startedAt = Date.now();
+let lastUpdateAt: number | null = null;
+let silenceAlertedPoll: number | null = null;
 
 // ── Webhook HTTP server ───────────────────────────────────────────────────────
 // Telegram POSTs updates here. We verify the secret-token header. Successful /
@@ -55,7 +63,9 @@ app.get("/health", (_req, res) => {
 
 app.get("/monitoring/status", monitorStatusRoute(monitorToken, monitor.status));
 
-app.post("/telegram/webhook", ...webhookRoute(process.env.TELEGRAM_WEBHOOK_SECRET, handleUpdate, () => {}));
+app.post("/telegram/webhook", ...webhookRoute(process.env.TELEGRAM_WEBHOOK_SECRET, handleUpdate, () => {
+  lastUpdateAt = Date.now();
+}));
 
 app.listen(PORT, () => {
   console.log(`[server] webhook listening on :${PORT}`);
@@ -91,6 +101,23 @@ const remindedSessions = new Set<string>();
 let lastInactivityRun: string | null = null;
 let inactivityRetryAt = 0;
 let inactivityAlertedOn: string | null = null;
+const checkWebhookOften = createFrequentWebhookCheck({
+  expectedUrl: expectedWebhookUrl(),
+  read: getWebhookInfo,
+  alert: alertAdmins,
+});
+
+// One alert per poll when no update arrives within 3 hours of it.
+async function checkSilence(pollDays: number[], pollTime: string): Promise<void> {
+  const now = Date.now();
+  const slots = pollSlots(now, pollDays, pollTime);
+  if (!slots.length) return;
+  const rows = await readPollSessions(slots.map((slot) => slot.sessionDate), AbortSignal.timeout(10_000));
+  const pollSentAt = lastPollSentAt(slots, rows);
+  if (!silenceAlertDue({ now, startedAt, lastUpdateAt, pollSentAt, alertedPoll: silenceAlertedPoll })) return;
+  silenceAlertedPoll = pollSentAt;
+  await alertAdmins("⚠️ Botul n-a primit niciun mesaj de la Telegram în 3 ore de la sondaj. Verifică grupul și webhook-ul.");
+}
 
 // UTC on purpose: node-cron compares local clock times and, under the process
 // TZ, skips the repeated hour after the autumn clock change. The jobs below
@@ -221,8 +248,17 @@ if (schedulerEnabled()) cron.schedule(
         );
       }
 
-      // Weekly webhook self-check — Monday 09:05. Alerts only on problems, by
-      // category: Telegram's own error text stays out of the alert.
+      // Every 10 minutes: Telegram's delivery state and the silence after the poll.
+      if (hhmm.endsWith("0")) {
+        const deliveryStarted = performance.now();
+        void checkWebhookOften(Date.now())
+          .catch((err) => unreportedFailure("webhook.check_frequent", deliveryStarted, err));
+        const silenceStarted = performance.now();
+        void checkSilence(cfg.pollDays, cfg.pollTime)
+          .catch((err) => unreportedFailure("alert.check_silence", silenceStarted, err));
+      }
+
+      // Weekly webhook self-check — Monday 09:05. Alerts only on problems.
       if (
         weekday === 1 &&
         hhmm === "09:05" &&
@@ -235,22 +271,7 @@ if (schedulerEnabled()) cron.schedule(
           if (!info.ok || !i) {
             return alertAdmins("⚠️ Verificare webhook: nu am putut citi starea de la Telegram.");
           }
-          const expected =
-            (process.env.PUBLIC_URL ?? "").replace(/\/$/, "") + "/telegram/webhook";
-          const probs: string[] = [];
-          if (process.env.PUBLIC_URL && i.url !== expected) {
-            probs.push(i.url ? "URL greșit" : "URL lipsă");
-          }
-          if ((i.pending_update_count ?? 0) > 20) {
-            probs.push(`coadă la Telegram (${i.pending_update_count} update-uri în așteptare)`);
-          }
-          if (
-            i.last_error_message &&
-            i.last_error_date &&
-            Date.now() / 1000 - i.last_error_date < 3 * 86400
-          ) {
-            probs.push("eroare de livrare recentă");
-          }
+          const probs = webhookProblems(i, expectedWebhookUrl(), Date.now(), false);
           if (probs.length) {
             await alertAdmins(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
           } else {
