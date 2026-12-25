@@ -4,6 +4,7 @@ import { initialPageBlocks, newEditorialBlock, parsePageBlocks, SITE_PAGES, type
 import type { AdminReelRow } from '../../../src/features/admin/zones/site/api';
 import type { InvitatieFeedback } from '../../../src/features/admin/zones/antrenamente/feedbackApi';
 import { dateFeedback } from './feedback';
+import { saptamanaDeNoutati } from './noutati';
 
 /** Existing preview dataset; the clock is injectable for repeatable screenshots. */
 export function adminPreviewData(now = Date.now()): Record<string, unknown> {
@@ -300,6 +301,7 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
   });
 
   return {
+    admin_noutati: saptamanaDeNoutati(ACUM),
     admin_check_token: true,
     admin_giveaway_date: {
       giveaways: [{ id: 'gw-preview', slug: 'toamna', titlu: 'Giveaway de toamnă', stare: 'extras' }],

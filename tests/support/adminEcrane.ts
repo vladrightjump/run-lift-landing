@@ -7,6 +7,7 @@ import { dateFeedback } from './builders/feedback';
 import { dateGiveaway, participareGiveaway } from './builders/giveaway';
 import { obiectiv, omCuObiective } from './builders/member';
 import { logEntry } from './builders/registrations';
+import { saptamanaDeNoutati } from './builders/noutati';
 import { comandaSala } from './builders/sala';
 import { salaBrowser, salaBrowserResponses } from './builders/salaBrowser';
 import { trialBrowserData } from './builders/trialBrowser';
@@ -27,6 +28,7 @@ const editie = EDITIA_DE_TEST.number;
 export const raspunsuriEcrane = {
   ...salaBrowserResponses(sala),
   ...adminControlsData(editie),
+  admin_noutati: saptamanaDeNoutati(moment.getTime()),
   public_config: EDITIA_DE_TEST,
   admin_sala_date: sala,
   admin_list_weekly_workout: [workout({ titlu: 'Forță și tempo' })],

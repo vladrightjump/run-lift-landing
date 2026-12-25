@@ -70,6 +70,7 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `Dialog` | confirmare sau formular scurt peste pagină, cu focusul ținut înăuntru | `rol`: `dialog`, `alertdialog` |
 | `MeniuActiuni`, `GrupRadio` | acțiunile unui rând și o alegere din câteva, în admin | |
 | `Icon` | pictogramele | `marime` |
+| `Notificare`, `NotificariZona` | ce s-a întâmplat fără tine: un card cu semn, titlu, detaliu și cel mult o acțiune; stă în pagină sau apare de la sine în zona din dreapta sus (sus, pe telefon) și pleacă după 8 secunde | `ton`: `accent`, `simplu`; `insigna` înlocuiește semnul rotund |
 | `Toast`, `ToastAdmin` | mesajul scurt de pe site; cel din admin poate avea „Anulează” | |
 | `AccessLayout`, `CadruScurt` | cadrul paginilor de autentificare; cel al paginilor scurte deschise din email | |
 | `Pagina`, `Bara` | fondul unei pagini publice, cu turnanta din colț, și bara ei de sus | |

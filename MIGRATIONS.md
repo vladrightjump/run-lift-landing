@@ -50,6 +50,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
+## Noutățile din admin — 25 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-admin-noutati](supabase/sql/supabase-migration-admin-noutati.sql) adaugă `runlift.admin_noutati(uuid)`: ce s-a întâmplat în ultimele 14 zile (veniri la antrenament, probe, întrebări, înscrieri, renunțări, păreri, obiective, conturi, cereri de acces), pentru notificările și clopoțelul din admin. Doar citește și cere sesiune de admin, ca restul funcțiilor `admin_*`. Nu schimbă niciun tabel. O părere ajunge numai ca zi, fără text, notă sau id, ca să rămână anonimă.
+
+**Ordinea:** migrarea, apoi merge-ul. Fără ea, adminul merge ca înainte, dar fără clopoțel.
+
+**Întoarcere:** `drop function runlift.admin_noutati(uuid);`.
+
 ## Ștergerea la termen — 25 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-termene-pastrare](supabase/sql/supabase-migration-termene-pastrare.sql) creează `runlift.sterge_la_termen()`: înscrierile, copia lor și lista de așteptare la 2 ani după eveniment, `email_log` la 1 an. Adresa dispare și din alertele din `admin_events` și din reperele din `app_config`. Din dezabonare rămâne doar amprenta adresei, în `runlift.dezabonari`, iar `anunt_recipients()` o respectă și la o înscriere nouă. Nu șterge nimic până la [armare](supabase/sql/supabase-cron-termene-ARM.sql).
