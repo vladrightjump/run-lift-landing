@@ -3,7 +3,7 @@ import { memberToken } from '../../../shared/lib/googleMember';
 import { rpcStrict } from '../../../shared/lib/rpc';
 
 /** Textul acordului de pe ecranul de conectare. Schimbi textul, schimbi data. */
-export const ACORD = '2026-12-25';
+export const ACORD = '2026-12-25-2';
 
 export type Faza = 'deep' | 'light' | 'rem' | 'awake';
 /** Minutele se numără de la miezul nopții zilei în care te trezești; seara dinainte e negativă. */
@@ -11,10 +11,19 @@ export type Noapte = {
   minutes: number; deep: number | null; light: number | null; rem: number | null; awake: number | null;
   from: number | null; to: number | null; stages: [number, number, Faza][];
 };
+/** Ziua în cifre. O cheie lipsă înseamnă că ceasul nu a trimis valoarea; ritmurile sunt în secunde pe kilometru. */
+export type CifreCeas = Partial<Record<
+  'steps' | 'kcal' | 'active' | 'stress' | 'low' | 'high' | 'load7' | 'load42' | 'recovery' | 'vo2max' | 'level' | 'pace' | 'threshold', number>>;
+export type Tura = { name?: string; rest?: true } & Partial<Record<'seconds' | 'meters' | 'bpm' | 'max' | 'power' | 'cadence', number>>;
+export type FisaCeas = { focus?: string; laps?: Tura[] } & Partial<Record<
+  'total' | 'adjusted' | 'best' | 'cadence' | 'stride' | 'power' | 'up' | 'down' | 'kcal' | 'load' | 'aerobic' | 'anaerobic', number>>;
+/** Forma de acum și timpii estimați de COROS la 5, 10, 21 și 42 km, în secunde. */
+export type FormaCeas = Partial<Record<'vo2max' | 'level' | 'pace' | 'resting' | 'k5' | 'k10' | 'k21' | 'k42', number>>;
 export type ZiCeas = {
   day: string; sleep: Noapte | null; resting: number | null; hrv: number | null;
   /** 144 de valori, câte una la zece minute. */
   heart: (number | null)[] | null;
+  stats: CifreCeas | null;
 };
 export type AntrenamentCeas = {
   id: string; day: string; start: number; sport: number; seconds: number; meters: number | null; bpm: number | null;
@@ -22,10 +31,16 @@ export type AntrenamentCeas = {
   heart: (number | null)[] | null;
   /** S-a suprapus cu un antrenament Run + Lift. */
   group: boolean;
+  details: FisaCeas | null;
 };
 export type DateCeas = {
   access: boolean;
-  link: { provider: 'coros'; synced_at: string | null; lost: boolean; left: number } | null;
+  link: {
+    provider: 'coros'; synced_at: string | null; lost: boolean; left: number;
+    /** Omul a dat acordul la textul de acum. Altfel zilele noi nu mai vin. */
+    agreed: boolean;
+    fitness: FormaCeas | null;
+  } | null;
   days: ZiCeas[]; workouts: AntrenamentCeas[];
 };
 
@@ -35,10 +50,10 @@ export async function citesteCeas(id: string, signal?: AbortSignal) {
   return date;
 }
 
-/** Eroarea spusă de funcția Edge: `lost`, `busy`, `refused`, `state`, `unavailable`… */
+/** Eroarea spusă de funcția Edge: `lost`, `busy`, `consent`, `refused`, `state`, `unavailable`… */
 export class EroareCeas extends Error {}
 
-export async function cereCeas<T>(id: string, action: 'start' | 'finish' | 'sync' | 'disconnect', date: object = {}): Promise<T> {
+export async function cereCeas<T>(id: string, action: 'start' | 'finish' | 'sync' | 'consent' | 'disconnect', date: object = {}): Promise<T> {
   const response = await fetch(SUPABASE.url + '/functions/v1/watch-coros', {
     method: 'POST', cache: 'no-store',
     headers: { apikey: SUPABASE.publishableKey, 'Content-Type': 'application/json' },

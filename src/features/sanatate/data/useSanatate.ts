@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { googleMembers } from '../../../shared/lib/memberAccess';
 import { ACORD, cereCeas, citesteCeas, EroareCeas, iaIntoarcerea, raspunsulMarcii, type DateCeas } from './api';
 
-type Problema = 'refuzat' | 'conectare' | 'citire' | 'deconectare';
+type Problema = 'refuzat' | 'conectare' | 'citire' | 'acord' | 'deconectare';
 
 /**
  * Datele de la ceas ale contului deschis. Se aduc de la marcă numai cât membrul are tabul deschis:
@@ -11,7 +11,7 @@ type Problema = 'refuzat' | 'conectare' | 'citire' | 'deconectare';
  */
 export function useSanatate(id: string, deschis: boolean) {
   const client = useQueryClient();
-  const [lucreaza, setLucreaza] = useState<'conectare' | 'deconectare' | undefined>(() => googleMembers && raspunsulMarcii() === 'acceptat' ? 'conectare' : undefined);
+  const [lucreaza, setLucreaza] = useState<'conectare' | 'acord' | 'deconectare' | undefined>(() => googleMembers && raspunsulMarcii() === 'acceptat' ? 'conectare' : undefined);
   const [problema, setProblema] = useState<Problema | undefined>(() => googleMembers && raspunsulMarcii() === 'refuzat' ? 'refuzat' : undefined);
   const queryKey = ['cont', 'ceas', id];
   const { data, refetch } = useQuery<DateCeas>({
@@ -31,7 +31,7 @@ export function useSanatate(id: string, deschis: boolean) {
   }, [id, refetch]);
 
   const link = data?.link;
-  const lipsesc = !!link && !link.lost && link.left > 0;
+  const lipsesc = !!link && !link.lost && link.agreed && link.left > 0;
   const aduce = useRef(false);
   const seVede = useRef(deschis);
   useEffect(() => { seVede.current = deschis; }, [deschis]);
@@ -48,8 +48,8 @@ export function useSanatate(id: string, deschis: boolean) {
           inainte = left;
         }
       } catch (e) {
-        // `busy`: altă filă citește deja. `lost` se vede din datele recitite.
-        if (e instanceof EroareCeas && ['busy', 'lost'].includes(e.message)) void refetch(); else setProblema('citire');
+        // `busy`: altă filă citește deja. `lost` și `consent` se văd din datele recitite.
+        if (e instanceof EroareCeas && ['busy', 'lost', 'consent'].includes(e.message)) void refetch(); else setProblema('citire');
       } finally { aduce.current = false; }
     })();
   }, [deschis, lipsesc, problema, id, refetch]);
@@ -64,6 +64,16 @@ export function useSanatate(id: string, deschis: boolean) {
       window.location.assign(tinta.href);
     } catch { setProblema('conectare'); setLucreaza(undefined); }
   };
+  /** Acordul la textul nou, pentru un ceas legat deja. Zilele se aduc singure după el. */
+  const accepta = async () => {
+    setProblema(undefined);
+    setLucreaza('acord');
+    try {
+      await cereCeas(id, 'consent', { consent: ACORD });
+      await refetch();
+    } catch { setProblema('acord'); }
+    finally { setLucreaza(undefined); }
+  };
   const deconecteaza = async () => {
     setProblema(undefined);
     setLucreaza('deconectare');
@@ -77,7 +87,7 @@ export function useSanatate(id: string, deschis: boolean) {
   };
   return {
     /** Tabul apare numai când serverul spune că acest cont are acces. */
-    acces: data?.access === true, date: data, lucreaza, problema, conecteaza, deconecteaza,
+    acces: data?.access === true, date: data, lucreaza, problema, conecteaza, accepta, deconecteaza,
     reincearca: useCallback(() => setProblema(undefined), []),
   };
 }

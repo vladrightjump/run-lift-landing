@@ -1,5 +1,5 @@
 import { FUS } from '../../../shared/lib/formatare';
-import type { AntrenamentCeas, DateCeas, Faza, Noapte } from '../data/api';
+import type { AntrenamentCeas, CifreCeas, DateCeas, Faza, FisaCeas, Noapte } from '../data/api';
 
 /** Pagina lucrează cu 90 de zile la rând: ultima e azi. O zi fără ceas are valori `null`. */
 export const ZILE_CEAS = 90;
@@ -13,17 +13,19 @@ export type Metrica = 'somn' | 'puls' | 'hrv';
 type BucataSomn = [number, number, Faza | null];
 /** Minutele ușoare, medii și grele. */
 export type Efort = [number, number, number];
+export type Fel = 'alergare' | 'hibrid' | 'sala' | 'alt';
 export type Antrenament = {
-  id: string; i: number; nume: string; grup: boolean;
+  id: string; i: number; nume: string; fel: Fel; grup: boolean;
   /** Minutul din zi la care începe. */
-  start: number; minute: number; km: number | null; bpm: number | null; inima: (number | null)[] | null; efort: Efort | null;
+  start: number; secunde: number; minute: number; km: number | null; bpm: number | null; inima: (number | null)[] | null; efort: Efort | null;
+  fisa: FisaCeas;
 };
 export type Zi = {
   i: number; iso: string; w: number; nr: number; luna: number;
   noapte: Noapte | null;
   /** Somnul dintre cele două miezuri de noapte: sfârșitul nopții trecute și începutul celei următoare. */
   somnPeCadran: BucataSomn[];
-  inima: (number | null)[] | null; antr: Antrenament[]; minute: number; efort: Efort;
+  inima: (number | null)[] | null; antr: Antrenament[]; minute: number; efort: Efort; cifre: CifreCeas;
 } & Record<Metrica, number | null>;
 
 const NUME: [RegExp, string][] = [
@@ -33,7 +35,9 @@ const NUME: [RegExp, string][] = [
 ];
 const numeSport = (cod: number) => NUME.find(([forma]) => forma.test(String(cod)))?.[1] ?? 'Antrenament';
 
-const valori = (sir: (number | null)[] | null) => (sir ?? []).filter((v) => v !== null);
+const felul = (cod: number): Fel => cod >= 100 && cod <= 103 ? 'alergare' : cod === 1200 ? 'hibrid' : cod >= 400 && cod <= 402 ? 'sala' : 'alt';
+
+export const valori = (sir: (number | null)[] | null) => (sir ?? []).filter((v) => v !== null);
 
 /**
  * Pulsul maxim văzut la antrenamente, din care se împarte efortul. Sub trei antrenamente cu puls
@@ -44,14 +48,34 @@ export function pulsMaxim(antr: Pick<AntrenamentCeas, 'heart'>[]) {
   return varfuri.length < 3 ? null : Math.max(...varfuri);
 }
 
-/** Ușor sub 78% din maxim, greu peste 88%. Minutele fără puls se împart la fel ca restul. */
-function efortul({ heart, bpm }: AntrenamentCeas, minute: number, maxim: number | null): Efort | null {
+/** Marginile zonelor 1–5, ca parte din pulsul de prag (zonele de alergare ale lui Joe Friel). */
+const MARGINI = [0.85, 0.9, 0.95, 1];
+/**
+ * După ce se împarte efortul: pulsul de prag spus de ceas sau, fără el, maximul văzut la antrenamente.
+ * `usor` și `greu` sunt primul puls mediu și primul puls greu. `zone` există numai cu prag.
+ */
+export type Repere = { prag: number | null; maxim: number | null; usor: number; greu: number; zone: number[] | null };
+export function reperele(date: Pick<DateCeas, 'days' | 'workouts'>): Repere | null {
+  const prag = date.days.findLast((d) => d.stats?.threshold)?.stats?.threshold ?? null;
+  const maxim = pulsMaxim(date.workouts);
+  if (prag) {
+    const zone = MARGINI.map((m) => Math.ceil(prag * m));
+    return { prag, maxim, usor: zone[1], greu: zone[2], zone };
+  }
+  return maxim ? { prag, maxim, usor: Math.ceil(maxim * 0.78), greu: Math.floor(maxim * 0.88) + 1, zone: null } : null;
+}
+
+/** Minutele de sub fiecare margine, ultima coloană fiind peste toate. Minutele fără puls se împart la fel ca restul. */
+export function peTrepte({ heart, bpm }: Pick<AntrenamentCeas, 'heart' | 'bpm'>, minute: number, margini: number[]): number[] | null {
   const puls = valori(heart);
   if (!puls.length && bpm) puls.push(bpm);
-  if (!maxim || !puls.length) return null;
-  const efort: Efort = [0, 0, 0];
-  for (const v of puls) efort[v < maxim * 0.78 ? 0 : v <= maxim * 0.88 ? 1 : 2] += minute / puls.length;
-  return efort;
+  if (!puls.length) return null;
+  const trepte = Array<number>(margini.length + 1).fill(0);
+  for (const v of puls) {
+    const k = margini.findIndex((m) => v < m);
+    trepte[k < 0 ? margini.length : k] += minute / puls.length;
+  }
+  return trepte;
 }
 
 /** Bucățile unei nopți, mutate cu `peste` minute și tăiate la marginile zilei. */
@@ -62,7 +86,7 @@ function peCadran(noapte: Noapte | null | undefined, peste: number): BucataSomn[
 }
 
 export function zilele(date: Pick<DateCeas, 'days' | 'workouts'>, azi: string): Zi[] {
-  const maxim = pulsMaxim(date.workouts);
+  const repere = reperele(date);
   const dupaZi = new Map(date.days.map((d) => [d.day, d]));
   const ziua = (i: number) => new Date(Date.parse(azi) - (AZI - i) * MS_ZI);
   const isoZi = (i: number) => ziua(i).toISOString().slice(0, 10);
@@ -71,8 +95,9 @@ export function zilele(date: Pick<DateCeas, 'days' | 'workouts'>, azi: string): 
     const antr = date.workouts.filter((a) => a.day === iso).map((a): Antrenament => {
       const minute = Math.max(1, Math.round(a.seconds / 60));
       return {
-        id: a.id, i, nume: a.group ? 'Run + Lift' : numeSport(a.sport), grup: a.group, start: a.start, minute,
-        km: a.meters ? a.meters / 1000 : null, bpm: a.bpm, inima: a.heart, efort: efortul(a, minute, maxim),
+        id: a.id, i, nume: a.group ? 'Run + Lift' : numeSport(a.sport), fel: felul(a.sport), grup: a.group, start: a.start, secunde: a.seconds, minute,
+        km: a.meters ? a.meters / 1000 : null, bpm: a.bpm, inima: a.heart, fisa: a.details ?? {},
+        efort: repere && peTrepte(a, minute, [repere.usor, repere.greu]) as Efort | null,
       };
     });
     const efort: Efort = [0, 0, 0];
@@ -82,7 +107,7 @@ export function zilele(date: Pick<DateCeas, 'days' | 'workouts'>, azi: string): 
       somn: zi?.sleep?.minutes ?? null, puls: zi?.resting ?? null, hrv: zi?.hrv ?? null,
       noapte: zi?.sleep ?? null,
       somnPeCadran: [...peCadran(zi?.sleep, 0), ...peCadran(dupaZi.get(isoZi(i + 1))?.sleep, 1440)],
-      inima: zi?.heart ?? null, antr, minute: antr.reduce((s, a) => s + a.minute, 0), efort,
+      inima: zi?.heart ?? null, antr, minute: antr.reduce((s, a) => s + a.minute, 0), efort, cifre: zi?.stats ?? {},
     };
   });
 }

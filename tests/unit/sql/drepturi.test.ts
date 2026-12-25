@@ -216,7 +216,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'telegram_state', 'group_access', 'member_email_exchange', 'claim_access_notice', 'finish_access_notice',
     'link_event_signup', 'event_group_state', 'claim_event_post', 'finish_event_post', 'event_group_answer', 'save_site_feedback',
     'goal_line', 'sync_goals', 'account_goals_changed', 'write_goals', 'adopt_telegram_goals', 'telegram_linked', 'telegram_goal_changed', 'account_goals', 'change_goal',
-    'watch_exchange', 'watch_today', 'watch_access', 'watch_user', 'watch_pending', 'watch_key',
+    'watch_exchange', 'watch_today', 'watch_access', 'watch_user', 'watch_pending', 'watch_key', 'watch_consent',
     'google_exchange', 'account_portal', 'password_exchange', 'revoke_member_admin_sessions',
     'anunt_recipients',
     'admin_replay_anunt_lookup',

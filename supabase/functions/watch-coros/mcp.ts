@@ -9,7 +9,10 @@ export type ReadTool =
   | "querySleepStages"
   | "querySleepHrv"
   | "queryDailyHealthData"
-  | "queryHeartRateTimeSeries";
+  | "queryHeartRateTimeSeries"
+  | "queryEvoLab"
+  | "queryActivitySummary"
+  | "queryActivityLapData";
 export type Call = (tool: ReadTool, args: Record<string, string | number>) => Promise<string>;
 
 export class Unauthorized extends Error {}
