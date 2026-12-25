@@ -79,7 +79,7 @@ La sfârșit, șterge proiectul de probă: conține date personale. Închide și
 2. Rulează `select runlift.sterge_la_termen();` dacă migrarea era aplicată, ca datele șterse între timp la termen să nu se întoarcă.
 3. În Project Settings → API, expune schema `runlift`. Fără ea, site-ul nu citește nimic.
 4. Pune la loc secretele funcțiilor Edge și cheia din Vault, apoi publică funcțiile.
-5. Schimbă adresa și cheile Supabase la site, la bot și la gym-app.
+5. Schimbă adresa și cheile Supabase la site și la bot.
 6. La urmă, rearmează programările din `supabase/sql/supabase-cron-*-ARM.sql`, cu adresa proiectului nou.
 
 Dezabonările făcute după copie s-au pierdut. Nu trimite un anunț până nu le compari cu cererile primite între timp.

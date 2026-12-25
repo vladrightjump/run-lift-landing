@@ -3,11 +3,12 @@ import { prepareTrainingLink, trainingMessages } from './jobs/training-dms.js';
 import { donationReminders } from './jobs/donation-reminders.js';
 import { processTrialMessages } from './jobs/trial-messages.js';
 import "dotenv/config";
-import { botFailure, unreportedFailure } from "./lib/log.js";
+import { botFailure, failureRef, unreportedFailure } from "./lib/log.js";
 import { syncMemberships } from "./lib/membership.js";
 import express from "express";
 import cron from "node-cron";
-import { handleUpdate, registerMemberMenu, registerOrganizerMenu, type TgUpdate } from "./webhook.js";
+import { handleUpdate, registerMemberMenu, registerOrganizerMenu } from "./webhook.js";
+import { webhookRoute } from "./webhook-route.js";
 import { organizerIds } from "./lib/organizers.js";
 import { sendPoll, wasPollAccepted } from "./jobs/send-poll.js";
 import { morningSummary } from "./jobs/morning-summary.js";
@@ -26,20 +27,28 @@ import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
 import { createAdminClient } from "./lib/supabase.js";
 import { createBotMonitor, monitorStatusRoute } from "./lib/monitor-status.js";
+import { createFrequentWebhookCheck, expectedWebhookUrl, webhookProblems } from "./lib/webhook-health.js";
+import { lastPollSentAt, pollSlots, silenceAlertDue } from "./lib/silence-alert.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const monitorToken = process.env.BOT_MONITOR_TOKEN;
+async function readPollSessions(dates: string[], signal: AbortSignal) {
+  const { data, error } = await createAdminClient().from("training_sessions")
+    .select("id, session_date, status, poll_message_id")
+    .in("session_date", dates).abortSignal(signal);
+  if (error) throw error;
+  return data ?? [];
+}
 const monitor = createBotMonitor({
   schedulerEnabled: schedulerEnabled(),
   wasPollAccepted,
-  async readSessions(dates, signal) {
-    const { data, error } = await createAdminClient().from("training_sessions")
-      .select("id, session_date, status, poll_message_id")
-      .in("session_date", dates).abortSignal(signal);
-    if (error) throw error;
-    return data ?? [];
-  },
+  readSessions: readPollSessions,
 });
+// The last update Telegram delivered in this process; the silence alert counts
+// from the process start until the first one.
+const startedAt = Date.now();
+let lastUpdateAt: number | null = null;
+let silenceAlertedPoll: number | null = null;
 
 // ── Webhook HTTP server ───────────────────────────────────────────────────────
 // Telegram POSTs updates here. We verify the secret-token header. Successful /
@@ -54,16 +63,9 @@ app.get("/health", (_req, res) => {
 
 app.get("/monitoring/status", monitorStatusRoute(monitorToken, monitor.status));
 
-app.post("/telegram/webhook", express.json(), async (req, res) => {
-  const secret = req.header("x-telegram-bot-api-secret-token");
-  if (!secret || secret !== process.env.TELEGRAM_WEBHOOK_SECRET) {
-    return res.status(401).json({ ok: false });
-  }
-
-  const ok = await handleUpdate(req.body as TgUpdate);
-  if (!ok) return res.status(500).json({ ok: false }); // Telegram will retry
-  return res.json({ ok: true });
-});
+app.post("/telegram/webhook", ...webhookRoute(process.env.TELEGRAM_WEBHOOK_SECRET, handleUpdate, () => {
+  lastUpdateAt = Date.now();
+}));
 
 app.listen(PORT, () => {
   console.log(`[server] webhook listening on :${PORT}`);
@@ -99,6 +101,25 @@ const remindedSessions = new Set<string>();
 let lastInactivityRun: string | null = null;
 let inactivityRetryAt = 0;
 let inactivityAlertedOn: string | null = null;
+const checkWebhookOften = createFrequentWebhookCheck({
+  expectedUrl: expectedWebhookUrl(),
+  read: getWebhookInfo,
+  alert: alertAdmins,
+});
+
+// One alert per poll when no update arrives within 3 hours of it.
+async function checkSilence(pollDays: number[], pollTime: string): Promise<void> {
+  const now = Date.now();
+  const slots = pollSlots(now, pollDays, pollTime);
+  if (!slots.length) return;
+  // An update after the newest poll already rules the alert out: skip the read.
+  if (lastUpdateAt !== null && lastUpdateAt >= slots[0].sentAt) return;
+  const rows = await readPollSessions(slots.map((slot) => slot.sessionDate), AbortSignal.timeout(10_000));
+  const pollSentAt = lastPollSentAt(slots, rows);
+  if (!silenceAlertDue({ now, startedAt, lastUpdateAt, pollSentAt, alertedPoll: silenceAlertedPoll })) return;
+  silenceAlertedPoll = pollSentAt;
+  await alertAdmins("⚠️ Botul n-a primit niciun mesaj de la Telegram în 3 ore de la sondaj. Verifică grupul și webhook-ul.");
+}
 
 // UTC on purpose: node-cron compares local clock times and, under the process
 // TZ, skips the repeated hour after the autumn clock change. The jobs below
@@ -106,13 +127,15 @@ let inactivityAlertedOn: string | null = null;
 if (schedulerEnabled()) cron.schedule(
   "* * * * *",
   async () => {
+    const tickStarted = performance.now();
     try {
       const feedbackStarted = performance.now();
       void processFeedbackInvites(process.env.TELEGRAM_GROUP_CHAT_ID)
         .catch((err) => unreportedFailure("feedback_invite.run_worker", feedbackStarted, err));
 
       // Always drain the command queue (kick, etc.), even if scheduling is off.
-      await processCommands().catch((err) => console.error("[commands]", err));
+      const commandsStarted = performance.now();
+      await processCommands().catch((err) => unreportedFailure("commands.drain", commandsStarted, err));
 
       // Website answers show in the group's poll within a minute.
       const staleStarted = performance.now();
@@ -122,7 +145,8 @@ if (schedulerEnabled()) cron.schedule(
 
       const trialStarted = performance.now();
       await processTrialMessages().catch((err) => unreportedFailure("trial.run_worker", trialStarted, err));
-      void syncMemberships().catch((err) => console.error("[membership]", err));
+      const membershipStarted = performance.now();
+      void syncMemberships().catch((err) => unreportedFailure("membership.sync", membershipStarted, err));
       const configReadAt = Date.now();
       const read = await readBotConfig();
       const cfg = read.config;
@@ -172,20 +196,22 @@ if (schedulerEnabled()) cron.schedule(
 
       // Today's training: a moved or extra one drives the reminder and the
       // summary, not the global schedule (R22, R23).
+      const todayStarted = performance.now();
       const today = await todaysSession().catch((err) => {
-        console.error("[cron/today]", err);
+        unreportedFailure("schedule.today_session", todayStarted, err);
         return null;
       });
 
       if (summaryDue(cfg, weekday, hhmm, today) && claim("summary")) {
+        const summaryStarted = performance.now();
         void morningSummary()
           .then((r) => {
             if (!r.ok)
               void alertAdmins(`⚠️ Raportul de dimineață n-a plecat — ${r.detail ?? "?"}`);
           })
           .catch((err) => {
-            console.error("[cron/morning-summary]", err);
-            void alertAdmins(`⚠️ Eroare la raportul de dimineață: ${err}`);
+            const ref = failureRef("summary.run_scheduled", "bot", summaryStarted, err);
+            void alertAdmins(`⚠️ Eroare la raportul de dimineață (cod ${ref}).`);
           });
       }
 
@@ -218,9 +244,20 @@ if (schedulerEnabled()) cron.schedule(
         claim("autorem")
       ) {
         remindedSessions.add(today!.id);
+        const reminderStarted = performance.now();
         void autoReminder(cfg.reminderThreshold).catch((err) =>
-          console.error("[cron/auto-reminder]", err),
+          unreportedFailure("reminder.run_scheduled", reminderStarted, err),
         );
+      }
+
+      // Every 10 minutes: Telegram's delivery state and the silence after the poll.
+      if (hhmm.endsWith("0")) {
+        const deliveryStarted = performance.now();
+        void checkWebhookOften(Date.now())
+          .catch((err) => unreportedFailure("webhook.check_frequent", deliveryStarted, err));
+        const silenceStarted = performance.now();
+        void checkSilence(cfg.pollDays, cfg.pollTime)
+          .catch((err) => unreportedFailure("alert.check_silence", silenceStarted, err));
       }
 
       // Weekly webhook self-check — Monday 09:05. Alerts only on problems.
@@ -229,38 +266,24 @@ if (schedulerEnabled()) cron.schedule(
         hhmm === "09:05" &&
         claim("webhookcheck")
       ) {
+        const checkStarted = performance.now();
         void (async () => {
           const info = await getWebhookInfo();
           const i = info.result;
           if (!info.ok || !i) {
             return alertAdmins("⚠️ Verificare webhook: nu am putut citi starea de la Telegram.");
           }
-          const expected =
-            (process.env.PUBLIC_URL ?? "").replace(/\/$/, "") + "/telegram/webhook";
-          const probs: string[] = [];
-          if (process.env.PUBLIC_URL && i.url !== expected) {
-            probs.push(`URL greșit (${i.url || "gol"})`);
-          }
-          if ((i.pending_update_count ?? 0) > 20) {
-            probs.push(`${i.pending_update_count} update-uri în așteptare`);
-          }
-          if (
-            i.last_error_message &&
-            i.last_error_date &&
-            Date.now() / 1000 - i.last_error_date < 3 * 86400
-          ) {
-            probs.push(`eroare recentă: ${i.last_error_message}`);
-          }
+          const probs = webhookProblems(i, expectedWebhookUrl(), Date.now(), false);
           if (probs.length) {
             await alertAdmins(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
           } else {
             console.log("[webhook-check] OK");
           }
-        })().catch((err) => console.error("[cron/webhook-check]", err));
+        })().catch((err) => unreportedFailure("webhook.check", checkStarted, err));
       }
       if (monitorToken) void monitor.recordTick(read, configReadAt);
     } catch (err) {
-      console.error("[cron/tick]", err);
+      unreportedFailure("schedule.tick", tickStarted, err);
     }
   },
   { timezone: "UTC" },

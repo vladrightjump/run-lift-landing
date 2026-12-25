@@ -35,6 +35,7 @@ import {
 } from "./control.js";
 import { organizerIds } from "./lib/organizers.js";
 import type { SessionRow } from "./lib/sessions.js";
+import { organizerSafely, updateClaim, voteFailureAlert, type UpdateClaim } from "./organizer-safely.js";
 
 // ── Telegram update payload (only the fields we use) ──────────────────────────
 interface TgUser {
@@ -70,17 +71,6 @@ export interface TgUpdate {
   };
 }
 
-// Throttled admin alert for vote-pipeline failures (max one DM / 10 min so a
-// DB outage doesn't flood the admins).
-let lastFailAlertAt = 0;
-async function voteFailureAlert(detail: string) {
-  const now = Date.now();
-  if (now - lastFailAlertAt < 10 * 60_000) return;
-  lastFailAlertAt = now;
-  const { alertAdmins } = await import("./lib/notify.js");
-  await alertAdmins(`⚠️ Problemă la înregistrarea voturilor: ${detail}. Telegram reîncearcă automat.`);
-}
-
 // The organizers' private chat, wired to the real database and Telegram.
 function controlDeps(): ControlDeps {
   return defaultDeps(
@@ -105,10 +95,11 @@ function controlDeps(): ControlDeps {
       },
       async answer(id, text) {
         // Best effort: a lost spinner answer must not abort the action.
+        const started = performance.now();
         try {
           await answerCallbackQuery(id, text);
         } catch (err) {
-          console.error("[control] answerCallbackQuery failed:", err);
+          botFailure("control.answer_callback", "telegram", started, err);
         }
       },
     },
@@ -118,13 +109,14 @@ function controlDeps(): ControlDeps {
 
 // Shows the command menu in one organizer's private chat (KTD13). Best effort.
 export async function registerOrganizerMenu(chatId: number): Promise<void> {
+  const started = performance.now();
   try {
     const r = await setMyCommands([...ORGANIZER_COMMANDS, ...MEMBER_COMMANDS, ...FORM_ORGANIZER_COMMANDS], {
       type: "chat", chat_id: chatId,
     });
-    if (!r.ok) console.error(`[menu] setMyCommands for ${chatId} failed:`, r.description);
+    if (!r.ok) botFailure("menu.register_organizer", "telegram", started, r);
   } catch (err) {
-    console.error("[menu]", err);
+    botFailure("menu.register_organizer", "telegram", started, err);
   }
 }
 
@@ -134,23 +126,6 @@ export async function registerMemberMenu(): Promise<void> {
     if (!result.ok) console.error("[menu] member command registration refused");
   } catch {
     console.error("[menu] member command registration failed");
-  }
-}
-
-// The organizers' private chat is never retried by Telegram: a failure there
-// is logged and told to the organizer, who simply taps or writes again.
-// Redelivering a Confirm would only answer "E deja făcut" (KTD5).
-async function organizerSafely(chatId: number, work: () => Promise<void>): Promise<void> {
-  const started = performance.now();
-  try {
-    await work();
-  } catch (err) {
-    unreportedFailure("control.handle_action", started, err);
-    try {
-      await sendMessage(chatId, `⚠️ Nu s-a putut face acum (${String(err).slice(0, 200)}). Încearcă din nou.`);
-    } catch (sendErr) {
-      console.error("[control] could not report the error:", sendErr);
-    }
   }
 }
 
@@ -170,8 +145,9 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
       return true;
     }
     const cb = update.callback_query;
+    const claim = updateClaim(update.update_id, (cb ?? update.message)?.from?.id);
     if (cb?.data?.startsWith('dn:')) {
-      await organizerSafely(cb.from.id, () => donationCallback(cb));
+      await organizerSafely(cb.from.id, claim, () => donationCallback(cb));
       return true;
     }
     if (cb?.data?.startsWith('ac:')) { await accountLinkCallback(cb); return true; }
@@ -196,7 +172,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
       await memberForms.close(cb.from.id);
     }
     if (cb?.data?.startsWith('b:')) {
-      await organizerSafely(cb.from.id, () => broadcastControl.callback({
+      await organizerSafely(cb.from.id, claim, () => broadcastControl.callback({
         id: cb.id, fromId: cb.from.id, fromName: cb.from.first_name ?? String(cb.from.id),
         chatId: cb.message?.chat.id ?? cb.from.id, chatType: cb.message?.chat.type ?? 'unknown',
         messageId: cb.message?.message_id ?? null, data: cb.data!,
@@ -204,11 +180,11 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
       return true;
     }
     if (cb?.data?.startsWith("t:")) {
-      await organizerSafely(cb.from.id, () => trialCallback({ ...cb, data: cb.data! }));
+      await organizerSafely(cb.from.id, claim, () => trialCallback({ ...cb, data: cb.data! }));
       return true;
     }
     if (cb?.data?.startsWith("m:")) {
-      await organizerSafely(cb.message?.chat.id ?? cb.from.id, () => memberControl.callback({
+      await organizerSafely(cb.message?.chat.id ?? cb.from.id, claim, () => memberControl.callback({
         id: cb.id, fromId: cb.from.id, fromName: cb.from.first_name ?? String(cb.from.id),
         chatId: cb.message?.chat.id ?? cb.from.id, chatType: cb.message?.chat.type ?? 'private',
         messageId: cb.message?.message_id ?? null, data: cb.data!,
@@ -217,7 +193,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
     }
     if (cb?.data?.startsWith("pz:")) {
       // /prezenta: an organizer ticks who actually came.
-      await organizerSafely(cb.message?.chat.id ?? cb.from.id, () => attendanceControl.callback({
+      await organizerSafely(cb.message?.chat.id ?? cb.from.id, claim, () => attendanceControl.callback({
         id: cb.id, fromId: cb.from.id, fromName: cb.from.first_name ?? String(cb.from.id),
         chatId: cb.message?.chat.id ?? cb.from.id, chatType: cb.message?.chat.type ?? 'unknown',
         messageId: cb.message?.message_id ?? null, data: cb.data!,
@@ -226,7 +202,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
     }
     if (cb?.data?.startsWith("i:")) {
       // The inactivity alert's buttons (Scoate / Amână / Nu scoate).
-      await organizerSafely(cb.message?.chat.id ?? cb.from.id, () => inactivityCallback({
+      await organizerSafely(cb.message?.chat.id ?? cb.from.id, claim, () => inactivityCallback({
         id: cb.id, fromId: cb.from.id, fromName: cb.from.first_name ?? cb.from.username ?? String(cb.from.id),
         chatId: cb.message?.chat.id ?? cb.from.id, chatType: cb.message?.chat.type ?? 'unknown',
         messageId: cb.message?.message_id ?? null, data: cb.data!,
@@ -236,7 +212,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
     if (cb?.data?.startsWith("c:")) {
       // The organizers' control buttons (see organizerSafely).
       const data = cb.data;
-      await organizerSafely(cb.message?.chat.id ?? cb.from.id, () =>
+      await organizerSafely(cb.message?.chat.id ?? cb.from.id, claim, () =>
         handleControlCallback(
           {
             id: cb.id,
@@ -255,7 +231,7 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
     if (update.callback_query) {
       return await handleCallbackQuery(update.callback_query, update.update_id);
     } else if (update.message) {
-      await handleMessage(update.message);
+      await handleMessage(update.message, claim);
     }
     return true;
   } catch (err) {
@@ -530,7 +506,7 @@ export function isValidName(name: string): boolean {
   return !name.startsWith("/") && name.length >= 2 && name.length <= 80;
 }
 
-async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
+async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: UpdateClaim) {
   if (msg.new_chat_members?.length && (msg.chat.type === 'group' || msg.chat.type === 'supergroup')) {
     if (msg.date === undefined) return;
     for (const user of msg.new_chat_members) {
@@ -554,8 +530,8 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
   })) return;
   if (msg.chat.id === msg.from.id && text) {
     let handled = true;
-    await organizerSafely(msg.chat.id, async () => { handled = await donationText(msg.chat.id, text); });
-    if (handled) return;
+    // A redelivery after a failure further down runs that step again.
+    if (await organizerSafely(msg.chat.id, claim, async () => { handled = await donationText(msg.chat.id, text); }) && handled) return;
   }
   if (msg.chat.id === msg.from.id && /^\/aniversare(?:@\w+)?$/i.test(text)) {
     await birthdaySettings.open(msg.from.id);
@@ -573,7 +549,7 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
   }
   if (/^\/prezenta(?:@\w+)?$/i.test(text)) {
     const from = msg.from;
-    await organizerSafely(msg.chat.id, async () => {
+    await organizerSafely(msg.chat.id, claim, async () => {
       await attendanceControl.text({ chatId: msg.chat.id, chatType: msg.chat.type, fromId: from.id,
         fromName: from.first_name ?? String(from.id), text }, attendancePorts());
     });
@@ -591,7 +567,7 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
   }
 
   if (/^\/(mesaj|poll|feedback_grup|cont_grup)(?:@\w+)?(?:\s|$)/i.test(text)) {
-    await organizerSafely(msg.chat.id, () => broadcastControl.text({
+    await organizerSafely(msg.chat.id, claim, () => broadcastControl.text({
       chatId: msg.chat.id, chatType: msg.chat.type, fromId: msg.from!.id,
       fromName: msg.from!.first_name ?? String(msg.from!.id), text,
     }).then(() => {}));
@@ -599,18 +575,23 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>) {
   }
 
   // A question reply has a persisted, expiring context and requires explicit confirmation.
-  if (text && await trialOrganizerText(msg.from.id, text)) return;
+  // An organizer's failure is reported like the steps around it; a member's is retried.
+  if (text && organizerIds().includes(msg.from.id)) {
+    const from = msg.from;
+    let handled = true;
+    if (await organizerSafely(msg.chat.id, claim, async () => { handled = await trialOrganizerText(from.id, text); }) && handled) return;
+  } else if (text && await trialOrganizerText(msg.from.id, text)) return;
 
   // An organizer's command, or the answer to the bot's question (U4).
   if (text) {
     const from = msg.from;
     let handled = false;
-    await organizerSafely(msg.chat.id, async () => {
+    await organizerSafely(msg.chat.id, claim, async () => {
       handled = await memberControl.text({ chatId: msg.chat.id, chatType: msg.chat.type,
         fromId: from.id, fromName: from.first_name ?? String(from.id), text }, memberControlDeps());
     });
     if (handled || /^\/scoate(?:@\w+)?(?:\s|$)/i.test(text)) return;
-    await organizerSafely(msg.chat.id, async () => {
+    await organizerSafely(msg.chat.id, claim, async () => {
       handled = await handleOrganizerText(
         {
           chatId: msg.chat.id,

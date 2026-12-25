@@ -13,6 +13,7 @@ import { caRol, porneste, type BazaTest } from './db';
  */
 
 const MIGRARE = readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-gym-staff.sql'), 'utf8');
+const INCHIDERE = readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-gym-app-acces-inchis.sql'), 'utf8');
 const INAINTE = `
   drop policy if exists "Gym staff members" on public.members;
   drop policy if exists "Gym staff payments" on public.payments;
@@ -106,6 +107,23 @@ describe('accesul la membri și plăți', () => {
 
     it.each([...TABELE, 'monthly_summary', 'gym_staff'])('cheia publică nu ajunge la %s', async (tabel) => {
       await expect(caRol(db, 'anon', () => randuri(tabel))).rejects.toThrow(/permission denied/);
+    });
+
+    describe('apoi închiderea completă, la oprirea gym-app', () => {
+      beforeAll(async () => {
+        await db.exec(INCHIDERE);
+      });
+
+      it('nu rămâne nicio politică pe members și payments', async () => {
+        const r = await db.query(
+          `select policyname from pg_policies where schemaname = 'public' and tablename in ('members', 'payments')`
+        );
+        expect(r.rows).toEqual([]);
+      });
+
+      it.each([...TABELE, 'monthly_summary'])('nici un cont numit nu mai ajunge la %s', async (tabel) => {
+        await expect(caCont(ORGANIZATOR, () => randuri(tabel))).rejects.toThrow(/permission denied/);
+      });
     });
   });
 });

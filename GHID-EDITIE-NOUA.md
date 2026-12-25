@@ -283,7 +283,7 @@ avertizează dacă o faci, dar nu te oprește — sunt situații în care e inte
 
 1. **Schema `runlift` neexpusă** în Supabase → API → Exposed schemas → toate cererile pică.
 2. **CSP** (`vercel.json` `connect-src`) rămas pe alt proiect Supabase → înscrieri blocate.
-3. **NU atinge schema `public`** — e a gym-app + botul de Telegram. Vezi `MIGRATIONS.md`.
+3. **NU atinge schema `public`** — e a botului de Telegram. Vezi `MIGRATIONS.md`.
 4. **`og.png` necache-bust** → incrementează `ogImageVersion` când regenerezi imaginea.
 5. **Ediția de lansare bumpată prea devreme** → vezi „După ce se termină cursa".
 6. **CSP** (`vercel.json` `frame-src`) fără `https://www.instagram.com` → clipurile se deschid

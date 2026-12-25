@@ -17,10 +17,11 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Cererile „Anunță-mă” după dezabonare** — politica spune „până te dezabonezi”, dar rândul e și
       dovada că omul nu mai vrea emailuri. De ales: ștergem rândul sau schimbăm textul politicii.
 - [ ] **Copiile vechi din bază** — `runlift_vechi_copie_20261130`, `sala_copie_20261003`,
-      `launch_notifications_backup_20260718` și `member_access_backup_20261219` țin date personale în afara
-      ștergerii la termen. De șters după confirmarea organizatorului.
+      `gym_staff_copie_20261225`, `launch_notifications_backup_20260718` și `member_access_backup_20261219`
+      țin date personale în afara ștergerii la termen. De șters după confirmarea organizatorului.
 - [ ] **gym-app verifică doar dacă ești logat** — ecranele și acțiunile lui care folosesc cheia de service
-      ocolesc `gym_staff`. Până la oprirea lui, îi trebuie o verificare cu `is_gym_staff()`, în repo-ul lui.
+      ocolesc `gym_staff`. gym-app nu mai e folosit și e oprit din 25 decembrie 2026, deci verificarea nu mai
+      trebuie. Rămâne din U11: închiderea accesului direct la `members` și `payments` și revocarea cheii vechi.
 - [ ] **Contracte de prelucrare** — Railway și ImprovMX cer semnătura operatorului; planul Hobby de la
       Vercel nu include unul.
 - [ ] **Link spre politică lângă formulare** — textul bifelor nu o amintește.
@@ -29,6 +30,13 @@ Ultima actualizare: 4 august 2026.
       Nu era suficient widgetul: insert-ul direct din browser a fost închis (RLS) și mutat în
       funcția Edge `submit-form`, care verifică token-ul la Cloudflare. Vezi **`ANTI-BOT.md`**.
 - [x] **`npm audit`** periodic — Dependabot propune actualizările săptămânal (`.github/dependabot.yml`).
+- [ ] **Botul cu cheile lui** — azi botul folosește cheia de service, care ajunge la tot proiectul
+      Supabase. O identitate proprie, cu acces doar la tabelele și funcțiile botului, micșorează ce
+      se pierde dacă scapă cheia. Mai simplu după oprirea completă a gym-app.
+- [ ] **Oprire de urgență completă** — comutatorul din admin oprește sondajele și anunțurile, dar nu
+      coada de comenzi, mesajele de probă și răspunsurile la webhook.
+- [ ] **Ștergerea la termen în tabelele botului** — membri ieșiți, prezențe vechi,
+      `telegram_unmatched` și `bot_seen_updates` (update-urile organizatorilor deja văzute).
 
 ## Conversie (înainte de eveniment)
 - [ ] **FAQ scurt pe pagină** (durată, nivel, preț, vreme, spectatori, parcare) — acordeon, ~30 min.

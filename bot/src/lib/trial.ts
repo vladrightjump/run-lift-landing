@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { trialCopy } from './trial-copy.js';
-import { observeOperation, observeTelegram, observeDatabase } from './log.js';
+import { botFailure, observeOperation, observeTelegram, observeDatabase } from './log.js';
 import { createAdminClient } from './supabase.js';
 import { trialSessions, type SessionRow } from './sessions.js';
 import { GYM_TZ, todayInTz, localWeekdayAndTime } from './tz.js';
@@ -100,8 +100,9 @@ async function syncProfile(db: TrialDb, p: Prospect, from: TrialUser): Promise<v
   const next = { telegram_username: from.username ?? null, telegram_first_name: from.first_name ?? null, telegram_last_name: from.last_name ?? null };
   if (next.telegram_username === (p.telegram_username ?? null) && next.telegram_first_name === (p.telegram_first_name ?? null)
     && next.telegram_last_name === (p.telegram_last_name ?? null)) return;
+  const started = performance.now();
   const { error } = await db.from('trial_prospects').update(next).eq('id', p.id);
-  if (error) console.error('[trial] profile update:', error.message);
+  if (error) botFailure('trial.sync_profile', 'supabase', started, error);
   else Object.assign(p, next);
 }
 async function organizer(db: TrialDb, id: number): Promise<boolean> {

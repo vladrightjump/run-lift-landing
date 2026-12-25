@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 type Dependency = "telegram" | "supabase" | "bot";
 type Outcome = "failed" | "retry" | "unconfirmed" | "partial" | "posted_metadata_unconfirmed";
 type Context = { updateId?: number; sessionDate?: string };
@@ -10,6 +12,7 @@ export function botEvent(
   fields: {
     operation?: string; dependency?: Dependency; outcome?: string; duration_ms?: number;
     error_category?: string; error_code?: string | number; http_status?: number; reason?: string;
+    ref?: string;
   } = {},
   context: Context = {},
 ): void {
@@ -24,6 +27,7 @@ export function botEvent(
     error_code: fields.error_code,
     http_status: fields.http_status,
     reason: fields.reason,
+    ref: fields.ref,
     update_id: Number.isSafeInteger(context.updateId) ? context.updateId : undefined,
     session_date: /^\d{4}-\d{2}-\d{2}$/.test(context.sessionDate ?? "") ? context.sessionDate : undefined,
   });
@@ -69,6 +73,20 @@ export function botFailure(
     operation, dependency, outcome, duration_ms: Math.round(performance.now() - started),
     ...errorFields(error),
   }, context);
+}
+
+// Logs the failure under a short random code and returns it, so a message to
+// people can name the code instead of the error.
+export function failureRef(
+  operation: string, dependency: Dependency, started: number, error: unknown, context?: Context,
+): string {
+  const ref = randomBytes(4).toString("hex");
+  const cause = error instanceof ReportedFailure ? error.cause : error;
+  botEvent("error", "bot_operation_failed", {
+    operation, dependency, outcome: "failed", duration_ms: Math.round(performance.now() - started),
+    ...errorFields(cause), ref,
+  }, context);
+  return ref;
 }
 
 // A handled boundary can still throw so its caller keeps the original control
