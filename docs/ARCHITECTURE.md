@@ -18,6 +18,7 @@ src/
 ├── features/
 │   ├── antrenament/             # programul săptămânal și programul online
 │   ├── confirmare/              # confirmarea din linkul de email
+│   ├── sanatate/                # datele de la ceas, în tabul Sănătate al contului
 │   ├── cont/                    # contul membrului: taburi, răspunsuri, obiective, feedback
 │   ├── despre-noi/              # prezentarea antrenamentelor din parc
 │   ├── giveaway/                # pagina giveaway-ului de pe Instagram și formularul ei

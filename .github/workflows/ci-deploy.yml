@@ -99,7 +99,7 @@ jobs:
           npm run typecheck
           npm run typecheck:tests
 
-      - name: Verifică semnăturile Google cu chei de test
+      - name: Verifică funcțiile Edge cu chei și răspunsuri de test
         run: |
           cd supabase/functions/google-signin
           npx --yes deno@2.9.9 check --node-modules-dir=none index.ts
@@ -107,6 +107,9 @@ jobs:
           cd ../member-login
           npx --yes deno@2.9.9 check --no-config index.ts
           npx --yes deno@2.9.9 test --no-config handler_test.ts
+          cd ../watch-coros
+          npx --yes deno@2.9.9 check --no-config index.ts
+          npx --yes deno@2.9.9 test --no-config parse_test.ts handler_test.ts
 
   # Testele unitare în patru bucăți (`--shard`), fiecare cu acoperirea ei într-un
   # raport „blob". Vitest împarte fișierele după hash, nu după durată, iar testele

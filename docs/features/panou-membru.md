@@ -1,6 +1,6 @@
 # Panoul personal din cont
 
-`/cont` arată sportivului ce urmează, cum progresează și cine vine. Are patru taburi: **Acum**, **Progres**, **Grup** și **Cont**.
+`/cont` arată sportivului ce urmează, cum progresează și cine vine. Are patru taburi: **Acum**, **Progres**, **Grup** și **Cont**. Conturile cu acces la datele de la ceas au și [Sănătate](sanatate.md), iar taburile devin o bară care plutește.
 
 ## De unde vin datele
 

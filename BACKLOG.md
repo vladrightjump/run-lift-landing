@@ -43,6 +43,11 @@ Lipsesc datele, deci nu apar în pagină (vezi `docs/features/panou-membru.md`):
 - [ ] **Abonament și plăți**: datele din sală nu mai sunt la zi din iulie 2026.
 - [ ] **Poză de profil**: azi apar inițialele.
 
+## Datele de la ceas, ce a rămas
+Livrat pentru COROS, închis până la lansare (vezi `docs/features/sanatate.md` și `MIGRATIONS.md`):
+- [ ] **Garmin și Suunto**: cer aprobarea mărcii, pe numele unei organizații. Suunto nu trimite pulsul din timpul zilei.
+- [ ] **Link spre politica de confidențialitate** în ecranul „Acordul tău”, când politica e pe site.
+
 ## Intrarea în cont din Telegram, ce a rămas
 Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/features/panou-membru.md`).
 - [ ] **Buton „Contul meu” sub sondajele săptămânale.**

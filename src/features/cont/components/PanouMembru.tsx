@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Portal } from '../../../shared/lib/member';
+import { TabSanatate, raspunsulMarcii, useSanatate } from '../../sanatate';
 import { useNow } from '../../../shared/lib/useNow';
 import { usePanou } from '../data/usePanou';
 import { aziLaChisinau } from '../lib/date';
@@ -11,7 +12,7 @@ import { TabProgres } from './TabProgres';
 import { TabGrup } from './TabGrup';
 import { TabCont } from './TabCont';
 
-const DIN_ADRESA: Record<string, Tab> = { '#progres': 'progres', '#grup': 'grup', '#cont': 'cont' };
+const DIN_ADRESA: Record<string, Tab> = { '#progres': 'progres', '#sanatate': 'sanatate', '#grup': 'grup', '#cont': 'cont' };
 
 export function PanouMembru({ member, update, join, logout }: {
   member: Portal; update: (value: Portal) => void; join: boolean; logout: () => void;
@@ -20,7 +21,10 @@ export function PanouMembru({ member, update, join, logout }: {
   const { panou } = sursa;
   const poateCere = member.group_status === 'none' || member.group_status === 'declined';
   // Fără nume nu se poate cere nimic, deci profilul nou pornește de la date.
-  const [tab, setTab] = useState<Tab>(() => !member.first_name || (join && poateCere) ? 'cont' : DIN_ADRESA[window.location.hash] ?? 'acum');
+  const [tab, setTab] = useState<Tab>(() => !member.first_name || (join && poateCere) ? 'cont' : raspunsulMarcii() ? 'sanatate' : DIN_ADRESA[window.location.hash] ?? 'acum');
+  const sanatate = useSanatate(member.user_id, tab === 'sanatate');
+  // Până răspunde serverul, sau fără acces, legătura spre Sănătate arată prima filă.
+  const activ = tab === 'sanatate' && !sanatate.acces ? 'acum' : tab;
   const [cere, setCere] = useState(join && poateCere);
   const prenume = useRef<HTMLInputElement>(null);
   const acum = useNow(30_000);
@@ -41,9 +45,10 @@ export function PanouMembru({ member, update, join, logout }: {
   const comun = { member, sursa, acum, cifre };
   return <main>
     <Antet member={member} panou={panou} azi={azi} editeaza={() => editeaza()} />
-    <Taburi activ={tab} alege={alege} panouri={{
+    <Taburi activ={activ} alege={alege} panouri={{
       acum: <TabAcum {...comun} alege={alege} cereGrup={() => editeaza(true)} />,
       progres: <TabProgres {...comun} azi={azi} />,
+      sanatate: sanatate.acces && <TabSanatate sursa={sanatate} acum={acum} azi={azi} urmatoarele={panou?.upcoming ?? []} />,
       grup: <TabGrup {...comun} cereGrup={() => editeaza(true)} />,
       cont: <TabCont member={member} sursa={sursa} update={update} cere={cere} setCere={setCere} prenume={prenume} logout={logout} />,
     }} />

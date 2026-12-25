@@ -118,6 +118,8 @@ const CULORI_UNICE = {
   'features/antrenament/components/OnlineProgramReader.module.css': [
     '#151811', '#21271b', '#444b38', '#c4c8b8', '#d4ff3f', '#f2f2e8',
   ],
+  // Fazele somnului și treptele efortului: culori de date, folosite numai în graficele tabului.
+  'features/sanatate/components/TabSanatate.module.css': ['#6f872b', '#98b73a', '#a3a898', '#a5c740', '#b4db3c', '#e6ff9a'],
   'features/trial/components/TrialTraining.module.css': ['#c7e78e', '#d6efa9', '#e5ffb9'],
   'shared/ui/AccessLayout.module.css': ['#22251e', '#42473b'],
   'shared/ui/EditorialPageBlock.module.css': ['#354410', '#4a5a22'],
