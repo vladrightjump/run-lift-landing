@@ -65,7 +65,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
         {blocks ? <ModularHome blocks={blocks} /> : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
         <OnlineTrainingSection blocks={online} />
       </main>
-      <footer className={styles.footer}><a className={styles.pastila} href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a className={styles.pastila} href="#home">Sus în pagină</a></footer>
+      <footer className={styles.footer}><a className={styles.pastila} href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a className={styles.pastila} href="/confidentialitate">Confidențialitate</a><a className={styles.pastila} href="#home">Sus în pagină</a></footer>
     </div>
   </div>;
 }

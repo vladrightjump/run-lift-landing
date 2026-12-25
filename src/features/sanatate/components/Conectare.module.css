@@ -13,6 +13,7 @@
 .marca small { display: block; margin-top: var(--space-2); color: var(--color-text-soft); font-size: var(--fs-lg); }
 .acord { max-width: 46rem; margin-top: var(--space-14); }
 .acord p { margin: var(--space-10) 0 0; }
+.acord a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
 .bifa { display: flex; align-items: flex-start; gap: var(--space-12); margin: var(--space-8) 0 var(--space-12); padding: var(--space-12) 0; font-weight: 600; cursor: pointer; }
 .bifa input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--color-accent); }
 .actiuni { display: flex; flex-wrap: wrap; gap: var(--space-10); }

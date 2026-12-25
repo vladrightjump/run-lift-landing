@@ -31,7 +31,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Datele de performanță de la ceas
+## Datele de performanță de la ceas — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-ceas-performanta](supabase/sql/supabase-migration-ceas-performanta.sql) adaugă `watch_days.stats`, `watch_workouts.details` și `watch_links.fitness`, funcția `watch_consent()` cu versiunea minimă a acordului, și înlocuiește `member_watch` și `watch_exchange`. După ea nu se mai rulează `supabase-migration-ceas.sql`, care ar pune la loc funcțiile vechi.
 
@@ -59,7 +59,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 3. `supabase functions deploy watch-coros --no-verify-jwt`.
 4. Merge-ul. Site-ul vechi merge peste baza nouă. Site-ul nou merge și fără migrare, doar fără tab.
 5. Un cont de probă, cu ceasul purtat o noapte: `insert into runlift.app_config(key,value) values('watch_access','<user_id>') on conflict(key) do update set value=excluded.value;`. Se confirmă fazele somnului și HRV.
-6. Politica de confidențialitate pe site, cu link din ecranul „Acordul tău”.
+6. Politica de confidențialitate pe site, cu link din ecranul „Acordul tău”: `/confidentialitate`.
 7. `watch_access` devine `all`.
 
 **Aplicată** pe 25 decembrie 2026, împreună cu migrarea cheii: cele șase funcții sunt identice cu fișierul, cele cinci tabele au RLS și niciun rol nu le citește direct. Funcția Edge e publicată, site-ul e live, iar `watch_access` conține un singur cont, cel de probă. Rămân proba de la pasul 5 și pașii 6 și 7.

@@ -6,7 +6,14 @@ Lucruri deschise care NU țin de infrastructura curentă. Consolidat din audit-u
 Ultima actualizare: 4 august 2026.
 
 ## Securitate / legal (înainte de creștere)
-- [ ] **Politică de confidențialitate (GDPR)** — colectezi nume, telefon, dată naștere. Necesară legal.
+- [x] **Politică de confidențialitate** — pe site la `/confidentialitate`, cu link din subsoluri și din
+      acordul pentru ceas. Textul stă în `src/features/confidentialitate`.
+- [ ] **Ștergerea la termen** — politica promite că înscrierile și listele pleacă la 2 ani după
+      eveniment, iar `email_log` la 1 an. Azi nu le șterge nimic, inclusiv din `registrations_backup`.
+      Primele rânduri ating termenul în august 2027.
+- [ ] **Contracte de prelucrare** — Railway și ImprovMX cer semnătura operatorului; planul Hobby de la
+      Vercel nu include unul.
+- [ ] **Link spre politică lângă formulare** — textul bifelor nu o amintește.
 - [ ] **Pagină `/regulament`** — checkbox-ul de acord trimite la un regulament care nu există scris.
 - [x] **Turnstile (captcha invizibil)** pe formularele de înscriere + „Anunță-mă" — făcut.
       Nu era suficient widgetul: insert-ul direct din browser a fost închis (RLS) și mutat în
@@ -46,7 +53,6 @@ Lipsesc datele, deci nu apar în pagină (vezi `docs/features/panou-membru.md`):
 ## Datele de la ceas, ce a rămas
 Livrat pentru COROS, închis până la lansare (vezi `docs/features/sanatate.md` și `MIGRATIONS.md`):
 - [ ] **Garmin și Suunto**: cer aprobarea mărcii, pe numele unei organizații. Suunto nu trimite pulsul din timpul zilei.
-- [ ] **Link spre politica de confidențialitate** în ecranul „Acordul tău”, când politica e pe site.
 
 ## Intrarea în cont din Telegram, ce a rămas
 Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/features/panou-membru.md`).
