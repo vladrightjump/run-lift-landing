@@ -15,5 +15,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .insigna[data-noua] .alergator { display: none; } }
 @keyframes aprinde { from { stroke: var(--color-border); } }
-@keyframes tur { from { transform: rotate(-360deg); } }
+/* Cu ambele capete scrise: altfel sfârșitul vine din atributul SVG, iar browserul nu mai vede nicio rotire. */
+@keyframes tur { from { transform: rotate(-360deg); } to { transform: rotate(0deg); } }
 @keyframes dispare { to { opacity: 0; } }
