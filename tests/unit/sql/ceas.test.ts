@@ -24,7 +24,7 @@ const zi = async (inapoi: number) => (await db.query<{ d: string }>('select (run
 const conecteaza = async (cine: typeof ana, stare = 'stare') => {
   await usa(cine, 'start', { state: stare, verifier: 'sigilat', consent: '2026-12-25' });
   const { consent_at, consent_version } = await usa(cine, 'take', { state: stare });
-  return usa(cine, 'link', { tokens: 'tokenuri-sigilate', consent_at, consent_version });
+  return usa(cine, 'link', { tokens: 'tokenuri-sigilate', client: { client_id: 'aplicatia' }, consent_at, consent_version });
 };
 const salveaza = async (cine: typeof ana, days: object[], workouts: object[] = []) => {
   const { lock } = await usa(cine, 'claim');
@@ -54,6 +54,14 @@ it('numai contul care a pornit conectarea o poate termina, o singură dată', as
   await usa(ion, 'start', { state: 'veche', verifier: 'v', consent: 'c' });
   await db.exec("update runlift.watch_states set created_at=now()-interval '16 minutes'");
   expect(await usa(ion, 'take', { state: 'veche' })).toEqual({ error: 'state' });
+});
+
+it('fiecare adresă a site-ului are înregistrarea ei la marcă, iar prima rămâne', async () => {
+  const [veche, noua] = ['https://parktraining.fit/cont', 'https://alt-domeniu.test/cont'];
+  expect(await usa(ana, 'client', { callback: veche })).toEqual({ client: null });
+  await usa(ana, 'client', { callback: veche, client: { client_id: 'a' } });
+  expect(await usa(ion, 'client', { callback: veche, client: { client_id: 'b' } })).toEqual({ client: { client_id: 'a' } });
+  expect(await usa(ion, 'client', { callback: noua })).toEqual({ client: null });
 });
 
 it('cere zilele lipsă pe bucăți, de la cea mai nouă, și o singură citire odată', async () => {
@@ -118,7 +126,6 @@ it('nimeni altcineva nu vede datele, nici direct din tabele', async () => {
 
 it('deconectarea șterge tot și întoarce tokenurile pentru retragere; accesul pierdut păstrează datele', async () => {
   await conecteaza(ana);
-  await usa(ana, 'client', { client: { client_id: 'aplicatia' } });
   await salveaza(ana, [{ day: await zi(0), hrv: 60 }], [alergare('1', (await zi(0)) + 'T01:00:00Z')]);
   await db.exec("update runlift.watch_days set fetched_at=now()-interval '1 hour'");
   const { lock } = await usa(ana, 'claim');

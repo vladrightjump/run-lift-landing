@@ -3,15 +3,18 @@ import { openSession, Unauthorized } from "./mcp.ts";
 import { authorizeUrl, type Client, exchangeCode, random, refresh, Refused, register, revoke, type Tokens } from "./oauth.ts";
 import type { Sealer } from "./seal.ts";
 
-const origin = "https://parktraining.fit";
-/** Aici se întoarce omul de la COROS. Schimbată, cere o înregistrare nouă a aplicației. */
-const callback = origin + "/cont";
-const headers = {
+/**
+ * Adresele site-ului. La mutarea pe alt domeniu se adaugă cea nouă, iar cea veche rămâne cât merge și site-ul de acolo.
+ * Aplicația se înregistrează singură la COROS pentru fiecare adresă, iar ceasurile legate deja nu se pierd.
+ */
+const ORIGINS = ["https://parktraining.fit"];
+const headers = (origin: string) => ({
   "Access-Control-Allow-Origin": origin,
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "content-type, apikey",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
-};
+});
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const short = (value: unknown, max: number): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= max;
@@ -30,28 +33,29 @@ type Dependencies = {
 };
 
 export function handler({ exchange, sealer, request, now, log }: Dependencies) {
-  const reply = (body: object, status = 200) => Response.json(body, { status, headers });
+  const reply = (body: object, status = 200) => Response.json(body, { status });
   const fail = (error: string, status = 400) => reply({ error }, status);
 
-  async function start(session: string, consent: string) {
+  async function start(session: string, consent: string, callback: string) {
     const box = await sealer();
-    let { client, error } = await exchange(session, "client");
+    let { client, error } = await exchange(session, "client", { callback });
     if (error) return fail(error, 403);
-    if (!client) ({ client } = await exchange(session, "client", { client: await register(request, callback) }));
+    if (!client) ({ client } = await exchange(session, "client", { callback, client: await register(request, callback) }));
     const state = random(), verifier = random();
     const saved = await exchange(session, "start", { state, consent, verifier: await box.seal(verifier) });
     if (saved.error) return fail(saved.error, 403);
     return reply({ url: await authorizeUrl(client, state, verifier) });
   }
 
-  async function finish(session: string, code: string, state: string) {
+  async function finish(session: string, code: string, state: string, callback: string) {
     const box = await sealer();
     const taken = await exchange(session, "take", { state });
     if (taken.error) return fail(taken.error, 403);
-    const { client } = await exchange(session, "client");
+    const { client } = await exchange(session, "client", { callback });
     const tokens = await exchangeCode(request, client, code, await box.open<string>(taken.verifier), now());
     const linked = await exchange(session, "link", {
       tokens: await box.seal(tokens),
+      client,
       consent_at: taken.consent_at,
       consent_version: taken.consent_version,
     });
@@ -100,9 +104,8 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
     return reply({ disconnected: true });
   }
 
-  return async (incoming: Request) => {
-    if (incoming.headers.get("origin") !== origin) return fail("origin", 403);
-    if (incoming.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  async function answer(incoming: Request, callback: string) {
+    if (incoming.method === "OPTIONS") return new Response(null, { status: 204 });
     if (
       incoming.method !== "POST" || !incoming.headers.get("content-type")?.startsWith("application/json") ||
       Number(incoming.headers.get("content-length")) > 8192
@@ -113,8 +116,8 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
       const { session, consent, code, state } = body;
       action = String(body.action);
       if (!short(session, 36) || !uuid.test(session)) return fail("session", 403);
-      if (action === "start" && short(consent, 40)) return await start(session, consent);
-      if (action === "finish" && short(code, 4096) && short(state, 200)) return await finish(session, code, state);
+      if (action === "start" && short(consent, 40)) return await start(session, consent, callback);
+      if (action === "finish" && short(code, 4096) && short(state, 200)) return await finish(session, code, state, callback);
       if (action === "sync") return await sync(session);
       if (action === "disconnect") return await disconnect(session);
       return fail("invalid");
@@ -123,5 +126,14 @@ export function handler({ exchange, sealer, request, now, log }: Dependencies) {
       log(`watch-coros ${/^\w{1,20}$/.test(action) ? action : "?"} ${error instanceof Error && /^[\w:]{1,60}$/.test(error.message) ? error.message : "failed"}`);
       return error instanceof Refused ? fail("refused", 409) : fail("unavailable", 502);
     }
+  }
+
+  return async (incoming: Request) => {
+    const origin = incoming.headers.get("origin") ?? "";
+    if (!ORIGINS.includes(origin)) return fail("origin", 403);
+    // Omul se întoarce de la COROS pe site-ul de pe care a plecat.
+    const response = await answer(incoming, origin + "/cont");
+    for (const [name, value] of Object.entries(headers(origin))) response.headers.set(name, value);
+    return response;
   };
 }

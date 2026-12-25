@@ -1,0 +1,31 @@
+.cadru { width: 100%; max-width: 37.5rem; margin: 0 auto; }
+.cadran { position: relative; aspect-ratio: 1; cursor: grab; user-select: none; -webkit-user-select: none; }
+.disc { position: absolute; inset: 2.5%; border-radius: 50%; }
+.bate { position: absolute; inset: 27%; border-radius: 50%; background: radial-gradient(closest-side, #c9f24b57, #c9f24b1a 62%, transparent); animation: bate 1s ease-out infinite; }
+@keyframes bate { 16% { transform: scale(1.07); } 40% { transform: scale(0.99); } }
+.desen { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pista { fill: none; stroke: #f1efe61a; stroke-width: 30; }
+.cerc { fill: none; stroke: #f1efe624; }
+.liniute { stroke: #f1efe66b; stroke-width: 1.5; stroke-linecap: round; }
+.mari { stroke: var(--color-text); stroke-width: 2.5; stroke-linecap: round; }
+.usor { fill: var(--sn-somn); } .rem { fill: var(--sn-rem); } .adanc { fill: var(--sn-adanc); }
+.alte { fill: var(--sn-alta); } .grup { fill: var(--color-text); }
+.plin { fill: #c9f24b33; }
+.inima { fill: none; stroke: var(--color-accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ac { stroke: var(--color-text); stroke-width: 1.5; stroke-dasharray: 1 5; stroke-linecap: round; }
+.varf { fill: var(--color-text); stroke: var(--color-bg); stroke-width: 2.5; }
+.fundLupa { fill: var(--color-accent-soft); }
+.reflex { fill: none; stroke: #ffffffbf; stroke-width: 3; stroke-linecap: round; }
+.ora[data-sub-lupa='true'] { opacity: 0; }
+.ora { position: absolute; transform: translate(-50%, -50%); color: var(--color-text-soft); font-size: var(--fs-sm); font-weight: 600; }
+.mijloc { position: absolute; inset: 30%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: clamp(0.8125rem, 1.4vw, 1rem); line-height: 1.25; pointer-events: none; }
+.mijloc strong { font: 400 clamp(3rem, 7.5vw, 5.6rem)/1.08 var(--font-display); white-space: nowrap; }
+.mijloc strong[data-ceas] { font-size: clamp(2.2rem, 5vw, 3.8rem); }
+.mijloc span { max-width: 9.5em; }
+.tasta { position: absolute; left: 50%; bottom: 31%; width: 1px; height: 1px; margin: 0; opacity: 0.01; pointer-events: none; }
+/* Degetul prinde numai lupa; restul cadranului lasă pagina să se deruleze. */
+.maner { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; touch-action: none; cursor: grab; }
+.tasta:focus-visible ~ .maner { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.legenda { justify-content: center; margin-top: var(--space-6); }
+.legenda i { width: 10px; height: 10px; }
+@media (prefers-reduced-motion: reduce) { .bate { animation: none; } }

@@ -12,6 +12,8 @@ create table if not exists runlift.watch_links (
   provider text not null check (provider='coros'),
   -- Gol când marca a retras accesul: datele rămân, dar omul trebuie să se conecteze din nou.
   tokens text,
+  -- Aplicația care a cerut tokenurile: numai ea le poate reînnoi, și după o mutare a site-ului pe alt domeniu.
+  client jsonb not null,
   consent_at timestamptz not null,
   consent_version text not null,
   connected_at timestamptz not null default now(),
@@ -27,9 +29,9 @@ create table if not exists runlift.watch_states (
   consent_version text not null,
   created_at timestamptz not null default now()
 );
--- Aplicația noastră, așa cum a înregistrat-o marca. Fără secrete.
+-- Aplicația noastră, așa cum a înregistrat-o marca, câte una pentru fiecare adresă de întoarcere. Fără secrete.
 create table if not exists runlift.watch_clients (
-  provider text primary key,
+  callback text primary key,
   client jsonb not null,
   created_at timestamptz not null default now()
 );
@@ -128,14 +130,14 @@ begin
   if p_action='disconnect' then
     delete from runlift.watch_states where user_id=uid;
     delete from runlift.watch_links where user_id=uid returning * into link;
-    return jsonb_build_object('tokens',link.tokens,'client',(select c.client from runlift.watch_clients c where c.provider=link.provider));
+    return jsonb_build_object('tokens',link.tokens,'client',link.client);
   end if;
 
   if p_action='client' then
     if p_data ? 'client' then
-      insert into runlift.watch_clients(provider,client) values('coros',p_data->'client') on conflict(provider) do nothing;
+      insert into runlift.watch_clients(callback,client) values(p_data->>'callback',p_data->'client') on conflict(callback) do nothing;
     end if;
-    return jsonb_build_object('client',(select c.client from runlift.watch_clients c where c.provider='coros'));
+    return jsonb_build_object('client',(select c.client from runlift.watch_clients c where c.callback=p_data->>'callback'));
   end if;
 
   if p_action='start' then
@@ -156,8 +158,8 @@ begin
   if p_action='link' then
     -- Poate fi alt cont COROS decât cel dinainte, deci zilele vechi pleacă.
     delete from runlift.watch_links where user_id=uid;
-    insert into runlift.watch_links(user_id,provider,tokens,consent_at,consent_version)
-      values(uid,'coros',p_data->>'tokens',(p_data->>'consent_at')::timestamptz,p_data->>'consent_version');
+    insert into runlift.watch_links(user_id,provider,tokens,client,consent_at,consent_version)
+      values(uid,'coros',p_data->>'tokens',p_data->'client',(p_data->>'consent_at')::timestamptz,p_data->>'consent_version');
     return jsonb_build_object('ok',true);
   end if;
 
@@ -171,7 +173,7 @@ begin
     if days is null then return jsonb_build_object('days','[]'::jsonb); end if;
     update runlift.watch_links set sync_lock=gen_random_uuid(), sync_until=now()+interval '3 minutes' where user_id=uid returning * into link;
     return jsonb_build_object('lock',link.sync_lock,'tokens',link.tokens,
-      'client',(select c.client from runlift.watch_clients c where c.provider=link.provider),
+      'client',link.client,
       -- O bucată de cel mult două săptămâni, de la cea mai nouă zi lipsă.
       'days',(select jsonb_agg(d order by d) from unnest(days) d where d>days[1]-14));
   end if;

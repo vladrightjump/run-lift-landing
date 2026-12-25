@@ -22,7 +22,7 @@ cere un jeton cu alt înțeles (`--color-action`), nu verifică unde se află.
 | `--color-warn`, `-danger`, `-danger-strong`, `-danger-soft` | atenție, eroare, ștergere | |
 | `--fs-*` | mărimea textului | `3xs` 10 · `2xs` 11 · `xs` 12 · `sm` 13 · `md` 14 · `lg` 15 · `xl` 16 · `2xl` 17 · `3xl` 18 · `4xl` 20 · `5xl` 22 · `6xl` 24 · `7xl` 28 · `8xl` 34 |
 | `--space-N` | spații; `N` e valoarea în pixeli | 2 4 6 8 10 12 14 16 20 24 28 32 40 48 64 |
-| `--radius-*` | colțuri | `sm` 4 · `md` 6 · `lg` 10 · `xl` 16 · `pill` |
+| `--radius-*` | colțuri | `sm` 4 · `md` 6 · `lg` 10 · `xl` 16 · `2xl` 28 · `pill` |
 | `--shadow-*` | umbre | `raised`, `overlay`, `accent`, `focus` |
 | `--dur-*`, `--ease-*` | mișcare | `fast` 150 · fără sufix 200 · `slow` 300 · `reveal` 600 ms; `out`, `spring` |
 | `--control-*`, `--button-*`, `--card-*` | mărimile controalelor, diferite pe site și în admin | |
@@ -58,7 +58,7 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `FormError` | eroarea întregului formular | |
 | `FormResult` | răspunsul care ia locul formularului trimis | `titleLevel` |
 | `Card` | o cutie | `highlighted`; `as`: `div`, `section`, `article` |
-| `Tabs` | taburi după modelul WAI-ARIA | `variant`: `large`, `line` |
+| `Tabs` | taburi după modelul WAI-ARIA | `variant`: `large`, `line`, `glass` |
 | `SectionHead` | titlul numerotat al unei secțiuni publice | |
 | `Dialog` | confirmare sau formular scurt peste pagină, cu focusul ținut înăuntru | `rol`: `dialog`, `alertdialog` |
 | `MeniuActiuni`, `GrupRadio` | acțiunile unui rând și o alegere din câteva, în admin | |

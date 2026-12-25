@@ -24,6 +24,8 @@ export type Cadru = {
   moment?: number;
   /** Doar partea vizibilă, pentru dialoguri. Implicit, pagina întreagă. */
   fereastra?: boolean;
+  /** Pixeli care au voie să difere. Sub sticlă, Chromium rotunjește altfel marginile de la o captură la alta. */
+  pixeli?: number;
   admin?: boolean;
   cont?: boolean;
 };
@@ -68,7 +70,7 @@ export function captureaza(cadru: Cadru) {
         }
         await asteaptaResursele(page, !cadru.fereastra);
 
-        await expect(page).toHaveScreenshot(`${cadru.nume}-${viewport.width}.png`, { fullPage: !cadru.fereastra });
+        await expect(page).toHaveScreenshot(`${cadru.nume}-${viewport.width}.png`, { fullPage: !cadru.fereastra, maxDiffPixels: cadru.pixeli });
       });
     });
   }
