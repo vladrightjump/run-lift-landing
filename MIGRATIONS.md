@@ -309,7 +309,7 @@ Aplicată în producție pe 22 decembrie 2026 prin MCP `apply_migration` (`profi
 
 **Verificare după aplicare:** `select count(*) from public.bot_announcements;` (0), apoi a doua zi după un antrenament, de la 10:00, rândurile `milestone:*` cu `outcome = 'sent'`.
 
-Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`bot_anunturi`), fără `begin`/`commit` din fișier. Botul live (deploy-ul din 25 decembrie) tolera deja tabelul lipsă, deci nu cere deploy. Verificat după aplicare: 0 rânduri, RLS activ, `anon` și `authenticated` nu citesc tabelul, `service_role` scrie. Primele anunțuri pot pleca pe 26 decembrie, de la 10:00, pentru antrenamentele din ultimele trei zile. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`bot_anunturi`), fără `begin`/`commit` din fișier. Botul live (deploy-ul din 25 decembrie) tolera deja tabelul lipsă, deci nu cere deploy. Verificat după aplicare: 0 rânduri, RLS activ, `anon` și `authenticated` nu citesc tabelul, `service_role` scrie. Primele anunțuri pot pleca pe 26 decembrie, de la 10:00, pentru antrenamentele din ultimele trei zile. Între timp botul nu mai anunță pragurile, doar rezumatul lunar; tabelul rămâne cum e, cu `kind = 'milestone'` doar pe rândurile vechi. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## O singură adresă pe profil — 19 decembrie 2026 (APLICATĂ)
 

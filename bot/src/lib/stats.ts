@@ -1,5 +1,5 @@
-// Pure attendance statistics for /eu, the milestone shout-outs and the monthly
-// recap. No Supabase, no Telegram: everything is computed from two lists the
+// Pure attendance statistics for /eu and the monthly recap. No Supabase, no
+// Telegram: everything is computed from two lists the
 // caller reads (trainings held and "Vin" rows), so it is unit-tested directly.
 //
 // "Came" means a "yes" row on a training that was not cancelled and whose date
@@ -135,9 +135,8 @@ export interface Milestone { member_id: string; count: number; session_date: str
 
 /**
  * The milestones reached on the given trainings: a member whose running count,
- * at that training, is exactly a milestone. Running counts go in date order, so
- * a later correction of an old training does not re-announce anything that the
- * claim key (member + count) has already covered.
+ * at that training, is exactly a milestone. The recap only says how many there
+ * were, never whose.
  */
 export function milestonesOn(all: Visit[], dates: string[]): Milestone[] {
   const wanted = new Set(dates);
@@ -156,11 +155,6 @@ export function milestonesOn(all: Visit[], dates: string[]): Milestone[] {
     });
   }
   return out.sort((a, b) => b.count - a.count || a.member_id.localeCompare(b.member_id));
-}
-
-export function milestoneText(items: { name: string; count: number }[]): string {
-  const lines = items.map((i) => `🏅 <b>${esc(i.name)}</b> — ${trainings(i.count)}!`);
-  return ['🎉 <b>Praguri atinse în grup</b>', '', ...lines, '', 'Felicitări și ne vedem la următorul! 💪'].join('\n');
 }
 
 export interface MonthRecap {
