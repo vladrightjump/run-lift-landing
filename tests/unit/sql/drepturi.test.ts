@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { porneste, reseteaza, caRol, type BazaTest } from './db';
 
@@ -367,5 +369,74 @@ describe('citirea directă a tabelelor', () => {
         where n.nspname = 'runlift' and c.relkind = 'r' and not c.relrowsecurity`
     );
     expect(r.rows.map((x) => x.relname)).toEqual([]);
+  });
+});
+
+/**
+ * Gym-app a fost abandonat, deci conturile autentificate nu mai au ce căuta în
+ * `members` și `payments`. Migrarea care le închide e în fixture; testele de aici
+ * verifică starea de după ea.
+ */
+describe('tabelele grupului din `public`', () => {
+  const MIGRARE_GYM_APP = readFileSync(
+    resolve(__dirname, '../../../supabase/sql/supabase-migration-gym-app-acces-inchis.sql'),
+    'utf8'
+  );
+
+  /** Tabelele din `public` cu RLS oprit sau cu o politică deschisă unui client. */
+  const tabeleDeschise = async (): Promise<string[]> =>
+    (
+      await db.query<{ relname: string }>(
+        `select c.relname
+           from pg_class c join pg_namespace n on n.oid = c.relnamespace
+          where n.nspname = 'public' and c.relkind = 'r'
+            and (not c.relrowsecurity
+                 or exists (select 1 from pg_policies p
+                             where p.schemaname = 'public' and p.tablename = c.relname
+                               and p.roles && array['anon', 'authenticated', 'public']::name[]))
+          order by c.relname`
+      )
+    ).rows.map((x) => x.relname);
+
+  const drepturiRamase = async (): Promise<string[]> =>
+    (
+      await db.query<{ drept: string }>(
+        `select r || ' ' || d || ' ' || t drept
+           from unnest(array['anon', 'authenticated']) r,
+                unnest(array['public.members', 'public.payments']) t,
+                unnest(array['select', 'insert', 'update', 'delete']) d
+          where has_table_privilege(r, t, d)`
+      )
+    ).rows.map((x) => x.drept);
+
+  it('`anon` și `authenticated` nu mai pot citi sau schimba members și payments', async () => {
+    expect(await drepturiRamase()).toEqual([]);
+  });
+
+  it('pe members și payments nu mai rămâne nicio politică', async () => {
+    const r = await db.query(
+      `select tablename, policyname from pg_policies
+        where schemaname = 'public' and tablename in ('members', 'payments')`
+    );
+    expect(r.rows).toEqual([]);
+  });
+
+  it('migrarea se poate rula de două ori', async () => {
+    await db.exec(MIGRARE_GYM_APP);
+    expect(await drepturiRamase()).toEqual([]);
+  });
+
+  it('niciun tabel din `public` nu are RLS oprit sau o politică pentru clienți', async () => {
+    expect(await tabeleDeschise()).toEqual([]);
+  });
+
+  it('verificarea prinde o politică deschisă oricărui utilizator autentificat', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec('create policy "Deschisa" on public.bot_actions to authenticated using (true)');
+      expect(await tabeleDeschise()).toEqual(['bot_actions']);
+    } finally {
+      await db.exec('rollback');
+    }
   });
 });
