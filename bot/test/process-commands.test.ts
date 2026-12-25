@@ -108,3 +108,36 @@ test("read errors log a code without raw text and alert once after three in a ro
   for (let i = 0; i < 3; i += 1) await processCommands();
   assert.equal(adminDms(calls).length, 2);
 });
+
+const kick = { id: "k1", action: "kick_member", member_id: "m1", telegram_user_id: 42, status: "pending" };
+
+// One claimed kick row, handed out once; the settled result is what bot_finish_action receives.
+function kickRun(payload: Record<string, unknown>, extra?: (path: string) => unknown) {
+  const pending = [{ ...kick, payload }];
+  return stub((path, _method, body) => {
+    if (path === "bot_claim_actions") return pending.splice(0, Number(body?.p_limit));
+    if (path === "inactivity_kick_result") return Response.json(null);
+    if (path === "members") return { telegram_user_id: 42, is_admin: false };
+    return extra?.(path);
+  });
+}
+const kickFinish = (calls: Call[]) => calls.filter((c) => c.path === "bot_finish_action").map((c) => c.body);
+
+test("a kick refused by the bot reaches the organizer as the Romanian text, verbatim", async () => {
+  const calls = kickRun({ chat_id: "-999" });
+  await processCommands();
+  assert.deepEqual(kickFinish(calls), [{ p_action: "k1", p_ok: false, p_result: "Grupul s-a schimbat. Cere din nou scoaterea." }]);
+  assert.ok(!calls.some((c) => c.path === "getChatMember" || c.path === "banChatMember"));
+});
+
+test("a technical kick failure reaches the organizer only as a code, never the Telegram text", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const calls = kickRun({ chat_id: "-100" }, (path) => path === "getChatMember" ? { ok: false, description: "secret detail" } : undefined);
+  await processCommands();
+  const finish = kickFinish(calls);
+  assert.equal(finish.length, 1);
+  assert.equal(finish[0]?.p_ok, false);
+  assert.match(String(finish[0]?.p_result), /^Scoaterea a eșuat \(cod [0-9a-f]{8}\)\.$/);
+  assert.ok(!String(finish[0]?.p_result).includes("secret detail"));
+  assert.ok(!calls.some((c) => c.path === "banChatMember"));
+});
