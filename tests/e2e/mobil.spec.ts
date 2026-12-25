@@ -47,6 +47,34 @@ test('landing: lista în încărcare încape la 320px', async ({ page, network }
   expect(overflow).toBe(0);
 });
 
+test('homepage-ul grupului: culoarele pistei nu trec peste text, oricât de lungă e adresa', async ({ page, network }) => {
+  const location = 'Strada Vadul lui Vodă 21/3, Chisinau, Moldova, MD-2042';
+  network.use(rpcResponse('public_homepage', { homepage_mode: 'community', training_location: location }));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const program = page.getByRole('region', { name: 'Program și locație' });
+  for (const width of [320, 390, 760, 761, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(program.getByText(location)).toBeVisible();
+    const atinse = await program.evaluate((rezervare) => {
+      const cap = rezervare.parentElement!;
+      const puncte = [...cap.parentElement!.querySelectorAll<SVGPathElement>('[aria-hidden="true"] path')].flatMap((linie) => {
+        const matrice = linie.getScreenCTM()!, lungime = linie.getTotalLength();
+        return Array.from({ length: 600 }, (_, i) => linie.getPointAtLength(lungime * i / 600).matrixTransform(matrice));
+      });
+      if (!puncte.length) return ['nu găsesc culoarele'];
+      return [...cap.querySelectorAll('h1 span span, p, a')].filter((text) => {
+        // Literele, nu blocul lor, care ține toată coloana.
+        const litere = document.createRange();
+        litere.selectNodeContents(text);
+        const cutii = [...litere.getClientRects()];
+        return puncte.some(({ x, y }) => cutii.some((c) => x > c.left - 8 && x < c.right + 8 && y > c.top - 8 && y < c.bottom + 8));
+      }).map((text) => text.textContent);
+    });
+    expect(atinse, `la ${width}px`).toEqual([]);
+  }
+});
+
 test('homepage-ul grupului: fotografiile curg, se opresc din buton și se deschid la atingere', async ({ page, network }) => {
   network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
   await page.goto('/');
