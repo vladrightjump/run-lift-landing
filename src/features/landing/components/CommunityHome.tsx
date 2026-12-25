@@ -168,6 +168,6 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
       </div>}
       <OnlineTrainingSection blocks={online} />
     </main>
-    <footer className={`${styles.frame} ${styles.footer}`}><a href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a href="#home">Sus în pagină</a></footer>
+    <footer className={`${styles.frame} ${styles.footer}`}><a href={INSTAGRAM_URL}>Run + Lift pe Instagram</a><a href="/confidentialitate">Confidențialitate</a><a href="#home">Sus în pagină</a></footer>
   </div>;
 }

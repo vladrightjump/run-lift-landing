@@ -65,7 +65,8 @@ export const GiveawayPage = () => {
       </main>
 
       <footer className={styles['gw-footer']} data-css="gw-footer">
-        Run <span className={styles['gw-accent']}>+</span> Lift
+        <span>Run <span className={styles['gw-accent']}>+</span> Lift</span>
+        <a className={styles['gw-policy']} href="/confidentialitate">Confidențialitate</a>
       </footer>
     </div>
   );

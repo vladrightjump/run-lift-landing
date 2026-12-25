@@ -44,7 +44,7 @@ O valoare pe care ceasul n-o trimite deloc nu apare. Cine nu poartă ceasul noap
 
 Nu se păstrează traseul GPS, coordonatele și locul. La fiecare citire se șterge ce e mai vechi de 90 de zile. Deconectarea șterge tot, apoi retrage accesul la COROS. Ștergerea contului șterge și datele de la ceas, iar unirea a două conturi le mută.
 
-Textul acordului e în `Conectare.tsx`, iar versiunea lui în `ACORD` din `src/features/sanatate/data/api.ts` și în `runlift.watch_consent()`. Se schimbă împreună. Cine a dat un acord mai vechi își vede datele de până atunci, dar nu mai primește zile noi până nu acceptă textul de acum; apoi toate cele 90 de zile se citesc din nou.
+Textul acordului e în `Conectare.tsx`, iar versiunea lui în `ACORD` din `src/features/sanatate/data/api.ts` și în `runlift.watch_consent()`. Se schimbă împreună, iar politica din `src/features/confidentialitate` numește aceleași date. Cine a dat un acord mai vechi își vede datele de până atunci, dar nu mai primește zile noi până nu acceptă textul de acum; apoi toate cele 90 de zile se citesc din nou.
 
 ## Cum circulă datele
 

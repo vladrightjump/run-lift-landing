@@ -9,7 +9,7 @@ export function Acord({ titlu, buton, ocupat, trimite, renunta }: { titlu: strin
   const [acord, setAcord] = useState(false);
   return <div className={`${sticla.panou} ${styles.acord}`}>
     <h3 className={sticla.titlu}>{titlu}</h3>
-    <p>Run + Lift va păstra din contul tău COROS, pentru ultimele 90 de zile, somnul, pulsul, HRV, stresul, pașii, caloriile, încărcarea, recuperarea, nivelul de formă și antrenamentele cu turele lor. Nu păstrăm traseul GPS. Când te deconectezi, ștergem tot.</p>
+    <p>Run + Lift va păstra din contul tău COROS, pentru ultimele 90 de zile, somnul, pulsul, HRV, stresul, pașii, caloriile, încărcarea, recuperarea, nivelul de formă și antrenamentele cu turele lor. Nu păstrăm traseul GPS. Când te deconectezi, ștergem tot. <a href="/confidentialitate#ceas" target="_blank" rel="noopener">Citește politica de confidențialitate</a></p>
     <label className={styles.bifa}><input type="checkbox" checked={acord} onChange={(e) => setAcord(e.target.checked)} />Sunt de acord ca datele mele de sănătate să fie păstrate ca să le văd în cont.</label>
     <div className={styles.actiuni}>
       <Button compact size="large" disabled={!acord || ocupat} onClick={trimite}>{buton}</Button>

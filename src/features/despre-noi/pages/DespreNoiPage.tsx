@@ -446,6 +446,9 @@ export const DespreNoi = () => {
         <a className={styles['dn-footer-link']} data-css={"dn-footer-link"} href="/antrenament">
           Antrenamentul săptămânii →
         </a>
+        <a className={styles['dn-footer-link']} data-css={"dn-footer-link"} href="/confidentialitate">
+          Confidențialitate
+        </a>
       </footer>
     </div>
   );

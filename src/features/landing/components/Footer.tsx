@@ -44,6 +44,9 @@ export const Footer = () => {
             >
               @we_run_and_lift
             </a>
+            <a href="/confidentialitate" className={shared4['e3-link']} data-css={"e3-link"}>
+              Confidențialitate
+            </a>
           </div>
         </div>
       </div>

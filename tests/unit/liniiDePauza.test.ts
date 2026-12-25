@@ -38,7 +38,7 @@ const faraComentarii = (sursa: string): string =>
 const PAUZA = /—|\s–\s/;
 
 const SURSE = [
-  ...['landing', 'inscriere', 'antrenament', 'despre-noi', 'reels', 'trial'].flatMap(nume => fisiere(`src/features/${nume}`)),
+  ...['landing', 'inscriere', 'antrenament', 'despre-noi', 'reels', 'trial', 'confidentialitate'].flatMap(nume => fisiere(`src/features/${nume}`)),
   ...fisiere('src/shared/ui'),
   'src/shared/content/eventTexts.ts',
 ];
