@@ -1,17 +1,20 @@
 .reader, .picker {
   --program-bg: #151811;
-  --program-surface: #21271b;
-  --program-line: #444b38;
+  --program-surface: #f1efe60d;
+  --program-groove: #0c0e0a80;
+  --program-line: #f1efe62e;
   --program-fg: #f2f2e8;
   --program-muted: #c4c8b8;
-  --program-accent: #d4ff3f;
+  --program-accent: var(--color-accent);
 }
 .reader {
   container-type: inline-size;
-  background: var(--program-bg);
+  border: 1px solid var(--glass-border);
+  background: var(--card-fill, var(--program-bg));
+  box-shadow: var(--card-shadow, none);
   color: var(--program-fg);
-  padding: clamp(var(--space-20), 4vw, var(--space-48));
-  border-radius: var(--radius-xl);
+  padding: clamp(var(--space-16), 3vw, var(--space-40));
+  border-radius: var(--radius-2xl);
   overflow-wrap: anywhere;
 }
 .hero {
@@ -23,10 +26,10 @@
   border-bottom: 1px solid var(--program-line);
   padding-bottom: var(--space-24);
 }
-.hero h2 { font: 400 clamp(36px, 6.4cqi, 76px)/1.02 var(--font-display); margin: var(--space-6) 0 var(--space-8); }
+.hero h2 { font: 400 clamp(36px, 6.4cqi, 76px)/1.08 var(--font-display); margin: var(--space-6) 0 var(--space-8); text-transform: uppercase; }
 .hero p { margin: 0; }
 .sessionHeading time, .calendar p { color: var(--program-muted); }
-.reader .eyebrow { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .09em; color: var(--program-accent); }
+.reader .eyebrow { font-size: var(--fs-md); font-weight: 600; color: var(--program-accent); }
 .reader label { display: grid; gap: var(--space-6); font-weight: 700; }
 .reader select, .reader textarea {
   padding: var(--space-8) var(--space-10);
@@ -35,22 +38,24 @@
   max-width: 100%;
   color-scheme: dark;
   color: inherit;
-  background: var(--program-bg);
-  border: 1px solid var(--program-line);
-  border-radius: var(--radius-md);
+  background: var(--program-groove);
+  border: 1px solid #f1efe64d;
+  border-radius: var(--radius-xl);
   font: inherit;
 }
 .reader button {
   min-height: 44px;
-  padding: var(--space-8) var(--space-12);
+  padding: var(--space-8) var(--space-16);
   color: inherit;
   cursor: pointer;
-  border: 1px solid var(--program-line);
-  border-radius: var(--radius-md);
-  background: var(--program-surface);
+  border: 1px solid var(--drop-border);
+  border-radius: var(--radius-pill);
+  background: var(--drop-fill);
+  box-shadow: var(--drop-shadow);
   font: inherit;
   font-weight: 700;
 }
+.reader button:hover:not(:disabled) { border-color: var(--program-accent); }
 .reader :is(button, input, select, textarea, summary, a):focus-visible { outline: 2px solid var(--program-accent); outline-offset: 3px; }
 .calendar { display: grid; align-content: start; gap: var(--space-12); margin: var(--space-24) 0; }
 .week { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-10) var(--space-20); }
@@ -63,7 +68,7 @@
   max-width: 100%;
   padding: var(--space-8) var(--space-12) var(--space-8) var(--space-8);
   text-align: start;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-pill);
 }
 .reader .pickerTrigger:is(:hover, [aria-expanded="true"]) { border-color: var(--program-accent); }
 .pickerIcon {
@@ -72,8 +77,8 @@
   width: 36px;
   height: 36px;
   color: var(--program-accent);
-  background: var(--program-bg);
-  border-radius: var(--radius-md);
+  background: var(--program-groove);
+  border-radius: 50%;
 }
 .pickerText { display: grid; gap: var(--space-2); line-height: 1.15; }
 .pickerText small { color: var(--program-muted); font-size: var(--fs-xs); }
@@ -89,21 +94,21 @@
   color: var(--program-fg);
   background: var(--program-bg);
   border: 1px solid var(--program-line);
-  border-radius: var(--radius-xl);
-  padding: var(--space-14);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-20);
   font: 500 var(--fs-xl)/1.4 var(--font-body);
   font-variant-numeric: tabular-nums;
   box-shadow: 0 14px 55px #0008;
 }
 .picker[data-prezentare="dialog"] { width: min(416px, calc(100% - 24px)); }
-.picker[data-prezentare="foaie"] { border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom)); }
+.picker[data-prezentare="foaie"] { border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom)); }
 .picker h2 { margin: 0; color: inherit; font-size: var(--fs-3xl); }
 .picker button {
   min-height: 40px;
   color: inherit;
-  background: var(--program-surface);
-  border: 1px solid var(--program-line);
-  border-radius: var(--radius-md);
+  background: var(--drop-fill);
+  border: 1px solid var(--drop-border);
+  border-radius: var(--radius-lg);
   cursor: pointer;
   font: inherit;
   font-weight: 600;
@@ -125,7 +130,7 @@
 .weekOptions button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); text-align: start; padding: var(--space-8); min-height: 44px; }
 .weekOptions small { display: block; font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .weekOptions button[aria-current="true"], .monthGrid button[aria-pressed="true"] {
-  background: var(--program-accent);
+  background: var(--fill-accent);
   border-color: var(--program-accent);
   color: var(--program-bg);
 }
@@ -134,7 +139,7 @@
 .monthNav button { display: grid; place-items: center; }
 .monthGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-4); }
 .weekday { text-align: center; color: var(--program-muted); font-size: var(--fs-xs); font-weight: 700; }
-.monthGrid button { min-height: 38px; padding: 0; border-color: transparent; }
+.monthGrid button { min-height: 38px; padding: 0; border-color: transparent; background: var(--program-surface); }
 .monthGrid button[aria-current="date"]:not([aria-pressed="true"]) { border-color: var(--program-accent); color: var(--program-accent); }
 .dateActions { display: flex; gap: var(--space-8); justify-content: space-between; }
 .dateActions button, .manualDate button { padding-inline: var(--space-12); }
@@ -154,16 +159,16 @@
   font: inherit;
 }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-6); max-width: 700px; }
-.days button { display: grid; justify-items: center; gap: var(--space-2); padding-inline: var(--space-2); }
-.days button[aria-pressed="true"], .reader .primary { color: var(--program-bg); background: var(--program-accent); border-color: var(--program-accent); }
-.days [data-status="rest"]:not([aria-pressed="true"]) { color: var(--program-muted); background: transparent; }
+.days button { display: grid; justify-items: center; gap: var(--space-2); padding-inline: var(--space-2); border-radius: var(--radius-xl); }
+.days button[aria-pressed="true"], .reader .primary { color: var(--program-bg); background: var(--fill-accent); border-color: var(--color-accent-hover); }
+.days [data-status="rest"]:not([aria-pressed="true"]) { color: var(--program-muted); background: transparent; box-shadow: none; }
 .session { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(215px, 290px); gap: clamp(var(--space-20), 3cqi, var(--space-32)); }
 .session > :only-child { grid-column: 1 / -1; }
 .sessionHeading { margin-bottom: var(--space-16); }
 .sessionHeading .eyebrow { margin: 0 0 var(--space-6); }
-.sessionHeading h3 { margin: 0 0 var(--space-6); font-size: clamp(24px, 4cqi, 42px); line-height: 1.08; }
+.sessionHeading h3 { margin: 0 0 var(--space-6); font: 400 clamp(26px, 4cqi, 42px)/1.15 var(--font-display); text-transform: uppercase; }
 .blocks { display: grid; gap: var(--space-12); }
-.block, .log { background: var(--program-surface); border-radius: var(--radius-lg); border: 1px solid var(--program-line); }
+.block, .log { background: var(--program-surface); border-radius: var(--radius-xl); border: 1px solid var(--program-line); }
 .block {
   --block-inset: clamp(14px, 3cqi, 26px);
   font-family: var(--font-body);
@@ -190,7 +195,9 @@
   width: 100%;
   padding: var(--space-8) 0;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
+  box-shadow: none;
   font: inherit;
   text-align: start;
   overflow-wrap: anywhere;
@@ -201,9 +208,9 @@
   display: grid;
   gap: var(--space-6);
   padding: var(--space-14) var(--space-16);
-  border-inline-start: 3px solid var(--program-accent);
-  background: var(--program-surface);
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  border: 1px solid #c9f24b52;
+  background: #c9f24b14;
+  border-radius: var(--radius-xl);
 }
 .workoutNotice strong { color: var(--program-accent); }
 .reader .workoutNotice p { margin: 0; color: var(--program-muted); line-height: 1.5; }
@@ -229,8 +236,8 @@
   margin-block: var(--space-4);
   padding: var(--space-6) var(--space-10);
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--program-bg);
+  border-radius: var(--radius-lg);
+  background: var(--program-groove);
   color: var(--program-muted);
   font-size: var(--fs-md);
 }
@@ -239,7 +246,6 @@
 .restStep strong { color: var(--program-fg); text-align: end; }
 .instructionSteps .restStep[data-between-sets="true"] {
   margin-block: var(--space-8) 1px;
-  border-inline-start: 3px solid var(--program-accent);
 }
 .restStep[data-between-sets="true"] svg, .restStep[data-between-sets="true"] strong {
   color: var(--program-accent);
@@ -303,9 +309,10 @@
   min-height: 44px;
   padding: 0 var(--space-10);
   color: var(--program-accent);
-  background: var(--program-bg);
-  border: 1px solid var(--program-line);
-  border-radius: var(--radius-md);
+  background: var(--drop-fill);
+  border: 1px solid var(--drop-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--drop-shadow);
   font: 600 var(--fs-md)/1 var(--font-body);
 }
 .block .videoAction:is(:hover, [aria-expanded="true"]) { border-color: var(--program-accent); }
@@ -319,7 +326,7 @@
   color: var(--program-accent);
   background: var(--program-surface);
   border: 1px solid var(--program-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 .videoOptions a:hover { border-color: var(--program-accent); }
 .videoOptions a:focus-visible { outline: 2px solid var(--program-accent); outline-offset: 1px; }
