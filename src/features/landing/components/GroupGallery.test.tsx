@@ -20,39 +20,51 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
 });
 
-it('navighează prin fotografii și deschide cadrul complet în dialog', () => {
+it('alege fotografia din fâșii, glisor și săgeți, apoi o deschide întreagă', () => {
   render(<GroupGallery hiddenPhotos={[]} crops={{ [groupPhotos[0].id]: { x: 22, y: 55, zoom: 140 } }} />);
   const photos = within(screen.getByRole('list'));
   const first = photos.getByRole('button', { name: groupPhotos[0].title });
   const last = photos.getByRole('button', { name: groupPhotos.at(-1)!.title });
-  const next = screen.getByRole('button', { name: 'Fotografia următoare' });
-  const previous = screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografia anterioară' });
-  const scroll = vi.fn();
-  Object.assign(screen.getByRole('list'), { scrollTo: scroll });
+  const slider = screen.getByRole<HTMLInputElement>('slider', { name: 'Alege fotografia' });
 
-  expect(previous.disabled).toBe(true);
-  fireEvent.click(next);
-  const second = photos.getByRole('button', { name: groupPhotos[1].title });
-  expect(second.getAttribute('aria-current')).toBe('true');
-  fireEvent.keyDown(second, { key: 'End' });
+  fireEvent.keyDown(photos.getByRole('button', { name: groupPhotos[1].title }), { key: 'End' });
   expect(last.getAttribute('aria-current')).toBe('true');
+  expect(document.activeElement).toBe(last);
   fireEvent.keyDown(last, { key: 'Home' });
   expect(first.getAttribute('aria-current')).toBe('true');
+  fireEvent.change(slider, { target: { value: '4' } });
+  expect(screen.getByText(`5 din ${groupPhotos.length}`)).toBeTruthy();
+  expect(slider.getAttribute('aria-valuetext')).toBe(groupPhotos[4].title);
 
+  fireEvent.click(first);
+  expect(first.getAttribute('aria-current')).toBe('true');
+  expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.click(first);
   const dialog = within(screen.getByRole('dialog'));
   expect(dialog.getByRole('img').getAttribute('src')).toBe(photoSource(groupPhotos[0].id, 'full'));
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Fotografia anterioară' }).disabled).toBe(true);
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
   expect(dialog.getByRole('img').getAttribute('src')).toBe(photoSource(groupPhotos[1].id, 'full'));
   fireEvent.click(dialog.getByRole('button', { name: 'Fotografia următoare' }));
   expect(dialog.getByRole('img').getAttribute('src')).toBe(photoSource(groupPhotos[2].id, 'full'));
   fireEvent.click(dialog.getByRole('button', { name: 'Închide fotografia' }));
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(scroll).toHaveBeenCalled();
+  expect(document.activeElement).toBe(photos.getByRole('button', { name: groupPhotos[2].title }));
+});
 
-  fireEvent.click(photos.getByRole('button', { name: groupPhotos[4].title }));
-  expect(within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')).toBe(photoSource(groupPhotos[4].id, 'full'));
-  expect(screen.getByText(`5 din ${groupPhotos.length}`)).toBeTruthy();
+it('trasul peste fâșii mută fotografia fără să o deschidă', () => {
+  render(<GroupGallery hiddenPhotos={[]} crops={{}} />);
+  const list = screen.getByRole('list');
+  const second = within(list).getByRole('button', { name: groupPhotos[1].title });
+  // jsdom nu are PointerEvent cu coordonate; un MouseEvent cu același nume le poartă.
+  const deget = (tip: string, clientX: number) => fireEvent(second, new MouseEvent(tip, { bubbles: true, clientX, buttons: 1 }));
+  deget('pointerdown', 300);
+  deget('pointermove', 290);
+  expect(second.getAttribute('aria-current')).toBe('true');
+  deget('pointermove', 180);
+  fireEvent.click(second);
+  expect(within(list).getByRole('button', { name: groupPhotos[3].title }).getAttribute('aria-current')).toBe('true');
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('afișează doar fotografiile rămase și ascunde galeria dacă nu mai are fotografii', () => {
@@ -61,7 +73,7 @@ it('afișează doar fotografiile rămase și ascunde galeria dacă nu mai are fo
   const last = groupPhotos[groupPhotos.length - 1];
   const slide = screen.getByRole('button', { name: last.title });
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
-  expect(screen.queryByRole('button', { name: 'Fotografia următoare' })).toBeNull();
+  expect(screen.queryByRole('slider')).toBeNull();
   fireEvent.click(slide);
   expect(within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')).toBe(photoSource(last.id, 'full'));
 

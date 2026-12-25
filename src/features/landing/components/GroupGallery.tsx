@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { CaretLeftIcon } from '@phosphor-icons/react/CaretLeft';
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
 import { XIcon } from '@phosphor-icons/react/X';
 import { defaultCrop, groupPhotos, photoSource, type GroupSettings } from '../../../shared/content/groupHome';
 import { GroupPhoto } from '../../../shared/ui/GroupPhoto';
-import styles from './CommunityHome.module.css';
+import styles from './GroupGallery.module.css';
 
 type Photo = (typeof groupPhotos)[number];
-export const runningPhoto = groupPhotos.find(photo => photo.id === 'tree-lined-group-run') ?? groupPhotos[0];
 
 function GroupPhotoDialog({ photo, close, move, atStart, atEnd }: {
   photo: Photo; close: () => void; move?: (direction: number) => void; atStart?: boolean; atEnd?: boolean;
@@ -38,39 +37,21 @@ function GroupPhotoDialog({ photo, close, move, atStart, atEnd }: {
 export function GroupGallery({ crops, hiddenPhotos }: Pick<GroupSettings, 'crops' | 'hiddenPhotos'>) {
   const photos = groupPhotos.filter(photo => !hiddenPhotos.includes(photo.id));
   if (photos.length === 0) return null;
-  return <GallerySlides key={photos.map(photo => photo.id).join(',')} photos={photos} crops={crops} />;
+  return <GallerySlats key={photos.map(photo => photo.id).join(',')} photos={photos} crops={crops} />;
 }
 
-function GallerySlides({ photos, crops }: { photos: Photo[]; crops: GroupSettings['crops'] }) {
-  const track = useRef<HTMLUListElement>(null);
-  const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [active, setActive] = useState(0);
-  const [open, setOpen] = useState(false);
+/**
+ * Fotografiile stau în fâșii, iar cea aleasă se lărgește. O alegi cu un clic, trăgând peste
+ * fâșii, din glisor sau din săgeți; un clic pe cea aleasă o deschide întreagă.
+ */
+function GallerySlats({ photos, crops }: { photos: Photo[]; crops: GroupSettings['crops'] }) {
+  const slats = useRef<HTMLUListElement>(null);
+  const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null);
   const last = photos.length - 1;
-  useEffect(() => () => clearTimeout(scrollTimer.current), []);
-
-  function go(index: number, immediate = false) {
-    const next = Math.max(0, Math.min(last, index));
-    const list = track.current;
-    const slide = list?.children[next];
-    if (!list || !slide) return;
-    const left = list.scrollLeft + slide.getBoundingClientRect().left - list.getBoundingClientRect().left;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    list.scrollTo({ left, behavior: immediate || reduce || Math.abs(active - next) > 3 ? 'instant' : 'smooth' });
-    setActive(next);
-  }
-
-  function syncScroll() {
-    if (last === 0) return;
-    clearTimeout(scrollTimer.current);
-    scrollTimer.current = setTimeout(() => {
-      const list = track.current;
-      if (!list) return;
-      const [first, second] = list.children;
-      const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-      if (step) setActive(Math.max(0, Math.min(last, Math.round(list.scrollLeft / step))));
-    }, 130);
-  }
+  const [active, setActive] = useState(Math.min(1, last));
+  const [open, setOpen] = useState(false);
+  const go = (index: number) => setActive(Math.max(0, Math.min(last, index)));
+  const focusActive = (index: number) => slats.current?.children[index]?.querySelector('button')?.focus({ preventScroll: true });
 
   function onKeys(event: KeyboardEvent<HTMLElement>) {
     const keys: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: last };
@@ -78,25 +59,40 @@ function GallerySlides({ photos, crops }: { photos: Photo[]; crops: GroupSetting
     event.preventDefault();
     const index = Math.max(0, Math.min(last, keys[event.key]));
     go(index);
-    track.current?.children[index]?.querySelector('button')?.focus({ preventScroll: true });
+    focusActive(index);
   }
 
-  return <section id="training" className={`${styles.frame} ${styles.gallery}`} aria-label="Fotografii de la antrenamente">
-    <ul ref={track} className={styles.track} role="list" onScroll={syncScroll} onKeyDown={onKeys}>
-      {photos.map((photo, index) => <li key={photo.id}><button type="button" className={styles.slide}
-        aria-current={index === active || undefined} tabIndex={index === active ? 0 : -1} aria-label={photo.title}
-        onClick={() => { if (index !== active) go(index, true); setOpen(true); }}>
-        <GroupPhoto id={photo.id} alt={photo.alt} crop={crops[photo.id] ?? defaultCrop(photo.fit)} eager={index < 3} />
+  function onDrag(event: PointerEvent<HTMLElement>) {
+    const start = drag.current;
+    if (!start || !event.buttons) return;
+    const steps = Math.round((start.x - event.clientX) / Math.max(56, event.currentTarget.clientWidth / photos.length));
+    if (steps && !start.moved) {
+      start.moved = true;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    if (start.moved) go(start.from + steps);
+  }
+
+  function choose(index: number) {
+    if (drag.current?.moved) return;
+    if (index === active) setOpen(true);
+    else go(index);
+  }
+
+  return <section id="training" className={styles.gallery} aria-label="Fotografii de la antrenamente">
+    <ul ref={slats} className={styles.slats} role="list" onKeyDown={onKeys} onDragStart={event => event.preventDefault()}
+      onPointerDown={event => { drag.current = { x: event.clientX, from: active, moved: false }; }} onPointerMove={onDrag}>
+      {photos.map((photo, index) => <li key={photo.id} data-distance={Math.min(3, Math.abs(index - active))}><button type="button" className={styles.slat}
+        aria-current={index === active || undefined} tabIndex={index === active ? 0 : -1} aria-label={photo.title} onClick={() => choose(index)}>
+        <GroupPhoto id={photo.id} alt={photo.alt} crop={crops[photo.id] ?? defaultCrop(photo.fit)} eager={Math.abs(index - active) < 3} />
       </button></li>)}
     </ul>
-    {last > 0 && <div className={styles.galleryControls}>
-      <p>{active + 1} din {photos.length}</p>
-      <button className={styles.circle} type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Fotografia anterioară"><CaretLeftIcon aria-hidden="true" /></button>
-      <button className={styles.circle} type="button" onClick={() => go(active + 1)} disabled={active === last} aria-label="Fotografia următoare"><CaretRightIcon aria-hidden="true" /></button>
+    {last > 0 && <div className={styles.bar}>
+      <p><strong>{photos[active].title}</strong> <span>{active + 1} din {photos.length}</span></p>
+      <input className={styles.slider} type="range" min="0" max={last} step="1" value={active} onChange={event => go(Number(event.target.value))}
+        aria-label="Alege fotografia" aria-valuetext={photos[active].title} />
     </div>}
-    {open && <GroupPhotoDialog photo={photos[active]} close={() => {
-      setOpen(false);
-      (track.current?.children[active]?.querySelector('button'))?.focus({ preventScroll: true });
-    }} move={last > 0 ? direction => go(active + direction, true) : undefined} atStart={active === 0} atEnd={active === last} />}
+    {open && <GroupPhotoDialog photo={photos[active]} close={() => { setOpen(false); focusActive(active); }}
+      move={last > 0 ? direction => go(active + direction) : undefined} atStart={active === 0} atEnd={active === last} />}
   </section>;
 }

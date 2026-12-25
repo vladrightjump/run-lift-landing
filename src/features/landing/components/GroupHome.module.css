@@ -1,0 +1,3 @@
+.loc { min-height: min(44vw, 36rem); padding-block: clamp(var(--space-48), 7vw, 6rem) clamp(var(--space-40), 5vw, 5rem); }
+.eveniment { padding-block-end: clamp(var(--space-40), 5vw, 5rem); }
+@media (max-width: 900px) { .loc { min-height: calc(100vw + 24rem); } }
