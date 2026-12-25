@@ -21,6 +21,12 @@
 @media (max-width: 760px), (pointer: coarse) { .controls input, .controls select { font-size: var(--fs-xl); } }
 .owners { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-10) var(--space-24); border-bottom:1px solid var(--color-border); padding:var(--space-8) 0 var(--space-20); }
 .owners span, .list > p, .rights small { color:var(--color-muted); line-height:1.45; }
+.invites { display:grid; gap:var(--space-12); }
+.invites > button { justify-self:start; }
+.invite { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-12) var(--space-24); padding:var(--space-14); border:1px solid var(--color-border); border-radius:var(--radius-md); }
+.invite p { flex:1 1 20rem; margin:0; line-height:1.45; }
+.invite strong { display:block; }
+.invite > div { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8) var(--space-16); }
 .list .info { flex:1 1 14rem; }
 .access { flex:1 1 28rem; display:grid; gap:var(--space-8); }
 .rights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-8); align-items:center; }

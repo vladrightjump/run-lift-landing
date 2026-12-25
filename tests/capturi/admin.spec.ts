@@ -2,12 +2,20 @@ import { TOATE_ECRANELE } from '../../src/features/admin/navigatie/adminNavigati
 import { trialBrowserConfig, trialBrowserData } from '../support/builders/trialBrowser';
 import { continutEcran, raspunsuriEcrane } from '../support/adminEcrane';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
+import { member } from '../support/builders/member';
 import { captureaza, type Cadru } from './captura';
 
 const raspunsuri = {
   ...raspunsuriEcrane,
   // Ora verificării permisiunilor e altfel ora rulării.
   admin_trial_data: trialBrowserData(false, { ...trialBrowserConfig(), permissions_verified_at: '2026-10-07T08:00:00Z' }),
+};
+const invitatii = {
+  ...raspunsuri,
+  admin_accounts: [{ ...member, completed: 0, can_delegate: true }],
+  admin_organizer: ({ p_action }: { p_action: string }) => p_action === 'invites'
+    ? [{ email: 'invitat@gmail.com', expires_at: '2026-10-21T09:00:00Z' }]
+    : [{ username: 'organizator', self: true, google: true }],
 };
 const editieNoua = EDITIA_DE_TEST.number + 1;
 
@@ -26,6 +34,15 @@ const CADRE: Cadru[] = [
     nume: `admin-${cheie}`, url: `/admin#${cheie}`, admin: true, raspunsuri,
     gata: (p) => continutEcran[cheie](p.getByRole('main')),
   })),
+  {
+    nume: 'admin-conturi-invitatie', url: '/admin#conturi', admin: true, raspunsuri: invitatii,
+    gata: (p) => p.getByText('invitat@gmail.com'),
+  },
+  {
+    nume: 'admin-dialog-invitatie', url: '/admin#conturi', admin: true, raspunsuri: invitatii, fereastra: true,
+    pregateste: (p) => p.getByRole('button', { name: 'Invită un administrator' }).click(),
+    gata: (p) => p.getByRole('dialog', { name: 'Invită un administrator' }),
+  },
   {
     nume: 'admin-dialog-stergere', url: '/admin#participanti', admin: true, raspunsuri, fereastra: true,
     pregateste: (p) => p.getByTitle('Șterge înscrierea', { exact: true }).press('Enter'),

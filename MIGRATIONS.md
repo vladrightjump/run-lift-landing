@@ -31,6 +31,24 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Invitația de administrator — aplicată pe 25 decembrie 2026
+
+[Migrarea supabase-migration-invitatie-admin](supabase/sql/supabase-migration-invitatie-admin.sql) adaugă tabelul `admin_invites`, funcțiile interne `google_profile` și `google_delegate` și înlocuiește `google_exchange` și `admin_organizer`. Un administrator numit poate intra la `/admin` cu Google. Pașii pentru organizator sunt în [google-signin.md](docs/features/google-signin.md).
+
+**Ordinea:** migrarea, apoi merge-ul. Site-ul de dinainte merge și după migrare. Funcțiile Edge nu se schimbă.
+
+**Verificare după aplicare:** intrarea cu Google merge ca înainte la `/cont` și la `/admin`, iar `select has_table_privilege('anon','runlift.admin_invites','select');` întoarce `false`.
+
+**Întoarcere:** `google_exchange` din `supabase-migration-adresa-unica.sql` și `admin_organizer` din `supabase-migration-profile-permissions.sql`, apoi se șterg `google_delegate`, `google_profile` și tabelul. Administratorii numiți prin invitație se retrag înainte, din **Conturi**.
+
+## Accesul la Sănătate după email — aplicată pe 25 decembrie 2026
+
+[Migrarea supabase-migration-ceas-acces](supabase/sql/supabase-migration-ceas-acces.sql) înlocuiește `watch_access`: lista din `app_config.watch_access` poate numi și o adresă de email, pentru cineva care nu are încă un cont. După ea nu se mai rulează `supabase-migration-ceas.sql`. Site-ul și funcția Edge nu se schimbă.
+
+**Verificare după aplicare:** `select count(*) from runlift.member_accounts m where runlift.watch_access(m.user_id);` întoarce același număr ca înainte.
+
+**Întoarcere:** corpul vechi al funcției din `supabase-migration-ceas.sql`, după ce adresele ies din listă.
+
 ## Mai multe mărci de ceas — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-ceas-marci](supabase/sql/supabase-migration-ceas-marci.sql) lasă un cont să lege Suunto sau Garmin în loc de COROS. Înlocuiește `watch_pending`, `member_watch` și `watch_exchange` și adaugă `watch_brands`, `watch_store` și `watch_push`. După ea nu se mai rulează celelalte migrări ale ceasului, care ar pune la loc funcțiile vechi.

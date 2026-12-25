@@ -13,7 +13,15 @@ Parola rămâne disponibilă. Pentru schimbarea sau pierderea contului Google, i
 3. Alege **Permite Google pentru contul meu de organizator**. Verifică atent adresa și confirmă parola proprie. Această acțiune rezervă identitatea Google pentru organizatorul conectat. Nu o folosi pe profilul altcuiva.
 4. Deconectează-te din panou și alege Google la autentificare. Confirmă utilizatorul și parola pentru prima asociere. Verifică în **Conturi** starea afișată lângă numele tău.
 
-Eliminarea asocierii din formular închide celelalte sesiuni și păstrează permisiunea de a reconecta aceeași identitate cu parola. Pentru schimbarea identității rezervate este necesară și revocarea aprobării în baza de date. Administratorii adăugați din profiluri se conectează cu email și parolă.
+Eliminarea asocierii din formular închide celelalte sesiuni și păstrează permisiunea de a reconecta aceeași identitate cu parola. Pentru schimbarea identității rezervate este necesară și revocarea aprobării în baza de date.
+
+### Invitația unui administrator
+
+1. În **Antrenamente → Conturi**, un administrator principal alege **Invită un administrator**, scrie adresa Gmail a persoanei și confirmă cu parola proprie.
+2. Trimite persoanei linkul `https://runlift.md/admin`. Linkul nu conține nimic secret și nu dă acces altcuiva: contează contul Google cu adresa invitată.
+3. Persoana deschide linkul și alege Google. Primește drepturile de administrator, iar dacă nu avea profil, i se face unul. De acum intră la fel de fiecare dată.
+
+Invitația ține 14 zile, se folosește o singură dată și se poate anula din aceeași listă. Merge numai cu adrese `@gmail.com`, unde Google confirmă că adresa e a contului. Dacă persoana își schimbă adresa contului Google, pierde drepturile și are nevoie de o invitație nouă.
 
 ### Drepturi individuale
 
@@ -24,7 +32,7 @@ Eliminarea asocierii din formular închide celelalte sesiuni și păstrează per
 - **Online** acordă programul personal și jurnalul. Sportivul îl poate cere din profil sau de pe `/antrenamente-online`; cererea apare primele în listă, cu **Activează** sau **Respinge**. Retragerea păstrează istoricul.
 - **Administrator** deschide întregul panou, inclusiv gestionarea membrilor, evenimentelor, donațiilor și botului. Numai administratorii principali pot acorda sau retrage acest drept, cu parola proprie. Retragerea închide imediat sesiunile de administrator și păstrează contul de sportiv. Pentru administrator nu se trimite email.
 
-Un profil Google fără parolă își poate seta o parolă folosind **Ai uitat parola?** la `/cont`. După acordarea dreptului, noul administrator folosește emailul și parola la `/admin`. O sesiune obișnuită de sportiv nu deschide panoul.
+Comutatorul **Administrator** apare la conturile cu parolă; pentru celelalte se folosește invitația. După acordarea dreptului, noul administrator intră la `/admin` cu emailul și parola sau cu Google, dacă profilul lui e legat de un cont Google. O sesiune obișnuită de sportiv nu deschide panoul.
 
 ## Sportivi
 
