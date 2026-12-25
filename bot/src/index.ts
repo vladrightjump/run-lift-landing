@@ -100,9 +100,9 @@ let lastInactivityRun: string | null = null;
 let inactivityRetryAt = 0;
 let inactivityAlertedOn: string | null = null;
 
-// An all-minute cron trigger needs no timezone. node-cron would compare
-// local clock times and skip the repeated hour after the autumn clock change.
-// The jobs below still use the Chișinău calendar.
+// UTC on purpose: node-cron compares local clock times and, under the process
+// TZ, skips the repeated hour after the autumn clock change. The jobs below
+// still use the Chișinău calendar.
 if (schedulerEnabled()) cron.schedule(
   "* * * * *",
   async () => {
@@ -263,6 +263,7 @@ if (schedulerEnabled()) cron.schedule(
       console.error("[cron/tick]", err);
     }
   },
+  { timezone: "UTC" },
 );
 
 console.log(

@@ -34,6 +34,9 @@ const SALA_SQL = readFileSync(resolve(__dirname, '../../../supabase/schema/sala.
  * încarcă peste ele, ca testele să ruleze schema de după migrare. Fiecare migrare
  * de aici se poate rula de mai multe ori. După `apply_migration` și regenerarea
  * instantaneelor, scoate-o din listă: instantaneul o conține deja.
+ *
+ * `supabase-migration-gym-staff.sql` nu e aici: păstrează drepturile gym-app, iar
+ * suita rulează cu tabelele închise de tot. Are testul ei, `gymStaff.test.ts`.
  */
 const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-member-activation.sql',
@@ -51,6 +54,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-ceas-acces.sql',
   '../../../supabase/sql/supabase-migration-invitatie-admin.sql',
   '../../../supabase/sql/supabase-migration-parola-organizator.sql',
+  '../../../supabase/sql/supabase-migration-termene-pastrare.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -102,6 +106,7 @@ const TABELE = [
   'admin_login_attempts',
   'admin_events',
   'app_config',
+  'dezabonari',
   'event_config',
   'weekly_workout',
   'training_reels',
