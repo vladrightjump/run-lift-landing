@@ -2,13 +2,13 @@ import { expect, it } from 'vitest';
 import { culoar, locul, PISTA_INALTA, PISTA_LATA } from './pista';
 
 it('culoarul e un contur închis, cu semicercuri la capetele pistei late', () => {
-  expect(culoar(PISTA_LATA)).toBe('M310 70H866A240 240 0 0 1 1106 310V310A240 240 0 0 1 866 550H310A240 240 0 0 1 70 310V310A240 240 0 0 1 310 70Z');
-  expect(culoar(PISTA_LATA, 50)).toContain('M310 120H866A190 190');
+  expect(culoar(PISTA_LATA)).toBe('M306 60H870A246 246 0 0 1 1116 306V306A246 246 0 0 1 870 552H306A246 246 0 0 1 60 306V306A246 246 0 0 1 306 60Z');
+  expect(culoar(PISTA_LATA, 50)).toContain('M306 110H870A196 196');
 });
 
 it('zilele se așază pe rând, în sensul acelor de ceas, la aceeași distanță', () => {
   const zile = [0, 1, 2, 3, 4, 5, 6].map((i) => locul(PISTA_LATA, i, 50));
-  const jumatate = 70 / 620 * 100;
+  const jumatate = 60 / 612 * 100;
   expect([zile[0].y, zile[1].y].map(Math.round)).toEqual([jumatate, jumatate].map(Math.round));
   expect(zile[1].x).toBeGreaterThan(zile[0].x);
   expect(zile[2].x).toBeGreaterThan(90);

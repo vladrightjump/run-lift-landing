@@ -10,8 +10,8 @@ export type Pista = {
   /** Cât de lată e pista. */
   lat: number;
 };
-export const PISTA_LATA: Pista = { latime: 1176, inaltime: 620, margine: 70, raza: 240, lat: 101 };
-export const PISTA_INALTA: Pista = { latime: 358, inaltime: 408, margine: 36, raza: 128, lat: 62 };
+export const PISTA_LATA: Pista = { latime: 1176, inaltime: 612, margine: 60, raza: 246, lat: 88 };
+export const PISTA_INALTA: Pista = { latime: 350, inaltime: 560, margine: 47, raza: 128, lat: 76 };
 
 /** Un culoar paralel cu mijlocul pistei, cu `spre` unități mai înăuntru. */
 export function culoar({ latime: w, inaltime: h, margine: m, raza: r }: Pista, spre = 0) {
@@ -44,3 +44,7 @@ export function locul({ latime: w, inaltime: h, margine: m, raza: r }: Pista, i:
     alergator: r2((suma(inauntru.slice(0, k)) + u * inauntru[k]) / suma(inauntru) * 100),
   };
 }
+
+/** Desenul din capul paginii: cinci culoare care intră din dreapta, întorc și ies pe sub fotografie. */
+export const CULOARE_SUS = [68, 34, 0, -34, -68].map((s) =>
+  `M1640 ${190 + s}H1220A${190 - s} ${190 - s} 0 0 0 1220 ${570 - s}H1390A${250 + s} ${250 + s} 0 0 1 1390 ${1070 + s}H-110`);

@@ -1,0 +1,13 @@
+/* Bucăți de mișcare folosite de mai multe secțiuni ale homepage-ului. */
+
+/* Rândul unui titlu urcă din spatele propriei linii. */
+.masca { display: block; overflow: clip; margin-block-end: -.14em; padding-block-end: .14em; }
+.masca > span { display: block; }
+
+/* Săgeata unui buton iese prin dreapta și revine prin stânga. */
+.cuSageata svg { flex: none; }
+.cuSageata:hover svg { animation: sageata 450ms var(--ease-out); }
+@keyframes sageata {
+  40% { transform: translateX(16px); opacity: 0; }
+  41% { transform: translateX(-16px); opacity: 0; }
+}

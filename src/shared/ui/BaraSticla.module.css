@@ -7,7 +7,7 @@
   background: var(--glass-fill); box-shadow: var(--glass-shadow);
 }
 .bara { composes: mata from './Sticla.module.css'; }
-.umbra { position: fixed; z-index: 4; inset: 0 0 auto; height: 8.5rem; background: linear-gradient(var(--color-bg) 25%, transparent); opacity: 0; pointer-events: none; transition: opacity 400ms; }
+.umbra { position: fixed; z-index: 4; inset: 0 0 auto; height: 8.5rem; background: var(--bar-veil, linear-gradient(var(--color-bg) 25%, transparent)); opacity: 0; pointer-events: none; transition: opacity 400ms; }
 .umbra[data-strans='true'] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .umbra { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { .bara { background: var(--color-surface); } }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { raspunde } from '../../../../tests/support/linkEmail';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
@@ -60,20 +60,27 @@ it('antrenamentul din ziua evenimentului se scrie pe cardul de rezervare', async
   expect(screen.getByText('Următorul antrenament').parentElement!.textContent).toContain('29 decembrie 2026');
 });
 
-it('dacă setările nu vin, lângă panouri nu rămâne o ramă goală', async () => {
+it('dacă setările nu vin, fotografiile nu apar, fiindcă nu se știe care sunt ascunse', async () => {
   await acasa({ stare: 'error' });
-  expect(document.getElementById('despre-noi')!.children).toHaveLength(1);
+  expect(screen.queryByRole('region', { name: 'Fotografii de la antrenamente' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Prima vizită' })).toBeTruthy();
 });
 
-it('fotografia de lângă panouri urmează panoul deschis și sare peste cele ascunse în admin', async () => {
-  await acasa({ settings: { hiddenPhotos: ['park-circuit-team'] } });
-  const panou = (nume: string) => screen.getByRole('button', { name: nume });
-  expect(panou('Prima vizită').getAttribute('aria-expanded')).toBe('true');
-  fireEvent.click(panou('Cum ne antrenăm'));
-  expect([panou('Prima vizită'), panou('Cum ne antrenăm')].map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
-  const despre = document.getElementById('despre-noi')!;
-  expect(despre.querySelector('[data-aleasa="true"] img')!.getAttribute('src')).toContain('park-kettlebell-lift');
-  expect(despre.innerHTML).not.toContain('park-circuit-team');
-  fireEvent.click(panou('Cum ne antrenăm'));
-  expect(panou('Cum ne antrenăm').getAttribute('aria-expanded')).toBe('false');
+it('la „Despre noi" e deschis un singur panou, iar introducerea rămâne întreagă', async () => {
+  await acasa({ settings: { intro: 'Suntem o comunitate.\n\nNe susținem.' } });
+  const panou = (nume: string) => screen.getByRole('button', { name: nume }).getAttribute('aria-expanded');
+  expect(document.querySelector('#despre-noi p')!.textContent).toBe('Suntem o comunitate.\n\nNe susținem.');
+  expect(panou('Prima vizită')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Cum ne antrenăm' }));
+  expect([panou('Prima vizită'), panou('Cum ne antrenăm')]).toEqual(['false', 'true']);
+  fireEvent.click(screen.getByRole('button', { name: 'Cum ne antrenăm' }));
+  expect(panou('Cum ne antrenăm')).toBe('false');
+});
+
+it('titlul din admin se citește întreg, cu sau fără numele grupului la capăt', async () => {
+  await acasa({ settings: { heading: 'Noi suntem Run + Lift' } });
+  expect(screen.getByRole('heading', { level: 1, name: 'Noi suntem Run + Lift' })).toBeTruthy();
+  cleanup();
+  await acasa({ settings: { heading: 'Alergăm împreună' } });
+  expect(screen.getByRole('heading', { level: 1, name: 'Alergăm împreună' })).toBeTruthy();
 });

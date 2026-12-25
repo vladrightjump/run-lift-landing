@@ -175,6 +175,62 @@
   --section-line: linear-gradient(90deg, #c9f24b8c, transparent 72%);
 }
 
+/*
+ * Tema „linii", a homepage-ului: fond alb rece, cerneală grafit și un singur accent portocaliu,
+ * fără sticlă și fără lumină. Portocaliul stă doar pe suprafețe și pe linii; ca text nu are
+ * destul contrast pe alb. Jetoanele care citesc alt jeton se scriu din nou, fiindcă valoarea lor
+ * e deja socotită la `:root`.
+ */
+/* Ce se vede dincolo de marginile paginii are culoarea ei. */
+:root:has([data-forma='linii']) { --color-bg: #F3F4F5; }
+[data-forma='linii'] {
+  --color-bg: #F3F4F5;
+  --color-bg-deep: #E6E8EA;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #E9EBED;
+  --color-border: #D0D3D6;
+  --color-border-control: #868C92;
+  --color-text: #14171A;
+  --color-text-bright: #14171A;
+  --color-text-soft: #3E444A;
+  --color-muted: #565C62;
+  --color-accent: #FF4E17;
+  --color-accent-hover: #FF6A3A;
+  --color-accent-dim: #F4D5CC;
+  --color-accent-soft: #F9E5DE;
+  --color-on-accent: #14171A;
+  --fill-accent: var(--color-accent);
+  --color-action: var(--color-accent);
+  --color-action-hover: var(--color-accent-hover);
+  --color-on-action: var(--color-on-accent);
+  --color-outline-hover: var(--color-text);
+
+  --font-body: 'Wix Madefor Display', sans-serif;
+  --font-display: 'Wix Madefor Display', sans-serif;
+
+  --shadow-raised: 0 10px 34px #14171a1f;
+  --shadow-overlay: 0 12px 32px #14171a33;
+  --shadow-accent: none;
+  --shadow-focus: 0 0 0 3px #ff4e1733;
+  /* Linia pistei, aceeași sus, pe săptămână și în subsol. */
+  --lane-line: #14171a40;
+
+  --glass-border: #14171a21;
+  --glass-fill: var(--color-surface);
+  --glass-shadow: var(--shadow-raised);
+  --drop-border: #14171a33;
+  --drop-fill: var(--color-surface);
+  --drop-shadow: none;
+  --bar-veil: none;
+
+  --control-radius: var(--radius-pill);
+  --button-radius: var(--radius-pill);
+  --button-text: var(--color-text);
+  --button-quiet-border: var(--color-text);
+  --button-fill-hover: #14171a14;
+  --card-radius: var(--radius-2xl);
+}
+
 /* Mișcare: o curbă care pleacă repede și se așază lung, una cu arc, patru durate. */
 :root, [data-tema='public'] {
   --dur-fast: 150ms;

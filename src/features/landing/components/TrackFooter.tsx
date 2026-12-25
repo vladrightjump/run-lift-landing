@@ -5,12 +5,14 @@ import { profilesEnabled } from '../../../shared/lib/memberAccess';
 import { useNow } from '../../../shared/lib/useNow';
 import { Button } from '../../../shared/ui/Button';
 import { usePublicTrialStare } from '../../trial';
+import { useAparut } from '../lib/miscare';
 import { linkRezervare, sesiuneaUrmatoare } from '../lib/rezervare';
 import styles from './TrackFooter.module.css';
 
 /** Subsolul homepage-ului: culoarele pistei, câte unul de link, iar în interior următoarea întâlnire. */
 export function TrackFooter({ programUrl, schedule, trainingLocation }: { programUrl: string; schedule: string; trainingLocation: string | null }) {
   const acum = useNow(30_000);
+  const { loc: subsol, aparut } = useAparut<HTMLElement>();
   const { config } = usePublicTrialStare();
   const loc = sesiuneaUrmatoare(config, acum)?.location || trainingLocation, rezervare = linkRezervare(config, acum);
   const culoare = [
@@ -20,7 +22,7 @@ export function TrackFooter({ programUrl, schedule, trainingLocation }: { progra
     { href: INSTAGRAM_URL, nume: 'Instagram', text: INSTAGRAM_HANDLE },
   ].filter((c) => !!c);
 
-  return <footer className={styles.footer}>
+  return <footer ref={subsol} className={styles.footer} data-aparut={aparut}>
     <div className={styles.pista} style={{ '--cate': culoare.length } as CSSProperties}>
       <nav aria-label="Linkuri">
         {culoare.map(({ href, nume, text }, i) => <a key={href} className={styles.culoar} href={href} style={{ '--i': i } as CSSProperties}>

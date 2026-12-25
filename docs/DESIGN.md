@@ -27,7 +27,7 @@ cere un jeton cu alt înțeles (`--color-action`), nu verifică unde se află.
 | `--shadow-*` | umbre | `raised`, `overlay`, `accent`, `focus` |
 | `--dur-*`, `--ease-*` | mișcare | `fast` 150 · fără sufix 200 · `slow` 300 · `reveal` 600 ms; `out`, `spring` |
 | `--control-*`, `--button-*`, `--card-*` | mărimile controalelor, diferite pe site și în admin | |
-| `--font-body`, `--font-display` | Archivo pentru text, Anton pentru titluri | |
+| `--font-body`, `--font-display` | Archivo pentru text, Anton pentru titluri; Wix Madefor Display pe homepage | |
 
 Adminul are în plus câteva culori proprii (`--color-ink`, `--color-input`, `--color-graph`…).
 O pagină publică nu le poate cere: garda pică.
@@ -76,7 +76,7 @@ o componentă comună ar fi ascuns-o. Dacă apar două la fel, atunci se scoate 
 
 ### Sticla
 
-Sănătate și paginile publice, fără eveniment și înscriere, au suprafețe de sticlă, din
+Sănătate și paginile publice, fără homepage, eveniment și înscriere, au suprafețe de sticlă, din
 [`Sticla.module.css`](../src/shared/ui/Sticla.module.css). O componentă le compune în clasa ei,
 care dă colțurile și locul: `.panou { composes: sticla from '…/Sticla.module.css'; }`.
 
@@ -94,6 +94,20 @@ jetoanele de formă (`--button-*`, `--field-*`, `--label-*`, `--card-*`, `--sect
 `Button`, `Field`, `Card` și `SectionHead` devin de sticlă fără vreo variantă nouă. O componentă
 citește jetonul și nu întreabă pe ce pagină e. Lățimea conținutului vine din `cadru`
 ([`CadruSticla.module.css`](../src/shared/ui/CadruSticla.module.css)).
+
+### Linii
+
+Homepage-ul grupului are `data-forma="linii"`: fond alb rece, cerneală grafit, portocaliu și
+Wix Madefor Display, fără sticlă. Tema schimbă culorile, fonturile și jetoanele `--glass-*` și
+`--drop-*`, deci `Button`, `BaraSticla`, `sticla` și `picatura` devin plate fără variante noi.
+
+- Portocaliul stă pe suprafețe, linii și semne. Ca text mic nu are destul contrast pe alb; pe el
+  se scrie cu cerneală.
+- `--lane-line` e linia culoarelor: sus, pe pista săptămânii și în subsol.
+- Mișcarea stă în [`miscare.ts`](../src/features/landing/lib/miscare.ts): `useAparut` pornește o
+  secțiune când ajunge pe ecran, `useLaDerulare` leagă o valoare CSS de derulare, iar `useViteza`
+  grăbește coloanele de fotografii. Cu mișcarea redusă, totul e la vedere de la început.
+- Blocurile publicate din admin rămân pe tema închisă, într-un panou cu `data-tema="public"`.
 
 Cadranul din Sănătate își ia geometria din [`inel.ts`](../src/shared/lib/inel.ts): un tur are 24 de
 unități, ca orele unei zile. Pista de pe homepage o are pe a ei, în

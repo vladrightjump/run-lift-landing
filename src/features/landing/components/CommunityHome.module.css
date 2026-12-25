@@ -1,3 +1,11 @@
-.cadru { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; }
+.pagina { --gutter: clamp(var(--space-20), 5vw, 4.5rem); --frame: 81rem; position: relative; isolation: isolate; overflow-x: clip; padding-block-start: var(--space-12); color-scheme: light; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
+.pagina :focus-visible { outline: 3px solid var(--color-text); outline-offset: 3px; }
+/* Bara rămâne sus, deci o secțiune la care sari se oprește sub ea. */
+.pagina section[id] { scroll-margin-block-start: 7rem; }
+/* Secțiunile stau în cadru; una care vrea toată lățimea își ia `grid-column: lat`. */
+.continut { display: grid; grid-template-columns: [lat-start] minmax(var(--gutter), 1fr) [cadru-start] minmax(0, var(--frame)) [cadru-end] minmax(var(--gutter), 1fr) [lat-end]; }
+:where(.continut > *) { grid-column: cadru; min-width: 0; }
+/* Blocurile publicate din admin își păstrează tema închisă, pe un panou al lor. */
+.blocuri { --font-body: Archivo, sans-serif; --font-display: Anton, sans-serif; margin-block: var(--space-24) var(--space-64); padding: var(--space-24); border-radius: var(--radius-2xl); background: var(--color-bg); color: var(--color-text); color-scheme: dark; font-family: var(--font-body); }
 .modularVisit { max-width: 29rem; }
 .modularVisit a { color: var(--color-accent); }

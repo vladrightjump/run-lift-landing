@@ -3,12 +3,19 @@ import { ListIcon } from '@phosphor-icons/react/List';
 import { XIcon } from '@phosphor-icons/react/X';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
+import { intre01, useLaDerulare } from '../lib/miscare';
 import { BaraSticla } from '../../../shared/ui/BaraSticla';
 import { GiveawayLink } from './GiveawayLink';
 import styles from './SiteNav.module.css';
 
+/** Cât s-a parcurs din pagină, pentru linia de sub meniu. */
+const turul = (linie: HTMLElement) => {
+  const { scrollHeight, clientHeight } = document.documentElement;
+  linie.style.setProperty('--tur', intre01(window.scrollY / Math.max(1, scrollHeight - clientHeight)).toFixed(4));
+};
+
 /**
- * Meniul de sticlă. Când derulezi se strânge într-o capsulă. Pe ecrane înguste linkurile stau
+ * Meniul. Când derulezi se strânge într-o capsulă, iar o linie arată cât ai parcurs din pagină. Pe ecrane înguste linkurile stau
  * sub butonul „Meniu"; contul rămâne la vedere. Butonul e înaintea linkurilor în DOM, ca Tab să
  * intre direct în meniul deschis.
  */
@@ -18,6 +25,8 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
+  const tur = useRef<HTMLSpanElement>(null);
+  useLaDerulare(tur, turul);
   // Meniul rămâne pe ecran la derulare, deci o atingere în afara lui îl închide.
   useEffect(() => {
     if (!open) return;
@@ -46,6 +55,7 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
         </div>
         {profilesEnabled && <a className={styles.account} href="/cont">Contul meu</a>}
       </nav>
+      <span ref={tur} className={styles.tur} aria-hidden="true" />
     </BaraSticla>
   );
 }

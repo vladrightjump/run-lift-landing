@@ -1,29 +1,40 @@
-.header { width: 100%; min-width: max-content; max-width: 100%; margin-inline: auto; transition: max-width 550ms var(--ease-spring), min-height 550ms ease-out, padding 550ms ease-out, margin-block-end 550ms ease-out; }
-/* Cât scade înălțimea crește marginea de jos, deci pagina nu se mișcă. */
-.header[data-strans='true'] { max-width: 41rem; min-height: 54px; margin-block-end: var(--space-8); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-20); }
+.header { width: calc(100% - 2 * var(--gutter)); max-width: var(--frame); min-height: 72px; margin-inline: auto; padding-inline: 0; transition: max-width 600ms var(--ease-out), padding 600ms var(--ease-out), background-color var(--dur-slow), box-shadow var(--dur-slow); }
+.header[data-strans] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.header[data-strans='false'] { border-color: transparent; background: none; box-shadow: none; }
+/* Sus bara e cât cadrul; când derulezi se strânge într-o capsulă albă. */
+.header[data-strans='true'] { max-width: 51rem; padding-inline: var(--space-28); }
 .header a { color: var(--color-text); text-decoration: none; }
-.brand { display: inline-flex; align-items: center; min-height: 44px; font: 400 var(--fs-7xl)/1 var(--font-display); letter-spacing: 1px; }
-.brand b { color: var(--color-accent); font-weight: inherit; }
-.nav, .links { display: flex; align-items: center; gap: clamp(var(--space-16), 2.4vw, var(--space-32)); }
-.nav { font-size: var(--fs-lg); font-weight: 600; }
-.nav a { display: inline-flex; align-items: center; min-height: 44px; border-radius: var(--radius-pill); white-space: nowrap; }
-.header .links a:hover, .menuToggle:hover { color: var(--color-accent); }
-.account { composes: picatura from '../../../shared/ui/Sticla.module.css'; }
-.nav .account { box-sizing: border-box; min-height: 48px; padding-inline: var(--space-20); font-weight: 700; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; font: 650 1.875rem/1 var(--font-display); }
+.brand b { color: var(--color-accent); font-weight: inherit; transition: transform 500ms var(--ease-spring); }
+.brand:hover b { transform: rotate(180deg); }
+.nav, .links { display: flex; align-items: center; gap: clamp(var(--space-16), 2.5vw, 2.25rem); }
+.nav { font-size: var(--fs-2xl); font-weight: 600; }
+.nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+.nav a::after { position: absolute; inset: auto 0 var(--space-8); height: 2px; content: ''; background: var(--color-accent); transform: scaleX(0); transform-origin: 100% 50%; transition: transform var(--dur-slow) var(--ease-out); }
+.nav a:hover::after { transform: scaleX(1); transform-origin: 0 50%; }
 .menuToggle { display: none; align-items: center; gap: var(--space-8); min-height: 44px; padding: 0 var(--space-4); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .menuToggle svg { width: 1.4rem; height: 1.4rem; }
+
+/* Linia portocalie: cât s-a parcurs din pagină, cu alergătorul în capăt. */
+.tur { position: absolute; inset: auto 2.125rem 9px; height: 3px; border-radius: 2px; opacity: 0; pointer-events: none; transition: opacity var(--dur-slow); }
+.header[data-strans='true'] .tur { opacity: 1; }
+.tur::before { position: absolute; inset: 0; border-radius: inherit; content: ''; background: var(--color-accent); transform: scaleX(var(--tur, 0)); transform-origin: 0 50%; }
+.tur::after { position: absolute; top: -4px; left: calc(var(--tur, 0) * 100%); width: 11px; height: 11px; margin-inline-start: -5px; border-radius: 50%; content: ''; background: var(--color-accent); }
+
 @media (max-width: 960px) {
-  .header[data-strans='true'] { max-width: 20rem; }
+  .header { width: calc(100% - 2 * var(--space-12)); min-height: 60px; }
+  .header, .header[data-strans='true'] { padding-inline: var(--space-16); }
+  .tur { inset: auto var(--space-20) 5px; }
   .menuToggle { display: inline-flex; }
-  .links { display: none; position: absolute; inset: calc(100% + var(--space-8)) 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: var(--space-10) var(--space-24); border: 1px solid #f1efe621; border-radius: var(--radius-2xl); background: var(--color-surface); box-shadow: inset 0 1.5px 0 #ffffff4d, var(--shadow-raised); font-size: var(--fs-3xl); }
-  .nav .account { order: 1; }
+  .links { display: none; position: absolute; inset: calc(100% + var(--space-8)) 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: var(--space-10) var(--space-24); border-radius: var(--radius-2xl); background: var(--color-surface); box-shadow: var(--shadow-raised); font-size: var(--fs-3xl); }
   .links[data-open] { display: flex; }
   .links a { min-height: 54px; }
+  .links a::after { inset-inline-end: auto; width: 3rem; }
+  .nav .account { order: 1; }
 }
 /* Pe cele mai mici telefoane meniul ar ieși din marginea paginii, mai ales până se încarcă fonturile. */
 @media (max-width: 360px) {
-  .header { gap: var(--space-4); padding-inline-start: var(--space-16); }
-  .nav { gap: var(--space-8); }
-  .nav .account { padding-inline: var(--space-14); }
+  .header { gap: var(--space-4); }
+  .nav { gap: var(--space-8); font-size: var(--fs-lg); }
 }
-@media (prefers-reduced-motion: reduce) { .header { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .header, .brand b, .nav a::after { transition: none; } .tur { display: none; } }

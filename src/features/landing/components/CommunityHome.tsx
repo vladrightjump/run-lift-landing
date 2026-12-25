@@ -7,7 +7,6 @@ import { useNow } from '../../../shared/lib/useNow';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
 import { OnlineTrainingSection } from '../../../shared/ui/OnlineTrainingSection';
-import { PaginaSticla } from '../../../shared/ui/PaginaSticla';
 import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import type { PageBlock } from '../../../shared/content/sitePages';
 import { CardAntrenament } from '../../antrenament';
@@ -54,18 +53,25 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
     document.title = META.title;
     return () => { if (document.title === META.title) document.title = previousTitle; };
   }, []);
+  // Bara browserului de pe telefon ia culoarea paginii.
+  useEffect(() => {
+    const bara = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!bara) return;
+    const inainte = bara.content;
+    bara.content = '#F3F4F5';
+    return () => { bara.content = inainte; };
+  }, []);
 
   const online = homepage.pages?.online?.filter(block => block.visible) ?? [];
 
-  return <PaginaSticla id="home">
-    <div className={styles.cadru}>
-      <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
-        aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
-      <main>
-        {blocks ? <ModularHome blocks={blocks} /> : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
-        <OnlineTrainingSection blocks={online} />
-      </main>
-    </div>
+  return <div id="home" data-forma="linii" className={styles.pagina}>
+    <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
+      aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
+    <main className={styles.continut}>
+      {blocks ? <div data-tema="public" data-forma="sticla" className={styles.blocuri}><ModularHome blocks={blocks} /></div>
+        : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
+      {online.length > 0 && <div data-tema="public" data-forma="sticla" className={styles.blocuri}><OnlineTrainingSection blocks={online} /></div>}
+    </main>
     <TrackFooter programUrl={settings.programUrl} schedule={settings.schedule} trainingLocation={homepage.trainingLocation} />
-  </PaginaSticla>;
+  </div>;
 }

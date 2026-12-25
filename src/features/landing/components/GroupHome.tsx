@@ -36,7 +36,7 @@ export function GroupHome({ homepage, settings, stare }: { homepage: PublicHomep
     {/* Locul pistei e păstrat până vin răspunsurile, ca pagina să nu sară. */}
     {!asezat ? <div className={styles.loc} /> : areProgram && <WeekTrack zile={zile} eveniment={eveniment} loc={loc} programUrl={settings.programUrl} rezervare={rezervare} />}
     {eveniment && !zile.some((z) => z.eveniment) && <div className={styles.eveniment}><EventCard eveniment={eveniment} /></div>}
-    <AboutGroup settings={settings} stare={stare} />
+    <AboutGroup settings={settings} />
     {stare === 'success' && <GroupGallery crops={settings.crops} hiddenPhotos={settings.hiddenPhotos} />}
   </>;
 }
