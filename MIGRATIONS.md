@@ -1,7 +1,9 @@
 # MIGRATIONS.md — migrările bazei de date
 
-Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
-(gym-app + botul de Telegram) care împarte același proiect Supabase.
+Catalog al migrărilor care ating Run + Lift și botul de Telegram, care împart același proiect Supabase.
+
+> **gym-app (parkgym.fit) nu mai e folosit.** Site-ul e oprit din 25 decembrie 2026. Baza de date
+> rămâne: o folosesc site-ul Run + Lift și botul. Mențiunile gym-app de mai jos sunt istorie.
 
 Ultima actualizare: 25 decembrie 2026.
 
@@ -10,11 +12,11 @@ Ultima actualizare: 25 decembrie 2026.
 ## Context: proiect Supabase PARTAJAT
 
 Proiectul Supabase **`ironworks-gym`** (`whyndrjcezmtajbykeil`, eu-central-1) e folosit de
-**două aplicații separate**, izolate pe **scheme**:
+**site-ul Run + Lift și botul de Telegram**, pe **scheme** separate:
 
 | Schema | Aplicație | Ce conține |
 |---|---|---|
-| `public` | **gym-app** (Vercel) + **bot Telegram** (Railway) | `members`, `payments`, `training_sessions`, `attendance`, `bot_config`, `bot_actions`, … |
+| `public` | **bot Telegram** (Railway) + adminul Run + Lift; până pe 25 decembrie 2026 și gym-app | `members`, `payments`, `training_sessions`, `attendance`, `bot_config`, `bot_actions`, … |
 | `runlift` | **run-lift-landing** (ACEST repo, Vercel) | `registrations`, `event_waitlist`, `launch_notifications`, `admin_*`, `email_templates`, `app_config`, … |
 
 > **Regulă:** acest repo deține schema `runlift` și, din 3 octombrie 2026, **tabelele grupului de
@@ -22,7 +24,7 @@ Proiectul Supabase **`ironworks-gym`** (`whyndrjcezmtajbykeil`, eu-central-1) e 
 > `bot_config`, `bot_actions`, `telegram_unmatched`, plus funcția `merge_members`): adminul le
 > citește și le scrie prin funcțiile `runlift.admin_sala_*`, iar botul de Telegram a intrat în
 > repo, în `bot/` (planul `docs/plans/2026-10-03-1107-feat-botul-si-prezentele-in-admin-plan.md`).
-> Până la oprirea gym-app (U11), gym-app le citește și le scrie în paralel. **Restul schemei
+> gym-app, care le scria în paralel, e oprit din 25 decembrie 2026. **Restul schemei
 > `public` nu se atinge**, iar `payments` rămâne fără ecran și fără export (R21);
 > singura schimbare e cine are voie la el (`gym_staff`, mai jos).
 
@@ -556,7 +558,7 @@ iar fiecare rând dispărut trebuie explicat:
 - de un eveniment `sala_*` din `admin_events`;
 - de bot, care șterge singur un cont din `telegram_unmatched` când îl leagă de un membru, fără
   eveniment `sala_*`;
-- de gym-app, cât încă rulează: șterge plăți, iar „anularea” ștergerii le pune înapoi cu alt
+- de gym-app, cât a rulat (până pe 25 decembrie 2026): ștergea plăți, iar „anularea” ștergerii le punea înapoi cu alt
   `id`. O plată din copie care lipsește poate fi deci una reintrodusă, nu una pierdută: caut-o
   după membru, sumă și dată înainte s-o numeri pierdere.
 

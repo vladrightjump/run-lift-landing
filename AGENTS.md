@@ -54,7 +54,8 @@ Nu se comit exporturi de date, capturi de ecran, variante HTML ale unui `.md` ș
   publice și textele site-ului sau ale emailurilor se schimbă doar la cerere explicită.
 - `RUNLIFT_SERVICE_KEY` rămâne: `send-email` scrie cu ea în `email_log`.
 - Data, locul și textele unui eveniment se schimbă din admin, nu din cod.
-- Proiectul Supabase e împărțit cu gym-app (parkgym.fit). Schema noastră e `runlift`; restul nu se atinge.
+- Proiectul Supabase e împărțit cu botul de Telegram, care folosește și schema `public`. Schema noastră e
+  `runlift`; restul nu se atinge. gym-app (parkgym.fit) nu mai e folosit, oprit pe 25 decembrie 2026.
 - Un bug găsit pe drum se raportează separat, nu se repară pe tăcute.
 
 ## Ramuri și worktree-uri

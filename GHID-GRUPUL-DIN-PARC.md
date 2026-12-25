@@ -5,13 +5,12 @@ se conduce din adminul Run + Lift, grupul **„Grupul din parc"** din meniu. Fie
 intră cu contul lui și vede tot, inclusiv ecranele edițiilor.
 
 > **Datele sînt cele de până acum.** Ecranele citesc și scriu direct tabelele pe care le folosea
-> gym-app (parkgym.fit) și pe care le scrie botul. Nimic nu s-a copiat sau mutat, deci o prezență
-> marcată în gym-app apare și aici, și invers.
+> gym-app (parkgym.fit) și pe care le scrie botul. Nimic nu s-a copiat sau mutat.
 >
-> **Starea de azi (7 octombrie 2026).** Ecranele sînt gata. Botul rulează din acest repo pe
+> **Starea de azi (25 decembrie 2026).** Ecranele sînt gata. Botul rulează din acest repo pe
 > Railway (U9, făcut pe 7 octombrie), cu textul editabil al sondajului și conducerea zilei de
-> antrenament din Telegram (secțiunea „Din Telegram"). gym-app rămâne pornit o săptămână ca
-> rezervă, apoi se oprește (U11). Planurile:
+> antrenament din Telegram (secțiunea „Din Telegram"). gym-app nu mai e folosit și
+> e oprit din 25 decembrie 2026. Planurile:
 > `docs/plans/2026-10-03-1107-feat-botul-si-prezentele-in-admin-plan.md` și
 > `docs/plans/2026-10-06-2353-feat-ziua-de-antrenament-din-telegram-plan.md`.
 
@@ -206,7 +205,7 @@ un minut. **Renunță la modificări** revine la cele salvate. Cu modificări ne
 ecran (sau închiderea paginii) cere confirmare. Formularul îți spune ce nu e bine înainte să apeși.
 
 Dacă doi organizatori salvează setările în același timp, **ultima salvare câștigă** pe toate
-câmpurile. În săptămâna paralelă, setările se schimbă doar de aici, nu și din gym-app.
+câmpurile. Setările se schimbă doar de aici.
 
 ### Acum
 
