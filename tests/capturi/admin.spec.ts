@@ -30,6 +30,11 @@ const CADRE: Cadru[] = [
     },
     gata: (p) => p.getByRole('alert'),
   },
+  {
+    nume: 'admin-parola-uitata', url: '/admin',
+    pregateste: (p) => p.getByRole('button', { name: 'Ai uitat parola?' }).click(),
+    gata: (p) => p.getByRole('heading', { name: 'Parolă nouă' }),
+  },
   ...TOATE_ECRANELE.map(({ cheie }): Cadru => ({
     nume: `admin-${cheie}`, url: `/admin#${cheie}`, admin: true, raspunsuri,
     gata: (p) => continutEcran[cheie](p.getByRole('main')),

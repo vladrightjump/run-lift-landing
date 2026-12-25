@@ -15,6 +15,13 @@ Parola rămâne disponibilă. Pentru schimbarea sau pierderea contului Google, i
 
 Eliminarea asocierii din formular închide celelalte sesiuni și păstrează permisiunea de a reconecta aceeași identitate cu parola. Pentru schimbarea identității rezervate este necesară și revocarea aprobării în baza de date.
 
+### Parola uitată
+
+1. La `/admin`, alege **Ai uitat parola?** și confirmă cu contul Google asociat contului tău de organizator.
+2. Scrie parola nouă, de cel puțin 12 caractere. Celelalte sesiuni ale tale se închid.
+
+Confirmarea ține 10 minute. Merge numai pentru administratorii principali cu un cont Google asociat, deci cine are acces la acel cont Google poate schimba parola. Fără asociere, parola se schimbă din baza de date. Administratorii numiți își schimbă parola de sportiv la `/cont`.
+
 ### Invitația unui administrator
 
 1. În **Antrenamente → Conturi**, un administrator principal alege **Invită un administrator**, scrie adresa Gmail a persoanei și confirmă cu parola proprie.

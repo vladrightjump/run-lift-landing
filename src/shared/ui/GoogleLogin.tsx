@@ -30,7 +30,13 @@ function loadGoogle() {
  */
 const teme = {member:'outline_dark', admin:'outline'};
 
-export function GoogleLogin({kind, rotund = false, onSuccess}: {kind: 'admin' | 'member'; /** Capete rotunde, pe paginile de sticlă. */ rotund?: boolean; onSuccess: (result: Result) => void}) {
+export function GoogleLogin({kind, rotund = false, onSuccess, alone = false}: {
+  kind: 'admin' | 'member'; onSuccess: (result: Result) => void;
+  /** Capete rotunde, pe paginile de sticlă. */
+  rotund?: boolean;
+  /** Fără „sau”, când butonul e singura cale de pe ecran. */
+  alone?: boolean;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,7 +99,7 @@ export function GoogleLogin({kind, rotund = false, onSuccess}: {kind: 'admin' | 
     return () => { controller.abort(); container.replaceChildren(); };
   }, [kind, rotund, onSuccess, nonce]);
   return <>
-    <div className={styles.separator}>sau</div>
+    {!alone && <div className={styles.separator}>sau</div>}
     <div className={styles.google}>
     <div className={styles.cadru} data-kind={kind} hidden={busy || !!error}><div ref={host} /></div>
     {busy && <p role="status">Se verifică contul Google…</p>}
