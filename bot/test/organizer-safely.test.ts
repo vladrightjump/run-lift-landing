@@ -167,3 +167,26 @@ test("an organizer's private command runs on the first delivery and not on the s
   assert.equal(sent.length, 1);
   assert.deepEqual(inserts, [100, 100]);
 });
+
+test("an organizer's text redelivered after a failure outside the claim still gets its answer", async (t) => {
+  const { inserts, sent } = seenUpdates();
+  t.mock.method(console, "error", () => {});
+  const seenFetch = globalThis.fetch;
+  let membersDown = true;
+  globalThis.fetch = async (input, init) => {
+    if (membersDown && new URL(String(input)).pathname.endsWith("/members")) {
+      membersDown = false;
+      return Response.json({ code: "XX000", message: "down" }, { status: 400 });
+    }
+    return seenFetch(input, init);
+  };
+  const update = {
+    update_id: 110,
+    message: { message_id: 4, date: 1791446400, from: { id: 7, first_name: "Vlad" },
+      chat: { id: 7, type: "private" }, text: "/start" },
+  };
+  assert.equal(await handleUpdate(update), false);
+  assert.equal(await handleUpdate(update), true);
+  assert.ok(sent.some((text) => /Ca organizator/.test(text)));
+  assert.deepEqual(inserts, [110, 110]);
+});

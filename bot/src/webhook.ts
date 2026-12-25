@@ -530,8 +530,8 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
   })) return;
   if (msg.chat.id === msg.from.id && text) {
     let handled = true;
-    await organizerSafely(msg.chat.id, claim, async () => { handled = await donationText(msg.chat.id, text); });
-    if (handled) return;
+    // A redelivery after a failure further down runs that step again.
+    if (await organizerSafely(msg.chat.id, claim, async () => { handled = await donationText(msg.chat.id, text); }) && handled) return;
   }
   if (msg.chat.id === msg.from.id && /^\/aniversare(?:@\w+)?$/i.test(text)) {
     await birthdaySettings.open(msg.from.id);

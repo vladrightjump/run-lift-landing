@@ -44,11 +44,13 @@ async function claimUpdate(updateId: number | undefined, fromId: number | undefi
 // is logged and told to the organizer, who simply taps or writes again.
 // Redelivering a Confirm would only answer "E deja făcut". The organizer gets
 // the log's code, never the error text. A claim that fails runs nothing and is
-// reported the same way.
-export async function organizerSafely(chatId: number, claim: UpdateClaim, work: () => Promise<void>): Promise<void> {
+// reported the same way. Answers false only for an update already seen.
+export async function organizerSafely(chatId: number, claim: UpdateClaim, work: () => Promise<void>): Promise<boolean> {
   const started = performance.now();
+  let fresh = true;
   try {
-    if (await claim()) await work();
+    fresh = await claim();
+    if (fresh) await work();
   } catch (err) {
     const ref = failureRef("control.handle_action", "bot", started, err);
     const sendStarted = performance.now();
@@ -58,4 +60,5 @@ export async function organizerSafely(chatId: number, claim: UpdateClaim, work: 
       botFailure("control.report_error", "telegram", sendStarted, sendErr);
     }
   }
+  return fresh;
 }
