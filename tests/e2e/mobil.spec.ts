@@ -47,6 +47,30 @@ test('landing: lista în încărcare încape la 320px', async ({ page, network }
   expect(overflow).toBe(0);
 });
 
+test('homepage-ul grupului: lupa galeriei apucată cu degetul rămâne pe fotografia ei', async ({ page, network }) => {
+  network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
+  await page.goto('/');
+  const glisor = page.getByRole('slider', { name: 'Alege fotografia' });
+  await glisor.scrollIntoViewIfNeeded();
+  const lupa = page.locator('[aria-label="Alege fotografia"] + span');
+  for (const tasta of ['Home', 'End']) {
+    await glisor.press(tasta);
+    const ales = await glisor.inputValue();
+    // Așteaptă lupa să se oprească la capăt, apoi o apasă în mijloc.
+    await lupa.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+    await lupa.click({ force: true });
+    await expect(glisor).toHaveValue(ales);
+  }
+});
+
+test('homepage-ul grupului: meniul încape în pagină la 320px', async ({ page, network }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
+  await page.goto('/');
+  const antet = (await page.getByRole('banner').boundingBox())!;
+  expect(antet.x + antet.width).toBeLessThanOrEqual(320 - antet.x);
+});
+
 for (const { nume, url } of INTRARI) {
   test(`${nume}: niciun câmp sub ${MIN_FONT_PX}px, deci fără zoom la focus`, async ({ page, network }) => {
     await fixClock(page);

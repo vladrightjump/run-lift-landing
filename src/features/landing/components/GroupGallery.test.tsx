@@ -34,7 +34,7 @@ it('alege fotografia din fâșii, glisor și săgeți, apoi o deschide întreag�
   expect(first.getAttribute('aria-current')).toBe('true');
   fireEvent.change(slider, { target: { value: '4' } });
   expect(screen.getByText(`5 din ${groupPhotos.length}`)).toBeTruthy();
-  expect(slider.getAttribute('aria-valuetext')).toBe(groupPhotos[4].title);
+  expect(slider.getAttribute('aria-valuetext')).toBe(`${groupPhotos[4].title}, 5 din ${groupPhotos.length}`);
 
   fireEvent.click(first);
   expect(first.getAttribute('aria-current')).toBe('true');

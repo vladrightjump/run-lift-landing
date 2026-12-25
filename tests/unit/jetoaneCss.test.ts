@@ -93,7 +93,7 @@ const PRAGURI_UNICE = {
   'features/admin/zones/antrenamente/EcranConturi.module.css': ['340px', '340px'],
   'features/antrenament/components/OnlineProgramReader.module.css': ['400px'],
   'features/giveaway/pages/GiveawayPage.module.css': ['860px'],
-  'features/landing/components/SiteNav.module.css': ['960px'],
+  'features/landing/components/SiteNav.module.css': ['960px', '360px'],
   'features/landing/components/Landing.module.css': ['360px'],
   'features/landing/components/TopBar.module.css': ['360px', '515px'],
   'shared/ui/EditorialPageBlock.module.css': ['410px'],

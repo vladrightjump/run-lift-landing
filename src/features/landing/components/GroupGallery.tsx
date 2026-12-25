@@ -87,13 +87,13 @@ function GallerySlats({ photos, crops }: { photos: Photo[]; crops: GroupSettings
       {photos.map((photo, index) => <li key={photo.id} data-distance={Math.min(3, Math.abs(index - active))}><button type="button" className={styles.slat}
         aria-current={index === active || undefined} tabIndex={index === active ? 0 : -1} aria-label={photo.title} onClick={() => choose(index)}>
         <GroupPhoto id={photo.id} alt={photo.alt} crop={crops[photo.id] ?? defaultCrop(photo.fit)} eager={Math.abs(index - active) < 3} />
-        {index === active && <span className={styles.nume}><strong>{photo.title}</strong><span>{index + 1} din {photos.length}</span></span>}
+        {index === active && <span className={styles.nume}><strong>{photo.title}</strong>{last > 0 && <span>{index + 1} din {photos.length}</span>}</span>}
       </button></li>)}
     </ul>
     {last > 0 && <div className={styles.rigla} style={{ '--loc': active / last, '--pasi': last } as CSSProperties}>
       <span aria-hidden="true" className={styles.liniute} />
       <input className={styles.glisor} type="range" min="0" max={last} step="1" value={active} onChange={event => go(Number(event.target.value))}
-        aria-label="Alege fotografia" aria-valuetext={photos[active].title} />
+        aria-label="Alege fotografia" aria-valuetext={`${photos[active].title}, ${active + 1} din ${photos.length}`} />
       <span aria-hidden="true" className={styles.lupa}><span className={styles.liniute} /></span>
     </div>}
     {open && <GroupPhotoDialog photo={photos[active]} close={() => { setOpen(false); focusActive(active); }}
