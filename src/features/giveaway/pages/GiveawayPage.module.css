@@ -21,7 +21,7 @@
 
 .gw-registration {
   composes: sticla from '../../../shared/ui/Sticla.module.css';
-  box-sizing: border-box; width: 100%; max-width: 38rem; margin-inline: auto; padding: clamp(var(--space-20), 4vw, var(--space-32)); border-radius: var(--radius-2xl);
+  box-sizing: border-box; width: 100%; max-width: 38rem; margin-inline: auto; padding: clamp(var(--space-20), 4vw, var(--space-32)) clamp(var(--space-12), 3vw, var(--space-32)); border-radius: var(--radius-2xl);
   display: grid; gap: var(--space-20);
 }
 .gw-registration-heading { display: grid; gap: var(--space-14); }

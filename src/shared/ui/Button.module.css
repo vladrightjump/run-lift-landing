@@ -62,7 +62,8 @@ a.button.button { color: var(--button-color); }
 /* În admin stă pe un fundal ridicat, ca să se vadă lângă multe altele. */
 :where(.compact.ghost) {
   --button-color: var(--button-text);
-  padding: var(--space-6) var(--button-px); background: var(--button-quiet-fill, var(--color-surface)); box-shadow: var(--button-quiet-shadow, var(--shadow-raised));
+  padding: var(--space-6) var(--button-px); border-radius: var(--control-radius);
+  background: var(--button-quiet-fill, var(--color-surface)); box-shadow: var(--button-quiet-shadow, var(--shadow-raised));
   font-size: var(--control-font); font-weight: var(--button-weight);
 }
 :where(.compact.ghost.small) { padding: var(--space-6) var(--button-px-sm); font-size: var(--control-font-sm); }
