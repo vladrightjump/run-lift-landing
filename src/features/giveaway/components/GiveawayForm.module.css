@@ -1,2 +1,2 @@
 .gw-form { display: grid; gap: var(--space-14); --field-danger: var(--color-danger-strong); }
-.gw-rules-link { color: var(--color-accent); }
+.gw-rules-link { color: var(--color-accent-text); }

@@ -1,2 +1,2 @@
-/* Lățimea conținutului pe o pagină de sticlă. Marginile vin din `PaginaSticla`; clasa se compune într-una a paginii. */
+/* Lățimea conținutului pe o pagină. Marginile vin din `PaginaSticla`; clasa se compune într-una a paginii. */
 .cadru { width: min(100% - 2 * var(--gutter), var(--frame)); margin-inline: auto; }

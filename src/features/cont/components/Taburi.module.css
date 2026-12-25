@@ -4,9 +4,8 @@
 .panou[hidden] { display: none; }
 @keyframes cont-intra { from { opacity: 0; transform: translateY(8px); } }
 
-/* Bara de sticlă: pe telefon stă jos, la degetul mare; pe ecran lat rămâne sus la derulare. */
+/* Bara plutitoare: pe telefon stă jos, la degetul mare; pe ecran lat rămâne sus la derulare. */
 .bara { position: fixed; inset: auto var(--space-12) calc(var(--space-12) + env(safe-area-inset-bottom)); z-index: 20; }
-/* Doar opacitatea: o transformare ar prinde în panou lumina fixă de sub sticlă. */
 .subBara { padding-bottom: 88px; animation: cont-apare var(--dur-slow) var(--ease-out); }
 @keyframes cont-apare { from { opacity: 0; } }
 @media (min-width: 900px) {

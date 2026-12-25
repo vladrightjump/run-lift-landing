@@ -26,7 +26,7 @@ function Incarcarea({ zile, ales, alege }: Props) {
     <div className={styles.principal} aria-live="polite"><strong>{v ?? 'Fără date'}</strong><span>{ziData(zile[i])}{fata !== null && banda && `, ${INCARCARE[fata]}, ${banda[0]}–${banda[1]}`}</span></div>
     <Grafic axa={axa([0, ...valori(sir), ...benzi.flatMap((b) => b ?? [])], 20)} linii={[{ valori: sir, lime: true }]} benzi={benzi} treapta={String} ales={i} muta={alege}
       eticheta="Alege ziua din graficul încărcării" citit={`${ziData(zile[i])}, ${v === undefined ? 'fără date' : `încărcare ${v}`}`} etichete={[0, 30, 60, AZI].map((k) => ziData(zile[k]))} />
-    <div className={styles.jos}><span className={sticla.legenda}><span><i style={{ background: '#f1efe63d', height: 11 }} />intervalul tău obișnuit</span></span></div>
+    <div className={styles.jos}><span className={sticla.legenda}><span><i style={{ background: 'var(--color-border)', height: 11 }} />intervalul tău obișnuit</span></span></div>
   </section>;
 }
 

@@ -112,11 +112,7 @@ const Giveaway = ({ giveaway, continut }: { giveaway: GiveawayPublic; continut: 
     <>
       <div className={styles['gw-sponsor']} data-css="gw-sponsor">
         <span>Împreună cu</span>
-        <img
-          className={continut.sponsor.logoNegru ? styles['gw-sponsor-logo-inversat'] : undefined}
-          src={continut.sponsor.logo}
-          alt={continut.sponsor.nume}
-        />
+        <img src={continut.sponsor.logo} alt={continut.sponsor.nume} />
       </div>
       <p className={styles['gw-prize']}>{continut.premiu}</p>
       <ul className={styles['gw-products']} aria-label="Produsele din pachet">

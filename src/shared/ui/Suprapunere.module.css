@@ -20,19 +20,19 @@
 :where(.fundalDialog) { backdrop-filter: blur(2px); }
 :where(.cutie) { outline: none; }
 :where(.antet) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-6); }
-:where(.titlu) { margin: 0; font-size: var(--fs-2xl); font-weight: 700; line-height: 1.25; color: var(--color-text); }
+:where(.titlu) { margin: 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; color: var(--color-text); }
 
 :where(.popover) {
     position: fixed; z-index: 61; top: 0; left: 0;
     min-width: 260px; max-width: min(400px, calc(100vw - 24px));
     max-height: min(520px, calc(100dvh - 32px)); overflow: auto; padding: var(--space-6);
-    background: var(--color-pop); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+    background: var(--color-pop); border: 1px solid var(--color-border); border-radius: var(--radius-xl);
     box-shadow: var(--shadow-overlay); animation: admin-pop-in var(--dur-fast) ease-out both;
   }
 :where(.foaie) {
     position: fixed; z-index: 61; left: 0; right: 0; bottom: 0;
     max-height: 88dvh; overflow: auto; padding: var(--space-6) var(--space-16) calc(var(--space-20) + env(safe-area-inset-bottom));
-    background: var(--color-pop); border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--color-pop); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
     box-shadow: var(--shadow-overlay); animation: admin-sheet-in var(--dur-slow) var(--ease-out) both;
   }
 :where(.maner) { width: 40px; height: 4px; border-radius: 2px; background: var(--color-border-strong); margin: var(--space-6) auto var(--space-10); }
@@ -49,12 +49,12 @@
     position: fixed; z-index: 61; left: 50%; top: 50%;
     width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto;
     transform: translate(-50%, -50%);
-    background: var(--color-pop); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+    background: var(--color-pop); border: 1px solid var(--color-border); border-radius: var(--radius-2xl);
     box-shadow: var(--shadow-overlay); padding: var(--space-24); display: grid; gap: var(--space-14);
     animation: admin-dialog-in var(--dur) var(--ease-out) both;
   }
 :where(.dialog .antet) { margin: 0; }
-:where(.dialog .titlu) { font-size: var(--fs-4xl); }
+:where(.dialog .titlu) { font-size: var(--fs-5xl); letter-spacing: -.02em; }
 
 @keyframes admin-dialog-in { from { opacity: 0; transform: translate(-50%, -46%); } }
 @keyframes admin-fade-in { from { opacity: 0; } }

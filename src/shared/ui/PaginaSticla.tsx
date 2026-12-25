@@ -1,18 +1,22 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, CSSProperties } from 'react';
+import { FOND, useBaraBrowserului } from '../lib/useBaraBrowserului';
 import styles from './PaginaSticla.module.css';
 
-type Props = {
-  /** O pagină cu multe secțiuni primește încă două pete de lumină, ca să nu rămână goală la mijloc. */
-  lunga?: boolean;
-} & ComponentProps<'div'>;
+/** Razele culoarelor, în unitățile desenului de 600×600; centrul e colțul din dreapta sus. */
+const RAZE = [250, 325, 400, 475, 550];
+const arc = (raza: number) => `M${600 - raza} 0A${raza} ${raza} 0 0 0 600 ${raza}`;
 
 /**
- * Fondul unei pagini de sticlă: lumina care plutește în spate și marginile. `data-forma` dă
- * componentelor comune forma lor de sticlă (vezi `tokens.css`). Conținutul stă într-un `cadru`.
+ * Pagina în tema „linii": fondul, marginile și turnanta din colț. `data-forma` dă componentelor
+ * comune paleta și forma lor (vezi `tokens.css`). Conținutul stă într-un `cadru`.
  */
-export const PaginaSticla = ({ lunga = false, className, children, ...rest }: Props) => (
-  <div {...rest} data-forma="sticla" className={className ? `${styles.pagina} ${className}` : styles.pagina}>
-    <div className={styles.lumina} aria-hidden="true"><span /><span /><span />{lunga && <><span /><span /></>}</div>
+export const PaginaSticla = ({ className, children, ...rest }: ComponentProps<'div'>) => {
+  useBaraBrowserului(FOND);
+  return <div {...rest} data-forma="linii" className={className ? `${styles.pagina} ${className}` : styles.pagina}>
+    <svg className={styles.turnanta} viewBox="0 0 600 600" aria-hidden="true">
+      {RAZE.map((raza, i) => <path key={raza} d={arc(raza)} pathLength={1} style={{ '--i': i } as CSSProperties} />)}
+      <path className={styles.alergator} d={arc(437)} pathLength={100} />
+    </svg>
     {children}
-  </div>
-);
+  </div>;
+};

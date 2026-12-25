@@ -1,6 +1,6 @@
 
 
-  .admin-tpl {
+  .admin-tpl { border-radius: var(--card-radius);
     background: var(--color-surface); border: 1px solid var(--color-border); padding: var(--space-24);
     display: grid; gap: var(--space-16); margin-bottom: var(--space-20);
   }
@@ -18,7 +18,7 @@
   }
   .admin-tpl-field input, .admin-tpl-field textarea { width: 100%; }
   .admin-tpl-field textarea { line-height: 1.6; }
-  .admin-tpl-avertisment {
+  .admin-tpl-avertisment { border-radius: var(--radius-md);
     margin: 0; padding: var(--space-10) var(--space-14); font-size: var(--fs-sm); line-height: 1.6;
     border-left: 3px solid var(--color-danger); color: var(--color-danger);
     background: var(--color-danger-soft);
@@ -30,12 +30,12 @@
   .admin-tpl-dirty {
     flex: 1; font-size: var(--fs-xs); font-weight: 600; color: var(--color-accent-text);
   }
-  .admin-tpl-msg {
+  .admin-tpl-msg { border-radius: var(--radius-md);
     margin: 0 0 var(--space-16); padding: var(--space-12) var(--space-14); font-size: var(--fs-sm);
-    border: 1px solid var(--color-accent-text); color: var(--color-accent-text); background: var(--color-accent-soft);
+    border: 1px solid var(--color-ok); color: var(--color-ok); background: var(--color-ok-soft);
   }
   .admin-tpl-msg:global(.err) { border-color: var(--color-danger-strong); color: var(--color-danger-strong); background: var(--color-danger-soft); }
-  .admin-tpl-preview { margin-top: var(--space-16); border: 1px solid var(--color-border); }
+  .admin-tpl-preview { overflow: hidden; border-radius: var(--radius-lg); margin-top: var(--space-16); border: 1px solid var(--color-border); }
   .admin-tpl-preview-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: var(--space-10); padding: var(--space-10) var(--space-14); border-bottom: 1px solid var(--color-border);

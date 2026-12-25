@@ -42,7 +42,6 @@ export function FataDeTine({ zile, ales, alege }: { zile: Zi[]; ales: number; al
                 {/* Un strop rămâne și la minim, ca fiola plină cu cea mai mică valoare să nu pară fără date. */}
                 {v !== null && <span className={`${styles.lichid} ${sticla.curge}`} style={{ height: `${Math.max(4, nivel(v))}%` }}>
                   <svg className={styles.val} viewBox="0 0 240 10" preserveAspectRatio="none"><path d="M0 6Q30 -2 60 6T120 6T180 6T240 6V10H0Z" /></svg></span>}
-                <span className={styles.luciu} />
               </span>
               {b && <span className={`${styles.banda} ${sticla.curge}`} style={{ bottom: `${nivel(b[0])}%`, height: `${nivel(b[1]) - nivel(b[0])}%` }} />}
             </span>
@@ -57,7 +56,7 @@ export function FataDeTine({ zile, ales, alege }: { zile: Zi[]; ales: number; al
           : <Grafic axa={scala} linii={[{ valori: vazute.map((r) => r[metrica]), lime: true }]} banda={banda} treapta={M.treapta} ales={i} muta={(k) => alege(start + k)}
             eticheta="Alege ziua din grafic" citit={`${ziData(z)}, ${arata(metrica, z[metrica])}`} etichete={[0, 1 / 3, 2 / 3, 1].map((q) => ziData(vazute[Math.round(q * (perioada - 1))]))} />}
         <div className={styles.jos}>
-          <span className={sticla.legenda}>{banda && <span><i style={{ background: '#f1efe63d' }} />ce e obișnuit pentru tine</span>}</span>
+          <span className={sticla.legenda}>{banda && <span><i style={{ background: 'var(--color-border)' }} />ce e obișnuit pentru tine</span>}</span>
           <Button variant="link" onClick={() => setTabel(!tabel)}>{tabel ? 'Arată graficul' : 'Arată ca tabel'}</Button></div>
       </div>
     </div>

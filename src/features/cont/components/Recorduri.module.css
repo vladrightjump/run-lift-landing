@@ -1,9 +1,9 @@
 .proba { border-top: 1px solid var(--color-border); color: var(--color-text); }
-.proba summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-12) 0; font-weight: 600; cursor: pointer; list-style: none; }
-.proba summary::-webkit-details-marker { display: none; }
-.proba summary strong { font: 400 var(--fs-7xl)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.proba summary { padding: var(--space-12) 0; font-weight: 600; }
+.proba summary strong { margin-inline-start: auto; }
+.proba summary strong { font: var(--display-weight) var(--fs-7xl)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 .proba small { display: block; color: var(--color-muted); font-size: var(--fs-md); font-weight: 400; }
-.proba b { color: var(--color-accent); font-weight: 600; }
+.proba b { color: var(--color-ok); font-weight: 600; }
 .proba ul { margin: 0 0 var(--space-12); padding: 0; list-style: none; }
 .proba li { display: flex; align-items: center; justify-content: space-between; color: var(--color-text-soft); }
 .adauga { margin-top: var(--space-12); }

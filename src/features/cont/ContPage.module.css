@@ -1,8 +1,7 @@
 .root, .root :where(*, ::before, ::after) { box-sizing: border-box; }
-/* Izolată, ca lumina din spatele tabului Sănătate să rămână peste fundalul paginii. */
-.root { width: min(100% - 2 * var(--page-gutter), 72rem); margin: auto; padding-bottom: var(--space-64); color-scheme: dark; overflow-wrap: anywhere; isolation: isolate; }
-.bar { display: flex; align-items: center; min-height: 3.5rem; }
-.bar a { font: 400 var(--fs-7xl)/1 var(--font-display); color: var(--color-text); text-decoration: none; padding: var(--space-8) 0; }
+.root { composes: cadru from '../../shared/ui/CadruSticla.module.css'; min-height: 100dvh; padding-bottom: var(--space-64); overflow-wrap: anywhere; }
+.bar { display: flex; align-items: center; min-height: 64px; }
+.bar a { font: var(--display-weight) var(--fs-7xl)/1 var(--font-display); color: var(--color-text); text-decoration: none; padding: var(--space-8) 0; }
 .bar span { color: var(--color-accent); }
 .notice { color: var(--color-danger-text); }
 .state { margin-top: var(--space-24); }

@@ -4,7 +4,7 @@
     font-size: var(--fs-md); color: var(--color-text); cursor: pointer; user-select: none;
   }
   .admin-reels-list { list-style: none; margin: 0 0 var(--space-12); padding: 0; display: grid; gap: var(--space-10); }
-  .admin-reels-list li {
+  .admin-reels-list li { border-radius: var(--radius-md);
     background: var(--color-input); border: 1px solid var(--color-border); padding: var(--space-12) var(--space-14);
   }
   .admin-reels-list li:global(.invalid) { border-color: var(--color-danger); }

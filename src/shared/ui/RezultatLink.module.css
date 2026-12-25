@@ -1,12 +1,10 @@
-/* Iconița rezultatului: o lentilă lime într-un inel de sticlă, sau una goală, conturată cu roșu.
+/* Semnul rezultatului: un disc de cerneală cu bifa portocalie, sau unul gol, conturat cu roșu.
    Regulile sunt în `:where()`; varianta de eroare stă după cea de bază. */
 :where(.icon) {
-  box-sizing: border-box; width: 6.5rem; height: 6.5rem; border: 12px solid #f1efe61f; border-radius: 50%;
-  background: var(--fill-accent) padding-box; box-shadow: var(--button-shadow), 0 0 0 1px var(--glass-border); color: var(--color-on-accent);
-  display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-7xl); animation: pop-in var(--dur-slow) ease-out both;
+  box-sizing: border-box; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: var(--color-text); color: var(--color-accent);
+  display: flex; align-items: center; justify-content: center; font-size: var(--fs-8xl); font-weight: 700; animation: pop-in var(--dur-slow) ease-out both;
 }
-:where(.icon.eroare) { background: var(--glass-fill) padding-box; box-shadow: inset 0 0 0 2px var(--color-danger-strong), 0 0 0 1px var(--glass-border); color: var(--color-danger); }
+:where(.icon.eroare) { border: 2px solid var(--color-danger-strong); background: var(--color-surface); color: var(--color-danger); }
 
 @keyframes pop-in {
   0%   { transform: scale(0); }

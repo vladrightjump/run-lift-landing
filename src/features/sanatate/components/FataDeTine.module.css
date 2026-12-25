@@ -2,20 +2,21 @@
 .trup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20) var(--space-40); align-items: center; }
 @media (min-width: 900px) { .trup { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
 .fiole { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(var(--space-6), 1.4vw, var(--space-16)); }
-.fiola { display: grid; justify-items: center; align-content: start; gap: var(--space-4); padding: var(--space-14) var(--space-4); border: 1px solid #f1efe61a; border-radius: var(--radius-2xl); background: #12141038; color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); line-height: 1.3; cursor: pointer; transition: background-color var(--dur-slow), border-color var(--dur-slow); }
-.fiola:hover { border-color: #c9f24b80; }
-.fiola[aria-pressed='true'] { border-color: var(--color-accent); background: #c9f24b1a; }
+.fiola { display: grid; justify-items: center; align-content: start; gap: var(--space-4); padding: var(--space-14) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-2xl); background: var(--color-bg); color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); line-height: 1.3; cursor: pointer; transition: background-color var(--dur-slow), border-color var(--dur-slow); }
+.fiola:hover { border-color: var(--color-border-control); }
+.fiola[aria-pressed='true'] { border-color: var(--color-text); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-text); }
 .fiola b { display: grid; place-items: center; min-height: 2.4em; font-size: var(--fs-md); line-height: 1.2; }
-.fiola strong { font: 400 clamp(1.4rem, 2.4vw, 2rem)/1.1 var(--font-display); white-space: nowrap; }
+.fiola strong { font: var(--display-weight) clamp(1.4rem, 2.4vw, 2rem)/1.1 var(--font-display); white-space: nowrap; }
 .tub { position: relative; width: 58px; height: 168px; margin: var(--space-8) 0; }
-.sticlaTub { position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-pill); background: linear-gradient(90deg, #f1efe629, #12141080 35%, #12141080 70%, #f1efe61f); box-shadow: inset 0 0 0 1.5px #f1efe652, inset 0 6px 12px #00000066; }
-.lichid { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, var(--sn-rem), var(--color-accent) 38%, var(--color-accent-hover) 52%, var(--sn-mediu)); }
-.val { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 7px; fill: var(--color-accent); animation: val 5s linear infinite; }
+.sticlaTub { position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1.5px var(--color-border-control); }
+.lichid { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sn-mediu); transition: background-color var(--dur-slow); }
+.fiola[aria-pressed='true'] .lichid { background: var(--color-accent); }
+.val { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 7px; fill: var(--sn-mediu); transition: fill var(--dur-slow); animation: val 5s linear infinite; }
+.fiola[aria-pressed='true'] .val { fill: var(--color-accent); }
 @keyframes val { to { transform: translateX(-50%); } }
-.luciu { position: absolute; left: 11px; top: 16px; bottom: 26px; width: 7px; border-radius: var(--radius-pill); background: linear-gradient(180deg, #ffffffbf, #ffffff1f); }
-.banda { position: absolute; left: -9px; right: -9px; border: 2px solid var(--color-text); border-width: 2px 0; background: #f1efe624; }
+.banda { position: absolute; left: -9px; right: -9px; border: 2px solid var(--color-text); border-width: 2px 0; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .cifra { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-12); }
-.cifra strong { font: 400 var(--fs-7xl)/1.2 var(--font-display); }
+.cifra strong { font: var(--display-weight) var(--fs-7xl)/1.2 var(--font-display); }
 .jos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-20); }
 .jos i { width: 16px; height: 11px; }
 @media (prefers-reduced-motion: reduce) { .val { animation: none; } .fiola { transition: none; } }

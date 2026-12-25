@@ -1,13 +1,11 @@
 /*
  * Jetoanele aplicației: o singură listă de nume pentru site și admin. Rebrand =
- * editezi AICI, nu prin tot CSS-ul. Valorile de mai jos sunt tema publică, închisă;
- * adminul le suprascrie pe ale lui în `RadacinaAdmin.module.css`.
+ * editezi AICI, nu prin tot CSS-ul. Primul bloc e tema închisă, pe care o mai au
+ * numai paginile evenimentului și ale înscrierii. Restul site-ului și adminul au tema „linii",
+ * mai jos; adminul își adaugă densitatea în `RadacinaAdmin.module.css`.
  * Câteva nuanțe rare (gradienți/umbre) rămân literale.
- *
- * `data-tema="public"` o reia pe un container: blocurile site-ului arată la fel și în
- * previzualizările din admin.
  */
-:root, [data-tema='public'] {
+:root {
   /* Suprafețe și linii */
   --color-bg: #121410;
   --color-bg-deep: #0C0E0A;
@@ -29,6 +27,8 @@
   --color-accent-dim: #3A4230;
   --color-accent-soft: #262C1B;
   --color-on-accent: #121410;
+  /* Accentul ca text. Limele se citește pe închis; în „linii" textul rămâne cerneală. */
+  --color-accent-text: var(--color-accent);
   /* Limele lichid: butonul de sticlă ales și cardul important. */
   --fill-accent: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent) 55%, #b4db3c);
   /* Butonul principal și conturul unuia secundar sub mouse. În admin sunt cerneală, nu lime. */
@@ -57,6 +57,9 @@
 :root {
   --font-body: Archivo, sans-serif;
   --font-display: Anton, sans-serif;
+  /* Cum se scrie un titlu în fontul de afiș. */
+  --display-weight: 400;
+  --display-case: uppercase;
 
   --fs-3xs: 0.625rem;      /* 10px */
   --fs-2xs: 0.6875rem;     /* 11px */
@@ -77,7 +80,7 @@
 }
 
 /* Spațiere, forme și mărimi. Numărul din `--space-*` e valoarea în pixeli. */
-:root, [data-tema='public'] {
+:root {
   --space-2: 2px;
   --space-4: 4px;
   --space-6: 6px;
@@ -101,7 +104,7 @@
   --radius-md: 6px;
   --radius-lg: 10px;
   --radius-xl: 16px;
-  /* Panourile mari de sticlă. */
+  /* Cardurile mari ale site-ului. */
   --radius-2xl: 28px;
   --radius-pill: 999px;
 
@@ -109,15 +112,6 @@
   --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-accent: 0 6px 18px rgba(201, 242, 75, 0.28);
   --shadow-focus: 0 0 0 3px rgba(201, 242, 75, 0.18);
-
-  /* Sticla: panoul translucid și picătura, butonul de pe el. */
-  --glass-border: #f1efe621;
-  --glass-fill: linear-gradient(155deg, #3e443480, #181b149e 45%, #181b14b8);
-  --glass-shadow: inset 0 1.5px 0 #ffffff4d, inset 1.5px 0 0 #ffffff12, inset 0 -1px 0 #c9f24b29,
-    inset 0 -26px 40px -30px #c9f24b59, var(--shadow-raised);
-  --drop-border: #f1efe62b;
-  --drop-fill: linear-gradient(180deg, #f1efe626, #f1efe60d);
-  --drop-shadow: inset 0 1px 0 #ffffff52, inset 0 -8px 14px -10px #c9f24b4d;
 
   /* Câmpuri și butoane: normal, apoi mic. */
   --control-h: 48px;
@@ -139,51 +133,13 @@
 }
 
 /*
- * Forma de sticlă, pe paginile din `PaginaSticla`: aceleași componente, rotunjite și luminate
- * de sus. Numele de aici lipsesc în rest, deci componenta își cere valoarea obișnuită ca
- * rezervă: `var(--card-fill, var(--color-surface))`.
+ * Tema „linii": fond alb rece, cerneală grafit și un singur accent portocaliu, fără sticlă și fără
+ * lumină. Portocaliul stă pe suprafețe, linii și semne; ca text nu are destul contrast pe alb,
+ * deci `--color-accent-text` e cerneală. Jetoanele care citesc alt jeton se scriu din nou, fiindcă
+ * valoarea lor e deja socotită la `:root`. Prima linie duce tema și la ce stă în afara paginii:
+ * marginile de derulare, ferestrele și mesajele scurte.
  */
-[data-forma='sticla'], [data-forma='sticla'] [data-tema='public'] {
-  --control-radius: var(--radius-pill);
-  --button-radius: var(--radius-pill);
-  --button-fill: var(--fill-accent);
-  --button-shadow: inset 0 1.5px 0 #ffffffb3, inset 0 -12px 18px -14px #5f7426b3;
-  --button-quiet-border: var(--drop-border);
-  --button-quiet-fill: var(--drop-fill);
-  --button-quiet-shadow: var(--drop-shadow);
-
-  --field-radius: var(--radius-xl);
-  --field-border: #f1efe64d;
-  --field-bg: #0c0e0a99;
-  --field-shadow: inset 0 2px 6px #00000080;
-  --label-size: var(--fs-lg);
-  --label-spacing: normal;
-  --label-case: none;
-  --label-color: var(--color-text);
-
-  --card-radius: var(--radius-2xl);
-  --card-border: var(--glass-border);
-  --card-fill: var(--glass-fill);
-  --card-shadow: var(--glass-shadow);
-
-  --card-title: 400 clamp(1.6rem, 3vw, 2.25rem)/1.15 var(--font-display);
-  --card-title-case: uppercase;
-  --card-title-spacing: normal;
-
-  --section-fill: transparent;
-  --section-leading: 1.12;
-  --section-line: linear-gradient(90deg, #c9f24b8c, transparent 72%);
-}
-
-/*
- * Tema „linii", a homepage-ului: fond alb rece, cerneală grafit și un singur accent portocaliu,
- * fără sticlă și fără lumină. Portocaliul stă doar pe suprafețe și pe linii; ca text nu are
- * destul contrast pe alb. Jetoanele care citesc alt jeton se scriu din nou, fiindcă valoarea lor
- * e deja socotită la `:root`.
- */
-/* Ce se vede dincolo de marginile paginii are culoarea ei. */
-:root:has([data-forma='linii']) { --color-bg: #F3F4F5; }
-[data-forma='linii'] {
+:root:has([data-forma='linii']), [data-forma='linii'] {
   --color-bg: #F3F4F5;
   --color-bg-deep: #E6E8EA;
   --color-surface: #FFFFFF;
@@ -199,40 +155,124 @@
   --color-accent-dim: #F4D5CC;
   --color-accent-soft: #F9E5DE;
   --color-on-accent: #14171A;
+  --color-accent-text: var(--color-text);
   --fill-accent: var(--color-accent);
   --color-action: var(--color-accent);
   --color-action-hover: var(--color-accent-hover);
   --color-on-action: var(--color-on-accent);
   --color-outline-hover: var(--color-text);
+  /* Roșul de eroare e rece, ca să nu se confunde cu portocaliul. */
+  --color-warn: #8A5300;
+  --color-danger: #B0123C;
+  --color-danger-strong: #C21746;
+  --color-danger-text: #B0123C;
+  --color-danger-soft: #FBE3E9;
+  --color-on-danger: #FFFFFF;
+  --color-ok: #17694A;
+  --color-ok-soft: #DCEFE6;
+  --color-warn-soft: #FBECD2;
+  /* Ce se ridică peste pagină: foaia, umbra de sub ea, mânerul. */
+  --color-pop: var(--color-surface);
+  --color-scrim: #14171a73;
+  --color-border-strong: #B9BDC2;
 
   --font-body: 'Wix Madefor Display', sans-serif;
   --font-display: 'Wix Madefor Display', sans-serif;
+  --display-weight: 650;
+  --display-case: none;
+  --display-spacing: -.03em;
+  --fs-section: clamp(2.6rem, 5.4vw, 4.75rem);
 
+  --radius-lg: 12px;
   --shadow-raised: 0 10px 34px #14171a1f;
   --shadow-overlay: 0 12px 32px #14171a33;
   --shadow-accent: none;
-  --shadow-focus: 0 0 0 3px #ff4e1733;
+  --shadow-focus: 0 0 0 1px var(--color-text);
   /* Linia pistei, aceeași sus, pe săptămână și în subsol. */
   --lane-line: #14171a40;
 
-  --glass-border: #14171a21;
-  --glass-fill: var(--color-surface);
-  --glass-shadow: var(--shadow-raised);
-  --drop-border: #14171a33;
-  --drop-fill: var(--color-surface);
-  --drop-shadow: none;
-  --bar-veil: none;
-
+  --control-h: 52px;
+  --control-choice: 24px;
   --control-radius: var(--radius-pill);
+  --button-px: 24px;
+  --button-px-sm: 18px;
+  --button-weight: 650;
   --button-radius: var(--radius-pill);
+  --button-case: none;
+  --button-spacing: normal;
+  --button-display: inline-flex;
+  --button-lift: 0;
+  --button-leading: 1.2;
   --button-text: var(--color-text);
+  --button-ghost-fill: var(--color-bg-deep);
+  /* Un link e cerneală, subliniat cu portocaliu. */
+  --link-hover: var(--color-text);
+  --link-line: 2px var(--color-accent);
   --button-quiet-border: var(--color-text);
-  --button-fill-hover: #14171a14;
+  --button-fill-hover: transparent;
+  /* Cerneala care traversează butonul sub mouse, de la stânga la dreapta, ca pe un culoar. */
+  --button-run: linear-gradient(var(--color-text), var(--color-text));
+  --button-run-text: var(--color-surface);
+  /* Ce e ales e cerneală plină; liniuța portocalie de sub text o spune și cine nu vede diferența de umplere. */
+  --semn-ales: linear-gradient(var(--color-accent), var(--color-accent)) 50% calc(100% - 5px) / 16px 3px no-repeat;
+
+  --field-radius: var(--radius-lg);
+  --field-border: var(--color-border-control);
+  --field-bg: var(--color-surface);
+  --field-focus: var(--color-text);
+  /* Aceeași linie portocalie trece pe sub câmpul în care scrii. */
+  --field-run: linear-gradient(var(--color-accent), var(--color-accent));
+  --select-semn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2314171a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --bifa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.4 3.4L13 4.8' fill='none' stroke='%23ff4e17' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --label-size: var(--fs-lg);
+  --label-spacing: normal;
+  --label-case: none;
+  --label-color: var(--color-text);
+
+  /* Mesajul scurt: cerneală, cu bifa portocalie. */
+  --toast-fill: var(--color-text);
+  --toast-text: var(--color-surface);
+  --toast-mark: var(--color-accent);
+  --mark-fill: var(--color-text);
+  --mark-text: var(--color-accent);
+
   --card-radius: var(--radius-2xl);
+  --card-fill-hover: var(--color-surface);
+  --card-border-hover: var(--color-text);
+  --card-title: 650 clamp(1.5rem, 2.6vw, 2rem)/1.15 var(--font-display);
+  --card-title-case: none;
+  --card-title-spacing: -.02em;
+
+  --section-fill: transparent;
+  --section-leading: 1.06;
+  --section-line: var(--color-border);
+}
+
+/*
+ * Al doilea fond al temei „linii": cerneală, sub o fotografie sau pe un panou închis. Aceleași
+ * componente, cu text alb. Stă doar în interiorul unei pagini `data-forma="linii"`.
+ */
+[data-fond='cerneala'] {
+  --color-bg: #14171A;
+  --color-surface: #1E2226;
+  --color-surface-hover: #2A2F34;
+  --color-border: #3A4046;
+  --color-border-control: #868C92;
+  --color-text: #FFFFFF;
+  --color-text-soft: #D5D8DB;
+  --color-muted: #A9AFB5;
+  --color-accent-text: var(--color-text);
+  --color-outline-hover: var(--color-text);
+  --lane-line: #ffffff40;
+  --button-text: var(--color-text);
+  --button-ghost-fill: #ffffff24;
+  --button-quiet-border: #ffffffb3;
+  --button-run: linear-gradient(var(--color-text), var(--color-text));
+  --button-run-text: var(--color-bg);
 }
 
 /* Mișcare: o curbă care pleacă repede și se așază lung, una cu arc, patru durate. */
-:root, [data-tema='public'] {
+:root {
   --dur-fast: 150ms;
   --dur: 200ms;
   --dur-slow: 300ms;

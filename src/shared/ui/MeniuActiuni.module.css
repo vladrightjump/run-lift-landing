@@ -3,7 +3,7 @@
 .admin-meniu[data-prezentare="foaie"] { padding-bottom: calc(var(--space-10) + env(safe-area-inset-bottom)); }
 .admin-meniu-item {
     display: flex; align-items: center; gap: var(--space-12); min-height: var(--control-h); padding: 0 var(--space-12);
-    border: 0; background: transparent; text-align: left; cursor: pointer;
+    border: 0; border-radius: var(--radius-lg); background: transparent; text-align: left; cursor: pointer;
     font-family: var(--font-body); font-size: var(--control-font); font-weight: 600; color: var(--color-text);
   }
 .admin-meniu-item :global([data-css~="admin-icon"]) { color: var(--color-muted); }

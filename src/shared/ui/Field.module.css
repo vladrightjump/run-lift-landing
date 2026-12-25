@@ -9,13 +9,19 @@
   text-transform: var(--label-case, uppercase); color: var(--label-color, var(--color-muted));
 }
 :where(.input) {
+  --semn: none;
   width: 100%; min-width: 0; min-height: var(--control-h); box-sizing: border-box;
   padding: var(--space-12) var(--control-px);
-  background: var(--field-bg, var(--color-surface)); color: var(--color-text); border: 1px solid var(--field-border, var(--color-border));
-  border-radius: var(--field-radius, 0); box-shadow: var(--field-shadow, none);
+  background: var(--semn) right var(--space-14) center / 12px 8px no-repeat,
+    var(--field-run, none) 0 100% / var(--alearga, 0) 3px no-repeat, var(--field-bg, var(--color-surface));
+  color: var(--color-text); border: 1px solid var(--field-border, var(--color-border));
+  border-radius: var(--field-radius, 0);
   font-family: var(--font-body); font-size: var(--fs-xl);
-  transition: border-color var(--dur) ease, box-shadow var(--dur) ease;
+  transition: border-color var(--dur) ease, box-shadow var(--dur) ease, background-size var(--dur-slow) var(--ease-out);
 }
+/* Săgeata listei și linia care trece pe sub câmpul în care scrii vin din temă (`controale.css`). */
+:where(select.input) { --semn: var(--select-semn, none); padding-inline-end: 38px; }
+:where(.input:focus) { --alearga: 100%; }
 
 /* Ecranele de cont: litere de text, colțuri rotunjite, contur mai vizibil. */
 :where(.compact) .label {
@@ -25,7 +31,7 @@
 :where(.compact) .input::placeholder { color: var(--color-muted); }
 
 /* Conturul și aureola arată focusul, deci inelul global ar fi al doilea semn. */
-.field .input:focus { outline: none; border-color: var(--color-accent); box-shadow: var(--shadow-focus); }
+.field .input:focus { outline: none; border-color: var(--field-focus, var(--color-accent)); box-shadow: var(--shadow-focus); }
 .field .input[aria-invalid='true'] { border-color: var(--field-danger, var(--color-danger)); }
 
 .hint { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-muted); }
@@ -49,7 +55,7 @@
   min-height: 44px; box-sizing: border-box; padding-block: var(--space-8);
   font-size: var(--fs-lg); line-height: 1.5; color: var(--color-text-soft); cursor: pointer;
 }
-:where(.box) { width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+:where(.box) { width: var(--control-choice, 22px); height: var(--control-choice, 22px); margin: 0; accent-color: var(--color-accent); cursor: pointer; }
 .checkbox.invalid { color: var(--field-danger, var(--color-danger)); }
 
 :where(.error) { margin: 0; font-size: var(--fs-md); color: var(--field-danger, var(--color-danger)); }

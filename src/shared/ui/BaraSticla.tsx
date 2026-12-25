@@ -6,14 +6,8 @@ const laDerulare = (anunta: () => void) => {
   return () => window.removeEventListener('scroll', anunta);
 };
 
-/**
- * Bara de sticlă, mereu sus. Când derulezi, pagina se pierde în umbră înainte să ajungă sub
- * ea, iar `data-strans` îi spune barei că se poate strânge.
- */
+/** Bara de sus a paginii. `data-strans` îi spune că s-a derulat, deci primește umbră și se poate strânge. */
 export const BaraSticla = ({ className, ...rest }: ComponentProps<'header'>) => {
   const strans = useSyncExternalStore(laDerulare, () => window.scrollY > 40, () => false);
-  return <>
-    <div aria-hidden="true" className={styles.umbra} data-strans={strans} />
-    <header {...rest} className={className ? `${styles.bara} ${className}` : styles.bara} data-strans={strans} />
-  </>;
+  return <header {...rest} className={className ? `${styles.bara} ${className}` : styles.bara} data-strans={strans} />;
 };

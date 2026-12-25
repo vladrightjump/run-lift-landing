@@ -10,7 +10,7 @@
     /* Pe mobil topbar-ul are două rânduri — ancora coboară mai mult */
     section[id] { scroll-margin-top: 116px; }
   }
-  body { color: var(--color-text); font-family: Archivo, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; }
+  body { color: var(--color-text); font-family: var(--font-body); -webkit-font-smoothing: antialiased; min-height: 100dvh; }
   ::selection { background: var(--color-accent); color: var(--color-on-accent); }
   a { text-decoration: none; }
   [hidden] { display: none !important; }

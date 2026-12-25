@@ -1,27 +1,27 @@
   /* ---- Grupul din parc (botul de Telegram, prezențele, membrii) ----
-     Aceleași straturi ca restul adminului — suprafață, chenar, lime ca semnal —
-     cu o singură excepție deliberată: cifrele de pe „Prezențe" sînt mari, în
-     Anton, fiindcă se citesc de pe telefon, în parc, la 6 dimineața. */
+     Aceleași straturi ca restul adminului — suprafață, chenar, portocaliu ca semnal —
+     cu o singură excepție deliberată: cifrele de pe „Prezențe" sînt mari,
+     fiindcă se citesc de pe telefon, în parc, la 6 dimineața. */
 
   :global([data-css~="admin-config-grup"]) > :where(.admin-sala-filtre) {
     margin-top: var(--space-16);
   }
   .admin-sala { display: grid; gap: var(--space-20); min-width: 0; }
-  .admin-sala-titlu { font: 400 clamp(27px, 4vw, 38px)/1.12 var(--font-display); text-transform: uppercase; }
+  .admin-sala-titlu { font: var(--display-weight) clamp(27px, 4vw, 38px)/1.12 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); }
   .admin-sala-zi {
     margin: 0; font-family: var(--font-body); font-weight: 700; font-size: var(--fs-8xl); line-height: 1.05; color: var(--color-text);
   }
   .admin-sala-cand { margin: 0; font-size: var(--fs-md); color: var(--color-text-soft); line-height: 1.45; }
-  .admin-sala-cifre {
+  .admin-sala-cifre { overflow: hidden; border-radius: var(--radius-lg);
     margin: var(--space-6) 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
     background: var(--color-border); border: 1px solid var(--color-border);
   }
-  .admin-sala-cifra { background: var(--color-surface-strong); padding: var(--space-14) var(--space-16); display: grid; gap: var(--space-2); align-content: start; }
+  .admin-sala-cifra { background: var(--color-surface); padding: var(--space-14) var(--space-16); display: grid; gap: var(--space-2); align-content: start; }
   .admin-sala-cifra dt {
     order: 2; font-size: var(--fs-2xs); font-weight: 700; color: var(--color-muted);
   }
   .admin-sala-cifra dd {
-    order: 1; margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 1; color: var(--color-text);
+    order: 1; margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: 44px; line-height: 1; color: var(--color-text);
   }
   .admin-sala-cifra--vin dd { color: var(--color-accent-text); }
   .admin-sala-coloane { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }

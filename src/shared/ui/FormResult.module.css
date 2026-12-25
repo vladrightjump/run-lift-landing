@@ -1,12 +1,12 @@
 /* Răspunsul care înlocuiește un formular trimis. */
 :where(.result) { display: grid; gap: var(--space-14); justify-items: center; text-align: center; }
 .title {
-  margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--fs-7xl);
-  letter-spacing: 0.5px; text-transform: uppercase; color: var(--color-text);
+  margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-7xl);
+  letter-spacing: var(--display-spacing, 0.5px); text-transform: var(--display-case); color: var(--color-text);
 }
 .result p { margin: 0; font-size: var(--fs-lg); line-height: 1.6; color: var(--color-text-soft); }
 .result strong { color: var(--color-text); }
 .mark {
-  width: 56px; height: 56px; border-radius: var(--button-radius, 0); background: var(--color-accent); color: var(--color-on-accent);
+  width: 56px; height: 56px; border-radius: var(--button-radius, 0); background: var(--mark-fill, var(--color-accent)); color: var(--mark-text, var(--color-on-accent));
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-7xl);
 }

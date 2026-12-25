@@ -3,7 +3,7 @@
 .antet { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; }
 .antet a {
   display: inline-flex; align-items: center; gap: var(--space-6); min-height: 44px;
-  font: 400 var(--fs-7xl) var(--font-display); text-transform: uppercase; color: inherit;
+  font: var(--display-weight) var(--fs-7xl) var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); color: inherit;
 }
 .antet b { font-weight: inherit; color: var(--color-accent); }
 
@@ -12,17 +12,17 @@
   padding: clamp(var(--space-28), 5vw, var(--space-64)) var(--gutter);
 }
 .continut h1 {
-  margin: 0; font: 400 clamp(40px, 8vw, 76px)/1.15 var(--font-display);
-  text-transform: uppercase; text-wrap: balance;
+  margin: 0; font: var(--display-weight) clamp(40px, 8vw, 76px)/1.15 var(--font-display);
+  text-transform: var(--display-case); letter-spacing: var(--display-spacing); text-wrap: balance;
 }
 .continut p { margin: var(--space-14) 0 0; color: var(--color-text-soft); text-wrap: pretty; }
 .continut strong { color: var(--color-text); }
-.continut p a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.continut p a { color: var(--color-accent-text); text-decoration: underline var(--link-line); text-underline-offset: 4px; overflow-wrap: anywhere; }
 .continut .versiune { color: var(--color-muted); font-size: var(--fs-lg); }
 .continut .intro { font-size: var(--fs-4xl); color: var(--color-text); }
 
 .sectiune { margin-top: clamp(var(--space-40), 7vw, var(--space-64)); scroll-margin-top: var(--space-24); }
-.sectiune h2 { margin: 0; font: 400 clamp(28px, 4.6vw, 40px)/1.2 var(--font-display); text-transform: uppercase; text-wrap: balance; }
+.sectiune h2 { margin: 0; font: var(--display-weight) clamp(28px, 4.6vw, 40px)/1.2 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); text-wrap: balance; }
 
 .lista { display: grid; gap: var(--space-10); margin: var(--space-14) 0 0; padding-inline-start: var(--space-20); color: var(--color-text-soft); }
 .lista li::marker { color: var(--color-accent); }
@@ -30,7 +30,7 @@
 .situatii, .perechi { composes: sticla from '../../../shared/ui/Sticla.module.css'; padding: var(--space-4) clamp(var(--space-16), 3vw, var(--space-24)); border-radius: var(--radius-2xl); }
 .situatii { margin: var(--space-20) 0 0; list-style: none; }
 .situatii li { padding-block: var(--space-20); }
-.situatii li + li, .perechi div + div { border-top: 1px solid #f1efe629; }
+.situatii li + li, .perechi div + div { border-top: 1px solid var(--color-border); }
 .situatii h3 { margin: 0; font-size: var(--fs-3xl); line-height: 1.35; }
 .situatii dl { display: grid; gap: var(--space-8); margin: var(--space-10) 0 0; }
 .situatii dl div { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-12); }
@@ -45,4 +45,4 @@
 
 .subsol { composes: cadru from '../../../shared/ui/CadruSticla.module.css'; padding-block: 0 var(--space-32); text-align: center; }
 .legatura { composes: pastila from '../../../shared/ui/Sticla.module.css'; }
-.antet a:hover { color: var(--color-accent); }
+.antet a:hover { color: var(--color-accent-text); }

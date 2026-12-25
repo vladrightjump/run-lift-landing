@@ -24,7 +24,7 @@ export function CeAiFacut({ zile, ales, alege }: { zile: Zi[]; ales: number; ale
         </button>;
       })}
     </div>
-    <div className={`${sticla.legenda} ${styles.legenda}`}><b>Cifra lime e Run + Lift</b>
+    <div className={`${sticla.legenda} ${styles.legenda}`}><b>Punctul portocaliu e Run + Lift</b>
       {TREPTE.map((t) => <span key={t.nume}><i style={{ '--culoare': t.culoare } as CSSProperties} />{t.nume.toLowerCase()}</span>)}</div>
   </section>;
 }

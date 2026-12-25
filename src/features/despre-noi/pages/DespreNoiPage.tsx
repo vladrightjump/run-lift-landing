@@ -1,6 +1,5 @@
 import shared5 from '../../../shared/ui/PublicControls.module.css';
 import shared4 from '../../../shared/ui/PublicSurface.module.css';
-import shared3 from '../../../shared/ui/PublicLayout.module.css';
 import shared2 from '../../../shared/ui/PublicMotion.module.css';
 import styles from './DespreNoiPage.module.css';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -389,7 +388,7 @@ export const DespreNoi = () => {
   };
 
   return (
-    <PaginaSticla lunga className={styles['dn-root']} data-css="dn-root">
+    <PaginaSticla className={styles['dn-root']} data-css="dn-root">
       {/* Firul de progres al paginii, ca pe landing. Decorativ — dublează bara
           nativă de scroll, în culoarea brandului. */}
       <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
@@ -404,12 +403,8 @@ export const DespreNoi = () => {
       </BaraSticla>
 
       <main>
-      <section className={styles['dn-hero']} data-css={"dn-hero"}>
-        <HeroFilm />
-        <div className={styles['dn-hero-fade']} data-css={"dn-hero-fade"} aria-hidden="true" />
-        <div aria-hidden="true" className={styles.cortina} />
-        {/* `e3-hero-copy` retrage textul la ieșirea din ecran. */}
-        <div className={styles['dn-hero-inner'] + ' ' + shared3['e3-hero-copy']} data-css={"dn-hero-inner e3-hero-copy"}>
+      <section data-css="dn-hero">
+        <div className={styles['dn-hero-inner']} data-css="dn-hero-inner">
           <p className={styles['dn-kicker']} data-css={"dn-kicker"}>Cine suntem</p>
           <h1 className={styles['dn-hero-title']} data-css={"dn-hero-title"}>
             {/* Cuvintele cresc din linia de bază prin mască, ca pe landing. */}
@@ -425,6 +420,7 @@ export const DespreNoi = () => {
             Facem antrenamente de grup în Chișinău. Alergăm împreună, apoi lucrăm la forță. Poți începe cu o sesiune de probă.
           </p>
           <a href={hasSection('program') ? '#program' : '/antrenament'} className={styles.programLink}>Vezi programul <ArrowDownRightIcon size={20} aria-hidden="true" /></a>
+          <HeroFilm />
         </div>
       </section>
 

@@ -180,7 +180,7 @@ export function WorkoutBlock({ block, index }: { block: OnlineProgramDay['blocks
         {groups.map((group, groupIndex) => <InstructionGroup key={groupIndex} {...group} />)}
       </div>}
       {notes.length > 0 && <details className={styles.coachNotes}>
-        <summary>Coach notes <Icon nume="jos" marime={16} /></summary>
+        <summary>Coach notes</summary>
         <div>{notes.map((note, noteIndex) => <p key={noteIndex}>{note}</p>)}</div>
       </details>}
     </div>}

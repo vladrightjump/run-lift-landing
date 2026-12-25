@@ -1,13 +1,11 @@
 /*
  * Grafice pentru Statistici. O singură serie are o singură culoare (--color-graph);
- * edițiile au două: reveniți (închis) și noi (o treaptă mai deschisă din
- * aceeași nuanță, verificată pentru daltonism; sub 3:1 pe fundal, așa că
- * legenda și tabelul de sub grafic poartă cifrele). Bare de cel mult 24px,
+ * edițiile au două: reveniți (închis) și noi (portocaliu). Bare de cel mult 24px,
  * capăt rotunjit de 4px, linii de grilă de 1px, linia mediei punctată.
  */
 .grafic {
   --g-serie: var(--color-graph);
-  --g-noi: #a3c24a;
+  --g-noi: var(--color-accent);
   --g-grila: var(--color-border-soft);
   display: grid; gap: var(--space-8); margin-top: var(--space-4);
 }

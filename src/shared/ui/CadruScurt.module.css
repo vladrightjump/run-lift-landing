@@ -6,7 +6,7 @@
 .cs-accent { color: var(--color-accent); }
 
 .cs-topbar { composes: cadru from './CadruSticla.module.css'; }
-.cs-logo { display: inline-flex; align-items: center; min-height: 44px; font: 400 var(--fs-7xl)/1 var(--font-display); letter-spacing: 1px; color: var(--color-text); }
+.cs-logo { display: inline-flex; align-items: center; min-height: 44px; font: var(--display-weight) var(--fs-7xl)/1 var(--font-display); letter-spacing: var(--display-spacing); color: var(--color-text); }
 .cs-brand-meta { padding-inline-end: var(--space-16); font-size: var(--fs-md); font-weight: 600; color: var(--color-text-soft); text-align: end; }
 /* Un buton din bară se așază lipit de capătul ei rotund. */
 .cs-brand-meta:has(a) { padding: 0; }
@@ -25,15 +25,15 @@
  * clasă proprie, indiferent de ordinea fișierelor.
  */
 :where(.titlu) {
-  margin: 0; font: 400 clamp(3rem, 8vw, 6.4rem)/1.18 var(--font-display);
-  text-transform: uppercase; color: var(--color-text); text-align: center; text-wrap: balance; overflow-wrap: anywhere;
+  margin: 0; font: var(--display-weight) clamp(2.6rem, 6.4vw, 5.25rem)/1.04 var(--font-display);
+  text-transform: var(--display-case); letter-spacing: var(--display-spacing); color: var(--color-text); text-align: center; text-wrap: balance; overflow-wrap: anywhere;
   animation: fade-up var(--dur-reveal) ease-out 0.1s both;
 }
 .cs-sub { max-width: 34rem; margin: 0; font-size: var(--fs-3xl); line-height: 1.5; color: var(--color-text-soft); text-wrap: pretty; animation: fade-up var(--dur-reveal) ease-out var(--dur) both; }
-.cs-sub a { color: var(--color-accent); }
-/* Butonul comun (`Button`), așezat într-o pagină scurtă. Cel principal intră odată cu textul și pulsează încet. */
+.cs-sub a { color: var(--color-accent-text); }
+/* Butonul comun (`Button`), așezat într-o pagină scurtă. Cel principal intră odată cu textul. */
 .actiune { margin-top: var(--space-6); }
-.puls { animation: fade-up 0.6s ease-out 0.5s both, glow-pulse 3s ease-in-out 1.5s infinite; }
+.puls { animation: fade-up 0.6s ease-out 0.5s both; }
 
 .cs-actions { display: flex; flex-wrap: wrap; gap: var(--space-14); justify-content: center; animation: fade-up var(--dur-reveal) ease-out 0.5s both; }
 
@@ -42,8 +42,4 @@
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes glow-pulse {
-  0%, 100% { filter: drop-shadow(0 0 0 #c9f24b00); }
-  50%      { filter: drop-shadow(0 0 14px #c9f24b59); }
 }

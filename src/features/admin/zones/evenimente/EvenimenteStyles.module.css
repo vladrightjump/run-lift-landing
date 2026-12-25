@@ -13,9 +13,9 @@
   .admin-cell-actions { display: flex; gap: var(--space-6); justify-content: flex-end; }
   .admin-empty { padding: 36px var(--space-24); text-align: center; font-size: var(--fs-lg); color: var(--color-muted); }
   .admin-wait-head { display: block; }
-  .admin-wait-count {
+  .admin-wait-count { border-radius: var(--radius-pill);
     display: inline-block; background: var(--color-border); color: var(--color-accent-text);
-    font-family: var(--font-display); font-size: var(--fs-sm); padding: var(--space-2) var(--space-10);
+    font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-sm); padding: var(--space-2) var(--space-10);
     margin-left: var(--space-6); vertical-align: middle; font-variant-numeric: tabular-nums;
   }
   .admin-wait-note { display: block; margin-top: var(--space-8); font-size: var(--fs-sm); color: var(--color-muted); }
@@ -46,16 +46,16 @@
   @media (max-width: 640px) {
     .admin-config-grup-campuri { gap: var(--space-16); }
   }
-  .admin-mail-badge {
+  .admin-mail-badge { border-radius: var(--radius-pill);
     display: inline-block; background: transparent; cursor: pointer;
     border: 1px solid var(--color-border); color: var(--color-muted-soft);
     font-family: var(--font-body); font-size: var(--fs-2xs); font-weight: 700;
     letter-spacing: 0.5px; padding: var(--space-6) var(--space-10); white-space: nowrap;
     transition: border-color var(--dur) ease, color var(--dur) ease;
   }
-  .admin-mail-badge:global(.trimis) { border-color: var(--color-border-strong); color: var(--color-accent-text); }
+  .admin-mail-badge:global(.trimis) { border-color: transparent; background: var(--color-ok-soft); color: var(--color-ok); }
   .admin-mail-badge:global(.esuat) { border-color: var(--color-danger-soft); color: var(--color-danger); }
-  .admin-mail-badge:global(.partial) { border-color: var(--color-graph-warn); color: var(--color-warn); }
+  .admin-mail-badge:global(.partial) { border-color: transparent; background: var(--color-warn-soft); color: var(--color-warn); }
   .admin-mail-badge:global(.niciunul) { cursor: default; }
   button.admin-mail-badge:hover { border-color: var(--color-accent-text); color: var(--color-accent-text); }
   button.admin-mail-badge:global(.niciunul):hover { border-color: var(--color-border); color: var(--color-muted-soft); }
@@ -66,7 +66,7 @@
   @media (max-width: 900px) {
     .admin-email { grid-template-columns: 1fr; }
   }
-  .admin-email-recipients { border: 1px solid var(--color-border); background: var(--color-surface); }
+  .admin-email-recipients { overflow: hidden; border-radius: var(--card-radius); border: 1px solid var(--color-border); background: var(--color-surface); }
   .admin-email-recipients-head {
     padding: var(--space-16) var(--space-20); border-bottom: 1px solid var(--color-border);
     display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-10);
@@ -100,7 +100,7 @@
   }
 
   .admin-email-compose-col { display: grid; gap: var(--space-20); min-width: 0; }
-  .admin-email-compose {
+  .admin-email-compose { border-radius: var(--card-radius);
     border: 1px solid var(--color-border); background: var(--color-surface);
     padding: var(--space-20) var(--space-24); display: grid; gap: var(--space-16);
   }
@@ -115,14 +115,14 @@
   }
   .admin-email-vars { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
   .admin-email-vars > span { font-size: var(--fs-2xs); color: var(--color-muted-soft); }
-  .admin-email-vars button {
+  .admin-email-vars button { border-radius: var(--radius-pill);
     background: var(--color-input); border: 1px dashed var(--color-border-control); color: var(--color-accent-text); cursor: pointer;
     font-family: ui-monospace, monospace; font-size: var(--control-font-sm); padding: 0 var(--space-10);
   }
   .admin-email-vars button:hover:not(:disabled) { background: var(--color-surface-hover); border-color: var(--color-accent-text); }
   .admin-email-field textarea { width: 100%; line-height: 1.6; }
 
-  .admin-email-preview { border: 1px solid var(--color-border); background: var(--color-surface-hover); }
+  .admin-email-preview { overflow: hidden; border-radius: var(--card-radius); border: 1px solid var(--color-border); background: var(--color-surface-hover); }
   .admin-email-preview-head {
     padding: var(--space-14) var(--space-20); border-bottom: 1px solid var(--color-border);
     display: flex; align-items: center; justify-content: space-between;
@@ -145,7 +145,7 @@
   .admin-email-preview-empty { padding: var(--space-24); font-size: var(--fs-md); color: var(--color-muted); }
   .admin-email-actions { display: flex; align-items: center; gap: var(--space-14); flex-wrap: wrap; }
   .admin-email-note { font-size: var(--fs-xs); color: var(--color-muted-soft); }
-  .admin-mostenire { margin: 0; display: grid; gap: 1px; background: var(--color-border); border: 1px solid var(--color-border); }
+  .admin-mostenire { overflow: hidden; border-radius: var(--radius-lg); margin: 0; display: grid; gap: 1px; background: var(--color-border); border: 1px solid var(--color-border); }
   .admin-mostenire > div {
     display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-12);
     padding: var(--space-8) var(--space-12); background: var(--color-surface);

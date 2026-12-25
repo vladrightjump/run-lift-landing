@@ -1,5 +1,5 @@
-/* Sticla comună, cu colțurile panourilor de aici. În spatele ei stau graficele, deci e mată. */
-.sticla { composes: sticla mata from '../../../shared/ui/Sticla.module.css'; position: relative; border-radius: var(--radius-2xl); }
+/* Cutia comună, cu colțurile panourilor de aici. */
+.sticla { composes: sticla from '../../../shared/ui/Sticla.module.css'; position: relative; border-radius: var(--radius-2xl); }
 .panou { composes: sticla; padding: clamp(var(--space-16), 3vw, var(--space-32)); }
 
 .picatura { composes: picatura from '../../../shared/ui/Sticla.module.css'; }
@@ -9,7 +9,7 @@
 .curge { transition: height 800ms var(--ease-spring), bottom 600ms var(--ease-out), width 600ms var(--ease-spring); }
 .linie { transition: d 550ms var(--ease-out); }
 
-.titlu { margin: 0; color: var(--color-text); font: 400 clamp(1.6rem, 3vw, 2.1rem)/1.15 var(--font-display); text-transform: uppercase; }
+.titlu { margin: 0; color: var(--color-text); font: var(--display-weight) clamp(1.6rem, 3vw, 2.1rem)/1.15 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); }
 .sub { margin: var(--space-6) 0 var(--space-16); line-height: 1.5; }
 .legenda { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-16); font-size: var(--fs-sm); }
 .legenda > span { display: inline-flex; align-items: center; gap: var(--space-6); }

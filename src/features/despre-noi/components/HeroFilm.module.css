@@ -1,12 +1,17 @@
-/* Filmul se topește în fundal, ca pe homepage. */
-.poster, .film {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; pointer-events: none;
-  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent);
-}
+/* Filmul stă într-o ramă rotunjită, sub titlu, ca fotografia de pe homepage. */
+.rama { position: relative; overflow: clip; height: clamp(22rem, 46vw, 40rem); margin-block-start: clamp(var(--space-32), 4vw, var(--space-64)); border-radius: var(--radius-2xl); background: var(--color-bg-deep); }
+.poster, .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .control {
-  composes: picatura mata from '../../../shared/ui/Sticla.module.css';
-  position: absolute; z-index: 3; right: max(var(--gutter), 50% - var(--frame) / 2); bottom: clamp(var(--space-28), 5vw, var(--space-64));
-  width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
-  border-radius: 50%; background-color: #181b149e;
+  composes: picatura from '../../../shared/ui/Sticla.module.css';
+  position: absolute; right: var(--space-16); bottom: var(--space-16); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border-radius: 50%;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .rama { animation: deschide 1.4s 250ms var(--ease-out) backwards; }
+  /* Filmul rămâne puțin în urmă când rama iese din ecran. */
+  @supports (animation-timeline: view()) {
+    .rama { view-timeline: --rama block; }
+    .poster, .film { animation: ramane linear both; animation-timeline: --rama; animation-range: exit-crossing; }
+  }
+}
+@keyframes ramane { to { transform: translateY(64px) scale(1.04); } }
+@keyframes deschide { from { clip-path: inset(44% 30% round var(--radius-2xl)); } to { clip-path: inset(0 round var(--radius-2xl)); } }

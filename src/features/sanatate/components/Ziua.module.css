@@ -1,15 +1,15 @@
 .ziua { display: grid; gap: var(--space-20); }
 .nume { font-weight: 700; }
 .nume::first-letter { text-transform: uppercase; }
-.titlu { margin: var(--space-10) 0; font: 400 clamp(2.3rem, 5vw, 4.3rem)/1.12 var(--font-display); text-transform: uppercase; text-wrap: balance; }
+.titlu { margin: var(--space-10) 0; font: var(--display-weight) clamp(2.3rem, 5vw, 4.3rem)/1.12 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); text-wrap: balance; }
 .rezumat { margin: 0; font-size: var(--fs-2xl); text-wrap: pretty; }
 .sfat { composes: lime from '../../../shared/ui/Sticla.module.css'; padding: clamp(var(--space-16), 2.4vw, var(--space-28)); border-radius: var(--radius-2xl); }
 .sfat b { font-size: var(--fs-lg); }
-.sfat h3 { margin: var(--space-4) 0 var(--space-8); font: 400 clamp(1.8rem, 3.2vw, 2.6rem)/1.1 var(--font-display); text-transform: uppercase; text-wrap: balance; }
+.sfat h3 { margin: var(--space-4) 0 var(--space-8); font: var(--display-weight) clamp(1.8rem, 3.2vw, 2.6rem)/1.1 var(--font-display); text-transform: var(--display-case); letter-spacing: var(--display-spacing); text-wrap: balance; }
 .sfat p { margin: 0; font-weight: 500; text-wrap: pretty; }
 .sfat button:focus-visible { outline-color: var(--color-on-accent); }
 .stari { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); margin-top: var(--space-16); }
 .stari > span { grid-column: 1 / -1; font-size: var(--fs-md); font-weight: 700; }
 .stari button { min-height: 46px; padding: var(--space-6) var(--space-4); border: 1.5px solid var(--color-on-accent); border-radius: var(--radius-pill); background: transparent; color: inherit; font-family: inherit; font-size: var(--fs-md); font-weight: 700; cursor: pointer; transition: background-color var(--dur), color var(--dur); }
-.stari button[aria-pressed='true'], .laAzi { background: var(--color-on-accent); color: var(--color-text); }
+.stari button[aria-pressed='true'], .laAzi { background: var(--color-on-accent); color: var(--color-surface); }
 .laAzi { min-height: 46px; margin-top: var(--space-16); padding: var(--space-6) var(--space-20); border: 0; border-radius: var(--radius-pill); font-family: inherit; font-size: var(--fs-lg); font-weight: 700; cursor: pointer; }

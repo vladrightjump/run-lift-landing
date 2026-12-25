@@ -46,8 +46,7 @@
   .admin-cronologie-cand { font-size: var(--fs-sm); color: var(--color-text); }
   .admin-cronologie-fata { font-size: var(--fs-xs); color: var(--color-muted-soft); }
   .admin-cronologie-reper:global(.start) .admin-cronologie-punct {
-    background: var(--color-accent); border-color: var(--color-accent-text);
-    box-shadow: var(--shadow-focus);
+    background: var(--color-accent); border: 2px solid var(--color-ink);
   }
   .admin-cronologie-reper:global(.start) .admin-cronologie-nume {
     color: var(--color-accent-text); font-weight: 700; font-size: var(--fs-xs);

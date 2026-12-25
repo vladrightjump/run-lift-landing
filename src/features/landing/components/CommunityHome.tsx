@@ -4,6 +4,7 @@ import { groupDefaults } from '../../../shared/content/groupHome';
 import type { PublicHomepage } from '../../../shared/lib/homepagePublic';
 import { loadGroupHomeSettings } from '../../../shared/lib/groupHomeSettings';
 import { useNow } from '../../../shared/lib/useNow';
+import { FOND, useBaraBrowserului } from '../../../shared/lib/useBaraBrowserului';
 import { usePublicQuery } from '../../../shared/lib/usePublicQuery';
 import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
 import { OnlineTrainingSection } from '../../../shared/ui/OnlineTrainingSection';
@@ -53,14 +54,7 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
     document.title = META.title;
     return () => { if (document.title === META.title) document.title = previousTitle; };
   }, []);
-  // Bara browserului de pe telefon ia culoarea paginii.
-  useEffect(() => {
-    const bara = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (!bara) return;
-    const inainte = bara.content;
-    bara.content = '#F3F4F5';
-    return () => { bara.content = inainte; };
-  }, []);
+  useBaraBrowserului(FOND);
 
   const online = homepage.pages?.online?.filter(block => block.visible) ?? [];
 
@@ -68,9 +62,9 @@ export function CommunityHome({ homepage }: { homepage: PublicHomepage }) {
     <SiteNav homepage={homepage} programUrl={settings.programUrl} online={online.length > 0}
       aboutHref={blocks ? '/despre-noi' : '#despre-noi'} />
     <main className={styles.continut}>
-      {blocks ? <div data-tema="public" data-forma="sticla" className={styles.blocuri}><ModularHome blocks={blocks} /></div>
+      {blocks ? <div className={styles.blocuri}><ModularHome blocks={blocks} /></div>
         : <GroupHome homepage={homepage} settings={settings} stare={query.data ? 'success' : query.status} />}
-      {online.length > 0 && <div data-tema="public" data-forma="sticla" className={styles.blocuri}><OnlineTrainingSection blocks={online} /></div>}
+      {online.length > 0 && <OnlineTrainingSection blocks={online} />}
     </main>
     <TrackFooter programUrl={settings.programUrl} schedule={settings.schedule} trainingLocation={homepage.trainingLocation} />
   </div>;

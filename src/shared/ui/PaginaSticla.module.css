@@ -1,18 +1,17 @@
-.pagina { --gutter: 2rem; --frame: 73.5rem; position: relative; isolation: isolate; padding-block-start: var(--space-12); color-scheme: dark; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
-.pagina :focus-visible { outline: 2px solid var(--color-text); outline-offset: 4px; }
+.pagina { --gutter: clamp(var(--space-20), 5vw, 4.5rem); --frame: 76rem; position: relative; isolation: isolate; overflow-x: clip; padding-block-start: var(--space-12); color-scheme: light; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
+.pagina :focus-visible { outline: 3px solid var(--color-text); outline-offset: 3px; }
 /* Bara rămâne sus, deci o secțiune la care sari se oprește sub ea. */
 .pagina section[id] { scroll-margin-block-start: 6rem; }
 
-/* Lumina de sub sticlă: trei pete care plutesc încet pe lungimea paginii. */
-.lumina { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
-.lumina span { position: absolute; width: max(86vw, 44rem); aspect-ratio: 1; animation: pluta 22s ease-in-out infinite; background: radial-gradient(closest-side, #c9f24b61, #98b73a29 48%, transparent); }
-.lumina span:nth-child(1) { top: 36rem; left: -24vw; }
-.lumina span:nth-child(2) { top: 50%; right: -30vw; animation-delay: -9s; background: radial-gradient(closest-side, #5f7426b8, #5f74263d 55%, transparent); }
-.lumina span:nth-child(3) { bottom: -20vw; left: -20vw; animation-delay: -15s; background: radial-gradient(closest-side, #c9f24b42, #5f742629 52%, transparent); }
-/* Pe o pagină lungă, a patra și a cincea umplu golurile dintre ele. */
-.lumina span:nth-child(4) { top: 24%; right: -34vw; animation-delay: -5s; }
-.lumina span:nth-child(5) { top: 72%; left: -34vw; animation-delay: -19s; background: radial-gradient(closest-side, #c9f24b42, #5f742629 52%, transparent); }
-@keyframes pluta { 50% { transform: translate(5%, 4%) scale(1.09); } }
+/* Turnanta: culoarele pistei, în colțul din dreapta sus, cu un alergător portocaliu pe ele. */
+.turnanta { position: absolute; z-index: -1; top: 0; right: 0; width: clamp(7.25rem, 29vw, 26rem); height: auto; fill: none; pointer-events: none; }
+.turnanta path { stroke: var(--lane-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.turnanta .alergator { stroke: var(--color-accent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 5 95; stroke-dashoffset: -62; }
 
-@media (max-width: 760px) { .pagina { --gutter: 1rem; } }
-@media (prefers-reduced-motion: reduce) { .lumina span { animation: none; } }
+@media (max-width: 760px) { .pagina { --gutter: var(--space-20); } .turnanta .alergator { stroke-width: 4; } }
+@media (prefers-reduced-motion: no-preference) {
+  .turnanta path:not(.alergator) { stroke-dasharray: 1; animation: trage 1.6s calc(var(--i) * 110ms) var(--ease-out) backwards; }
+  .turnanta .alergator { animation: tura 9s linear infinite; }
+}
+@keyframes trage { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tura { from { stroke-dashoffset: 5; } to { stroke-dashoffset: -95; } }

@@ -18,15 +18,6 @@
   }
   .selectorCamp {
     width: 100%; max-width: 100%;
-    padding: var(--space-12) var(--space-16);
-    background: var(--field-bg); color: var(--color-text);
-    border: 1px solid var(--field-border); border-radius: var(--field-radius); box-shadow: var(--field-shadow);
-    font-family: inherit; font-size: var(--fs-lg);
-    /* Ținta de atins cu degetul, pe recomandarea uzuală de 44px. */
-    min-height: 44px;
-  }
-  .selectorCamp:focus-visible {
-    outline: 2px solid var(--color-accent); outline-offset: 2px;
   }
 
 @keyframes fade-up {

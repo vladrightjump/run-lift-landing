@@ -13,8 +13,8 @@
 }
 .e3-marquee-group { display: flex; flex-shrink: 0; }
 .e3-marquee-item {
-  font-family: var(--font-display); font-size: clamp(15px, 2.2vw, 20px);
-  letter-spacing: 2px; text-transform: uppercase;
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(15px, 2.2vw, 20px);
+  letter-spacing: var(--display-spacing, 2px); text-transform: var(--display-case);
   color: var(--marquee-text, var(--color-bg)); padding: 0 var(--space-24); white-space: nowrap;
 }
 .e3-marquee-item::after {

@@ -8,14 +8,14 @@
 }
 .num {
   display: flex; align-items: center; gap: var(--space-16);
-  font-family: var(--font-display); font-size: var(--fs-3xl); letter-spacing: 0.14em;
-  color: var(--color-accent); font-variant-numeric: tabular-nums;
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-3xl); letter-spacing: var(--display-spacing, 0.14em);
+  color: var(--color-accent-text); font-variant-numeric: tabular-nums;
 }
 .num::after { content: ''; flex: 1; height: 2px; background: var(--section-line, var(--color-border)); }
 .title {
-  margin: 0; font-family: var(--font-display); font-weight: 400;
-  font-size: var(--fs-section); line-height: var(--section-leading, 0.88); letter-spacing: -0.005em;
-  text-transform: uppercase; text-wrap: balance;
+  margin: 0; font-family: var(--font-display); font-weight: var(--display-weight);
+  font-size: var(--fs-section); line-height: var(--section-leading, 0.88); letter-spacing: var(--display-spacing, -0.005em);
+  text-transform: var(--display-case); text-wrap: balance;
   /* Loc pentru diacritice: căciula lui Î/Â/Ă urcă peste înălțimea
      interliniei strânse, iar virgula de sub Ș/Ț coboară sub linia de bază. */
   padding-block: 0.14em 0.06em;

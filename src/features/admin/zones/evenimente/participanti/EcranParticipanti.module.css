@@ -1,6 +1,6 @@
   @media (min-width: 900px) {
     .admin-participanti-head {
-      position: sticky; top: 56px; z-index: 3;
+      position: sticky; top: 64px; z-index: 3;
       /* Opac, nu translucid: rândurile trebuie să treacă PE SUB, nu prin el. */
       background: var(--color-surface);
     }
@@ -8,9 +8,9 @@
   .admin-table-rezultate {
     font-size: var(--fs-sm); color: var(--color-muted); font-variant-numeric: tabular-nums;
   }
-  .admin-participanti:global([data-css~="admin-table"]) { min-width: 1000px; }
+  .admin-participanti:global([data-css~="admin-table"]) { min-width: 1040px; }
   .admin-participanti:global([data-css~="admin-table"]) :global([data-css~="admin-row"]) {
-    grid-template-columns: 48px 1.4fr 1fr 1.4fr 0.8fr 120px 180px;
+    grid-template-columns: 48px 1.4fr 1fr 1.4fr 0.8fr 110px 250px;
   }
   .admin-participanti:global(.arhiva):global([data-css~="admin-table"]) { min-width: 880px; }
   .admin-participanti:global(.arhiva):global([data-css~="admin-table"]) :global([data-css~="admin-row"]) {

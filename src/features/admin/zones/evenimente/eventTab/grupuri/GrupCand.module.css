@@ -5,7 +5,7 @@
     gap: var(--space-12) var(--space-20); flex-wrap: wrap;
     padding: var(--space-12) var(--space-16); font-size: var(--fs-sm); line-height: 1.5;
     color: var(--color-text); background: var(--color-accent-soft);
-    border-left: 3px solid var(--color-accent-text);
+    border-left: 4px solid var(--color-accent); border-radius: var(--radius-md);
     animation: row-in var(--dur) ease both;
   }
   .admin-config-mutare strong { color: var(--color-accent-text); }

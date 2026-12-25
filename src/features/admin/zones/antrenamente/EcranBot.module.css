@@ -4,16 +4,16 @@
   }
   .admin-sala-text-sondaj > div:first-child { display: grid; gap: var(--space-20); min-width: 0; }
   .admin-sala-text-sondaj > div:first-child > * { min-width: 0; }
-  .admin-sala-stare-bot {
+  .admin-sala-stare-bot { position: relative; overflow: hidden; border-radius: var(--card-radius);
     border: 1px solid var(--color-border); background: var(--color-surface); padding: var(--space-20) var(--space-24);
     display: grid; gap: var(--space-8); justify-items: start;
   }
-  .admin-sala-stare-bot--normal { border-left: 4px solid var(--color-accent-text); }
+  .admin-sala-stare-bot--normal { border-left: 4px solid var(--color-accent); }
   .admin-sala-stare-bot--oprit { border-left: 4px solid var(--color-muted-soft); }
   .admin-sala-stare-bot--nu-raspunde { border-left: 4px solid var(--color-danger); }
   .admin-sala-stare-bot :global([data-css~="admin-sala-zi"]) { font-size: var(--fs-7xl); }
   .admin-sala-text-sondaj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-20); align-items: start; }
-  .admin-sala-probleme { margin: 0; padding: var(--space-10) var(--space-14) var(--space-10) var(--space-32); border: 1px solid var(--color-danger); color: var(--color-danger); font-size: var(--fs-sm); }
+  .admin-sala-probleme { border-radius: var(--radius-lg); margin: 0; padding: var(--space-10) var(--space-14) var(--space-10) var(--space-32); border: 1px solid var(--color-danger); color: var(--color-danger); font-size: var(--fs-sm); }
   .admin-sala-nesalvat { font-size: var(--fs-xs); font-weight: 700; color: var(--color-warn); }
   .admin-sala-comenzi { justify-content: flex-start; }
   .admin-sala-citat { white-space: pre-wrap; border-left: 3px solid var(--color-border); padding-left: var(--space-12); color: var(--color-text); }

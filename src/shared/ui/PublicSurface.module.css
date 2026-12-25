@@ -1,7 +1,7 @@
 
 .e3-root { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
 .e3-root ::selection { background: var(--color-accent); color: var(--color-bg); }
-.e3-root a { color: var(--color-accent); }
+.e3-root a { color: var(--color-accent-text); }
 /* Granulația fină peste toată pagina. */
 .e3-root::after {
   content: '';
@@ -10,17 +10,16 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .e3-card {
-  background: var(--card-fill, var(--color-surface));
-  border: 1px solid var(--card-border, var(--color-border));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--card-radius);
-  box-shadow: var(--card-shadow, none);
   transition: background var(--dur) ease, border-color var(--dur) ease, transform var(--dur) ease, box-shadow var(--dur) ease;
 }
 .e3-card:hover {
-  background: var(--card-fill, var(--color-accent-soft));
-  border-color: var(--color-accent);
+  background: var(--card-fill-hover, var(--color-accent-soft));
+  border-color: var(--card-border-hover, var(--color-accent));
   transform: translateY(-4px);
-  box-shadow: var(--card-shadow, var(--shadow-raised));
+  box-shadow: var(--shadow-raised);
 }
 .e3-spot { position: relative; }
 .e3-spot::before {
@@ -29,7 +28,7 @@
   transition: opacity var(--dur-slow) ease;
   background: radial-gradient(
     260px circle at var(--sx, 50%) var(--sy, 50%),
-    rgba(201,242,75,0.13),
+    color-mix(in srgb, var(--color-accent) 13%, transparent),
     transparent 65%
   );
 }

@@ -2,14 +2,14 @@
 .cap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12) var(--space-24); margin-bottom: var(--space-16); }
 .pastile { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .principal { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-12); margin-top: var(--space-16); }
-.principal strong { font: 400 clamp(2.2rem, 5vw, 3.4rem)/1.15 var(--font-display); }
+.principal strong { font: var(--display-weight) clamp(2.2rem, 5vw, 3.4rem)/1.15 var(--font-display); }
 .jos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-20); margin-top: var(--space-8); }
 
 .cifre { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-10); margin: 0; }
-.cifre > div { padding: var(--space-14) var(--space-16); border: 1px solid #f1efe61f; border-radius: var(--radius-xl); background: #12141061; }
+.cifre > div { padding: var(--space-14) var(--space-16); border-radius: var(--radius-xl); background: var(--color-bg); }
 .cifre dt { color: var(--color-text-soft); font-size: var(--fs-md); }
 .cifre dd { margin: 0; }
-.cifre strong { display: block; font: 400 clamp(1.6rem, 3vw, 2.1rem)/1.25 var(--font-display); white-space: nowrap; }
+.cifre strong { display: block; font: var(--display-weight) clamp(1.6rem, 3vw, 2.1rem)/1.25 var(--font-display); white-space: nowrap; }
 .cifre span { display: block; color: var(--color-text-soft); font-size: var(--fs-sm); line-height: 1.35; }
 @media (max-width: 480px) {
   .cifre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -18,17 +18,17 @@
 
 .tabel { max-height: 300px; margin-top: var(--space-16); overflow: auto; }
 .tabel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.tabel :is(th, td) { padding: var(--space-8) var(--space-12) var(--space-8) 0; border-bottom: 1px solid #f1efe621; font-weight: 400; text-align: left; white-space: nowrap; }
+.tabel :is(th, td) { padding: var(--space-8) var(--space-12) var(--space-8) 0; border-bottom: 1px solid var(--color-border); font-weight: 400; text-align: left; white-space: nowrap; }
 .tabel thead th { color: var(--color-text-soft); font-size: var(--fs-sm); }
 .tabel :is(td, thead th + th) { font-weight: 700; text-align: right; }
 
 /* Un antrenament pe rând. Pe ecran lat valorile stau pe coloane; pe telefon curg sub nume. */
 .lista { display: grid; margin: var(--space-16) 0 0; padding: 0; list-style: none; }
-.lista li + li { border-top: 1px solid #f1efe61f; }
+.lista li + li { border-top: 1px solid var(--color-border); }
 .rand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-14); width: 100%; min-height: 56px; padding: var(--space-10) var(--space-8); border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--color-text); font-family: inherit; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; transition: background-color var(--dur); }
-.rand:hover { background: #f1efe614; }
+.rand:hover { background: var(--color-surface-hover); }
 .rand b { flex: 1 1 100%; }
-.rand b[data-grup='true'] { color: var(--color-accent); }
+.rand b[data-grup='true']::before { display: inline-block; width: 8px; height: 8px; margin-inline-end: var(--space-8); border-radius: 50%; background: var(--color-accent); content: ''; }
 .rand small { display: block; color: var(--color-text-soft); font-size: var(--fs-sm); font-weight: 400; }
 @media (min-width: 760px) {
   .rand { display: grid; grid-template-columns: minmax(9rem, 1.7fr) repeat(6, minmax(0, 1fr)); }

@@ -30,7 +30,7 @@ export const ConfidentialitatePage = () => {
     return () => { document.title = inainte; };
   }, []);
 
-  return <PaginaSticla lunga className={styles.pagina}>
+  return <PaginaSticla className={styles.pagina}>
     <BaraSticla className={styles.antet}><a href="/">Run <b>+</b> Lift</a></BaraSticla>
 
     <main className={styles.continut}>

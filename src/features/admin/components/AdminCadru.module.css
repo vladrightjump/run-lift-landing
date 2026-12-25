@@ -4,7 +4,7 @@
      doua lumi diferite pentru cine intra pe site. */
   .admin-faza {
     display: inline-flex; align-items: center; gap: var(--space-8);
-    padding: var(--space-6) var(--space-12); border: 1px solid var(--color-border);
+    padding: var(--space-6) var(--space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill);
     background: var(--color-input); text-decoration: none;
     font-size: var(--fs-xs); font-weight: 600; color: var(--color-muted);
     transition: border-color var(--dur) ease, color var(--dur) ease;
@@ -28,7 +28,7 @@
     font-size: var(--fs-sm); font-weight: 600; color: var(--color-accent-text); font-variant-numeric: tabular-nums;
   }
   .admin-cd-punct {
-    width: 8px; height: 8px; border-radius: 50%; background: var(--color-graph);
+    width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent);
     animation: dot-blink 1.4s ease-in-out infinite;
   }
   @keyframes dot-blink {
@@ -37,7 +37,7 @@
   }
   .admin-logout {
     min-height: var(--control-h-sm); white-space: nowrap;
-    background: transparent; border: 1px solid var(--color-border); color: var(--color-muted);
+    background: transparent; border: 1px solid var(--color-border-control); color: var(--color-text);
     font-size: var(--control-font-sm); font-weight: 600; padding: 0 var(--control-px);
   }
   .admin-logout:hover { border-color: var(--color-danger); color: var(--color-danger); }
@@ -56,22 +56,21 @@
     min-height: 100dvh; display: grid;
     grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: auto 1fr;
   }
-  .admin-cadru--telefon { display: block; padding-bottom: calc(var(--space-64) + env(safe-area-inset-bottom)); }
+  .admin-cadru--telefon { --bara-jos-h: calc(62px + env(safe-area-inset-bottom)); display: block; padding-bottom: calc(var(--space-64) + env(safe-area-inset-bottom)); }
   .admin-cadru--telefon .admin-main { padding: var(--space-16) var(--space-16) var(--space-28); }
   .admin-antet {
     grid-column: 1 / -1; position: sticky; top: 0; z-index: 20;
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-12);
-    min-height: 56px; padding: var(--space-8) var(--space-20);
-    background: color-mix(in srgb, var(--color-bg) 92%, transparent); backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--color-border);
+    min-height: 64px; box-sizing: border-box; padding: var(--space-8) var(--space-20) var(--space-8) var(--space-28);
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
   }
   .admin-cadru--telefon .admin-antet { padding: var(--space-6) var(--space-12) var(--space-6) var(--space-16); }
-  .admin-antet [data-css~="admin-logo"] { font-size: var(--fs-4xl); white-space: nowrap; }
-  .admin-antet [data-css~="admin-logo"] [data-css~="accent"] { color: var(--color-on-accent); background: var(--color-accent); padding: 0 var(--space-4); border-radius: var(--radius-sm); }
+  .admin-antet [data-css~="admin-logo"] { font-size: var(--fs-5xl); white-space: nowrap; }
+  .admin-antet [data-css~="admin-logo"] [data-css~="accent"] { color: var(--color-accent); }
   .admin-antet-dreapta { display: flex; align-items: center; gap: var(--space-10); min-width: 0; }
   .admin-sina {
-    position: sticky; top: 56px; align-self: start; height: calc(100dvh - 56px); overflow: auto;
-    padding: var(--space-20) var(--space-12); border-right: 1px solid var(--color-border); background: var(--color-surface-hover);
+    position: sticky; top: 64px; align-self: start; box-sizing: border-box; height: calc(100dvh - 64px); overflow: auto;
+    padding: var(--space-20) var(--space-16); border-right: 1px solid var(--color-border); background: var(--color-surface);
   }
   .admin-sina-zona { margin-bottom: var(--space-10); }
   .admin-sina-zona-buton {
@@ -79,16 +78,17 @@
     border: 0; background: none; cursor: pointer; text-align: left;
     font-family: var(--font-body); font-weight: 700; font-size: var(--fs-lg); color: var(--color-text);
   }
-  .admin-sina-zona-buton:hover { background: var(--color-surface-strong); }
-  .admin-sina-zona-buton[aria-current="page"] { background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border); }
-  .admin-sina-file { list-style: none; margin: var(--space-2) 0 0 var(--space-20); padding: 0 0 0 var(--space-10); border-left: 1px solid var(--color-border); }
+  .admin-sina-zona-buton:hover, .admin-sina-zona-buton[aria-current="page"] { background: var(--color-surface-hover); }
+  .admin-sina-file { list-style: none; display: grid; gap: var(--space-2); margin: var(--space-4) 0 0 var(--space-20); padding: 0 0 0 var(--space-10); border-left: 1.5px solid var(--lane-line); }
   .admin-sina-fila {
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-8);
-    width: 100%; min-height: var(--control-h-sm); padding: 0 var(--space-10); border: 0; background: none; cursor: pointer;
+    width: 100%; min-height: var(--control-h-sm); padding: 0 var(--space-14); border: 0; background: none; cursor: pointer;
     text-align: left; font-family: var(--font-body); font-size: var(--fs-md); font-weight: 500; color: var(--color-muted);
   }
-  .admin-sina-fila:hover { color: var(--color-text); background: var(--color-surface-strong); }
-  .admin-sina-fila[aria-current="page"] { background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+  .admin-sina-fila:hover { color: var(--color-text); background: var(--color-surface-hover); }
+  /* Fila deschisă: cerneală, cu alergătorul portocaliu pe linia din stânga. */
+  .admin-sina-fila[aria-current="page"] { position: relative; background: var(--color-ink); color: var(--color-on-ink); font-weight: 650; }
+  .admin-sina-fila[aria-current="page"]::before { position: absolute; left: calc(-1 * var(--space-10) - 3px); width: 5px; height: 18px; border-radius: var(--radius-sm); background: var(--color-accent); content: ''; }
   .admin-sina-contor { font-size: var(--fs-sm); font-weight: 600; opacity: 0.8; }
   .admin-sina-nota {
     margin: var(--space-20) 0 0; padding: var(--space-12) var(--space-10) 0; border-top: 1px solid var(--color-border);
@@ -96,8 +96,8 @@
   }
   .admin-zona-cap { display: grid; gap: var(--space-6); }
   .admin-zona-titlu {
-    margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 32px; line-height: 1;
-    letter-spacing: 0.5px; text-transform: uppercase; color: var(--color-text);
+    margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(2.125rem, 3.4vw, 2.75rem); line-height: 1.05;
+    letter-spacing: var(--display-spacing); text-transform: var(--display-case); color: var(--color-text);
   }
   .admin-cadru--telefon .admin-zona-titlu { font-size: var(--fs-7xl); }
   .admin-zona-sub { margin: 0; max-width: 70ch; font-size: var(--fs-md); font-weight: 500; color: var(--color-muted); }
@@ -108,21 +108,21 @@
   .admin-file::-webkit-scrollbar { display: none; }
   .admin-fila {
     flex: none; min-height: var(--control-h); padding: 0 var(--space-12); margin-bottom: -1px; cursor: pointer;
-    border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; white-space: nowrap;
+    border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; white-space: nowrap;
     font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 600; color: var(--color-muted);
   }
   .admin-fila:hover { color: var(--color-text); background: var(--color-surface-hover); }
-  .admin-fila[aria-current="page"] { color: var(--color-text); border-bottom-color: var(--color-text); }
+  .admin-fila[aria-current="page"] { color: var(--color-text); border-bottom-color: var(--color-accent); }
   .admin-subfile {
     justify-self: start; max-width: 100%; overflow-x: auto; display: inline-flex; gap: var(--space-2); padding: var(--space-4);
-    background: var(--color-surface-hover); border: 1px solid var(--color-border); border-radius: calc(var(--radius-md) + var(--radius-sm));
+    background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-pill);
   }
   .admin-subfila {
     flex: none; min-height: var(--control-h); padding: 0 var(--space-14); border: 0; background: transparent; cursor: pointer;
     white-space: nowrap; font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 600; color: var(--color-muted);
   }
   .admin-subfila:hover { color: var(--color-text); }
-  .admin-subfila[aria-current="page"] { background: var(--color-ink); color: var(--color-on-ink); }
+  .admin-subfila[aria-current="page"] { background: var(--semn-ales), var(--color-ink); color: var(--color-on-ink); }
   .admin-bara-jos {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
@@ -141,7 +141,7 @@
     display: grid; place-items: center; width: 48px; height: 30px; border-radius: var(--radius-pill);
     transition: background-color var(--dur) ease, color var(--dur) ease;
   }
-  .admin-bara-jos-zona[aria-current="page"] .admin-bara-jos-icon { background: var(--color-accent); color: var(--color-on-accent); }
+  .admin-bara-jos-zona[aria-current="page"] .admin-bara-jos-icon { background: var(--color-ink); color: var(--color-accent); }
   .admin-numar--bara { position: absolute; top: 6px; left: calc(50% + 10px); margin: 0; background: var(--color-warn); color: #fff; }
 
   /* Saritura peste antet. Antetul are acum faza, numaratoarea, alerta,
@@ -149,7 +149,7 @@
      inaintea ecranului, pe fiecare ecran. */
   .admin-sari {
     position: absolute; left: -9999px;
-    background: var(--color-accent); color: var(--color-on-accent);
+    border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-on-accent);
     padding: var(--space-10) var(--space-16); font-family: var(--font-body);
     font-size: var(--fs-sm); font-weight: 700; text-decoration: none;
   }

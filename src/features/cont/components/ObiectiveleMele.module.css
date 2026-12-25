@@ -8,4 +8,3 @@
 .raspuns strong { display: flex; align-items: center; gap: var(--space-8); color: var(--color-text-soft); font-size: var(--fs-md); }
 .raspuns p { margin: var(--space-4) 0; color: var(--color-text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .atinse { margin-top: var(--space-16); }
-.atinse summary { min-height: 44px; padding: var(--space-10) 0; color: var(--color-text); font-weight: 700; cursor: pointer; }

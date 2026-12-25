@@ -6,17 +6,17 @@
   }
 .admin-toast {
     pointer-events: auto; display: flex; align-items: center; gap: var(--space-12);
-    min-height: 52px; max-width: min(520px, 100%); padding: var(--space-6) var(--space-6) var(--space-6) var(--space-16);
-    background: var(--color-ink); color: var(--color-on-ink); border-radius: var(--radius-lg);
+    min-height: 52px; max-width: min(520px, 100%); padding: var(--space-6) var(--space-8) var(--space-6) var(--space-20);
+    background: var(--color-ink); color: var(--color-on-ink); border-radius: var(--radius-pill);
     box-shadow: var(--shadow-overlay); animation: admin-toast-in var(--dur-slow) var(--ease-spring) both;
   }
 .admin-toast-punct { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); flex: none; }
-.admin-toast:global(.error) .admin-toast-punct { background: #ff8f80; }
+.admin-toast:global(.error) .admin-toast-punct { background: var(--color-on-ink-danger); }
 .admin-toast-text { font-size: var(--fs-lg); font-weight: 600; }
 .admin-toast-actiune {
-    min-height: 40px; padding: 0 var(--space-14); border: 0; background: transparent; cursor: pointer;
-    color: var(--color-accent); font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700;
+    min-height: 40px; padding: 0 var(--space-14); border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer;
+    color: var(--color-on-ink); text-decoration: underline var(--link-line); text-underline-offset: .3em; font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700;
   }
-.admin-toast-actiune:hover { background: rgba(201, 242, 75, 0.12); }
+.admin-toast-actiune:hover { background: color-mix(in srgb, var(--color-on-ink) 14%, transparent); }
 .admin-toast-actiune:focus-visible { outline-color: var(--color-accent); }
   @keyframes admin-toast-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }

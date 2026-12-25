@@ -1,20 +1,13 @@
 /* Culorile proprii: fazele somnului și treptele efortului. Dialogurile stau în afara contului, deci și le iau singure. */
 .radacina, .dialog {
-  --sn-adanc: var(--color-accent); --sn-rem: #98b73a; --sn-somn: #6f872b;
-  --sn-usor: #6f872b; --sn-mediu: #a5c740; --sn-greu: #e6ff9a; --sn-alta: #a3a898;
+  --sn-adanc: var(--color-text); --sn-rem: #6d757d; --sn-somn: #b9bec4;
+  --sn-usor: #b9bec4; --sn-mediu: #5b636b; --sn-greu: var(--color-accent); --sn-alta: var(--color-border-control);
   --control-radius: var(--radius-pill);
 }
 .radacina {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); color: var(--color-text); line-height: 1.45;
 }
 .radacina :where(button, input):focus-visible { outline: 2px solid var(--color-text); outline-offset: 3px; }
-
-/* Lumina de sub sticlă. Stă în spatele întregii pagini, cât timp tabul e deschis. */
-.lumina { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.lumina span { position: absolute; width: 80vmax; height: 80vmax; background: radial-gradient(closest-side, #c9f24b4d, #98b73a2b 48%, transparent); opacity: var(--putere); transition: opacity 1200ms; animation: pluta 22s ease-in-out infinite; }
-.lumina span:first-child { top: -25vmax; left: -30vmax; }
-.lumina span:last-child { right: -35vmax; bottom: -35vmax; animation-delay: -11s; background: radial-gradient(closest-side, #5f7426b8, #5f74263d 55%, transparent); }
-@keyframes pluta { 50% { transform: translate(5%, 4%) scale(1.09); } }
 
 .erou { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); align-items: center; }
 .doua { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); }
@@ -23,23 +16,21 @@
   .doua { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
 
-.vederi { --tab-font: clamp(0.72rem, 3.3vw, var(--fs-2xl)); --tab-px: 0; max-width: 36rem; border-bottom: 1px solid #f1efe629; }
+.vederi { --tab-font: clamp(0.72rem, 3.3vw, var(--fs-2xl)); --tab-px: 0; max-width: 36rem; border-bottom: 1px solid var(--color-border); }
 .vedere { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); }
 .vedere[hidden] { display: none; }
 .acordNou > p { max-width: 46rem; margin: 0; }
 
 .veste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10) var(--space-20); padding: var(--space-14) var(--space-20); }
 .veste p { flex: 1 1 16rem; margin: 0; }
-.progres { flex: 1 1 100%; height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: #121410a6; }
+.progres { flex: 1 1 100%; height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface-hover); }
 .progres span { display: block; height: 100%; border-radius: inherit; background: var(--color-accent); }
 
 .final { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16) var(--space-32); padding: var(--space-20) var(--space-4); }
 .final > div:first-child { flex: 1 1 20rem; max-width: 44rem; }
 .final p { margin: var(--space-8) 0 0; color: var(--color-text-soft); }
-.dialog { box-sizing: border-box; border-radius: var(--radius-2xl); background: var(--color-surface); color: var(--color-text); color-scheme: dark; }
+.dialog { box-sizing: border-box; border-radius: var(--radius-2xl); background: var(--color-surface); color: var(--color-text); }
 .dialog p { color: var(--color-text-soft); font-size: var(--fs-lg); }
 .intrebare { display: grid; gap: var(--space-16); }
 .intrebare p { margin: 0; line-height: 1.5; }
 .actiuni { display: flex; flex-wrap: wrap; gap: var(--space-10); }
-
-@media (prefers-reduced-motion: reduce) { .lumina span { animation: none; transition: none; } }

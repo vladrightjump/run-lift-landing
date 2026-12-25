@@ -21,7 +21,7 @@ export function CatDeGreu({ zile, ales, repere }: { zile: Zi[]; ales: number; re
       <Bare bare={TREPTE.map((t, i) => ({ ...t, minute: efort[i], pct: pct[i] }))} />
       <div className={styles.plus}>
         <label htmlFor="ceas-plus"><span>Dacă adaugi mișcare ușoară</span><span>{plus} min</span></label>
-        <input id="ceas-plus" className={styles.glisor} type="range" min="0" max="120" step="10" value={plus} onChange={(e) => setPlus(Number(e.target.value))} />
+        <input id="ceas-plus" type="range" min="0" max="120" step="10" value={plus} onChange={(e) => setPlus(Number(e.target.value))} />
         <p aria-live="polite">{cu === pct[0] ? `Timpul ușor rămâne la ${cu}%.` : `Timpul ușor trece de la ${pct[0]}% la ${cu}%.`}</p>
       </div></>}
   </section>;
