@@ -95,8 +95,9 @@ jetoanele de formă (`--button-*`, `--field-*`, `--label-*`, `--card-*`, `--sect
 citește jetonul și nu întreabă pe ce pagină e. Lățimea conținutului vine din `cadru`
 ([`CadruSticla.module.css`](../src/shared/ui/CadruSticla.module.css)).
 
-Un cadran rotund își ia geometria din [`inel.ts`](../src/shared/lib/inel.ts): un tur are 24 de
-unități, fie că arată orele unei zile, fie săptămâna.
+Cadranul din Sănătate își ia geometria din [`inel.ts`](../src/shared/lib/inel.ts): un tur are 24 de
+unități, ca orele unei zile. Pista de pe homepage o are pe a ei, în
+[`pista.ts`](../src/features/landing/lib/pista.ts).
 
 ### Exemple
 

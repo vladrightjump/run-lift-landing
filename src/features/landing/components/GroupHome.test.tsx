@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { raspunde } from '../../../../tests/support/linkEmail';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
@@ -15,10 +15,11 @@ const acasa = async (peste: { start?: string; settings?: Partial<GroupSettings>;
   render(<EventConfigProvider override={{ ...SNAPSHOT_CONFIG, eventName: 'Antrenament special', tz: '+02:00', start, registrationDeadline: start, launchAt: peste.anuntat === false ? '2027-01-01T10:00:00' : '2026-12-01T10:00:00', showComingSoon: peste.anuntat === false }}>
     <GroupHome homepage={HOMEPAGE_IMPLICIT} settings={{ ...groupDefaults, ...peste.settings }} stare={peste.stare ?? 'success'} />
   </EventConfigProvider>);
-  if (sesiune) await screen.findByRole('link', { name: /Rezervă primul antrenament/ });
+  if (sesiune) await screen.findAllByRole('link', { name: /Rezervă primul antrenament/ });
   else await screen.findByText('Momentan nu sunt înscrieri deschise.');
 };
-const cadranul = () => screen.queryByRole('slider', { name: 'Ziua de pe cadran' });
+const pista = () => screen.queryByRole('group', { name: 'Alege ziua' });
+const aleasa = () => within(pista()!).getByRole('button', { pressed: true }).getAttribute('aria-label');
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-25T11:30:00+02:00') });
@@ -26,36 +27,36 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-it('evenimentul din următoarele șapte zile stă pe cadran, nu și pe card', async () => {
+it('evenimentul din următoarele șapte zile stă pe pistă, nu și pe card', async () => {
   await acasa();
-  expect(cadranul()!.getAttribute('aria-valuetext')).toBe('Sâmbătă, 26 decembrie, ora 11:00');
+  expect(aleasa()).toBe('Sâmbătă, 26 decembrie, ora 11:00');
   expect(screen.getAllByRole('heading', { name: 'Antrenament special' })).toHaveLength(1);
-  // Antrenamentul se vede pe cadran, deci cardul de rezervare nu îl mai repetă.
+  // Antrenamentul se vede pe pistă, deci cardul de rezervare nu îl mai repetă.
   expect(screen.queryByText('Următorul antrenament')).toBeNull();
 });
 
-it('un eveniment mai îndepărtat rămâne pe cardul lui, iar cadranul arată antrenamentele', async () => {
+it('un eveniment mai îndepărtat rămâne pe cardul lui, iar pista arată antrenamentele', async () => {
   await acasa({ start: '2027-02-06T11:00:00' });
-  expect(cadranul()!.getAttribute('aria-valuetext')).toBe('Marți, 29 decembrie, ora 06:10');
+  expect(aleasa()).toBe('Marți, 29 decembrie, ora 06:10');
   expect(screen.getByRole('region', { name: 'Antrenament special' })).toBeTruthy();
 });
 
-it('când botul nu are niciun antrenament programat, cadranul nu promite unul din text', async () => {
+it('când botul nu are niciun antrenament programat, pista nu promite unul din text', async () => {
   await acasa({ sesiune: null });
-  expect(cadranul()!.getAttribute('aria-valuetext')).toBe('Sâmbătă, 26 decembrie, ora 11:00');
-  fireEvent.change(cadranul()!, { target: { value: '4' } });
-  expect(screen.getByRole('heading', { name: 'Nu e antrenament' })).toBeTruthy();
-  expect(screen.queryByText('antrenament în grup')).toBeNull();
+  expect(aleasa()).toBe('Sâmbătă, 26 decembrie, ora 11:00');
+  fireEvent.click(within(pista()!).getByRole('button', { name: 'Marți, 29 decembrie' }));
+  expect(screen.getByRole('heading', { name: 'Zi fără antrenament în grup' })).toBeTruthy();
+  expect(within(pista()!).queryByText('06:10')).toBeNull();
 });
 
-it('fără antrenament și fără eveniment cadranul lipsește', async () => {
+it('fără antrenament și fără eveniment pista lipsește', async () => {
   await acasa({ sesiune: null, anuntat: false });
-  expect(cadranul()).toBeNull();
+  expect(pista()).toBeNull();
 });
 
 it('antrenamentul din ziua evenimentului se scrie pe cardul de rezervare', async () => {
   await acasa({ start: '2026-12-29T11:00:00' });
-  expect(cadranul()!.getAttribute('aria-valuetext')).toBe('Marți, 29 decembrie, ora 11:00');
+  expect(aleasa()).toBe('Marți, 29 decembrie, ora 11:00');
   expect(screen.getByText('Următorul antrenament').parentElement!.textContent).toContain('29 decembrie 2026');
 });
 
