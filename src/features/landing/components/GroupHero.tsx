@@ -21,10 +21,10 @@ export function GroupHero({ heading, children }: { heading: string; children: Re
   useLaDerulare(fotografie, deschide);
   const lead = heading.endsWith(BRAND) ? heading.slice(0, -BRAND.length).trim() : '';
   return <div className={styles.hero}>
-    <svg className={styles.culoare} viewBox="0 0 1440 1240" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+    <div className={styles.fundal} aria-hidden="true"><svg className={styles.culoare} viewBox="0 0 1440 1240" preserveAspectRatio="xMaxYMin slice">
       {CULOARE_SUS.map((d, i) => <path key={d} d={d} pathLength="1" className={styles.linie} style={{ '--i': i } as CSSProperties} />)}
       {[4, 2, 0].map((i) => <path key={i} d={CULOARE_SUS[i]} pathLength="100" className={styles.alergator} />)}
-    </svg>
+    </svg></div>
     <div className={styles.cadru}>
       <h1 className={styles.title}>{lead ? <>
         <span className={styles.rand}><span>{lead}</span></span>{' '}

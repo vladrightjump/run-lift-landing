@@ -1,5 +1,5 @@
 /* Pe ecrane late textul stă în mijlocul pistei; mai îngust, pista e în picioare, cu ceasul în mijloc și textul sub ea. */
-.saptamana { container-type: inline-size; padding-block: clamp(5rem, 10.4vw, 9.4rem) clamp(5rem, 9.7vw, 8.75rem); display: grid; }
+.saptamana { container-type: inline-size; padding-block: clamp(7rem, 14vw, 10.5rem) clamp(5rem, 9.7vw, 8.75rem); display: grid; }
 .traseu, .mijloc { grid-area: 1 / 1; }
 .traseu { position: relative; width: min(100%, 73.5rem); aspect-ratio: 1176 / 612; justify-self: center; }
 .desen { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
