@@ -71,7 +71,8 @@ test("Covers AE1. a cancel runs write → redraw → notice, then a done audit r
   ]);
 });
 
-test("the notice is refused by Telegram → the row stays written, audit failed, the reason comes back (R26)", async () => {
+test("the notice is refused by Telegram → the row stays written, the journal keeps the reason, the organizer gets the step and a code", async (t) => {
+  t.mock.method(console, "error", () => {});
   const s = snap([row("2026-10-08")]);
   const { ports, calls, audits } = fakePorts({ snapshot: s, people: nine }, { send: "Bad Request: chat not found" });
   const r = await execute(okDecision(decide({ kind: "cancel", date: null, reason: null }, s, nine)), ports, {
@@ -79,7 +80,8 @@ test("the notice is refused by Telegram → the row stays written, audit failed,
     organizer: "Vlad",
   });
   assert.equal(r.ok, false);
-  assert.match(r.failures[0], /anunțul.*chat not found/);
+  assert.match(r.failures[0], /^anunțul \(cod [a-z0-9]{6,8}\)$/);
+  assert.match(audits[0].result, /anunțul.*chat not found/);
   assert.equal(calls[0], 'write:{"status":"cancelled"}'); // not undone
   assert.equal(audits[0].status, "failed");
 });
@@ -147,18 +149,24 @@ test("queued row without a date → failed, nothing sent", async () => {
 });
 
 // ── Thrown errors (Telegram unreachable, bad JSON) count as failed steps ────
-test("a port that throws after the write → the row stays, audit 'failed' with the reason, the action reports it", async () => {
+test("a port that throws after the write → the row stays, audit 'failed', the organizer sees a code and no exception text", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
   const s = snap([row("2026-10-08")]);
   const { ports, audits, calls } = fakePorts({ snapshot: s, people: nine });
   ports.send = async () => {
-    throw new Error("fetch failed");
+    throw new Error("fetch failed https://api.telegram.org/bot<secret>/sendMessage");
   };
   const r = await execute(okDecision(decide({ kind: "cancel", date: null, reason: null }, s, nine)), ports, {
     source: "telegram",
     organizer: "Vlad",
   });
   assert.equal(r.ok, false);
-  assert.match(r.failures.join(";"), /anunțul: fetch failed/);
+  const ref = /^anunțul \(cod ([a-z0-9]{6,8})\)$/.exec(r.failures[0])?.[1];
+  assert.ok(ref);
+  assert.doesNotMatch(r.failures.join(";") + audits[0].result, /fetch failed|secret/);
+  const line = String(log.mock.calls[0].arguments[0]);
+  assert.equal(JSON.parse(line).ref, ref);
+  assert.doesNotMatch(line, /fetch failed|secret/);
   assert.equal(calls[0], 'write:{"status":"cancelled"}');
   assert.equal(audits[0].status, "failed");
   assert.equal(audits[0].payload.organizator, "Vlad");
@@ -178,13 +186,15 @@ test("a write that throws stops the rest and is reported", async () => {
   assert.deepEqual(calls, []);
 });
 
-test("queued notice: a state read that throws → failed with the reason, nothing sent", async () => {
+test("queued notice: a state read that throws → failed with a code, nothing sent", async (t) => {
+  t.mock.method(console, "error", () => {});
   const { ports, calls } = fakePorts({ snapshot: snap([]), people: nine });
   ports.state = async () => {
     throw new Error("connection reset");
   };
   const r = await runQueuedNotice({ action: "cancel_session", payload: { data: "2026-10-08" } }, ports);
   assert.equal(r.ok, false);
-  assert.match(r.result, /connection reset/);
+  assert.match(r.result, /citirea stării a eșuat \(cod [a-z0-9]{6,8}\)/);
+  assert.doesNotMatch(r.result, /connection reset/);
   assert.deepEqual(calls, []);
 });

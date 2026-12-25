@@ -287,6 +287,23 @@ O recuperare înseamnă că verificările trec din nou. Poate însemna și că f
 sondajului s-a închis sau că antrenamentul a fost anulat. Monitorul nu testează
 livrarea webhook-ului Telegram și nu confirmă primirea mesajelor de probă.
 
+**Codul din mesaj.** Când o acțiune eșuează, organizatorul primește „Nu s-a putut face
+acum (cod X)”, iar alertele scriu tot un cod, nu textul erorii. Caută codul în jurnale:
+apare în câmpul `ref` al liniei `"bot_operation_failed"`, lângă `operation` și
+`error_code`.
+
+**Alertele de livrare.** Botul anunță organizatorii în privat, cel mult o dată pe zi
+pentru fiecare tip:
+
+| Alertă | Ce verifici |
+| --- | --- |
+| „Webhook Telegram: URL greșit” sau „URL lipsă” | `PUBLIC_URL` în Railway, apoi `npm run set-webhook`. |
+| „Webhook Telegram: eroare de livrare recentă” | Deploy-ul activ și jurnalele de la ora erorii; Telegram nu ajunge la bot. |
+| „Webhook Telegram: coadă la Telegram” | Doar la verificarea de luni: mesaje care așteaptă livrarea. |
+| „Botul n-a primit niciun mesaj de la Telegram în 3 ore de la sondaj” | Grupul (au venit voturi?), apoi webhook-ul ca mai sus. |
+
+Pentru o cheie scursă sau compromisă, vezi [`CHEI-SCURSE.md`](../CHEI-SCURSE.md).
+
 ## Evenimentul în grup
 
 Când o ediție se deschide la înscrieri, botul o postează o singură dată în grup (09:00–21:00, cu botul

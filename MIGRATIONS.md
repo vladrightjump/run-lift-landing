@@ -1,7 +1,9 @@
 # MIGRATIONS.md — migrările bazei de date
 
-Catalog al migrărilor care ating Run + Lift, cu granița clară față de aplicația vecină
-(gym-app + botul de Telegram) care împarte același proiect Supabase.
+Catalog al migrărilor care ating Run + Lift și botul de Telegram, care împart același proiect Supabase.
+
+> **gym-app (parkgym.fit) nu mai e folosit.** Site-ul e oprit din 25 decembrie 2026. Baza de date
+> rămâne: o folosesc site-ul Run + Lift și botul. Mențiunile gym-app de mai jos sunt istorie.
 
 Ultima actualizare: 25 decembrie 2026.
 
@@ -10,11 +12,11 @@ Ultima actualizare: 25 decembrie 2026.
 ## Context: proiect Supabase PARTAJAT
 
 Proiectul Supabase **`ironworks-gym`** (`whyndrjcezmtajbykeil`, eu-central-1) e folosit de
-**două aplicații separate**, izolate pe **scheme**:
+**site-ul Run + Lift și botul de Telegram**, pe **scheme** separate:
 
 | Schema | Aplicație | Ce conține |
 |---|---|---|
-| `public` | **gym-app** (Vercel) + **bot Telegram** (Railway) | `members`, `payments`, `training_sessions`, `attendance`, `bot_config`, `bot_actions`, … |
+| `public` | **bot Telegram** (Railway) + adminul Run + Lift; până pe 25 decembrie 2026 și gym-app | `members`, `payments`, `training_sessions`, `attendance`, `bot_config`, `bot_actions`, … |
 | `runlift` | **run-lift-landing** (ACEST repo, Vercel) | `registrations`, `event_waitlist`, `launch_notifications`, `admin_*`, `email_templates`, `app_config`, … |
 
 > **Regulă:** acest repo deține schema `runlift` și, din 3 octombrie 2026, **tabelele grupului de
@@ -22,9 +24,11 @@ Proiectul Supabase **`ironworks-gym`** (`whyndrjcezmtajbykeil`, eu-central-1) e 
 > `bot_config`, `bot_actions`, `telegram_unmatched`, plus funcția `merge_members`): adminul le
 > citește și le scrie prin funcțiile `runlift.admin_sala_*`, iar botul de Telegram a intrat în
 > repo, în `bot/` (planul `docs/plans/2026-10-03-1107-feat-botul-si-prezentele-in-admin-plan.md`).
-> Până la oprirea gym-app (U11), gym-app le citește și le scrie în paralel. **Restul schemei
+> gym-app, care le scria în paralel, e oprit din 25 decembrie 2026. **Restul schemei
 > `public` nu se atinge**, iar `payments` rămâne fără ecran și fără export (R21);
 > singura schimbare e cine are voie la el (`gym_staff`, mai jos).
+> Din 25 decembrie 2026 gym-app e considerat abandonat: migrarea „Accesul gym-app închis” de mai jos
+> revocă orice drept al utilizatorilor autentificați pe `members` și `payments`, fără să atingă datele.
 
 Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET) /
 `Content-Profile` (scriere). Schema trebuie **expusă** în Supabase → Project Settings → API →
@@ -32,13 +36,13 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Accesul la membri și plăți, numai pentru conturile numite — 25 decembrie 2026 (NEAPLICATĂ)
+## Accesul la membri și plăți, numai pentru conturile numite — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-gym-staff](supabase/sql/supabase-migration-gym-staff.sql) creează `public.gym_staff` și înlocuiește politicile prin care orice cont Supabase Auth citea și schimba `members` și `payments`. Cheia publică pierde și drepturile directe pe cele două tabele și pe `monthly_summary`. Botul și `/admin` nu se schimbă.
 
-**Înainte:** `select id, email, created_at, last_sign_in_at from auth.users;` — toate conturile din listă primesc acces, în afară de cele legate de un profil de sportiv (`member_accounts.auth_id`). Pe cele pe care nu le recunoști, șterge-le din Supabase → Authentication înainte de aplicare.
+**La aplicare:** cele două conturi de test ale gym-app au fost șterse întâi, deci în listă au intrat numai cele două conturi ale organizatorilor. Înaintea ei, `gym_staff_copie_siguranta` a copiat în schema `gym_staff_copie_20261225` tabelele `members` (43 de rânduri) și `payments` (16), politicile și drepturile vechi. Schema nu e expusă și o citește numai proprietarul bazei. Nu ține loc de [copia bazei](GHID-COPIE-BAZA.md).
 
-**Verificare după aplicare:** `select count(*) from public.gym_staff;` dă numărul conturilor, `select has_table_privilege('anon','public.members','select');` dă `false`, iar în gym-app se văd membrii și plățile. Apoi `get_advisors`.
+**Verificat după aplicare:** cele două conturi citesc și pot schimba tot, un cont din afara listei nu vede nimic, cheia publică primește 401 pe ambele tabele și pe `monthly_summary`, iar datele sunt identice cu copia. `get_advisors`: nicio clasă nouă.
 
 **Un cont nou:** `insert into public.gym_staff (user_id) select id from auth.users where email = '…';`. Scoaterea: `delete` din același tabel.
 
@@ -57,6 +61,61 @@ Exposed schemas (`public, graphql_public, runlift`).
 **Proba, înainte de armare:** `begin; select runlift.sterge_la_termen(); rollback;`. În decembrie 2026 toate valorile trebuie să fie 0.
 
 **Întoarcere:** `select cron.unschedule('runlift_termene');`, apoi `drop function runlift.sterge_la_termen();`. `runlift.dezabonari` și noul `anunt_recipients()` rămân: fără ele, cei dezabonați ar primi iar anunțuri. Ce s-a șters se recuperează numai din copie.
+
+## Accesul gym-app închis — 25 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-gym-app-acces-inchis](supabase/sql/supabase-migration-gym-app-acces-inchis.sql) șterge politicile „Authenticated read/write members” și „Authenticated read/write payments” și revocă orice drept de la `public`, `anon` și `authenticated` pe `public.members` și `public.payments`. Gym-app nu mai e folosit, iar politicile lui lăsau orice utilizator autentificat să citească și să schimbe toți membrii și toate plățile. Datele nu se ating. Botul, adminul și funcțiile Edge folosesc cheia de service sau funcții `security definer`, deci nu sunt afectate. Deblochează paza din migrarea activării conturilor de membri.
+
+Este închiderea completă pe care o așteaptă migrarea `gym_staff` de mai sus, aplicată pe 25 decembrie 2026. După ea, nici cele două conturi din `gym_staff` nu mai ajung direct la membri și plăți: aceasta îi șterge politicile și ia drepturile pe `monthly_summary`, iar tabelul `gym_staff` rămâne, fără efect. Adminul și botul nu depind de acele conturi. **Nu aplica `gym_staff` după aceasta:** ar da din nou drepturi rolului `authenticated` pe cele două tabele.
+
+**Ordinea:**
+
+1. Supabase Dashboard → Authentication → Sign In / Providers: oprește „Allow new users to sign up” (vezi `CHEI-SCURSE.md`).
+2. Aplică migrarea.
+3. Rulează verificarea de mai jos.
+4. Abia după o verificare curată, înregistrările se pot reporni pentru activarea conturilor de membri.
+
+**Verificare după aplicare:**
+
+```sql
+-- false peste tot
+select r.rolname, t.tbl, p.priv, has_table_privilege(r.rolname, 'public.'||t.tbl, p.priv) as are_drept
+  from (values ('anon'),('authenticated')) r(rolname),
+       (values ('members'),('payments')) t(tbl),
+       (values ('select'),('insert'),('update'),('delete')) p(priv);
+-- niciun rând: toată schema public, nu doar tabelele botului
+select c.relname, c.relrowsecurity as rls,
+       (select string_agg(p.policyname, ', ') from pg_policies p
+         where p.schemaname = 'public' and p.tablename = c.relname
+           and p.roles && array['anon','authenticated','public']::name[]) as politici_deschise
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public' and c.relkind = 'r'
+   and (not c.relrowsecurity or exists (select 1 from pg_policies p
+         where p.schemaname = 'public' and p.tablename = c.relname
+           and p.roles && array['anon','authenticated','public']::name[]));
+```
+
+Un tabel găsit de a doua interogare se raportează organizatorilor înainte de repornirea înregistrărilor; nu se repară pe loc.
+
+**Întoarcere:** blocul `ÎNTOARCERE` din fișier recreează drepturile și politicile din `supabase/schema/sala.sql`. Nu are rost cât timp gym-app e oprit.
+
+---
+
+## Siguranța botului — 25 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-bot-siguranta](supabase/sql/supabase-migration-bot-siguranta.sql) adaugă tabelul `public.bot_seen_updates` (update-urile organizatorilor deja tratate, ca o comandă retrimisă de Telegram să nu ruleze de două ori), coloana `claimed_at` pe `public.bot_actions` și funcțiile `public.bot_claim_actions` și `public.bot_finish_action` (o comandă din coadă se execută cel mult o dată; una preluată de peste 5 minute devine „neconfirmat”). Toate sunt doar pentru cheia de service. Stările din `bot_actions` rămân `pending|done|failed`, deci adminul nu se schimbă.
+
+**Ordinea:** oricând. Botul tolerează migrarea lipsă și merge ca azi până la aplicare.
+
+**Verificare după aplicare:**
+
+- `select has_table_privilege('anon','public.bot_seen_updates','select'), has_function_privilege('authenticated','public.bot_claim_actions(integer)','execute');` întoarce `false, false`.
+- La prima comandă de organizator, `select count(*) from public.bot_seen_updates;` crește cu 1.
+- O comandă din admin (de exemplu un mesaj în grup) ajunge `done`, cu `claimed_at` completat.
+
+**Întoarcere:** blocul `ÎNTOARCERE` din fișier. Întâi botul la versiunea veche dacă e nevoie; botul nou merge și fără obiectele șterse.
+
+---
 
 ## Parola uitată a organizatorilor — aplicată pe 25 decembrie 2026
 
@@ -556,7 +615,7 @@ iar fiecare rând dispărut trebuie explicat:
 - de un eveniment `sala_*` din `admin_events`;
 - de bot, care șterge singur un cont din `telegram_unmatched` când îl leagă de un membru, fără
   eveniment `sala_*`;
-- de gym-app, cât încă rulează: șterge plăți, iar „anularea” ștergerii le pune înapoi cu alt
+- de gym-app, cât a rulat (până pe 25 decembrie 2026): ștergea plăți, iar „anularea” ștergerii le punea înapoi cu alt
   `id`. O plată din copie care lipsește poate fi deci una reintrodusă, nu una pierdută: caut-o
   după membru, sumă și dată înainte s-o numeri pierdere.
 

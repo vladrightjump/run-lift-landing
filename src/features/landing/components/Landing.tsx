@@ -89,7 +89,8 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
 
   const { toast, hiding, showToast } = useToast();
   const reg = useRegistration({ stats, now, showToast });
-  let numarSectiune = 0;
+  // Blocurile editoriale și cardul de antrenament nu poartă număr, deci nu ocupă unul.
+  const numerotate = sectiuniVizibile.filter((bloc) => !isEditorialBlock(bloc) && bloc.kind !== 'training-card');
 
   return (
     <div className={`${shared1['e3-root']} ${styles.root}`} data-css="e3-root">
@@ -126,7 +127,7 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
         continutGata && sectiuniVizibile.map((bloc) => {
           if (isEditorialBlock(bloc)) return <EditorialPageBlock key={`editorial/${bloc.id}`} block={bloc} />;
           if (bloc.kind === 'training-card') return <CardAntrenament key={bloc.id} label="Antrenamentul grupului" />;
-          const num = String(++numarSectiune).padStart(2, '0');
+          const num = String(numerotate.indexOf(bloc) + 1).padStart(2, '0');
           const key = bloc.kind;
           switch (key) {
             case 'format':

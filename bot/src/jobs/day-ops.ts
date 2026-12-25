@@ -3,7 +3,7 @@
 // organizer's private chat, and a cancel/reactivation queued from /admin.
 //
 // The database is the truth: a Telegram failure after the row is written does
-// not undo the row; it comes back to the organizer with the reason (R26).
+// not undo the row; it comes back to the organizer as the step and a code.
 
 import { withTrainingLink } from './training-dms.js';
 import { createAdminClient } from "../lib/supabase.js";
@@ -20,6 +20,7 @@ import {
 } from "../lib/day-actions.js";
 import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
 import { sendPoll } from "./send-poll.js";
+import { botFailure, failureRef } from "../lib/log.js";
 
 type WriteEffect = Extract<Effect, { kind: "write" }>;
 
@@ -53,31 +54,56 @@ const STEP_NAMES: Record<Effect["kind"], string> = {
   send: "anunțul",
 };
 
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const STEP_DEPENDENCY: Record<Effect["kind"], "supabase" | "telegram"> = {
+  write: "supabase",
+  postPoll: "telegram",
+  redrawPoll: "telegram",
+  send: "telegram",
+};
 
-// One step; a thrown error (Telegram unreachable, bad JSON, a failed read)
-// counts as that step's failure, like a returned one.
-async function runEffect(e: Effect, ports: Ports): Promise<string | null> {
-  try {
-    if (e.kind === "write") return await ports.write(e);
-    if (e.kind === "postPoll") return await ports.postPoll(e.date);
-    if (e.kind === "redrawPoll") return await ports.redrawPoll(e.date);
-    return await ports.send(e.html);
-  } catch (err) {
-    return messageOf(err);
-  }
+// A failed step, logged under a code. `detail` is the reason a port returned
+// (a Telegram or database description) and goes only into the bot_actions
+// row; the text of a thrown error is kept nowhere.
+interface StepFailure {
+  step: string;
+  ref: string;
+  detail: string | null;
 }
 
-async function runEffects(effects: Effect[], ports: Ports): Promise<string[]> {
-  const failures: string[] = [];
+async function runEffect(e: Effect, ports: Ports): Promise<StepFailure | null> {
+  const started = performance.now();
+  let detail: string | null;
+  let error: unknown = null;
+  try {
+    if (e.kind === "write") detail = await ports.write(e);
+    else if (e.kind === "postPoll") detail = await ports.postPoll(e.date);
+    else if (e.kind === "redrawPoll") detail = await ports.redrawPoll(e.date);
+    else detail = await ports.send(e.html);
+    if (!detail) return null;
+  } catch (err) {
+    // A thrown error (Telegram unreachable, bad JSON, a failed read) counts
+    // as that step's failure, like a returned one.
+    detail = null;
+    error = err;
+  }
+  const ref = failureRef(`day_ops.${e.kind}`, STEP_DEPENDENCY[e.kind], started, error);
+  return { step: STEP_NAMES[e.kind], ref, detail };
+}
+
+async function runEffects(effects: Effect[], ports: Ports): Promise<StepFailure[]> {
+  const failures: StepFailure[] = [];
   for (const e of effects) {
-    const err = await runEffect(e, ports);
-    if (!err) continue;
-    failures.push(`${STEP_NAMES[e.kind]}: ${err}`);
+    const failure = await runEffect(e, ports);
+    if (!failure) continue;
+    failures.push(failure);
     if (e.kind === "write") break; // nothing after it makes sense without the row
   }
   return failures;
 }
+
+const forOrganizer = (f: StepFailure) => `${f.step} (cod ${f.ref})`;
+const forJournal = (fs: StepFailure[]) =>
+  fs.map((f) => `${f.step}: ${f.detail ?? "eroare"} (cod ${f.ref})`).join("; ");
 
 export async function execute(
   d: Extract<Decision, { ok: true }>,
@@ -85,11 +111,12 @@ export async function execute(
   origin: Origin,
 ): Promise<{ ok: boolean; failures: string[] }> {
   const failures = await runEffects(d.effects, ports);
+  const auditStarted = performance.now();
   try {
     await ports.audit({
       action: d.audit.action,
       status: failures.length ? "failed" : "done",
-      result: failures.length ? failures.join("; ") : "ok",
+      result: failures.length ? forJournal(failures) : "ok",
       payload: {
         sursa: origin.source,
         ...(origin.organizer ? { organizator: origin.organizer } : {}),
@@ -99,9 +126,9 @@ export async function execute(
     });
   } catch (err) {
     // The journal never decides whether the action happened (KTD3).
-    console.error("[day-ops] audit insert failed:", err);
+    botFailure("day_ops.audit", "supabase", auditStarted, err);
   }
-  return { ok: failures.length === 0, failures };
+  return { ok: failures.length === 0, failures: failures.map(forOrganizer) };
 }
 
 // A `cancel_session` / `reactivate_session` row queued by /admin.
@@ -114,15 +141,17 @@ export async function runQueuedNotice(
   const reason = typeof row.payload?.motiv === "string" ? row.payload.motiv : null;
   const kind = row.action === "cancel_session" ? "cancel" : "reactivate";
   let state: Awaited<ReturnType<Ports["state"]>>;
+  const started = performance.now();
   try {
     state = await ports.state(date);
   } catch (err) {
     // Not "depășită": the row is marked failed and the admins are told.
-    return { ok: false, result: `citirea stării a eșuat: ${messageOf(err)}` };
+    const ref = failureRef("day_ops.state", "supabase", started, err, { sessionDate: date });
+    return { ok: false, result: `citirea stării a eșuat (cod ${ref})` };
   }
   const q = queuedNotice(kind, state.snapshot, state.people, date, reason);
   const failures = await runEffects(q.effects, ports);
-  return failures.length ? { ok: false, result: failures.join("; ") } : { ok: true, result: q.result };
+  return failures.length ? { ok: false, result: forJournal(failures) } : { ok: true, result: q.result };
 }
 
 // ── The real ports: Supabase and the Telegram group ─────────────────────────
