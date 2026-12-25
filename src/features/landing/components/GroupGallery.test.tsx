@@ -56,7 +56,8 @@ it('trasul peste fâșii mută fotografia fără să o deschidă', () => {
   render(<GroupGallery hiddenPhotos={[]} crops={{}} />);
   const list = screen.getByRole('list');
   const second = within(list).getByRole('button', { name: groupPhotos[1].title });
-  // jsdom nu are PointerEvent cu coordonate; un MouseEvent cu același nume le poartă.
+  // Degetul e simulat, deci jsdom nu cunoaște un pointer activ pe care să-l poată prinde.
+  list.setPointerCapture = vi.fn();
   const deget = (tip: string, clientX: number) => fireEvent(second, new MouseEvent(tip, { bubbles: true, clientX, buttons: 1 }));
   deget('pointerdown', 300);
   deget('pointermove', 290);
