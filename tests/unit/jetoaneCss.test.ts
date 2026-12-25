@@ -93,7 +93,7 @@ const PRAGURI_UNICE = {
   'features/admin/zones/antrenamente/EcranConturi.module.css': ['340px', '340px'],
   'features/antrenament/components/OnlineProgramReader.module.css': ['400px'],
   'features/giveaway/pages/GiveawayPage.module.css': ['860px'],
-  'features/landing/components/CommunityHome.module.css': ['960px'],
+  'features/landing/components/SiteNav.module.css': ['960px', '360px'],
   'features/landing/components/Landing.module.css': ['360px'],
   'features/landing/components/TopBar.module.css': ['360px', '515px'],
   'shared/ui/EditorialPageBlock.module.css': ['410px'],
@@ -119,7 +119,7 @@ const CULORI_UNICE = {
     '#151811', '#21271b', '#444b38', '#c4c8b8', '#d4ff3f', '#f2f2e8',
   ],
   // Fazele somnului și treptele efortului: culori de date, folosite numai în graficele tabului.
-  'features/sanatate/components/TabSanatate.module.css': ['#6f872b', '#98b73a', '#a3a898', '#a5c740', '#b4db3c', '#e6ff9a'],
+  'features/sanatate/components/TabSanatate.module.css': ['#6f872b', '#98b73a', '#a3a898', '#a5c740', '#e6ff9a'],
   'features/trial/components/TrialTraining.module.css': ['#c7e78e', '#d6efa9', '#e5ffb9'],
   'shared/ui/AccessLayout.module.css': ['#22251e', '#42473b'],
   'shared/ui/EditorialPageBlock.module.css': ['#354410', '#4a5a22'],

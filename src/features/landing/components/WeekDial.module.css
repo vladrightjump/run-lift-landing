@@ -1,0 +1,47 @@
+.saptamana { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: var(--space-28) clamp(var(--space-32), 5vw, var(--space-64)); padding-block: clamp(var(--space-48), 7vw, 6rem) clamp(var(--space-40), 5vw, 5rem); }
+.cadru { width: 100%; max-width: 36.25rem; margin-inline: auto; }
+.cadran { position: relative; aspect-ratio: 1; cursor: grab; user-select: none; -webkit-user-select: none; }
+.disc { composes: sticla from '../../../shared/ui/Sticla.module.css'; position: absolute; inset: 2.5%; border-radius: 50%; }
+.miez { position: absolute; inset: 26%; border-radius: 50%; background: radial-gradient(closest-side, #c9f24b57, #c9f24b1a 62%, transparent); opacity: .4; transition: opacity 800ms; }
+.cadran[data-plin='true'] .miez { opacity: 1; }
+.desen { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.libere { fill: #f1efe617; } .grup { fill: #c9f24b42; } .eveniment { fill: #f1efe64d; }
+.oreGrup { fill: var(--color-accent); } .oraEveniment { fill: var(--color-text); }
+.liniute { stroke: #f1efe66b; stroke-width: 1.5; stroke-linecap: round; }
+.mari { stroke: var(--color-text); stroke-width: 2.5; stroke-linecap: round; }
+.cerc { fill: none; stroke: #f1efe624; }
+.acum { stroke: var(--color-text); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
+.fundLupa { fill: var(--color-accent-soft); }
+.reflex { fill: none; stroke: #ffffffbf; stroke-width: 3; stroke-linecap: round; }
+.zi { position: absolute; transform: translate(-50%, -50%); color: var(--color-text-soft); font-size: var(--fs-sm); font-weight: 700; line-height: 1.15; text-align: center; transition: color var(--dur-slow); }
+.zi b { display: block; font: 400 var(--fs-4xl)/1.15 var(--font-display); }
+.zi[data-grup='true'] { color: var(--color-accent); }
+.zi[data-aleasa='true'] { color: var(--color-text); }
+.mijloc { position: absolute; inset: 30%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: clamp(.8125rem, 1.3vw, 1rem); line-height: 1.25; pointer-events: none; }
+.mijloc strong { font: 400 clamp(2.5rem, 5.2vw, 4.4rem)/1.12 var(--font-display); white-space: nowrap; }
+.tasta { position: absolute; left: 50%; bottom: 31%; width: 1px; height: 1px; margin: 0; opacity: .01; pointer-events: none; }
+/* Degetul prinde numai lupa; restul cadranului lasă pagina să se deruleze. */
+.maner { position: absolute; width: 17%; height: 17%; transform: translate(-50%, -50%); border-radius: 50%; touch-action: none; cursor: grab; }
+.tasta:focus-visible ~ .maner { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4) var(--space-20); margin: var(--space-8) 0 0; font-size: var(--fs-md); }
+.legenda span { display: inline-flex; align-items: center; gap: var(--space-8); }
+.legenda i { width: 11px; height: 11px; border-radius: 2px; background: var(--color-accent); }
+.legenda [data-eveniment] i { background: var(--color-text); }
+
+/* Înălțimea celei mai lungi zile, ca butoanele de dedesubt să nu sară când o alegi pe alta. */
+.text { min-height: clamp(14rem, 25vw, 21rem); }
+.text p { margin: 0; font-size: var(--fs-2xl); line-height: 1.5; text-wrap: pretty; }
+.text .data { font-weight: 700; }
+.text h2 { margin: var(--space-10) 0 var(--space-12); font: 400 clamp(2.4rem, 5.4vw, 4.5rem)/1.12 var(--font-display); text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
+.urmeaza { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: var(--space-10); margin-block-start: var(--space-24); }
+.clipa { composes: picatura from '../../../shared/ui/Sticla.module.css'; min-height: 76px; padding: var(--space-10) var(--space-6); border-radius: var(--radius-xl); font-size: var(--fs-md); font-weight: 600; }
+.clipa time { display: block; font: 400 var(--fs-6xl)/1.2 var(--font-display); }
+
+@media (max-width: 480px) { .urmeaza { gap: var(--space-8); } .clipa { padding-inline: var(--space-2); font-size: var(--fs-sm); } }
+@media (max-width: 900px) {
+  .saptamana { grid-template-columns: minmax(0, 1fr); }
+  .cadran { margin-inline: -6px; }
+  .mijloc strong { font-size: clamp(2.5rem, 11vw, 4.4rem); }
+  .text { min-height: 15rem; }
+}
+@media (prefers-reduced-motion: reduce) { .miez, .zi { transition: none; } }

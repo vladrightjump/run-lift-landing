@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Training } from '../../../shared/lib/member';
 import { dateCeas, ziCeas } from '../../../../tests/support/builders/ceas';
-import { cadran, opresteLa, oraDinPunct, punct } from './cadran';
+import { cadran, opresteLa } from './cadran';
 import { sfatulDeAzi, sfatulZilei, minute, stareaDeStart, titlulZilei } from './text';
 import { axa, AZI, clipa, fataDeObicei, obisnuit, oraDePornire, procente, pulsMaxim, saptamanaDin, zilele, type Zi } from './zile';
 
@@ -89,10 +89,8 @@ describe('cadranul', () => {
     expect(oraDePornire(goale[0], null)).toBe(12);
   });
 
-  it('citește ora de sub deget și nu trece în viitor', () => {
-    expect([oraDinPunct(0, -100, 200), oraDinPunct(100, 0, 200), oraDinPunct(-100, 0, 200), oraDinPunct(10, 10, 200)]).toEqual([0, 6, 18, null]);
+  it('lupa nu trece în viitor', () => {
     expect([opresteLa(9, 12), opresteLa(14, 12), opresteLa(23, 12)]).toEqual([9, 12, 0]);
-    expect(punct(100, 3)).toEqual([70.7, -70.7]);
   });
 });
 

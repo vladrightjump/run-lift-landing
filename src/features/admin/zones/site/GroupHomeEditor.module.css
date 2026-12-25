@@ -3,10 +3,10 @@
 .fields legend { padding-inline: var(--space-6); font-weight: 700; }
 .fields textarea { width: 100%; resize: vertical; }
 .fields p { margin: 0; }
-.previews { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .8fr); gap: var(--space-12); max-width: 35rem; }
+.previews { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, .57fr); gap: var(--space-12); max-width: 24rem; }
 .previews figure { min-width: 0; margin: 0; }
-.previews figure div { aspect-ratio: 1.05; overflow: hidden; border-radius: var(--radius-sm); }
-.previews figure + figure div { aspect-ratio: 4 / 5; }
+.previews figure div { aspect-ratio: .72; overflow: hidden; border-radius: var(--radius-sm); }
+.previews figure + figure div { aspect-ratio: .57; }
 .range { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); gap: var(--space-12); align-items: center; max-width: 35rem; }
 .range input { width: 100%; accent-color: var(--color-accent); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-10) var(--space-16); align-items: center; }

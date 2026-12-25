@@ -1,6 +1,5 @@
-/* Culorile proprii: fazele somnului, treptele efortului și lichidul din butoane. Dialogurile stau în afara contului, deci și le iau singure. */
+/* Culorile proprii: fazele somnului și treptele efortului. Dialogurile stau în afara contului, deci și le iau singure. */
 .radacina, .dialog {
-  --sn-lime: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent) 55%, #b4db3c);
   --sn-adanc: var(--color-accent); --sn-rem: #98b73a; --sn-somn: #6f872b;
   --sn-usor: #6f872b; --sn-mediu: #a5c740; --sn-greu: #e6ff9a; --sn-alta: #a3a898;
   --control-radius: var(--radius-pill);

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { animate } from 'motion/mini';
 import type { Training } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
-import { ziScurta, ziuaSaptamanii } from '../lib/date';
+import { ziScurta, ziuaSaptamanii } from '../../../shared/lib/formatare';
 import { panaLa } from '../lib/progres';
 import { ConectareTelegram } from './ConectareTelegram';
 import { Sageata } from './Sageata';

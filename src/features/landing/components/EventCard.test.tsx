@@ -3,6 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { EventConfigProvider } from '../../../shared/lib/useEventConfig';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 import { EventCard } from './EventCard';
+import { useNow } from '../../../shared/lib/useNow';
+import { useEveniment } from './useEveniment';
 
 const eveniment = {
   ...SNAPSHOT_CONFIG,
@@ -14,9 +16,13 @@ const eveniment = {
   launchAt: '2026-12-22T10:00:00',
   showComingSoon: false,
 };
+const Card = () => {
+  const publicat = useEveniment(useNow(60_000));
+  return publicat && <EventCard eveniment={publicat} />;
+};
 const laOra = (iso: string, peste = {}) => {
   vi.setSystemTime(new Date(iso));
-  return render(<EventConfigProvider override={{ ...eveniment, ...peste }}><EventCard /></EventConfigProvider>);
+  return render(<EventConfigProvider override={{ ...eveniment, ...peste }}><Card /></EventConfigProvider>);
 };
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });

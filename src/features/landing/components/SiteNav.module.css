@@ -1,0 +1,32 @@
+.header { composes: sticla mata from '../../../shared/ui/Sticla.module.css'; position: sticky; z-index: 5; top: var(--space-12); box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); min-height: 62px; padding: var(--space-6) var(--space-8) var(--space-6) var(--space-24); border-radius: var(--radius-pill); background: linear-gradient(180deg, #262b1ecc, #121410d6);
+  width: 100%; min-width: max-content; max-width: 100%; margin-inline: auto; transition: max-width 550ms var(--ease-spring), min-height 550ms ease-out, padding 550ms ease-out, margin-block-end 550ms ease-out; }
+/* Cât scade înălțimea crește marginea de jos, deci pagina nu se mișcă. */
+.header[data-strans='true'] { max-width: 41rem; min-height: 54px; margin-block-end: var(--space-8); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-20); }
+.umbra { position: fixed; z-index: 4; inset: 0 0 auto; height: 8.5rem; background: linear-gradient(var(--color-bg) 25%, transparent); opacity: 0; pointer-events: none; transition: opacity 400ms; }
+.umbra[data-strans='true'] { opacity: 1; }
+.header a { color: var(--color-text); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; font: 400 var(--fs-7xl)/1 var(--font-display); letter-spacing: 1px; }
+.brand b { color: var(--color-accent); font-weight: inherit; }
+.nav, .links { display: flex; align-items: center; gap: clamp(var(--space-16), 2.4vw, var(--space-32)); }
+.nav { font-size: var(--fs-lg); font-weight: 600; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; border-radius: var(--radius-pill); white-space: nowrap; }
+.header .links a:hover, .menuToggle:hover { color: var(--color-accent); }
+.account { composes: picatura from '../../../shared/ui/Sticla.module.css'; }
+.nav .account { box-sizing: border-box; min-height: 48px; padding-inline: var(--space-20); font-weight: 700; }
+.menuToggle { display: none; align-items: center; gap: var(--space-8); min-height: 44px; padding: 0 var(--space-4); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.menuToggle svg { width: 1.4rem; height: 1.4rem; }
+@media (max-width: 960px) {
+  .header[data-strans='true'] { max-width: 20rem; }
+  .menuToggle { display: inline-flex; }
+  .links { display: none; position: absolute; inset: calc(100% + var(--space-8)) 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: var(--space-10) var(--space-24); border: 1px solid #f1efe621; border-radius: var(--radius-2xl); background: var(--color-surface); box-shadow: inset 0 1.5px 0 #ffffff4d, var(--shadow-raised); font-size: var(--fs-3xl); }
+  .nav .account { order: 1; }
+  .links[data-open] { display: flex; }
+  .links a { min-height: 54px; }
+}
+/* Pe cele mai mici telefoane meniul ar ieși din marginea paginii, mai ales până se încarcă fonturile. */
+@media (max-width: 360px) {
+  .header { gap: var(--space-4); padding-inline-start: var(--space-16); }
+  .nav { gap: var(--space-8); }
+  .nav .account { padding-inline: var(--space-14); }
+}
+@media (prefers-reduced-motion: reduce) { .header, .umbra { transition: none; } }

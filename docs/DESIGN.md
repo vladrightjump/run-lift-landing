@@ -18,6 +18,7 @@ cere un jeton cu alt înțeles (`--color-action`), nu verifică unde se află.
 | `--color-border`, `-border-control` | linia de despărțire; conturul unui câmp sau buton | |
 | `--color-text`, `-text-soft`, `-muted` | textul, textul secundar, explicațiile | |
 | `--color-accent`, `-accent-soft`, `-on-accent` | lime, varianta ei stinsă, textul de pe ea | |
+| `--fill-accent` | limele lichid: cardul important și butonul de sticlă ales | |
 | `--color-action`, `-on-action` | butonul principal: lime pe site, cerneală în admin | |
 | `--color-warn`, `-danger`, `-danger-strong`, `-danger-soft` | atenție, eroare, ștergere | |
 | `--fs-*` | mărimea textului | `3xs` 10 · `2xs` 11 · `xs` 12 · `sm` 13 · `md` 14 · `lg` 15 · `xl` 16 · `2xl` 17 · `3xl` 18 · `4xl` 20 · `5xl` 22 · `6xl` 24 · `7xl` 28 · `8xl` 34 |
@@ -71,6 +72,23 @@ cont și adminul. Fără el, butonul are litere de afiș, ca pe site.
 
 Nu există componente pentru tabele sau insigne: fiecare tabel din admin are altă structură, iar
 o componentă comună ar fi ascuns-o. Dacă apar două la fel, atunci se scoate una.
+
+### Sticla
+
+Sănătate și homepage-ul grupului au suprafețe de sticlă, din
+[`Sticla.module.css`](../src/shared/ui/Sticla.module.css). O componentă le compune în clasa ei,
+care dă colțurile și locul: `.panou { composes: sticla from '…/Sticla.module.css'; }`.
+
+| Clasă | Pentru ce |
+| --- | --- |
+| `sticla` | panoul translucid, peste o lumină lină |
+| `mata` | neclaritatea din spate, doar peste o fotografie sau un grafic; costă la fiecare cadru |
+| `picatura` | butonul de sticlă; cu `aria-pressed` se umple cu lime |
+| `lime` | cardul plin, unul singur pe ecran |
+| `glisor` | `<input type="range">` |
+
+Un cadran rotund își ia geometria din [`inel.ts`](../src/shared/lib/inel.ts): un tur are 24 de
+unități, fie că arată orele unei zile, fie săptămâna.
 
 ### Exemple
 
