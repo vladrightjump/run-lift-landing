@@ -14,13 +14,14 @@ const message = { id: "a1", action: "send_message", member_id: null, telegram_us
 
 type Call = { method: string; path: string; body: Record<string, unknown> | null };
 
-function stub(reply: (path: string, method: string) => unknown) {
+function stub(reply: (path: string, method: string, body: Record<string, unknown> | null) => unknown) {
   const calls: Call[] = [];
   globalThis.fetch = async (input, init) => {
     const path = new URL(String(input)).pathname.split("/").at(-1)!;
     const method = init?.method ?? "GET";
-    calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : null });
-    const result = await reply(path, method);
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    calls.push({ method, path, body });
+    const result = await reply(path, method, body);
     if (result instanceof Response) return result;
     return Response.json(result ?? { ok: true, result: { message_id: 1 } });
   };
@@ -30,12 +31,30 @@ function stub(reply: (path: string, method: string) => unknown) {
 const adminDms = (calls: Call[]) => calls.filter((c) => c.path === "sendMessage" && c.body?.chat_id === 7);
 
 test("claimed commands run once each and finish through the claim", async () => {
-  const calls = stub((path) => path === "bot_claim_actions" ? [{ ...message, status: "pending" }] : undefined);
+  const pending = [{ ...message, status: "pending" }];
+  const calls = stub((path, _method, body) => path === "bot_claim_actions" ? pending.splice(0, Number(body?.p_limit)) : undefined);
   await processCommands();
   assert.deepEqual(calls.find((c) => c.path === "sendMessage")?.body?.text, "Mâine alergăm");
   const finish = calls.filter((c) => c.path === "bot_finish_action");
   assert.deepEqual(finish.map((c) => c.body), [{ p_action: "a1", p_ok: true, p_result: "message sent" }]);
   assert.ok(!calls.some((c) => c.path === "bot_actions"));
+});
+
+test("a throw mid-drain leaves the later commands unclaimed, to run next tick", async () => {
+  // Like the database: each claim takes at most p_limit unclaimed rows.
+  const pending = [{ ...message, status: "pending" }, { ...message, id: "a2", payload: { html: "Poimâine" }, status: "pending" }];
+  let timeout = true;
+  const calls = stub((path, _method, body) => {
+    if (path === "bot_claim_actions") return pending.splice(0, Number(body?.p_limit));
+    if (path === "sendMessage" && body?.chat_id === "-100" && timeout) throw new Error("timeout");
+  });
+  await assert.rejects(processCommands(), /timeout/);
+  assert.equal(pending.length, 1);
+
+  timeout = false;
+  await processCommands();
+  const finish = calls.filter((c) => c.path === "bot_finish_action");
+  assert.deepEqual(finish.map((c) => c.body?.p_action), ["a2"]);
 });
 
 test("a command expired as unconfirmed is not run again, only reported", async () => {
