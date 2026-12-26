@@ -21,8 +21,8 @@ import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 const EMPTY = publicStats();
 
 /** Tokenii de brand, în forma în care îi raportează `getComputedStyle`. */
-const SURFACE = 'rgb(26, 29, 23)'; //  --color-surface #1A1D17
-const BORDER = 'rgb(42, 46, 37)'; //   --color-border #2A2E25
+const SURFACE = 'rgb(255, 255, 255)'; //  --color-surface #FFFFFF
+const BORDER = 'rgb(208, 211, 214)'; //   --color-border #D0D3D6
 
 const mockStats = (network: NetworkFixture, body: unknown) =>
   network.use(rpcResponse('public_stats', body));
@@ -195,10 +195,15 @@ test.describe('Mișcare — efecte legate de scroll', () => {
   });
 });
 
-test('bara de sus își păstrează estomparea după minificare', async ({ page }) => {
+test('estomparea unei cutii mate rămâne după minificare', async ({ page, network }) => {
   // Prefixul scris de mână DUPĂ proprietatea standard o ștergea din build (LightningCSS).
-  await page.goto('/?preview=landing');
-  await expect(page.locator('[data-css~="e3-topbar"]')).toHaveCSS('backdrop-filter', 'blur(8px)');
+  network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
+  await page.goto('/');
+  const galerie = page.getByRole('region', { name: 'Fotografii de la antrenamente' });
+  await galerie.scrollIntoViewIfNeeded();
+  await galerie.getByRole('button', { name: 'Oprește mișcarea fotografiilor' }).click();
+  await galerie.getByRole('listitem').nth(1).getByRole('button').click();
+  await expect(page.getByRole('dialog').getByRole('paragraph')).toHaveCSS('backdrop-filter', 'blur(18px)');
 });
 
 test.describe('Mișcare — reduced motion', () => {
@@ -491,8 +496,8 @@ test.describe('Mișcare — hover pe carduri', () => {
 
   // Regresie: declarațiile de bază (fundal + bordură) trebuie să rămână în
   // clasa `.e3-card`. Mutate inline pe componentă, ar bate `:hover` la
-  // specificitate și tenta lime ar dispărea fără ca nimic să pară stricat.
-  test('cardul primește tentă și bordură lime la hover', async ({ page }) => {
+  // specificitate și conturul de cerneală ar dispărea fără ca nimic să pară stricat.
+  test('cardul primește contur de cerneală la hover', async ({ page }) => {
     await page.goto('/?preview=landing');
     await settle(page);
     const card = page.locator("#inscriere [data-css~=\"e3-card\"]").first();
@@ -508,15 +513,12 @@ test.describe('Mișcare — hover pe carduri', () => {
       .poll(
         async () => {
           await card.hover();
-          // Nu comparăm exact cu lime-ul (#C9F24B): tranziția cardului merge pe arc
-          // (`--ease-spring`), deci culoarea DEPĂȘEȘTE lime-ul înainte să se așeze
-          // pe el, iar o egalitate strictă ar prinde din când în când cadrul de
-          // depășire. Cerem doar să fie lime — verde dominant și luminos — nu
-          // gri-ul de bordură (42, 46, 37).
+          // Nu comparăm exact cu cerneala (#14171A): tranziția cardului merge pe arc
+          // (`--ease-spring`), deci culoarea o DEPĂȘEȘTE înainte să se așeze pe ea.
           const [r, g, b] = await rgbOf(page, "#inscriere [data-css~=\"e3-card\"]", 'borderTopColor');
-          return g > 200 && r > 150 && b < 130;
+          return Math.max(r, g, b) < 40;
         },
-        { message: 'bordura nu a devenit lime la hover', timeout: 10_000 }
+        { message: 'conturul nu s-a închis la culoare la hover', timeout: 10_000 }
       )
       .toBe(true);
   });

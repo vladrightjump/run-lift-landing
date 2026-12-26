@@ -5,7 +5,7 @@ import { consumeJustSignedUp } from '../../inscriere';
 import type { JustSignedUp } from '../../inscriere';
 
 /**
- * Bannerul verde de aterizare: „Ești înscris — locul 13/40". Apare o singură
+ * Bannerul portocaliu de aterizare: „Ești înscris — locul 13/40". Apare o singură
  * dată, imediat după redirectul de pe `/inscriere`, și dispare la primul scroll
  * (sau la click pe ✕). Sursa e `sessionStorage`, nu backendul.
  */

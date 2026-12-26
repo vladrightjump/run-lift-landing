@@ -35,7 +35,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .title { clip-path: none !important; }
+  .num, .title { animation: none; }
 }
 
 @keyframes wipe {

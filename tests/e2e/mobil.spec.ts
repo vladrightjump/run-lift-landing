@@ -75,7 +75,7 @@ test('homepage-ul grupului: culoarele pistei nu trec peste text, oricât de lung
   }
 });
 
-for (const url of ['/', '/despre-noi', '/confidentialitate']) {
+for (const url of ['/', '/?preview=landing', '/despre-noi', '/confidentialitate']) {
   test(`${url}: bara de sus stă pe loc la derulare și pagina nu iese în lateral`, async ({ page, network }) => {
     network.use(rpcResponse('public_homepage', { homepage_mode: 'community' }));
     await page.goto(url);

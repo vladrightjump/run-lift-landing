@@ -1,24 +1,4 @@
-.giveaway-link {
-  display: inline-flex;
-  align-self: center;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: var(--space-14);
-  border: 1px solid var(--color-accent-dim);
-  color: var(--color-accent);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.giveaway-link:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
-/* Pe paginile în tema „linii" e un link obișnuit din meniu, cu un punct portocaliu. */
-:global([data-forma='linii']) .giveaway-link { gap: var(--space-8); padding: 0; border: 0; color: var(--color-text); font-size: inherit; font-weight: 600; letter-spacing: normal; text-transform: none; }
-:global([data-forma='linii']) .giveaway-link::before { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); content: ''; }
-:global([data-forma='linii']) .giveaway-link:hover { background: none; }
+/* Un link obișnuit, cu un punct portocaliu. */
+.giveaway-link { display: inline-flex; align-self: center; align-items: center; gap: var(--space-8); min-height: 44px; color: var(--color-text); font-weight: 600; text-decoration: none; }
+.giveaway-link::before { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); content: ''; }
+.giveaway-link:hover { text-decoration: underline var(--link-line); text-underline-offset: 0.3em; }
