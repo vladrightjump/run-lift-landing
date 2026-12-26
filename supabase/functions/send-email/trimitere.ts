@@ -5,7 +5,7 @@ import { renderHtml } from "./mesaj.ts";
 
 /** Cât așteptăm un singur email la Resend înainte să-l socotim eșuat. */
 const RESEND_TIMEOUT_MS = 15_000;
-const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "Run + Lift <noreply@parktraining.fit>";
+const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "Run + Lift <noreply@runlift.md>";
 
 export type Message = { to: string; subject: string; text: string };
 export type Rezultat = { ok: boolean; status: number; body: string };

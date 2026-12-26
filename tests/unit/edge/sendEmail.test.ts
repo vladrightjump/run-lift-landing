@@ -26,7 +26,7 @@ const ENV = {
   SUPABASE_URL: 'https://proiect.supabase.co',
   RUNLIFT_SERVICE_KEY: 'sb_secret_test',
   RESEND_API_KEY: 'rk_test',
-  MAIL_FROM: 'Run + Lift <noreply@parktraining.fit>',
+  MAIL_FROM: 'Run + Lift <noreply@runlift.md>',
   DB_SCHEMA: 'runlift',
 };
 
