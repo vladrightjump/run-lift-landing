@@ -7,9 +7,8 @@ type Props = {
 };
 
 /**
- * Banda rulantă lime dintre secțiuni — pasul cursei, scris ca pe o bandă de
- * start. Mișcarea, pauza și împinsul din scroll stau în `Marquee.module.css`
- * (`.e3-marquee*`).
+ * Banda rulantă dintre secțiuni: pasul cursei, scris pe o pastilă albă. Mișcarea,
+ * pauza și împinsul din scroll stau în `Marquee.module.css` (`.e3-marquee*`).
  *
  * Conținutul e randat de DOUĂ ori: animația se oprește la -50% din pistă, deci
  * a doua copie ajunge exact unde era prima când bucla repornește. Copia e
@@ -36,9 +35,11 @@ export const Marquee = ({ items }: Props) => {
 
   return (
     <div className={styles['e3-marquee']} data-css="e3-marquee" data-oprita={oprita}>
-      <div className={styles['e3-marquee-track']} data-css="e3-marquee-track">
-        {group(false)}
-        {group(true)}
+      <div className={styles.fereastra}>
+        <div className={styles['e3-marquee-track']} data-css="e3-marquee-track">
+          {group(false)}
+          {group(true)}
+        </div>
       </div>
       <button
         type="button"

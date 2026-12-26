@@ -1,8 +1,7 @@
 /*
  * Jetoanele aplicației: o singură listă de nume pentru site și admin. Rebrand =
- * editezi AICI, nu prin tot CSS-ul. Primul bloc e tema închisă, pe care o mai au
- * numai paginile evenimentului și ale înscrierii. Restul site-ului și adminul au tema „linii",
- * mai jos; adminul își adaugă densitatea în `RadacinaAdmin.module.css`.
+ * editezi AICI, nu prin tot CSS-ul. Primul bloc e tema închisă, de dinainte, pe care nu o
+ * mai are nicio pagină. Site-ul și adminul au tema „linii", mai jos; adminul își adaugă densitatea în `RadacinaAdmin.module.css`.
  * Câteva nuanțe rare (gradienți/umbre) rămân literale.
  */
 :root {
@@ -240,7 +239,6 @@
   --card-fill-hover: var(--color-surface);
   --card-border-hover: var(--color-text);
   --card-title: 650 clamp(1.5rem, 2.6vw, 2rem)/1.15 var(--font-display);
-  --card-title-case: none;
   --card-title-spacing: -.02em;
 
   --section-fill: transparent;

@@ -1,5 +1,3 @@
-import shared3 from '../../../shared/ui/PublicControls.module.css';
-import shared1 from '../../../shared/ui/PublicSurface.module.css';
 import { useEffect, useState } from 'react';
 import {
   useEventConfig,
@@ -13,6 +11,8 @@ import { useStats } from '../hooks/useStats';
 import { useNow } from '../../../shared/lib/useNow';
 import { useRegistration } from '../hooks/useRegistration';
 import { useToast } from '../../../shared/lib/useToast';
+import { Bara } from '../../../shared/ui/Bara';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { Toast } from '../../../shared/ui/Toast';
 import { RegistrationForm } from '../components/RegistrationForm';
 import styles from './InscrierePage.module.css';
@@ -69,22 +69,19 @@ export const InscrierePage = () => {
   if (deRedirectat) return null;
 
   return (
-    <div className={shared1['e3-root']} data-css={"e3-root"}>
+    <Pagina className={styles.pagina} data-css="e3-root">
       <Toast toast={toast} hiding={hiding} />
 
       {/* Antet compact: brand + countdown pe un rând. Fără nav, fără CTA — ești deja aici. */}
-      <header className={styles.antet}>
-        <a href="/" className={styles.marca}>
-          <div className={styles.sigla}>RL</div>
-          <span className={styles.nume}>Run + Lift</span>
-        </a>
+      <Bara className={styles.antet}>
+        <a href="/" className={styles.marca}>Run <b>+</b> Lift</a>
         <div className={styles.ramas} role="timer" aria-label="Timp rămas până la start">
           <span className={styles['ramas-eticheta']}>Start în</span>
           <span className={styles['ramas-timp']}>
             {cd.zile}z {cd.ore}h {cd.minute}m
           </span>
         </div>
-      </header>
+      </Bara>
 
       <main className={styles.continut}>
         <div className={styles.introducere}>
@@ -120,13 +117,13 @@ export const InscrierePage = () => {
                   ))}
                 </ul>
               )}
-              <a href="/" className={shared3['e3-link'] + ' ' + styles.inapoi} data-css={"e3-link"} >
+              <a href="/" className={styles.inapoi} data-css="e3-link">
                 Vezi tot despre eveniment →
               </a>
             </div>
           }
         />
       </main>
-    </div>
+    </Pagina>
   );
 };

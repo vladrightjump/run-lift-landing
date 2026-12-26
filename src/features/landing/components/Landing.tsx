@@ -1,5 +1,4 @@
 import shared2 from '../../../shared/ui/PublicMotion.module.css';
-import shared1 from '../../../shared/ui/PublicSurface.module.css';
 import styles from './Landing.module.css';
 import { usePublicTrial } from '../../trial';
 import { TrialTraining } from '../../trial';
@@ -18,6 +17,7 @@ import { formatRoDate } from '../../../shared/content/format';
 import { firstVisitHref, initialPageBlocks, isEditorialBlock } from '../../../shared/content/sitePages';
 import { EditorialPageBlock } from '../../../shared/ui/EditorialPageBlock';
 import { useToast } from '../../../shared/lib/useToast';
+import { Pagina } from '../../../shared/ui/Pagina';
 import { Toast } from '../../../shared/ui/Toast';
 import { TopBar } from './TopBar';
 import { Hero } from './Hero';
@@ -93,7 +93,7 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
   const numerotate = sectiuniVizibile.filter((bloc) => !isEditorialBlock(bloc) && bloc.kind !== 'training-card');
 
   return (
-    <div className={`${shared1['e3-root']} ${styles.root}`} data-css="e3-root">
+    <Pagina className={styles.root} data-css="e3-root">
       {/* Firul de progres al paginii. Decorativ — scroll-ul e deja indicat de
           bara nativă; aici doar dublează, în culoarea brandului. */}
       <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
@@ -148,6 +148,6 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
       {!lista && overlay && (
         <RegistrationOverlay reg={reg} stats={stats} onClose={() => setOverlay(false)} />
       )}
-    </div>
+    </Pagina>
   );
 };

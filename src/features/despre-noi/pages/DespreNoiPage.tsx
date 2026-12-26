@@ -424,7 +424,7 @@ export const DespreNoi = () => {
         </div>
       </section>
 
-      <div className={styles.banda}><Marquee items={marquee(loc?.where ?? null)} /></div>
+      <Marquee items={marquee(loc?.where ?? null)} />
 
       {setari.gata && <PublishedPageBlocks blocks={blocks} renderSystem={renderSystem} />}
 

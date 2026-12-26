@@ -1,5 +1,2 @@
-@media (max-width: 360px) {
-  .root {
-    --fs-section: clamp(38px, 13.5vw, 48px);
-  }
-}
+/* Pagina evenimentului: spațiul de sub titlurile secțiunilor. Fondul și marginile vin din `Pagina`. */
+.root { --section-head-gap: clamp(var(--space-24), 3vw, var(--space-40)); }

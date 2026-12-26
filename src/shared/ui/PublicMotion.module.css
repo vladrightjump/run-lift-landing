@@ -10,16 +10,11 @@
 }
 .e3-word { display: inline-block; animation: e3-mask-up 0.55s var(--ease-out) both; animation-delay: var(--d, 0s); }
 @media (prefers-reduced-motion: reduce) {
-  .e3-word { clip-path: none !important; }
+  .e3-word { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .e3-progress { display: none; }
 }
-@keyframes e3-tick {
-  0%   { opacity: 0.45; transform: translateY(-2px); }
-  35%  { opacity: 1; transform: translateY(0); }
-}
-
 @keyframes e3-progress { to { transform: scaleX(1); } }
 @keyframes e3-mask-up {
   from { clip-path: inset(50% -8% -35% -8%); transform: translateY(0.16em); }
