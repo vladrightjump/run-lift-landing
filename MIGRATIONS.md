@@ -62,13 +62,15 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`reguli_realizari`), fără `begin`/`commit` din fișier, înainte de merge. Verificat după aplicare: corpurile celor două funcții sunt identice cu fișierul, răspunsul e cel de mai sus, RLS activ, iar tabelul nu poate fi citit direct nici de `anon`, nici de `service_role`. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
-## Noutățile din admin — 25 decembrie 2026 (NEAPLICATĂ)
+## Noutățile din admin — 25 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-admin-noutati](supabase/sql/supabase-migration-admin-noutati.sql) adaugă `runlift.admin_noutati(uuid)`: ce s-a întâmplat în ultimele 14 zile (veniri la antrenament, probe, întrebări, înscrieri, renunțări, păreri, obiective, conturi, cereri de acces), pentru notificările și clopoțelul din admin. Doar citește și cere sesiune de admin, ca restul funcțiilor `admin_*`. Nu schimbă niciun tabel. O părere ajunge numai ca zi, fără text, notă sau id, ca să rămână anonimă.
 
 **Ordinea:** migrarea, apoi merge-ul. Fără ea, adminul merge ca înainte, dar fără clopoțel.
 
 **Întoarcere:** `drop function runlift.admin_noutati(uuid);`.
+
+Aplicată în producție pe 25 decembrie 2026 prin MCP `apply_migration` (`admin_noutati`), înainte de merge. Verificat după aplicare: funcția e identică cu fișierul. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## Ștergerea la termen — 25 decembrie 2026 (NEAPLICATĂ)
 
