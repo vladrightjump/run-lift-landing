@@ -53,7 +53,7 @@ Deno.serve(handler({
       },
       body: JSON.stringify({
         from: Deno.env.get("MAIL_FROM") ??
-          "Run + Lift <noreply@parktraining.fit>",
+          "Run + Lift <noreply@runlift.md>",
         to: [email],
         subject: "Run + Lift · " + title,
         text: title + "\n\n" + message +

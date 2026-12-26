@@ -2,12 +2,12 @@
 
 DMARC spune serverelor de email ce să facă cu mesajele false trimise în numele domeniului. Se schimbă la furnizorul DNS, nu din cod.
 
-## Starea de azi (25 decembrie 2026)
+## Starea de azi (26 decembrie 2026)
 
 | Domeniu | Cine trimite | DMARC |
 | --- | --- | --- |
-| `parktraining.fit` | site-ul, prin Resend (`noreply@parktraining.fit`) | lipsește |
-| `runlift.md` | răspunsurile de la `contact@runlift.md`, prin ImprovMX | `p=none`, fără rapoarte |
+| `parktraining.fit` | nimeni; site-ul a trimis de aici până la 26 decembrie 2026 | lipsește |
+| `runlift.md` | site-ul, prin Resend (`noreply@runlift.md`), și răspunsurile de la `contact@runlift.md` | `p=none`, fără rapoarte |
 
 Cât timp e `p=none` sau lipsește, oricine poate trimite un email care pare de la noi.
 
