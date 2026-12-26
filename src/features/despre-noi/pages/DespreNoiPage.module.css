@@ -35,12 +35,6 @@
 .cuvant1 { --d: 0.12s; }
 .cuvant2 { --d: 0.28s; }
 
-.banda {
-  composes: cadru from '../../../shared/ui/Cadru.module.css'; composes: cutie from '../../../shared/ui/Suprafete.module.css';
-  --marquee-fill: transparent; --marquee-text: var(--color-text); --marquee-dot: var(--color-accent); --marquee-button: var(--color-surface);
-  box-sizing: border-box; overflow: hidden; border-radius: var(--radius-pill);
-}
-
 .dn-section { padding-block: clamp(var(--space-40), 5vw, 4.5rem); }
 .dn-section[id] { scroll-margin-block-start: var(--space-48); }
 

@@ -2,7 +2,8 @@
 
 Site-ul, contul și adminul au aceeași paletă, aceeași literă și aceleași componente: tema „linii".
 Diferă doar densitatea, mai strânsă în admin, și butonul principal: portocaliu pe site, cerneală
-în admin. Evenimentul și înscrierea rămân deocamdată pe tema închisă, cu lime.
+în admin. Tema închisă, cu lime, nu mai e folosită de nicio pagină; valorile ei sunt încă în
+`tokens.css`, ca bază peste care „linii" își scrie culorile.
 
 - Valorile publice, cu tema închisă și `[data-forma='linii']`: [`tokens.css`](../src/shared/styles/tokens.css).
 - Câmpul, lista, bifa, glisorul și `<details>`: [`controale.css`](../src/shared/styles/controale.css).

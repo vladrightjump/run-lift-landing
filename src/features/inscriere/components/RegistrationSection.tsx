@@ -11,12 +11,12 @@ import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } fr
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import {
   ActiuniSucces,
-  AntetLocuri,
   BaraLocuri,
   BifaAcord,
   ButonReincearca,
   ButonReset,
   ButonTrimite,
+  CutieLocuri,
   LinkContact,
   PanouStare,
   TEXT_EROARE_MESAJ,
@@ -77,8 +77,6 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                 </>
               )}
             </p>
-            {/* Fundalul și bordura vin din `.e3-card` (PublicSurface.module.css): inline ar
-                bate `:hover`. */}
             <div data-reveal className={shared3['e3-card'] + ' ' + shared3['e3-spot'] + ' ' + styles['e3-reg-summary']} data-css={"e3-card e3-spot e3-reg-summary"}>
               <div className={styles['e3-reg-summary-title']} data-css={"e3-reg-summary-title"}>Pe scurt</div>
               <ul className={styles['e3-reg-summary-list']} data-css={"e3-reg-summary-list"}>
@@ -90,8 +88,8 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
           </div>
 
           <div className={styles['e3-reg-main']} data-css={"e3-reg-main"}>
-            <div className={styles['e3-reg-slots']} data-css={"e3-reg-slots"}>
-              <AntetLocuri>
+            <CutieLocuri dataCss="e3-reg-slots" contor={
+              <>
                 {/* Contorul respiră doar cât chiar mai sunt locuri puține.
                     Pe zero n-ar mai fi urgență, ci doar zgomot lângă mesajul
                     de „epuizat" de dedesubt. */}
@@ -112,7 +110,8 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                 >
                   {remainingShown ?? '–'} / {TOTAL_SLOTS}
                 </span>
-              </AntetLocuri>
+              </>
+            }>
               <BaraLocuri total={TOTAL_SLOTS} ocupate={slots.occupied} animat />
               {isSoldOut && !isWaitlistFull && (
                 <p className={styles['e3-reg-soldout']} data-css={"e3-reg-soldout"}>
@@ -120,7 +119,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                   imediat ce se eliberează un loc.
                 </p>
               )}
-            </div>
+            </CutieLocuri>
 
             {showForm && (
               <FormularInscriere reg={reg} className={styles['e3-reg-form']} dataCss="e3-reg-form">
@@ -152,7 +151,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
 
             {phase === 'loading' && <PanouStare stare="asteapta" titlu={TEXT_INCARCARE} />}
 
-            {/* Succes: ai trecut linia. Bordura lime o spune. */}
+            {/* Succes: ai trecut linia. Conturul portocaliu o spune. */}
             {phase === 'success' && (
               <PanouStare
                 stare="reusit"

@@ -1,17 +1,13 @@
 /* Piesele comune ale înscrierii, pe pagina `/inscriere`, în fereastra ei și pe landing. */
 
-/* Formularul stă pe o cutie ridicată, deci câmpurile iau fundalul paginii. */
-.formular {
-  --field-bg: var(--color-bg);
-  border: 1px solid var(--color-border); background: var(--color-surface);
-}
+/* Locurile rămase și formularul: două cutii albe, una sub alta. */
+.formular { composes: cutie from '../../../shared/ui/Suprafete.module.css'; padding: clamp(var(--space-20), 4vw, var(--space-32)); border-radius: var(--radius-2xl); }
+.cutie-locuri { composes: cutie from '../../../shared/ui/Suprafete.module.css'; display: grid; gap: var(--space-12); padding: var(--space-20) clamp(var(--space-20), 4vw, var(--space-32)); border-radius: var(--radius-2xl); }
 
 .acord {
   min-height: 0; padding-block: 0;
-  font-size: var(--fs-md); color: var(--color-muted);
+  font-size: var(--fs-lg); color: var(--color-text-soft);
 }
-.acord input { width: 18px; height: 18px; margin-top: var(--space-2); }
-.acord input[aria-invalid='true'] { outline: 2px solid var(--color-danger); outline-offset: 2px; }
 
 .trimite { margin-top: var(--space-4); }
 
@@ -24,55 +20,48 @@
 .asteapta { gap: var(--space-24); padding: clamp(var(--space-48), 8vw, 80px) clamp(var(--space-20), 5vw, var(--space-40)); }
 .esuat { border-color: var(--color-danger); }
 .titlu {
-  font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.05;
-  letter-spacing: 0.02em; text-transform: uppercase; text-wrap: balance;
+  font: var(--display-weight) clamp(1.75rem, 4vw, 2.5rem)/1.15 var(--font-display);
+  letter-spacing: var(--display-spacing); text-wrap: balance;
 }
 .esuat .titlu { color: var(--color-danger); }
 .asteapta .titlu { font-size: var(--fs-5xl); color: var(--color-text-soft); }
-.mesaj { margin: 0; max-width: 380px; font-size: var(--fs-xl); line-height: 1.55; color: var(--color-muted); }
+.mesaj { margin: 0; max-width: 26rem; font-size: var(--fs-2xl); line-height: 1.5; color: var(--color-text-soft); text-wrap: pretty; }
 
 .bara-incarcare {
-  position: relative; overflow: hidden; width: min(220px, 70%); height: 6px;
+  position: relative; overflow: hidden; width: min(220px, 70%); height: 6px; border-radius: var(--radius-pill);
   background: var(--color-border);
 }
 .bara-incarcare::after {
-  content: ''; position: absolute; inset: 0; width: 40%;
+  content: ''; position: absolute; inset: 0; width: 40%; border-radius: inherit;
   background: var(--color-accent);
   animation: umple 1s var(--ease-out) infinite;
 }
 
 .bifa { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
-.bifa-inel { position: absolute; inset: 0; border: 2px solid var(--color-accent); animation: inel 1.6s ease-out 0.4s 3; }
+.bifa-inel { position: absolute; inset: 0; border: 2px solid var(--color-accent); border-radius: 50%; animation: inel 1.6s ease-out 0.4s 3; }
 .bifa-fundal, .semn-eroare {
-  width: 84px; height: 84px; display: grid; place-items: center;
+  width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%;
   animation: apare 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.bifa-fundal { background: var(--color-accent); }
+.bifa-fundal { background: var(--color-text); color: var(--color-accent); }
 .bifa-linie { stroke-dasharray: 40; stroke-dashoffset: 40; animation: deseneaza 0.5s ease-out 0.35s forwards; }
 .semn-eroare { background: var(--color-danger-soft); color: var(--color-danger); font-size: 38px; font-weight: 700; }
 
 .actiuni { display: flex; gap: var(--space-12); flex-wrap: wrap; justify-content: center; }
-/* Mai strânse decât butonul mic, ca cele două să încapă pe un rând la 390px. */
-.actiuni button { padding: var(--space-12) var(--space-20); font-size: var(--fs-lg); letter-spacing: 1px; }
-.reset {
-  padding: var(--space-12) var(--space-24);
-  font-size: var(--fs-sm); letter-spacing: 2px; text-transform: uppercase;
-}
-
 .locuri { display: flex; gap: var(--space-4); }
-.loc { height: 8px; flex: 1; background: var(--color-border); }
+.loc { height: 10px; flex: 1; border-radius: var(--radius-pill); background: var(--color-bg-deep); }
 .ocupat { background: var(--color-accent); }
 @supports (animation-timeline: view()) {
-  .in-lant {
+  @media (prefers-reduced-motion: no-preference) { .in-lant {
     animation: loc-ocupat linear both;
     animation-timeline: view(block);
     animation-range: entry 20% cover 40%;
     animation-delay: calc(var(--i, 0) * 18ms);
     transform-origin: 50% 100%;
-  }
+  } }
 }
 .antet-locuri { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-16); flex-wrap: wrap; }
-.eticheta-locuri { font-size: var(--fs-sm); font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--color-muted); }
+.eticheta-locuri { font-size: var(--fs-xl); font-weight: 600; color: var(--color-text-soft); }
 
 @keyframes inel { 0% { transform: scale(0.9); opacity: 0.7; } 100% { transform: scale(1.6); opacity: 0; } }
 @keyframes apare { 0% { transform: scale(0); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
