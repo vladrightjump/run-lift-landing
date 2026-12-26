@@ -79,11 +79,11 @@ export const ButonTrimite = ({ peListaDeAsteptare }: { peListaDeAsteptare: boole
 
 /**
  * Cât timp înscrierea e pe drum: o bară care se umple și se golește, nu un
- * cerc care se învârte. Pagina are colțuri drepte peste tot.
+ * cerc care se învârte.
  */
 const BaraIncarcare = () => <div className={styles['bara-incarcare']} data-css={"e3-progress-bar"} aria-hidden="true" />;
 
-/** Bifa de succes: pătratul care pulsează o dată, apoi linia care se desenează. */
+/** Bifa de succes: cercul care pulsează o dată, apoi linia care se desenează. */
 const BifaSucces = () => (
   <div className={styles.bifa}>
     <div className={styles['bifa-inel']} />
@@ -91,10 +91,10 @@ const BifaSucces = () => (
       <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
         <path
           d="M10 23 L19 32 L34 13"
-          stroke="var(--color-on-accent)"
+          stroke="currentColor"
           strokeWidth="5"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           className={styles['bifa-linie']}
         />
       </svg>
@@ -102,7 +102,7 @@ const BifaSucces = () => (
   </div>
 );
 
-/** Pătratul roșu cu „✕", pentru starea de eroare. */
+/** Cercul roșu cu „✕", pentru starea de eroare. */
 const IconEroare = () => <div className={styles['semn-eroare']}><span>✕</span></div>;
 
 /* ---------- Panoul care ia locul formularului ---------- */
@@ -159,7 +159,7 @@ export const ButonReset = ({ peListaDeAsteptare, onClick, className }: {
   onClick: () => void;
   className?: string;
 }) => (
-  <Button variant="ghost" className={[styles.reset, className].filter(Boolean).join(' ')} data-css="e3-ghost" onClick={onClick}>
+  <Button variant="ghost" className={className} data-css="e3-ghost" onClick={onClick}>
     {peListaDeAsteptare ? 'Adaugă altă persoană' : 'Înscrie altă persoană'}
   </Button>
 );
@@ -201,10 +201,13 @@ export const BaraLocuri = ({ total, ocupate, animat }: {
   </div>
 );
 
-/** Antetul barei de locuri: eticheta și contorul. */
-export const AntetLocuri = ({ children }: { children: ReactNode }) => (
-  <div className={styles['antet-locuri']}>
-    <span className={styles['eticheta-locuri']}>Locuri rămase</span>
+/** Cutia cu locurile rămase: eticheta, contorul, bara și explicația de sub ea. */
+export const CutieLocuri = ({ contor, children, dataCss }: { contor: ReactNode; children: ReactNode; dataCss?: string }) => (
+  <div className={styles['cutie-locuri']} data-css={dataCss}>
+    <div className={styles['antet-locuri']}>
+      <span className={styles['eticheta-locuri']}>Locuri rămase</span>
+      {contor}
+    </div>
     {children}
   </div>
 );

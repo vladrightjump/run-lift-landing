@@ -1,4 +1,3 @@
-import shared3 from './LandingStyles.module.css';
 import shared1 from '../../../shared/ui/PublicLayout.module.css';
 import comun from '../../../shared/ui/Ascuns.module.css';
 import styles from './ParticipantsSection.module.css';
@@ -35,7 +34,7 @@ export const ParticipantsSection = ({ stats, canSignUp = true, signupHref = '#in
       <div className={shared1['e3-wrap']} data-css={"e3-wrap"}>
         <SectionHead num={num}>Cine vine</SectionHead>
         <div className={styles['e3-people-head']} data-css={"e3-people-head"}>
-          <span className={shared3['e3-label']} data-css={"e3-label"}>Participanți înscriși</span>
+          <span className={shared1['e3-label']} data-css={"e3-label"}>Participanți înscriși</span>
           <span className={shared1['e3-num'] + ' ' + styles['e3-people-count']} data-css={"e3-num e3-people-count"}>
             {countShown ?? '–'} / {TOTAL_SLOTS}
           </span>
@@ -81,7 +80,7 @@ export const ParticipantsSection = ({ stats, canSignUp = true, signupHref = '#in
         )}
         {waitlistCount > 0 && (
           <div className={styles['e3-people-head'] + ' ' + styles['e3-people-wait']} data-css={"e3-people-head e3-people-wait"}>
-            <span className={shared3['e3-label']} data-css={"e3-label"}>Pe lista de așteptare</span>
+            <span className={shared1['e3-label']} data-css={"e3-label"}>Pe lista de așteptare</span>
             <span className={shared1['e3-num'] + ' ' + styles['e3-people-count']} data-css={"e3-num e3-people-count"}>{waitlistCount}</span>
           </div>
         )}

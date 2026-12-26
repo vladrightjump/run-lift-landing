@@ -11,12 +11,12 @@ import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistra
 import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
 import {
   ActiuniSucces,
-  AntetLocuri,
   BaraLocuri,
   BifaAcord,
   ButonReincearca,
   ButonReset,
   ButonTrimite,
+  CutieLocuri,
   LinkContact,
   PanouStare,
   TEXT_EROARE_MESAJ,
@@ -79,14 +79,12 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
   const rd = useSuccessRedirect({ active: phase === 'success', enabled: redirect && !spreCont });
 
   return (
-    <div>
-      {/* Locuri rămase — lipit peste formular, ca pe landing */}
-      <div className={styles.locuri}>
-        <AntetLocuri>
-          <span className={slots.remaining <= 3 ? `${styles.ramase} ${styles.putine}` : styles.ramase}>
-            {stats ? slots.remaining : '–'} / {TOTAL_SLOTS}
-          </span>
-        </AntetLocuri>
+    <div className={styles.coloana}>
+      <CutieLocuri contor={
+        <span className={slots.remaining <= 3 ? `${styles.ramase} ${styles.putine}` : styles.ramase}>
+          {stats ? slots.remaining : '–'} / {TOTAL_SLOTS}
+        </span>
+      }>
         <BaraLocuri total={TOTAL_SLOTS} ocupate={slots.occupied} animat={false} />
         {isSoldOut && !isWaitlistFull && (
           <p className={styles.epuizat}>
@@ -94,7 +92,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
             ({waitlistLeft} {waitlistLeft === 1 ? 'loc' : 'locuri'} rămase).
           </p>
         )}
-      </div>
+      </CutieLocuri>
 
       {showForm && (
         <FormularInscriere reg={reg} className={styles.formular}>

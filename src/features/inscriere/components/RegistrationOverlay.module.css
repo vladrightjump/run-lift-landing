@@ -1,19 +1,15 @@
-/* Fereastra de înscriere peste landing. */
+/* Fereastra de înscriere peste landing: o foaie cu fondul paginii, iar pe ea cutiile formularului. */
 .fundal {
   position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; align-items: flex-start;
-  overflow-y: auto; padding: clamp(var(--space-12), 4vw, var(--space-40));
-  background: rgba(12,14,10,0.72); backdrop-filter: blur(3px);
-  animation: urca var(--dur) ease-out;
+  overflow-y: auto; padding: clamp(var(--space-10), 4vw, var(--space-40)); background: var(--color-scrim);
+  animation: apare var(--dur) ease-out;
 }
-.cutie { width: 100%; max-width: 560px; display: grid; }
-.antet {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16);
-  padding: var(--space-16) var(--space-20); background: var(--color-bg);
-  border: 1px solid var(--color-border); border-bottom: none;
-}
+.cutie { display: grid; box-sizing: border-box; width: 100%; max-width: 580px; padding: var(--space-10); border-radius: calc(var(--radius-2xl) + var(--space-10)); background: var(--color-bg); box-shadow: var(--shadow-overlay); animation: urca var(--dur-slow) var(--ease-out); }
+.antet { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-10) var(--space-6) var(--space-16) clamp(var(--space-10), 3vw, var(--space-20)); }
 .titluri { display: grid; gap: var(--space-4); }
-.titlu { font-family: var(--font-display); font-size: var(--fs-6xl); text-transform: uppercase; letter-spacing: 1px; }
-.detalii { font-size: var(--fs-sm); color: var(--color-muted); }
-.inchide { font-size: var(--fs-xl); font-weight: 400; line-height: 1; }
+.titlu { font: var(--display-weight) clamp(1.75rem, 5vw, 2.25rem)/1.1 var(--font-display); letter-spacing: var(--display-spacing); }
+.detalii { color: var(--color-muted); font-size: var(--fs-lg); }
+.inchide { flex: none; width: 48px; height: 48px; padding: 0; font-size: var(--fs-xl); line-height: 1; }
 
-@keyframes urca { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes apare { from { opacity: 0; } }
+@keyframes urca { from { transform: translateY(14px); } }

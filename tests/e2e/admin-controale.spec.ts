@@ -482,7 +482,7 @@ test.describe('alegeri și feedback', () => {
 });
 
 test.describe('pagina publică', () => {
-  // Valorile de pe `main` înainte de schimbare. Stratul adminului stă sub
+  // Valorile temei „linii" de pe site. Stratul adminului stă sub
   // `.admin-app`, deci formularul public trebuie să iasă identic. Fără
   // înălțimi: ele depind de metricile fontului pe fiecare sistem (pe Linux,
   // în CI, câmpul are 45 px, nu 46), iar culorile, fontul și raza sînt cele
@@ -508,16 +508,16 @@ test.describe('pagina publică', () => {
         };
       });
     expect(await citeste('form input[type="tel"]')).toEqual({
-      fundal: 'rgb(18, 20, 16)',
-      margine: 'rgb(42, 46, 37)',
+      fundal: 'rgb(255, 255, 255)',
+      margine: 'rgb(134, 140, 146)',
       font: '16px',
-      raza: '0px',
-      schema: 'normal',
+      raza: '12px',
+      schema: 'light',
     });
     expect(await citeste('form button[type="submit"]')).toMatchObject({
-      fundal: 'rgb(201, 242, 75)',
+      fundal: 'rgb(255, 78, 23)',
       font: '20px',
-      raza: '0px',
+      raza: '999px',
     });
   });
 });

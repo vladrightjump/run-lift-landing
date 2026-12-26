@@ -77,9 +77,8 @@ const abateri = (cauta: (css: string) => string[], fara: string[]): Record<strin
     [...stiluri].filter(([f]) => !fara.includes(f)).map(([f, css]) => [f, cauta(css)] as const).filter(([, g]) => g.length)
   );
 
-/** Două umbre orientate după locul lor. */
+/** O umbră orientată după locul ei. */
 const UMBRE_UNICE = {
-  'features/landing/components/TopBar.module.css': ['0 10px 30px rgba(0,0,0,0.5)'],
   'features/reels/components/ReelsRail.module.css': ['0 24px 48px -12px rgba(10, 14, 8, 0.7)'],
 };
 
@@ -90,17 +89,15 @@ const PRAGURI_UNICE = {
   'features/antrenament/components/OnlineProgramReader.module.css': ['400px'],
   'features/giveaway/pages/GiveawayPage.module.css': ['860px'],
   'features/landing/components/SiteNav.module.css': ['960px', '360px'],
-  'features/landing/components/Landing.module.css': ['360px'],
-  'features/landing/components/TopBar.module.css': ['360px', '515px'],
+  'features/landing/components/TopBar.module.css': ['360px'],
   'shared/ui/EditorialPageBlock.module.css': ['410px'],
   'shared/ui/OnlineTrainingSection.module.css': ['560px'],
 };
 
-/** Nuanțe folosite o singură dată: treptele de gri ale graficelor și lumina de pe paginile evenimentului. */
+/** Nuanțe folosite o singură dată: treptele de gri ale graficelor și lumina blocurilor editoriale. */
 const CULORI_UNICE = {
   // Fazele somnului și treptele efortului: culori de date, folosite numai în graficele tabului.
   'features/sanatate/components/TabSanatate.module.css': ['#5b636b', '#6d757d', '#b9bec4'],
-  'features/trial/components/TrialTraining.module.css': ['#c7e78e', '#d6efa9', '#e5ffb9'],
   'shared/ui/EditorialPageBlock.module.css': ['#354410', '#4a5a22'],
 };
 
