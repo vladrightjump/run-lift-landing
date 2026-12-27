@@ -40,9 +40,9 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 [Migrarea supabase-migration-gym-staff](supabase/sql/supabase-migration-gym-staff.sql) creează `public.gym_staff` și înlocuiește politicile prin care orice cont Supabase Auth citea și schimba `members` și `payments`. Cheia publică pierde și drepturile directe pe cele două tabele și pe `monthly_summary`. Botul și `/admin` nu se schimbă.
 
-**La aplicare:** cele două conturi de test ale gym-app au fost șterse întâi, deci în listă au intrat numai cele două conturi ale organizatorilor. Înaintea ei, `gym_staff_copie_siguranta` a copiat în schema `gym_staff_copie_20261225` tabelele `members` (43 de rânduri) și `payments` (16), politicile și drepturile vechi. Schema nu e expusă și o citește numai proprietarul bazei. Nu ține loc de [copia bazei](GHID-COPIE-BAZA.md).
+**La aplicare:** cele două conturi de test ale gym-app au fost șterse întâi, deci în listă au intrat numai cele două conturi ale organizatorilor. Înaintea ei, `gym_staff_copie_siguranta` a copiat în schema `gym_staff_copie_20261225` tabelele `members` (43 de rânduri) și `payments` (16), politicile și drepturile vechi. Copia a fost ștearsă pe 27 decembrie 2026, cu acordul organizatorului, prin `gym_staff_sterge_copia`, după ce s-a verificat că e identică cu originalele. O copie întreagă a bazei se face după [ghid](GHID-COPIE-BAZA.md).
 
-**Verificat după aplicare:** cele două conturi citesc și pot schimba tot, un cont din afara listei nu vede nimic, cheia publică primește 401 pe ambele tabele și pe `monthly_summary`, iar datele sunt identice cu copia. `get_advisors`: nicio clasă nouă.
+**Verificat după aplicare:** cele două conturi citesc și pot schimba tot, un cont din afara listei nu vede nimic, cheia publică primește 401 pe ambele tabele și pe `monthly_summary`, iar datele erau identice cu copia. `get_advisors`: nicio clasă nouă.
 
 **Un cont nou:** `insert into public.gym_staff (user_id) select id from auth.users where email = '…';`. Scoaterea: `delete` din același tabel.
 
