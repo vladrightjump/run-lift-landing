@@ -95,7 +95,7 @@ begin
     from public.training_sessions s, public.members m where s.id=ask.session_id and m.id=ask.member_id);
 end $$;
 
--- `open` e ultimul antrenament la care omul a fost întrebat, cât se mai poate răspunde.
+-- `open` e ultimul antrenament la care omul a fost întrebat, cât se mai poate răspunde. Întâi cele fără notare.
 create or replace function runlift.account_training_feedback(p_member uuid, p_in_group boolean)
 returns jsonb language sql stable security definer set search_path to '' as $$
   select jsonb_build_object(
@@ -103,7 +103,7 @@ returns jsonb language sql stable security definer set search_path to '' as $$
       from runlift.training_asks k join public.training_sessions s on s.id=k.session_id
       left join runlift.training_ratings r on r.session_id=s.id and r.member_id=p_member
       where p_in_group and k.member_id=p_member and s.status<>'cancelled' and runlift.training_open(s.session_date,s.starts_at)
-      order by s.session_date desc limit 1),
+      order by (r.effort is null) desc, s.session_date desc limit 1),
     'notes',coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at desc) from (
       select t.id, s.session_date as date, t.text, t.created_at, t.reply, t.reply_by, t.replied_at
       from runlift.training_notes t join public.training_sessions s on s.id=t.session_id
@@ -184,7 +184,8 @@ begin
   if position('runlift.training_asks' in body) = 0 then
     if (length(body)-length(replace(body,loc,'')))/length(loc) <> 1 then raise exception 'corp neasteptat: admin_sala_uneste'; end if;
     execute replace(body,loc,'insert into runlift.training_asks(session_id,member_id,asked_at,told_at)
-    select session_id,p_pastrat,asked_at,told_at from runlift.training_asks where member_id=p_eliminat on conflict do nothing;
+    select session_id,p_pastrat,asked_at,told_at from runlift.training_asks where member_id=p_eliminat
+    on conflict (session_id,member_id) do update set told_at=coalesce(training_asks.told_at,excluded.told_at);
   insert into runlift.training_ask_people(member_id) select p_pastrat from runlift.training_ask_people where member_id=p_eliminat on conflict do nothing;
   '||loc);
   end if;

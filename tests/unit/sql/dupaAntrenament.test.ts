@@ -214,10 +214,12 @@ it('la unirea a doi membri, notările și notele trec la cel păstrat', async ()
   const [ana, ion] = [await memberId(ANA), await memberId(ION)];
   await db.query(`update runlift.training_notes set reply='Răspuns', reply_by='Vlad', replied_at=now() where text='la fel' and member_id=$1`, [ion]);
   await db.query('update public.members set telegram_user_id=null where id=$1', [ion]);
-  await db.query('delete from runlift.training_asks where member_id=$1', [ana]);
+  await db.query('update runlift.training_asks set told_at=now() where member_id=$1', [ion]);
   await automat(true, [ion]);
   await cheama('admin_sala_uneste($1,$2,$3)', [ADMIN_TOKEN, ana, ion]);
   expect(await cheamaIn('admin_training_asks($1)')).toMatchObject({ picked: [ana], trainings: [{ asked: [ana] }] });
+  // Mesajul primit de cel eliminat nu mai pleacă încă o dată la același om.
+  expect((await db.query('select told_at from runlift.training_asks where session_id=$1', [AZI])).rows).toEqual([{ told_at: expect.any(Date) }]);
   const [zi] = await admin();
   expect(zi.ratings).toMatchObject([{ member_id: ana, effort: 2 }]);
   expect(zi.notes.map((n: { text: string; name: string }) => [n.name, n.text])).toEqual([['Ana Pop', 'doar Ion'], ['Ana Pop', 'la fel']]);

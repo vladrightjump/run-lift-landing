@@ -30,7 +30,7 @@ export function IntreabaOamenii() {
     : <p role="status">Se încarcă setările…</p>;
   const ajunge = date.people.filter((o) => o.telegram || o.account).length;
   return <>
-    {!date.bot_on && <div className={adminStyles['admin-banner']}><p>Botul e oprit din „Setări bot”, deci nu trimite nimic. Întrebările se văd doar în cont.</p></div>}
+    {!date.bot_on && <div className={adminStyles['admin-banner']}><p>Botul e oprit din „Setări bot”, deci nu întreabă singur și nu trimite mesaje. Pe cine întrebi tu acum vede întrebarea doar în cont.</p></div>}
     <p>Întrebarea poate ajunge la {ajunge} din {date.people.length} membri. Ceilalți trebuie să deschidă o dată botul sau să-și facă un cont legat de grup.</p>
     <Automat date={date} dupa={reincarca} />
     <article className={styles.om}>
@@ -41,11 +41,11 @@ export function IntreabaOamenii() {
   </>;
 }
 
-function Bife({ oameni, bifati, onSchimba, blocat }: { oameni: Om[]; bifati: string[]; onSchimba: (id: string) => void; blocat?: (om: Om) => string | undefined }) {
+function Bife({ oameni, bifati, onSchimba, ocupat, blocat }: { oameni: Om[]; bifati: string[]; onSchimba: (id: string) => void; ocupat: boolean; blocat?: (om: Om) => string | undefined }) {
   return <ul className={styles.bife}>{oameni.map((om) => {
     const motiv = blocat?.(om);
     return <li key={om.id}><label>
-      <input type="checkbox" checked={bifati.includes(om.id)} disabled={!!motiv} onChange={() => onSchimba(om.id)} />
+      <input type="checkbox" checked={bifati.includes(om.id)} disabled={ocupat || !!motiv} onChange={() => onSchimba(om.id)} />
       <span>{om.name} <small>{motiv ?? cale(om)}</small></span>
     </label></li>;
   })}</ul>;
@@ -78,17 +78,19 @@ function Automat({ date, dupa }: { date: Intrebari; dupa: () => Promise<unknown>
   const { ocupat, problema, salveaza } = useSalvare(salveazaAutomat, dupa);
   // Ce a schimbat organizatorul; reîncărcarea automată nu-i șterge alegerea.
   const [ciorna, setCiorna] = useState<{ mod: Mod; bifati: string[] }>();
-  const { mod, bifati } = ciorna ?? { mod: !date.auto ? 'oprit' : date.everyone ? 'toti' : 'alesi', bifati: date.picked } as const;
+  const mod = ciorna?.mod ?? (!date.auto ? 'oprit' : date.everyone ? 'toti' : 'alesi');
+  // Cine a plecat din grup nu mai apare în listă, deci nici nu se mai numără.
+  const bifati = (ciorna?.bifati ?? date.picked).filter((id) => date.people.some((o) => o.id === id));
   const nimeni = mod === 'alesi' && !bifati.length;
   const trimite = async () => {
-    if (await salveaza(mod === 'oprit' ? 'Botul nu mai întreabă singur.' : 'Salvat. Botul întreabă după următorul antrenament.',
+    if (await salveaza(mod === 'oprit' ? 'Botul nu mai întreabă singur.' : 'Salvat. Dacă un antrenament abia s-a terminat, întrebarea pleacă acum.',
       mod !== 'oprit', mod === 'alesi' ? bifati : null)) setCiorna(undefined);
   };
   return <article className={styles.om}>
     <h3>Întreabă automat</h3>
     <GrupRadio eticheta="Pe cine întreabă botul după fiecare antrenament" valoare={mod} optiuni={MODURI} dezactivat={ocupat}
-      onSchimba={(nou) => setCiorna({ mod: nou, bifati: [...bifati] })} />
-    {mod === 'alesi' && <Bife oameni={date.people} bifati={bifati} onSchimba={(id) => setCiorna({ mod, bifati: comuta(bifati, id) })} />}
+      onSchimba={(nou) => setCiorna({ mod: nou, bifati })} />
+    {mod === 'alesi' && <Bife oameni={date.people} bifati={bifati} ocupat={ocupat} onSchimba={(id) => setCiorna({ mod, bifati: comuta(bifati, id) })} />}
     {problema && <p role="alert">{problema}</p>}
     {ciorna && <div className={styles.actiuni}>
       <Button compact data-css="admin-btn-accent" disabled={ocupat || nimeni} onClick={() => void trimite()}>
@@ -111,7 +113,7 @@ function LaAntrenament({ antrenament: a, oameni, dupa }: { antrenament: Intrebar
   return <section aria-label={`${ziuaSaptamanii(a.date)}, ${ziScurta(a.date)}`} className={styles.antrenament}>
     <h4>{ziuaSaptamanii(a.date)}, {ziScurta(a.date)}, {a.starts_at}</h4>
     {!veniti.length && <p>Nimeni nu a apăsat „Vin” la antrenamentul acesta.</p>}
-    <Bife oameni={veniti} bifati={bifati} onSchimba={(id) => setAlesi(comuta(bifati, id))}
+    <Bife oameni={veniti} bifati={bifati} ocupat={ocupat} onSchimba={(id) => setAlesi(comuta(bifati, id))}
       blocat={(o) => a.asked.includes(o.id) ? 'întrebat deja' : o.telegram || o.account ? undefined : cale(o)} />
     {problema && <p role="alert">{problema}</p>}
     {liberi.length > 0 && <div className={styles.actiuni}>

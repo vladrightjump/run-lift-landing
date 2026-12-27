@@ -64,7 +64,7 @@ function randeazaIntrebari(start: Intrebari | null) {
   let date = start;
   const cereri: [string, Record<string, unknown>][] = [];
   const control = { refuza: '' };
-  const scrie = (nume: string, schimba: (c: Record<string, never>) => Partial<Intrebari>) => rpcHandler(nume, async ({ request }) => {
+  const salveaza = (nume: string, schimba: (c: Record<string, never>) => Partial<Intrebari>) => rpcHandler(nume, async ({ request }) => {
     const { p_token: _, ...cerere } = await request.json() as Record<string, never>;
     cereri.push([nume, cerere]);
     if (control.refuza) return HttpResponse.json({ message: control.refuza }, { status: 400 });
@@ -73,12 +73,12 @@ function randeazaIntrebari(start: Intrebari | null) {
   });
   server.use(
     rpcHandler('admin_training_asks', () => date ? HttpResponse.json(date) : HttpResponse.json({ message: 'x' }, { status: 500 })),
-    scrie('admin_training_auto', (c) => ({ auto: c.p_on, everyone: c.p_members === null, picked: c.p_members ?? date!.picked })),
-    scrie('admin_ask_training', (c) => ({ trainings: date!.trainings.map((a) => ({ ...a, asked: [...a.asked, ...c.p_members as string[]] })) })));
+    salveaza('admin_training_auto', (c) => ({ auto: c.p_on, everyone: c.p_members === null, picked: c.p_members ?? date!.picked })),
+    salveaza('admin_ask_training', (c) => ({ trainings: date!.trainings.map((a) => ({ ...a, asked: [...a.asked, ...c.p_members as string[]] })) })));
   randeaza([]);
   return { cereri, control };
 }
-const bifa = (nume: RegExp, unde: ReturnType<typeof within> | typeof screen = screen) => unde.getByRole<HTMLInputElement>('checkbox', { name: nume });
+const bifa = (nume: RegExp, unde: Pick<typeof screen, 'getByRole'> = screen) => unde.getByRole<HTMLInputElement>('checkbox', { name: nume });
 
 it('întrebarea automată merge la nimeni, la toți sau doar la cei bifați', async () => {
   const { cereri } = randeazaIntrebari(intrebari({ auto: false, everyone: true, picked: [], trainings: [] }));
