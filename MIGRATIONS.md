@@ -50,7 +50,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
-## Oamenii: participanții legați de grup — 27 decembrie 2026 (NEAPLICATĂ)
+## Oamenii: participanții legați de grup — 27 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-oameni](supabase/sql/supabase-migration-oameni.sql) adaugă tabelul `runlift.registration_members` (înscrierea și membrul de care a legat-o organizatorul) și trei funcții care cer sesiune de admin: `admin_oameni(uuid)` citește, `admin_leaga_inscrieri(uuid, uuid[], uuid)` leagă, `admin_dezleaga_inscrieri(uuid, uuid[], uuid)` dezleagă. Recreează `admin_sala_uneste`, ca unirea a doi membri să mute și legăturile. Nu schimbă nicio înscriere și niciun membru.
 
