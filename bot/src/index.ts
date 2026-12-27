@@ -170,7 +170,7 @@ if (schedulerEnabled()) cron.schedule(
         void prepareTrainingLink();
         void trainingMessages();
         void eventInGroup.tick(process.env.TELEGRAM_GROUP_CHAT_ID, hhmm);
-        void trainingFeedback.ask(process.env.TELEGRAM_GROUP_CHAT_ID);
+        void trainingFeedback.ask();
         const donationStarted = performance.now();
         void donationReminders(process.env.TELEGRAM_GROUP_CHAT_ID)
           .catch(error => unreportedFailure('donations.worker', donationStarted, error));

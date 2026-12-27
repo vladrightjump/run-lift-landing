@@ -375,6 +375,7 @@ export function adminPreviewData(now = Date.now()): Record<string, unknown> {
     admin_trial_data: null,
     admin_goals: [],
     admin_training_feedback: [],
+    admin_training_asks: { auto: false, everyone: true, picked: [], bot_on: true, people: [], trainings: [] },
     admin_oameni: { inscrieri: [], zile_grup: [] },
     admin_leaga_inscrieri: null,
     admin_dezleaga_inscrieri: null,

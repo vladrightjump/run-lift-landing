@@ -18,7 +18,7 @@ const REFUZURI = {
 };
 const zi = (data: string) => `${ziuaSaptamanii(data)}, ${ziScurta(data)}`;
 
-/** Aceeași întrebare ca în grup, cu nota pentru antrenor și răspunsurile primite. */
+/** Aceeași întrebare ca în mesajul privat al botului, cu nota pentru antrenor și răspunsurile primite. */
 export function DupaAntrenament({ sursa, feedback: { open, notes }, acum }: { sursa: Panou; feedback: TrainingFeedback; acum: number }) {
   // Antrenamentul pentru care s-a deschis formularul: cel din panou se poate schimba cât scrie omul.
   const [scrie, setScrie] = useState<{ session: string; date: string }>();
