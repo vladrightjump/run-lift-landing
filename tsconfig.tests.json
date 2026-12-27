@@ -1,4 +1,8 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // TypeScript 7 nu mai încarcă singur `@types/*`: testele și scripturile cer Node pe nume.
+    "types": ["node"]
+  },
   "include": ["src", "tests", "scripts"]
 }
