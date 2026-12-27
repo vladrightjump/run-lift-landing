@@ -323,8 +323,7 @@ Cine apasă **Scrie-i antrenorului** îți lasă o notă în privat. O primesc t
 sub ea și scrie: următorul tău mesaj pleacă la membru, cu prenumele tău. Contează primul răspuns, iar corecturile
 se fac din admin și nu mai trimit un mesaj. Notele fără răspuns apar în **Acum → De rezolvat**.
 
-**Înainte s-o pornești prima dată**, politica de confidențialitate de pe site trebuie să spună că notările și notele
-de după antrenament se salvează cu nume. Textul de acum vorbește doar despre feedbackul fără nume.
+Politica de confidențialitate de pe site spune că notările și notele de după antrenament le văd organizatorii, cu nume.
 
 ## Când ceva nu merge
 

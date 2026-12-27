@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from '../../shared/lib/config';
  * se schimbă și rândul de aici, împreună cu `VERSIUNE`. Datele de la ceas au și un acord separat,
  * în `sanatate/components/Conectare.tsx`: cele două texte numesc aceleași date.
  */
-export const VERSIUNE = { iso: '2026-12-25', text: '25 decembrie 2026' };
+export const VERSIUNE = { iso: '2026-12-27', text: '27 decembrie 2026' };
 
 /** Datele pe care operatorul le-a aprobat pentru pagina publică. */
 export const OPERATOR = {
