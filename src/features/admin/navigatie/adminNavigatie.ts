@@ -117,6 +117,14 @@ export const ZONE: ZonaRegistru[] = [
         ],
       },
       {
+        cheie: 'oameni',
+        eticheta: 'Oameni',
+        ecrane: [{
+          cheie: 'oameni', eticheta: 'Oameni',
+          descriere: 'Cine vine la evenimente și cine e în grup, legați între ei, cu zilele lor de naștere',
+        }],
+      },
+      {
         cheie: 'donatii',
         eticheta: 'Donații',
         ecrane: [{
