@@ -201,14 +201,14 @@ end $$;
 
 -- ── În cont ───────────────────────────────────────────────────────────────────
 
--- `open` e ultimul antrenament cu „Vin”, cât se mai poate răspunde.
+-- `open` e ultimul antrenament cu „Vin”, cât se mai poate răspunde și cât întrebarea e pornită.
 create or replace function runlift.account_training_feedback(p_member uuid, p_in_group boolean)
 returns jsonb language sql stable security definer set search_path to '' as $$
   select jsonb_build_object(
     'open',(select jsonb_build_object('session',s.id,'date',s.session_date,'effort',r.effort)
       from public.training_sessions s join public.attendance a on a.session_id=s.id and a.member_id=p_member and a.response='yes'
       left join runlift.training_ratings r on r.session_id=s.id and r.member_id=p_member
-      where p_in_group and s.status<>'cancelled' and s.session_date>=runlift.sala_azi()-3
+      where p_in_group and exists(select from public.bot_config c where c.id=1 and c.training_feedback) and s.status<>'cancelled' and s.session_date>=runlift.sala_azi()-3
         and now() between runlift.training_start(s.session_date,s.starts_at) and runlift.training_start(s.session_date,s.starts_at)+interval '48 hours'
       order by s.session_date desc limit 1),
     'notes',coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at desc) from (
@@ -231,6 +231,7 @@ grant execute on function runlift.admin_training_feedback(uuid), runlift.admin_n
 
 -- ── Schimbările din funcțiile existente ───────────────────────────────────────
 
+-- Locurile sunt altele decât la migrările dinainte, ca acelea să se poată rula din nou.
 -- Fiecare loc trebuie să apară exact o dată; altfel migrarea se oprește fără să schimbe nimic.
 do $$
 declare
@@ -238,15 +239,15 @@ declare
   body text;
 begin
   for change in select * from (values
-    ('runlift.account_dashboard(uuid,text,jsonb)', 'elsif p_action=''dash_messages'' then',
+    ('runlift.account_dashboard(uuid,text,jsonb)', 'elsif p_action=''dash_unlink'' then',
       'elsif p_action=''dash_training'' then
     if not in_group or board.member_id is null then raise exception ''group_required''; end if;
     if runlift.save_training_answer(board.member_id,(p_data->>''session'')::uuid,(p_data->>''effort'')::integer,p_data->>''note'')<>''saved'' then
       raise exception ''training_closed''; end if;
-  elsif p_action=''dash_messages'' then'),
-    ('runlift.account_dashboard(uuid,text,jsonb)', '''goal'',board.monthly_goal,',
+  elsif p_action=''dash_unlink'' then'),
+    ('runlift.account_dashboard(uuid,text,jsonb)', '''event'',event,',
       '''feedback'',runlift.account_training_feedback(board.member_id,in_group),
-    ''goal'',board.monthly_goal,'),
+    ''event'',event,'),
     -- Lipsa cheii păstrează setarea: un admin deschis dinainte nu trimite câmpul.
     ('runlift.admin_sala_salveaza_config(uuid,jsonb)', 'private_reminder_minutes=coalesce((p_config->>''private_reminder_minutes'')::integer,private_reminder_minutes)',
       'private_reminder_minutes=coalesce((p_config->>''private_reminder_minutes'')::integer,private_reminder_minutes),

@@ -3,6 +3,7 @@ import type { Panou } from '../data/usePanou';
 import type { Progres } from '../../../shared/lib/prezente';
 import { CardProgres } from './CardProgres';
 import { CineVine } from './CineVine';
+import { DupaAntrenament } from './DupaAntrenament';
 import { Evenimente } from './Evenimente';
 import { Feedback } from './Feedback';
 import { ListaAntrenamente } from './ListaAntrenamente';
@@ -28,6 +29,7 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
     <div className={kit.coloana}>
       {!inGrup && <PrimulAntrenament member={member} cereGrup={cereGrup} />}
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
+      {panou?.feedback && <DupaAntrenament sursa={sursa} feedback={panou.feedback} acum={acum} />}
       {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} conectare={!inGrup || !urmator} />}
       <div className={styles.pereche}>
         {panou ? <ObiectiveleMele sursa={sursa} lista={panou.goals} acum={acum} /> : !inGrup && <StareaPanoului sursa={sursa} />}

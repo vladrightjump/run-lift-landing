@@ -1,5 +1,6 @@
+import type { AntrenamentNotat } from '../../../src/features/admin/zones/antrenamente/dupaAntrenamentApi';
 import type { OmCuObiective } from '../../../src/features/admin/zones/antrenamente/obiectiveApi';
-import type { Dashboard, Goal } from '../../../src/shared/lib/member';
+import type { Dashboard, Goal, TrainingNote } from '../../../src/shared/lib/member';
 
 export const session = {
   user: {id:'member-a',email:'ana@example.com'}, access_token:'example-access', refresh_token:'example-refresh',
@@ -21,6 +22,14 @@ export const obiectiv = (id: string, text: string, rest: Partial<Goal> = {}): Go
 export const omCuObiective = (goals: Goal[], rest: Partial<OmCuObiective> = {}): OmCuObiective => ({
   person: 'ana', name: 'Ana Popescu', username: null, member_id: null, came: null,
   goals: goals.map((g) => ({ created_at: '2026-10-01T09:00:00Z', ...g })), ...rest,
+});
+export const nota = (id: string, text: string, rest: Partial<TrainingNote> = {}): TrainingNote => ({
+  id, date: '2026-10-06', text, created_at: '2026-10-06T07:00:00Z', reply: null, reply_by: null, replied_at: null, ...rest,
+});
+export const antrenamentNotat = (rest: Partial<AntrenamentNotat> = {}): AntrenamentNotat => ({
+  id: 's1', date: '2026-10-06', starts_at: '06:10', came: 12,
+  ratings: [{ member_id: 'ana', name: 'Ana Popescu', effort: 3 }, { member_id: 'ion', name: 'Ion Rusu', effort: 2 }],
+  notes: [{ ...nota('n1', 'Mă doare genunchiul la fandări'), member_id: 'ana', name: 'Ana Popescu' }], ...rest,
 });
 export const panou = (rest: Partial<Dashboard> = {}): Dashboard => ({
   user_id: session.user.id, linked: false, left_group: false, telegram_name: null, member_status: null, messages: null, member_since: '2026-07-21',

@@ -142,6 +142,15 @@ export const ZONE: ZonaRegistru[] = [
         }],
       },
       {
+        cheie: 'dupa-antrenament',
+        eticheta: 'După antrenament',
+        ecrane: [{
+          cheie: 'grup-dupa',
+          eticheta: 'După antrenament',
+          descriere: 'Cât de greu a fost pentru fiecare și notele la care puteți răspunde',
+        }],
+      },
+      {
         cheie: 'realizari',
         eticheta: 'Realizări',
         ecrane: [{

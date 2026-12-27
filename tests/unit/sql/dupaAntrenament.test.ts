@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { ADMIN_TOKEN, caRol, porneste, reseteaza, type BazaTest } from './db';
 
@@ -126,8 +128,10 @@ it('în cont: notează ultimul antrenament, scrie o notă și vede răspunsul', 
   await raspunsAdmin(dupa.feedback.notes[0].id, null, 'Bravo');
   expect((await cont(token)).feedback.notes).toMatchObject([{ reply: 'Bravo', reply_by: 'Operator' }]);
   await expect(cont(token, 'dash_training', { session: VECHI, effort: 2 })).rejects.toThrow('training_closed');
-  await db.exec(`update public.attendance set response='no'`);
-  expect((await cont(token)).feedback.open).toBeNull();
+  for (const inchide of ["update public.bot_config set training_feedback=false", "update public.bot_config set training_feedback=true; update public.attendance set response='no'"]) {
+    await db.exec(inchide);
+    expect((await cont(token)).feedback.open).toBeNull();
+  }
 });
 
 it('la unirea a doi membri, notările și notele trec la cel păstrat', async () => {
@@ -152,4 +156,14 @@ it('comutatorul se salvează, iar un admin deschis dinainte nu îl oprește', as
   const { training_feedback: _, ...vechi } = config;
   await salveaza(vechi);
   expect(await pornit()).toBe(true);
+});
+
+it('a doua rulare a migrării nu schimbă nimic', async () => {
+  const corpuri = async () => (await db.query(`select p.oid::regprocedure::text f, md5(p.prosrc) h from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='runlift' order by 1`)).rows;
+  await raspunde(ANA, 3, 'rămâne');
+  const inainte = await corpuri();
+  await db.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-dupa-antrenament.sql'), 'utf8'));
+  expect(await corpuri()).toEqual(inainte);
+  expect((await admin())[0]).toMatchObject({ ratings: [{ effort: 3 }], notes: [{ text: 'rămâne' }] });
 });

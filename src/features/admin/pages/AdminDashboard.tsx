@@ -31,6 +31,7 @@ import { EcranMembri } from '../zones/antrenamente/EcranMembri';
 import { EcranOameni } from '../zones/antrenamente/oameni/EcranOameni';
 import { EcranDonatii } from '../zones/antrenamente/EcranDonatii';
 import { EcranObiective } from '../zones/antrenamente/EcranObiective';
+import { EcranDupaAntrenament } from '../zones/antrenamente/EcranDupaAntrenament';
 import { EcranRealizari } from '../zones/antrenamente/EcranRealizari';
 import { EcranFeedback } from '../zones/antrenamente/EcranFeedback';
 import { EcranAnaliza } from '../zones/antrenamente/EcranAnaliza';
@@ -181,6 +182,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
     oameni: null,
     'grup-donatii': null,
     'grup-obiective': null,
+    'grup-dupa': null,
     'grup-realizari': null,
     'grup-feedback': null,
     'grup-probe': null,
@@ -307,6 +309,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
         {tab === 'oameni' && <EcranOameni />}
         {tab === 'grup-donatii' && <EcranDonatii />}
         {tab === 'grup-obiective' && <EcranObiective />}
+        {tab === 'grup-dupa' && <EcranDupaAntrenament />}
         {tab === 'grup-realizari' && <EcranRealizari inregistreazaGardaIesire={inregistreazaGardaIesire} />}
         {tab === 'grup-feedback' && <EcranFeedback />}
         {tab === 'grup-analiza' && <EcranAnaliza />}

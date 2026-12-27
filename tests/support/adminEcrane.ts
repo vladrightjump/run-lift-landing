@@ -6,7 +6,7 @@ import { EDITIA_DE_TEST } from './builders/editiaDeTest';
 import { dateFeedback } from './builders/feedback';
 import { dateGiveaway, participareGiveaway } from './builders/giveaway';
 import { oameniBrowser } from './builders/oameni';
-import { obiectiv, omCuObiective } from './builders/member';
+import { antrenamentNotat, obiectiv, omCuObiective } from './builders/member';
 import { publicHomepage } from './builders/public';
 import { logEntry } from './builders/registrations';
 import { saptamanaDeNoutati } from './builders/noutati';
@@ -51,6 +51,7 @@ export const raspunsuriEcrane = {
   admin_trial_data: trialBrowserData(false),
   admin_oameni: oameniBrowser(),
   admin_goals: [omCuObiective([obiectiv('g1', 'Primii 5 km fără pauză')])],
+  admin_training_feedback: [antrenamentNotat()],
   admin_sala_feedback_dashboard: dateFeedback({
     total: 1, feelings: [1, 0, 0, 0], topics: [0, 0, 1, 0, 0, 0], comment_count: 1,
     comments: [{ comment: sugestie, submitted_on: '2026-10-06' }],
@@ -71,6 +72,7 @@ export const continutEcran: Record<EcranRegistru['cheie'], (ecran: Locator) => L
   oameni: textVizibil('Elena Vieru'),
   'grup-donatii': textVizibil('Maria Ionescu · 1234'),
   'grup-obiective': textVizibil('Primii 5 km fără pauză'),
+  'grup-dupa': textVizibil('Mă doare genunchiul la fandări'),
   'grup-realizari': (ecran) => ecran.getByRole('heading', { name: 'Săptămâni la rând' }),
   'grup-feedback': textVizibil(sugestie),
   'grup-probe': (ecran) => ecran.getByRole('button', { name: /Ana Rusu/ }),

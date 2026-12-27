@@ -3,7 +3,7 @@ import { deriveEditionDates } from '../../src/shared/lib/config';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { publicGiveaway, publicReel, publicStats, publicTrialConfig } from '../support/builders/public';
 import { dateCeas } from '../support/builders/ceas';
-import { antrenamenteRegulate, member, obiectiv, panou } from '../support/builders/member';
+import { antrenamenteRegulate, member, nota, obiectiv, panou } from '../support/builders/member';
 import { program } from '../support/builders/onlineProgram';
 import { saptamanaPublica } from '../support/builders/workouts';
 import { captureaza, type Cadru } from './captura';
@@ -62,6 +62,14 @@ const faraNopti = {
 const cuRealizari = {
   google_member: (cerere: { p_action: string }) => cerere.p_action.startsWith('dash')
     ? panou({ user_id: member.user_id, linked: true, trainings: antrenamenteRegulate }) : membru,
+};
+const dupaAntrenament = {
+  google_member: ({ p_action }: { p_action: string }) => p_action.startsWith('dash') ? {
+    ...contActiv.google_member({ p_action }),
+    feedback: { open: { session: 's', date: '2026-10-06', effort: 3 }, notes: [
+      nota('n1', 'Mă doare genunchiul la fandări', { reply: 'Joi facem fără fandări. Vino mai devreme și ne uităm împreună.', reply_by: 'Vlad', replied_at: '2026-10-06T10:00:00Z' }),
+    ] },
+  } : membru,
 };
 const cuCeas = (member_watch: object) => ({ ...contActiv, member_watch });
 const fila = (name: string) => (page: Page) => page.getByRole('tab', { name }).click();
@@ -163,6 +171,11 @@ const CADRE: Cadru[] = [
     nume: `cont-${nume.toLowerCase()}`, url: '/cont', cont: true, raspunsuri: contActiv, pregateste: fila(nume),
     gata: (p) => p.getByRole('tab', { name: nume, selected: true }),
   })),
+  {
+    nume: 'cont-dupa-antrenament', url: '/cont', cont: true, raspunsuri: dupaAntrenament,
+    pregateste: (p) => p.getByRole('button', { name: 'Scrie-i antrenorului' }).click(),
+    gata: (p) => p.getByRole('textbox', { name: 'Scrie-i antrenorului' }),
+  },
   {
     nume: 'cont-realizari', url: '/cont', cont: true, raspunsuri: cuRealizari, pregateste: fila('Progres'),
     gata: (p) => p.getByRole('tab', { name: 'Progres', selected: true }),

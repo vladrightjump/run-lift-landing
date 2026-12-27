@@ -108,6 +108,7 @@ describe('niciun formular din src/ nu scapă fără capcană', () => {
     'src/features/cont/components/Recorduri.tsx',
     'src/features/cont/components/ObiectiveleMele.tsx',
     'src/features/cont/components/Feedback.tsx',
+    'src/features/cont/components/DupaAntrenament.tsx',
     'src/features/cont/components/AdaugaEmail.tsx',
     'src/features/admin/pages/AdminLogin.tsx',
     'src/features/admin/pages/ParolaUitata.tsx', // Formularul apare după confirmarea Google.
