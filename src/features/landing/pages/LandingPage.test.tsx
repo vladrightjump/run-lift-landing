@@ -29,7 +29,7 @@ describe('fazele homepage-ului', () => {
     const card = within(screen.getByRole('region', { name: 'Program și locație' }));
     expect((await card.findByRole('link', { name: /Rezervă primul antrenament/ })).getAttribute('href')).toBe('https://t.me/ParkTrialBot?start=trial_home');
     expect(screen.getByText('Următorul antrenament')).toBeTruthy();
-    expect(screen.getByText(/06:10/, { selector: 'time' })).toBeTruthy();
+    expect(card.getByText(/06:10/, { selector: 'time strong' })).toBeTruthy();
     expect(screen.queryByRole('timer')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Antrenamente online' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Anunță-mă la lansarea cursei/ })).toBeNull();
