@@ -52,11 +52,11 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ## Oamenii: participanții legați de grup — 27 decembrie 2026 (NEAPLICATĂ)
 
-[Migrarea supabase-migration-oameni](supabase/sql/supabase-migration-oameni.sql) adaugă tabelul `runlift.registration_members` (înscrierea și membrul de care a legat-o organizatorul) și două funcții care cer sesiune de admin: `admin_oameni(uuid)` citește, `admin_leaga_inscrieri(uuid, uuid[], uuid)` leagă și dezleagă. Recreează `admin_sala_uneste`, ca unirea a doi membri să mute și legăturile. Nu schimbă nicio înscriere și niciun membru.
+[Migrarea supabase-migration-oameni](supabase/sql/supabase-migration-oameni.sql) adaugă tabelul `runlift.registration_members` (înscrierea și membrul de care a legat-o organizatorul) și trei funcții care cer sesiune de admin: `admin_oameni(uuid)` citește, `admin_leaga_inscrieri(uuid, uuid[], uuid)` leagă, `admin_dezleaga_inscrieri(uuid, uuid[], uuid)` dezleagă. Recreează `admin_sala_uneste`, ca unirea a doi membri să mute și legăturile. Nu schimbă nicio înscriere și niciun membru.
 
 **Ordinea:** migrarea, apoi merge-ul. Fără ea, restul adminului merge ca înainte, dar ecranul Oameni nu se încarcă.
 
-**Întoarcere:** întâi `admin_sala_uneste` cu corpul din instantaneul `runlift.sql`, apoi `drop function runlift.admin_leaga_inscrieri(uuid, uuid[], uuid); drop function runlift.admin_oameni(uuid); drop table runlift.registration_members;`. Se pierd doar legăturile făcute din admin.
+**Întoarcere:** întâi `admin_sala_uneste` cu corpul din `supabase-migration-sala-functii-admin.sql` (instantaneul îl are pe cel nou după prima regenerare), apoi `drop function runlift.admin_dezleaga_inscrieri(uuid, uuid[], uuid); drop function runlift.admin_leaga_inscrieri(uuid, uuid[], uuid); drop function runlift.admin_oameni(uuid); drop table runlift.registration_members;`. Se pierd doar legăturile făcute din admin.
 
 ## Regulile realizărilor — 25 decembrie 2026 (APLICATĂ)
 

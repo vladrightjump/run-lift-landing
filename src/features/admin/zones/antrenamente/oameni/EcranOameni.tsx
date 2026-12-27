@@ -7,10 +7,10 @@ import { useAdminResource } from '../../../data/useAdminResource';
 import type { SalaMembru } from '../api';
 import sharedSala from '../SalaStyles.module.css';
 import { useSala } from '../useSala';
-import { incarcaOameni, leagaInscrieri } from './api';
+import { dezleagaInscrieri, incarcaOameni, leagaInscrieri } from './api';
 import { DialogLegare, type Optiune } from './DialogLegare';
 import { aIesit, aniversariApropiate, dupaAniversare, oamenii, propuneri, urmatoareaAniversare, type Aniversare, type Om } from './oameni';
-import { potriveste, simplifica } from './potrivire';
+import { potriveste, simplifica, telefon } from './potrivire';
 import styles from './EcranOameni.module.css';
 
 const FILTRE = {
@@ -44,7 +44,7 @@ const Detalii = ({ om, azi }: { om: Om; azi: string }) => {
         {om.membru && om.membru.full_name !== om.nume && ` ca „${om.membru.full_name}”`}
       </small>
       <small>
-        {aniversare ? `${ziLunga(aniversare.data)} · ${implineste(aniversare)}` : 'fără zi de naștere'}
+        {aniversare ? `${ziLunga(aniversare.data)} · ${implineste(aniversare)}${om.nastere?.dinTelegram ? ' · ziua din Telegram' : ''}` : 'fără zi de naștere'}
         {!!om.nastere?.altele.length && ` · la înscriere a scris și ${om.nastere.altele.map(ziCuAn).join(', ')}`}
       </small>
     </span>
@@ -58,7 +58,7 @@ const Detalii = ({ om, azi }: { om: Om; azi: string }) => {
  * organizatorul le confirmă. Regulile sunt în `docs/features/oameni.md`.
  */
 export const EcranOameni = () => {
-  const { date: sala, eroare: eroareSala, ocupat, fa } = useSala();
+  const { date: sala, eroare: eroareSala, ocupat, fa, reincarca: reincarcaSala } = useSala();
   // Sub cheia grupului: `fa` reîncarcă și lista asta după fiecare legare.
   const { date, eroare, reincarca } = useAdminResource(incarcaOameni, null, { queryKey: ['antrenamente', 'sala', 'oameni'] });
   const [filtru, setFiltru] = useState<Filtru>('toti');
@@ -72,12 +72,14 @@ export const EcranOameni = () => {
 
   if (!sala || !toti) return eroare || eroareSala
     ? <div className={adminStyles['admin-banner']} data-css="admin-banner"><p role="alert">Oamenii nu au putut fi încărcați.</p>
-      <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => void reincarca()}>Reîncearcă</Button></div>
+      <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => { void reincarca(); void reincarcaSala(); }}>Reîncearcă</Button></div>
     : <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint" role="status">Se încarcă…</p>;
 
   const { azi } = sala;
   const termen = simplifica(cauta.trim().replace(/^@/, ''));
-  const gasit = (om: Om) => [om.membru?.full_name, om.membru?.telegram_username, ...om.inscrieri.flatMap((i) => [i.nume, i.email, i.telefon]), om.nume]
+  // Un număr se caută după cifre, cu sau fără +373 și spații.
+  const cifre = /^[\d\s+()-]{3,}$/.test(cauta.trim()) ? telefon(cauta) : null;
+  const gasit = (om: Om) => cifre ? om.inscrieri.some((i) => telefon(i.telefon).includes(cifre)) : [om.membru?.full_name, om.membru?.telegram_username, ...om.inscrieri.flatMap((i) => [i.nume, i.email]), om.nume]
     .some((text) => text && simplifica(text).includes(termen));
   const alesi = toti.filter((om) => FILTRE[filtru].arata(om) && gasit(om));
   const vizibili = dupaZi ? dupaAniversare(alesi, azi) : alesi;
@@ -86,8 +88,8 @@ export const EcranOameni = () => {
 
   const leaga = (om: Om, membru: SalaMembru) =>
     fa((t) => leagaInscrieri(t, om.inscrieri.map((i) => i.id), membru.id), `${om.nume} e legat de ${membru.full_name} din grup.`);
-  const dezleaga = (om: Om) =>
-    void fa((t) => leagaInscrieri(t, om.inscrieri.map((i) => i.id), null), `${om.nume} nu mai e legat de grup.`);
+  const dezleaga = (om: Om, membru: SalaMembru) =>
+    void fa((t) => dezleagaInscrieri(t, om.inscrieri.map((i) => i.id), membru.id), `${om.nume} nu mai e legat de grup.`);
 
   // Din grup se caută un om de la evenimente, iar de la evenimente un membru.
   const cautaMembru = !!deschis?.inscrieri.length;
@@ -167,7 +169,7 @@ export const EcranOameni = () => {
             <li key={om.cheie} className={sharedSala['admin-sala-rand']} data-css="admin-sala-rand">
               <Detalii om={om} azi={azi} />
               {om.membru && om.inscrieri.length
-                ? <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Dezleagă ${om.nume}`} onClick={() => dezleaga(om)}>Dezleagă</Button>
+                ? <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Dezleagă ${om.nume}`} onClick={() => dezleaga(om, om.membru!)}>Dezleagă</Button>
                 : <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Leagă ${om.nume}`} onClick={() => setDeschis(om)}>Leagă</Button>}
             </li>
           ))}

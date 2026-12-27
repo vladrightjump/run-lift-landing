@@ -16,6 +16,9 @@ export type OameniDate = { inscrieri: Inscriere[]; zile_grup: ZiGrup[] };
 export const incarcaOameni = (token: string, signal?: AbortSignal) =>
   rpc<OameniDate>('admin_oameni', { p_token: token }, signal);
 
-/** `membru` gol dezleagă. */
-export const leagaInscrieri = (token: string, inscrieri: string[], membru: string | null) =>
+export const leagaInscrieri = (token: string, inscrieri: string[], membru: string) =>
   rpc<void>('admin_leaga_inscrieri', { p_token: token, p_inscrieri: inscrieri, p_membru: membru });
+
+/** `membru` e cel de pe ecran: dacă altcineva a schimbat legătura între timp, serverul refuză. */
+export const dezleagaInscrieri = (token: string, inscrieri: string[], membru: string) =>
+  rpc<void>('admin_dezleaga_inscrieri', { p_token: token, p_inscrieri: inscrieri, p_membru: membru });

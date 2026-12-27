@@ -108,10 +108,10 @@ export const dupaAniversare = (oameni: Om[], azi: string): OmCuAniversare[] =>
   oameni.flatMap((om) => (om.nastere ? [{ ...om, aniversare: urmatoareaAniversare(om.nastere, azi) }] : []))
     .sort((a, b) => a.aniversare.pesteZile - b.aniversare.pesteZile);
 
-/** Cele din următoarele 30 de zile; dacă nu e niciuna, prima care vine. */
+/** Cele din următoarele 30 de zile; dacă nu e niciuna, prima care vine, cu toți cei născuți atunci. */
 export const aniversariApropiate = (oameni: Om[], azi: string): OmCuAniversare[] => {
   const toate = dupaAniversare(oameni, azi);
   const limita = mutaZile(azi, 30);
   const apropiate = toate.filter((om) => om.aniversare.data <= limita);
-  return apropiate.length ? apropiate : toate.slice(0, 1);
+  return apropiate.length ? apropiate : toate.filter((om) => om.aniversare.pesteZile === toate[0].aniversare.pesteZile);
 };

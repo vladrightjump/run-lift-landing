@@ -8,6 +8,7 @@ Cele două liste nu au nimic comun în afară de nume: membrii n-au email sau te
 
 - Înscrierile se strâng când au același email sau telefon **și** un nume care se potrivește. Contactul singur nu ajunge: soții s-au înscris unul pe altul, cu adresele amestecate.
 - Un nume doar asemănător (Victor, Victoria) nu trece peste două date de naștere diferite. Cu aceeași dată, ajunge un singur cuvânt comun.
+- O a treia înscriere care seamănă cu doi oameni („Dima” între Alina Dima și Maxim Dima) nu îi face unul singur.
 - Numele se compară fără diacritice, cu chirilicele transcrise, în orice ordine, cu inițiale și cu o literă greșită.
 - Când s-a înscris cu mai multe nume, rândul le arată pe toate, ca să se vadă dacă au fost strânși doi oameni.
 

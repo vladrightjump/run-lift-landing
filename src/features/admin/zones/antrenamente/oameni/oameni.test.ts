@@ -39,6 +39,17 @@ it('propune numai perechi destul de sigure, cu cei care sunt în grup și nu sun
   expect(propuneri(oameni, membri).map((p) => [p.om.nume, p.membru.id, p.motiv])).toEqual([['Rusu Ana', 'ana', 'același nume']]);
 });
 
+it('pune întâi numele, apoi contul, când soția s-a înscris din contul soțului', () => {
+  const membri = [membru('el', 'Maxim Dima'), membru('ea', 'Alina D.'), membru('ion', 'Ion Ceban')];
+  const oameni = lista([inscriereOm('a', 'Alina Dima', { din_cont: 'el' }), inscriereOm('b', 'Ceban Ion')], membri);
+  expect(propuneri(oameni, membri).map((p) => [p.om.nume, p.membru.id])).toEqual([['Ceban Ion', 'ion'], ['Alina Dima', 'ea']]);
+});
+
+it('la egalitate alege data scrisă ultima', () => {
+  const [om] = lista(['1984-10-16', '1984-10-03'].map((nastere, i) => inscriereOm(`i${i}`, 'Mihai Pop', { nastere, email: 'x@exemplu.md' })));
+  expect(om.nastere).toMatchObject({ zi: 3, altele: ['1984-10-16'] });
+});
+
 it('numără zilele până la următoarea zi de naștere', () => {
   expect(urmatoareaAniversare(nastut(1990, 12, 27), '2026-12-27')).toEqual({ data: '2026-12-27', pesteZile: 0, implineste: 36 });
   expect(urmatoareaAniversare(nastut(1990, 1, 2), '2026-12-27')).toEqual({ data: '2027-01-02', pesteZile: 6, implineste: 37 });
@@ -51,11 +62,12 @@ it('arată cele din 30 de zile sau, când nu e niciuna, prima care vine', () => 
   const oameni = lista([
     inscriereOm('a', 'Ana', { nastere: '1990-01-26' }), inscriereOm('b', 'Bogdan', { nastere: '1990-01-05' }),
     inscriereOm('c', 'Carmen', { nastere: '1990-06-01' }), inscriereOm('d', 'Dan'),
+    inscriereOm('e', 'Dora', { nastere: '1985-06-01' }),
   ]);
   const nume = (azi: string) => aniversariApropiate(oameni, azi).map((om) => om.nume);
   expect(nume('2026-12-27')).toEqual(['Bogdan', 'Ana']);
-  expect(nume('2026-02-10')).toEqual(['Carmen']);
-  expect(dupaAniversare(oameni, '2026-12-27')).toHaveLength(3);
+  expect(nume('2026-02-10')).toEqual(['Carmen', 'Dora']);
+  expect(dupaAniversare(oameni, '2026-12-27')).toHaveLength(4);
 });
 
 it('arată celelalte nume cu care s-a înscris, fără cele scrise doar altfel', () => {

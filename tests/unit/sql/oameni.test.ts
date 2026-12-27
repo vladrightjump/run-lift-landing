@@ -23,8 +23,10 @@ beforeEach(async () => {
 
 const citeste = (token = ADMIN_TOKEN) => caRol(db, 'anon', async () =>
   (await db.query<{ r: OameniDate }>('select runlift.admin_oameni($1) r', [token])).rows[0].r);
-const leaga = (inscrieri: (string | null)[], membru: string | null, token = ADMIN_TOKEN) => caRol(db, 'anon', () =>
+const leaga = (inscrieri: (string | null)[], membru: string, token = ADMIN_TOKEN) => caRol(db, 'anon', () =>
   db.query('select runlift.admin_leaga_inscrieri($1,$2,$3)', [token, inscrieri, membru]));
+const dezleaga = (inscrieri: string[], membru: string, token = ADMIN_TOKEN) => caRol(db, 'anon', () =>
+  db.query('select runlift.admin_dezleaga_inscrieri($1,$2,$3)', [token, inscrieri, membru]));
 const legaturi = async () => Object.fromEntries((await citeste()).inscrieri.map((i) => [i.id, i.membru]));
 
 it('întoarce înscrierile active și zilele de naștere din Telegram', async () => {
@@ -39,11 +41,11 @@ it('leagă, dezleagă și scrie în jurnal cine a făcut-o', async () => {
   await leaga([I1, I2], ANA);
   await leaga([I1], ANA);
   expect(await legaturi()).toEqual({ [I1]: ANA, [I2]: ANA });
-  await leaga([I2], null);
+  await dezleaga([I2], ANA);
   expect(await legaturi()).toEqual({ [I1]: ANA, [I2]: null });
-  const { rows } = await db.query<{ tip: string; admin: string }>(`select tip, detaliu->>'admin' admin from runlift.admin_events where tip like 'sala_oameni%' order by created_at`);
+  const { rows } = await db.query<{ tip: string; admin: string; membru: string }>(`select tip, detaliu->>'admin' admin, detaliu->>'membru' membru from runlift.admin_events where tip like 'sala_oameni%' order by created_at`);
   expect(rows.map((r) => r.tip)).toEqual(['sala_oameni_legare', 'sala_oameni_legare', 'sala_oameni_dezlegare']);
-  expect(rows[0].admin).toBe('operator');
+  expect(rows[2]).toMatchObject({ admin: 'operator', membru: ANA });
 });
 
 it('nu ia o înscriere legată de altcineva și nu salvează pe jumătate', async () => {
@@ -52,9 +54,16 @@ it('nu ia o înscriere legată de altcineva și nu salvează pe jumătate', asyn
   expect(await legaturi()).toEqual({ [I1]: ANA, [I2]: null });
 });
 
+it('nu șterge legătura făcută între timp de alt organizator', async () => {
+  await leaga([I1], ION);
+  await expect(dezleaga([I1], ANA)).rejects.toThrow('inscriere_legata');
+  expect(await legaturi()).toEqual({ [I1]: ION, [I2]: null });
+});
+
 it('refuză o sesiune falsă, un membru sau o înscriere care nu există', async () => {
   await expect(citeste(STRAIN)).rejects.toThrow('invalid_token');
   await expect(leaga([I1], ANA, STRAIN)).rejects.toThrow('invalid_token');
+  await expect(dezleaga([I1], ANA, STRAIN)).rejects.toThrow('invalid_token');
   await expect(leaga([I1], STRAIN)).rejects.toThrow('membru_inexistent');
   for (const lista of [[], [I1, STRAIN], [null]]) await expect(leaga(lista, ANA)).rejects.toThrow('inscriere_inexistenta');
   await db.query('update runlift.registrations set deleted_at=now() where id=$1', [I1]);

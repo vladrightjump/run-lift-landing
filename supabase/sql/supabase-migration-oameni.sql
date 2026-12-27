@@ -7,6 +7,9 @@
 --    `telegram_birthday_preferences`, deci botul nu felicită pe nimeni din cauza ei.
 -- Se poate rula de mai multe ori. Ordine și întoarcere: MIGRATIONS.md.
 begin;
+-- Cheile străine blochează o clipă scrierile în `registrations` și `members`. Dacă
+-- nu se poate imediat, migrarea cade și se reia, în loc să țină pe loc înscrierile.
+set local lock_timeout = '3s';
 
 create table if not exists runlift.registration_members (
   registration_id uuid primary key references runlift.registrations(id) on delete cascade,
@@ -41,33 +44,41 @@ begin
   );
 end $$;
 
--- `p_membru` gol dezleagă. O înscriere legată de altcineva se dezleagă întâi, ca doi
--- organizatori să nu-și schimbe unul altuia alegerea fără să vadă.
+-- O înscriere legată de altcineva se dezleagă întâi, ca doi organizatori să nu-și
+-- schimbe unul altuia alegerea fără să vadă.
 create or replace function runlift.admin_leaga_inscrieri(p_token uuid, p_inscrieri uuid[], p_membru uuid)
 returns void language plpgsql security definer set search_path to '' as $$
 declare
   v_cate int;
 begin
   if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
-  if p_membru is null then
-    delete from runlift.registration_members where registration_id=any(p_inscrieri);
-  else
-    perform from public.members where id=p_membru for share;
-    if not found then raise exception 'membru_inexistent'; end if;
-    select count(*) into v_cate from runlift.registrations where id=any(p_inscrieri) and deleted_at is null;
-    if v_cate=0 or v_cate<>(select count(distinct x) from unnest(p_inscrieri) x) then raise exception 'inscriere_inexistenta'; end if;
-    insert into runlift.registration_members(registration_id,member_id)
-      select distinct x, p_membru from unnest(p_inscrieri) x on conflict (registration_id) do nothing;
-    if exists(select from runlift.registration_members where registration_id=any(p_inscrieri) and member_id<>p_membru)
-      then raise exception 'inscriere_legata'; end if;
-  end if;
-  perform runlift.sala_jurnal(p_token, case when p_membru is null then 'sala_oameni_dezlegare' else 'sala_oameni_legare' end,
-    jsonb_build_object('membru', p_membru, 'inscrieri', p_inscrieri));
+  perform from public.members where id=p_membru for share;
+  if not found then raise exception 'membru_inexistent'; end if;
+  select count(*) into v_cate from runlift.registrations where id=any(p_inscrieri) and deleted_at is null;
+  if v_cate=0 or v_cate<>(select count(distinct x) from unnest(p_inscrieri) x) then raise exception 'inscriere_inexistenta'; end if;
+  insert into runlift.registration_members(registration_id,member_id)
+    select distinct x, p_membru from unnest(p_inscrieri) x on conflict (registration_id) do nothing;
+  if exists(select from runlift.registration_members where registration_id=any(p_inscrieri) and member_id<>p_membru)
+    then raise exception 'inscriere_legata'; end if;
+  perform runlift.sala_jurnal(p_token, 'sala_oameni_legare', jsonb_build_object('membru', p_membru, 'inscrieri', p_inscrieri));
 end $$;
 
-revoke all on function runlift.admin_oameni(uuid), runlift.admin_leaga_inscrieri(uuid,uuid[],uuid)
+-- `p_membru` e cel de pe ecran. Dacă altcineva a legat între timp înscrierea de alt membru, refuză.
+create or replace function runlift.admin_dezleaga_inscrieri(p_token uuid, p_inscrieri uuid[], p_membru uuid)
+returns void language plpgsql security definer set search_path to '' as $$
+begin
+  if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
+  delete from runlift.registration_members where registration_id=any(p_inscrieri) and member_id=p_membru;
+  if exists(select from runlift.registration_members where registration_id=any(p_inscrieri))
+    then raise exception 'inscriere_legata'; end if;
+  perform runlift.sala_jurnal(p_token, 'sala_oameni_dezlegare', jsonb_build_object('membru', p_membru, 'inscrieri', p_inscrieri));
+end $$;
+
+revoke all on function runlift.admin_oameni(uuid), runlift.admin_leaga_inscrieri(uuid,uuid[],uuid),
+  runlift.admin_dezleaga_inscrieri(uuid,uuid[],uuid)
   from public, anon, authenticated, service_role;
-grant execute on function runlift.admin_oameni(uuid), runlift.admin_leaga_inscrieri(uuid,uuid[],uuid)
+grant execute on function runlift.admin_oameni(uuid), runlift.admin_leaga_inscrieri(uuid,uuid[],uuid),
+  runlift.admin_dezleaga_inscrieri(uuid,uuid[],uuid)
   to anon, authenticated, service_role;
 
 -- Corpul din instantaneu, plus mutarea înscrierilor legate pe membrul păstrat.
@@ -87,6 +98,8 @@ begin
     raise exception 'membru_inexistent';
   end if;
 
+  -- O legare pornită în același timp termină întâi, ca mutarea s-o vadă.
+  perform 1 from public.members where id in (p_pastrat, p_eliminat) order by id for update;
   update registration_members set member_id = p_pastrat where member_id = p_eliminat;
   perform public.merge_members(p_pastrat, p_eliminat);
 
