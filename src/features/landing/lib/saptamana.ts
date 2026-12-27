@@ -67,10 +67,10 @@ export const ziuaDePornire = (zile: Zi[]) =>
   (zile.find((z) => z.urmeaza === 'eveniment') ?? zile.find((z) => z.urmeaza))?.i ?? 0;
 
 const minutulZilei = (z: Zi): number => (z.eveniment ?? z.grup)!.minut;
-/** Momentul de la care numără pista înapoi. Fusul e cel de la prânzul zilei, deci ține și de ora de vară. */
-function momentul(z: Zi) {
-  const amiaza = Date.parse(z.iso + 'T12:00:00Z');
-  return amiaza + (minutulZilei(z) / 60 - oraLaChisinau(amiaza)) * 3_600_000;
+/** Momentul unui minut dintr-o zi de la Chișinău. Fusul e cel de la prânzul zilei, deci ține și de ora de vară. */
+function momentul(iso: string, minut: number) {
+  const amiaza = Date.parse(iso + 'T12:00:00Z');
+  return amiaza + (minut / 60 - oraLaChisinau(amiaza)) * 3_600_000;
 }
 
 const dataLunga = dinCalendar({ day: 'numeric', month: 'long' });
@@ -96,8 +96,25 @@ export function descrie(zile: Zi[], ales: number) {
         : !z.i && z.grup ? 'Azi nu mai e antrenament' : 'Zi fără antrenament în grup',
     detalii: z.urmeaza ? ['Poți veni singur la probă', 'Ia cu tine: apă']
       : dupa ? [`Urmează ${ziuaSaptamanii(dupa.iso)}, ${ceasul(minutulZilei(dupa))}`, dupa.urmeaza === 'eveniment' ? 'Eveniment' : 'Antrenament în grup'] : [],
-    numara: tinta ? { text: z.urmeaza ? 'Începe în' : 'Următorul începe în', pana: momentul(tinta) } : null,
+    numara: tinta ? { text: z.urmeaza ? 'Începe în' : 'Următorul începe în', pana: momentul(tinta.iso, minutulZilei(tinta)) } : null,
   };
+}
+
+/**
+ * Următorul antrenament al grupului: cel știut de bot, altfel primul din textul programului.
+ * Botul tace cât timp probele sunt oprite, dar grupul se antrenează și atunci.
+ */
+export function urmatorulAntrenament(zile: Zi[], sesiune: { starts_at: string } | null, acum: number): number | null {
+  if (sesiune) return Date.parse(sesiune.starts_at);
+  return zile.flatMap((z) => z.grup ? [momentul(z.iso, z.grup.minut)] : []).find((start) => start > acum) ?? null;
+}
+
+/** „Mâine, 06:10” cu „marți, 29 decembrie”, iar mai încolo „Marți, 06:10” cu „29 decembrie”. */
+export function candIncepe(start: number, acum: number) {
+  const iso = aziLaChisinau(start), zi = ziuaSaptamanii(iso);
+  const peste = Math.round((Date.parse(iso) - Date.parse(aziLaChisinau(acum))) / 86_400_000);
+  const apropiat = ['Azi', 'Mâine'][peste], data = dataLunga(iso);
+  return { scurt: `${apropiat ?? mare(zi)}, ${ceasul(minutul(start))}`, data: apropiat ? `${zi}, ${data}` : data };
 }
 
 const cate = (n: number, una: string, multe: string) => n === 1 ? una : `${n}${n >= 20 ? ' de' : ''} ${multe}`;

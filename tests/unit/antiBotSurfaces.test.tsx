@@ -9,6 +9,7 @@ import { HONEYPOT_NAME } from '../../src/features/inscriere/lib/antiBot';
 import { useRegistration } from '../../src/features/inscriere/hooks/useRegistration';
 import { RegistrationSection } from '../../src/features/inscriere/components/RegistrationSection';
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
+import { EventNotify } from '../../src/features/landing/components/EventNotify';
 import { ComingSoon } from '../../src/features/landing/components/ComingSoon';
 import { server } from '../support/vitest.setup';
 import { rpcResponse } from '../support/responses';
@@ -25,7 +26,7 @@ import { GiveawayForm } from '../../src/features/giveaway/components/GiveawayFor
  * `/inscriere` și overlay-ul de pe landing trimiteau fără capcană. Un formular
  * nou fără honeypot nu strică nimic vizibil; se vede doar când intră boții.
  *
- * Se randează cele CINCI componente care dețin un `<form>`.
+ * Se randează componentele care dețin un `<form>`.
  * `RegistrationOverlay` și `Inscriere` sunt acoperite tranzitiv: ambele randează
  * `RegistrationForm`, deci randarea lor ar retesta același markup târând după ea
  * `window.history`, `useStats` și countdown-urile.
@@ -73,6 +74,7 @@ const SUPRAFETE: { nume: string; element: () => ReactElement; deschide?: string 
     element: () => <ComingSoon showToast={() => {}} />,
     deschide: 'Anunță-mă la lansarea cursei',
   },
+  { nume: 'EventNotify (următorul eveniment, pe homepage)', element: () => <EventNotify /> },
   {
     nume: 'DespreNoi (cere informații)',
     element: () => <DespreNoi />,

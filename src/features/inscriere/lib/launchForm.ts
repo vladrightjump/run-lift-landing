@@ -10,13 +10,16 @@ export type LaunchFieldErrors = Partial<Record<keyof LaunchDraft, boolean>>;
 
 export const EMPTY_LAUNCH_DRAFT: LaunchDraft = { nume: '', prenume: '', email: '', telefon: '' };
 
-/** Câmpurile invalide (gol = totul valid). Aceleași reguli pentru ambele formulare. */
-export const validateLaunchDraft = (d: LaunchDraft): LaunchFieldErrors => {
+/**
+ * Câmpurile invalide (gol = totul valid). Formularul `scurt` de pe homepage cere doar
+ * prenumele și emailul; numele și telefonul nici nu apar în el.
+ */
+export const validateLaunchDraft = (d: LaunchDraft, scurt = false): LaunchFieldErrors => {
   const errors: LaunchFieldErrors = {};
-  if (d.nume.trim().length < 2) errors.nume = true;
+  if (!scurt && d.nume.trim().length < 2) errors.nume = true;
   if (d.prenume.trim().length < 2) errors.prenume = true;
   if (!EMAIL_RE.test(d.email.trim())) errors.email = true;
-  if (!PHONE_RE.test(normalizePhone(d.telefon))) errors.telefon = true;
+  if (!scurt && !PHONE_RE.test(normalizePhone(d.telefon))) errors.telefon = true;
   return errors;
 };
 

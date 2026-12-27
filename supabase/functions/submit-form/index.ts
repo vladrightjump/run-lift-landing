@@ -255,7 +255,10 @@ function validateEventRow(data: Row): { row: Row } | { error: string } {
   };
 }
 
-/** `launch_notifications` — regulile din politica „anon can subscribe". */
+/**
+ * `launch_notifications` — regulile din politica „anon can subscribe". Numele și telefonul
+ * pot lipsi: formularul scurt de pe homepage cere doar prenumele și emailul.
+ */
 function validateLaunchRow(data: Row): { row: Row } | { error: string } {
   const nume = str(data.nume);
   const prenume = str(data.prenume);
@@ -263,10 +266,10 @@ function validateLaunchRow(data: Row): { row: Row } | { error: string } {
   const telefon = normalizePhone(str(data.telefon));
   const sursa = str(data.sursa) || "lansare";
 
-  if (nume.length < 2) return { error: "nume" };
+  if (nume && nume.length < 2) return { error: "nume" };
   if (prenume.length < 2) return { error: "prenume" };
   if (!EMAIL_RE.test(email)) return { error: "email" };
-  if (!PHONE_RE.test(telefon)) return { error: "telefon" };
+  if (telefon && !PHONE_RE.test(telefon)) return { error: "telefon" };
   if (!SURSE.includes(sursa)) return { error: "sursa" };
 
   return { row: { nume, prenume, email, telefon, sursa } };
