@@ -10,7 +10,7 @@
 .om h3 small { font-weight: 400; }
 .om ul { padding: 0; list-style: none; }
 .om li { display: grid; justify-items: start; gap: var(--space-6); margin-top: var(--space-10); padding-top: var(--space-12); border-top: 1px solid var(--color-border); }
-.obiectiv { color: var(--color-text); font-size: var(--fs-xl); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.text { color: var(--color-text); font-size: var(--fs-xl); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .om blockquote { max-width: 68ch; padding: var(--space-8) var(--space-12); border-left: 3px solid var(--color-accent); border-radius: var(--radius-md); background: var(--color-surface-hover); white-space: pre-wrap; overflow-wrap: anywhere; }
 .om form { display: grid; gap: var(--space-8); width: min(100%, 68ch); }
 .om label { display: grid; gap: var(--space-6); font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
