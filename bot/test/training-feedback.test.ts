@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { handleUpdate } from '../src/webhook.js';
 import { createTrainingFeedback, type TrainingFeedbackPorts } from '../src/training-feedback.js';
 
 const session = '01111111-1111-1111-1111-111111111111';
@@ -105,6 +106,22 @@ test('a failed save keeps the note open for the redelivered message', async () =
   assert.equal(await feedback.text(ANA, 'nota'), true);
 });
 
+test('a button tapped while a reply is being saved keeps its own target', async () => {
+  let release = () => {};
+  const saving = new Promise<void>((resolve) => { release = resolve; });
+  const other = note.replaceAll('2', '3');
+  const { feedback, tap } = fake({ reply: async (_, __, text) => {
+    if (text === 'primul') await saving;
+    return { status: text === null ? 'open' : 'saved', name: 'Ana Pop' };
+  } });
+  await tap(VLAD, `tn:${note}`);
+  const first = feedback.text(VLAD, 'primul');
+  await tap(VLAD, `tn:${other}`);
+  release();
+  await first;
+  assert.equal(await feedback.text(VLAD, 'al doilea'), true);
+});
+
 test('organizers get the note, one answers and the member gets the reply', async () => {
   const queue = [message, { ...message, kind: 'reply' as const, reply: 'Mergi mai ușor', reply_by: 'Vlad' }];
   const { feedback, tap, sent, calls } = fake({ claimMessage: async () => queue.shift() ?? null });
@@ -144,4 +161,26 @@ test('a missing function in the database never reaches the scheduler', async () 
   await feedback.ask('-100');
   await feedback.deliver();
   assert.equal(sent.length, 0);
+});
+
+test('through the webhook, /cont ends a waiting note and the next text is not sent', async (t) => {
+  Object.assign(process.env, { SUPABASE_URL: 'http://127.0.0.1:9', SUPABASE_SERVICE_ROLE_KEY: 'test-no-key', TELEGRAM_BOT_TOKEN: 'test-no-token', TELEGRAM_GROUP_CHAT_ID: '-100' });
+  const notes: unknown[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string | URL, init?: RequestInit) => {
+    const name = new URL(String(url)).pathname.split('/').pop();
+    if (name === 'telegram_training_answer') {
+      notes.push(JSON.parse(String(init?.body)).p_note);
+      return Response.json({ status: 'saved', date: '2026-10-06' });
+    }
+    return Response.json(name === 'telegram_group_memberships' ? [{ state: 'in_group' }]
+      : name === 'members' ? [] : { ok: true, result: { message_id: 1, username: 'RunliftFixtureBot' } });
+  });
+  const write = (text: string) => handleUpdate({ message: { message_id: 1, from: ANA, chat: { id: ANA.id, type: 'private' }, text } });
+  await write(`/start nota_${session}`);
+  await write('/cont');
+  await write('linkul nu merge');
+  assert.deepEqual(notes, [null]);
+  await write(`/start nota_${session}`);
+  await write('Mă doare genunchiul');
+  assert.deepEqual(notes, [null, null, 'Mă doare genunchiul']);
 });

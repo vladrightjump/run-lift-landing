@@ -95,11 +95,14 @@ it('nota ajunge o dată la organizatori, iar răspunsul o dată la membru', asyn
   expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Vlad', null])).toMatchObject({ status: 'open', name: 'Ana Pop' });
   expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Vlad', 'Mergi mai ușor marți'])).toMatchObject({ status: 'saved' });
   expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Roma', 'Altceva'])).toMatchObject({ status: 'answered', reply_by: 'Vlad' });
+  // Același răspuns, livrat de Telegram încă o dată.
+  expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Vlad', 'Mergi mai ușor marți'])).toMatchObject({ status: 'saved' });
   expect(await mesaj()).toMatchObject({ kind: 'reply', recipient: String(ANA), reply: 'Mergi mai ușor marți', reply_by: 'Vlad' });
   expect(await mesaj()).toBeNull();
   // Corectura din admin nu mai trimite un mesaj și nu trece peste textul altcuiva.
   await expect(raspunsAdmin(nota.id, null, 'Pe nevăzute')).rejects.toThrow('note_changed');
   expect((await raspunsAdmin(nota.id, 'Mergi mai ușor marți', 'Marți mergi ușor'))[0].notes[0]).toMatchObject({ reply: 'Marți mergi ușor', reply_by: 'Operator' });
+  await raspunsAdmin(nota.id, 'Mergi mai ușor marți', 'Marți mergi ușor');
   expect(await mesaj()).toBeNull();
 });
 
@@ -134,15 +137,32 @@ it('în cont: notează ultimul antrenament, scrie o notă și vede răspunsul', 
   }
 });
 
+it('din cont nu mai scrie cine a plecat, a fost scos sau e blocat, iar a șasea notă e refuzată cu motivul ei', async () => {
+  const token = await intra();
+  const scrie = (note: string) => cont(token, 'dash_training', { session: AZI, note });
+  for (const n of [1, 2, 3, 4, 5]) await scrie(`nota ${n}`);
+  await expect(scrie('nota 6')).rejects.toThrow('training_too_many');
+  await db.exec('delete from runlift.training_notes');
+  for (const stare of ['left', 'kicked']) {
+    await db.exec(`update public.telegram_group_memberships set state='${stare}' where telegram_user_id=${ANA}`);
+    await expect(scrie('după plecare')).rejects.toThrow('group_required');
+  }
+  await db.exec(`update public.telegram_group_memberships set state='in_group'; update runlift.member_accounts set group_blocked=true`);
+  await expect(scrie('blocat')).rejects.toThrow('group_required');
+  expect(await mesaj()).toBeNull();
+});
+
 it('la unirea a doi membri, notările și notele trec la cel păstrat', async () => {
   await raspunde(ANA, 2); await raspunde(ION, 4);
   await raspunde(ANA, null, 'la fel'); await raspunde(ION, null, 'la fel'); await raspunde(ION, null, 'doar Ion');
   const [ana, ion] = [await memberId(ANA), await memberId(ION)];
+  await db.query(`update runlift.training_notes set reply='Răspuns', reply_by='Vlad', replied_at=now() where text='la fel' and member_id=$1`, [ion]);
   await db.query('update public.members set telegram_user_id=null where id=$1', [ion]);
   await cheama('admin_sala_uneste($1,$2,$3)', [ADMIN_TOKEN, ana, ion]);
   const [zi] = await admin();
   expect(zi.ratings).toMatchObject([{ member_id: ana, effort: 2 }]);
-  expect(zi.notes.map((n: { text: string; name: string }) => [n.name, n.text])).toEqual([['Ana Pop', 'la fel'], ['Ana Pop', 'doar Ion']]);
+  expect(zi.notes.map((n: { text: string; name: string }) => [n.name, n.text])).toEqual([['Ana Pop', 'doar Ion'], ['Ana Pop', 'la fel']]);
+  expect(zi.notes[1].reply).toBe('Răspuns');
 });
 
 it('comutatorul se salvează, iar un admin deschis dinainte nu îl oprește', async () => {

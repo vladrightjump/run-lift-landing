@@ -38,7 +38,11 @@ export function RaspunsLaMembru<V>({ text, raspuns: r, pentruAltul, vazut, trimi
       showToast({ kind: 'success', msg: scris ? 'Răspuns salvat.' : 'Răspuns șters.' });
       await dupa();
     } catch (err) {
-      if (!onAuthError(err)) setProblema(String(err).includes(conflict.cod) ? conflict.mesaj : 'Răspunsul nu a fost salvat. Încearcă din nou.');
+      if (onAuthError(err)) return;
+      const schimbat = String(err).includes(conflict.cod);
+      setProblema(schimbat ? conflict.mesaj : 'Răspunsul nu a fost salvat. Încearcă din nou.');
+      // Formularul își ține textul; la redeschidere se vede ce a scris celălalt.
+      if (schimbat) void dupa();
     } finally { setOcupat(false); }
   };
   const laTrimitere = (event: FormEvent<HTMLFormElement>) => {

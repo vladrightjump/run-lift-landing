@@ -83,10 +83,20 @@ export function createTrainingFeedback(ports: TrainingFeedbackPorts = livePorts,
   const waiting = new Map<number, Waiting>();
   let delivering = false;
 
-  const say = (chat: number, text: string, keyboard?: InlineKeyboard) =>
-    ports.send(chat, text, keyboard).catch(error => botFailure('training_feedback.say', 'telegram', performance.now(), error));
+  const say = async (chat: number, text: string, keyboard?: InlineKeyboard) => {
+    const started = performance.now();
+    try {
+      const reply = await ports.send(chat, text, keyboard);
+      if (!reply.ok) throw reply;
+    } catch (error) {
+      botFailure('training_feedback.say', 'telegram', started, error);
+    }
+  };
   const toast = (id: string, text?: string) =>
     ports.toast(id, text).catch(error => botFailure('training_feedback.toast', 'telegram', performance.now(), error));
+
+  // A button tapped while the text was being saved opened something newer: keep it.
+  const done = (chat: number, target: Waiting) => { if (waiting.get(chat) === target) waiting.delete(chat); };
 
   async function waitFor(chat: number, kind: Waiting['kind'], id: string): Promise<void> {
     await ports.closeForms(chat);
@@ -99,7 +109,7 @@ export function createTrainingFeedback(ports: TrainingFeedbackPorts = livePorts,
     await waitFor(chat, 'note', session);
     await say(chat, [
       `Cum a fost antrenamentul de ${dayLabel(date)}? Scrie într-un mesaj ce a mers, ce te-a durut sau ce ai vrea altfel.`,
-      '', 'Organizatorii văd nota cu numele tău. Când îți răspund, primești răspunsul aici.',
+      '', 'Organizatorii văd nota cu numele tău. Îți confirm când a plecat, iar răspunsul îl primești tot aici.',
     ].join('\n'), CANCEL);
   }
 
@@ -133,14 +143,14 @@ export function createTrainingFeedback(ports: TrainingFeedbackPorts = livePorts,
   async function saveText(from: { id: number; first_name?: string }, target: Waiting, text: string): Promise<void> {
     if (target.kind === 'note') {
       const { status } = await ports.answer(from.id, target.id, null, text);
-      waiting.delete(from.id);
+      done(from.id, target);
       if (status !== 'saved') { await say(from.id, REFUSED[status]); return; }
       await say(from.id, 'Am trimis nota organizatorilor. Răspunsul îl primești aici.',
         [[{ text: 'Mai scriu ceva', callback_data: `tf:n:${target.id}` }]]);
     } else {
       const { status, name, reply_by } = await ports.reply(target.id, from.first_name ?? 'Un organizator', text);
-      waiting.delete(from.id);
-      await say(from.id, status === 'saved' ? `Am trimis răspunsul pentru ${name}.`
+      done(from.id, target);
+      await say(from.id, status === 'saved' ? `Am salvat răspunsul pentru ${name}. Pleacă acum pe Telegram și rămâne în contul de pe site.`
         : status === 'answered' ? `${reply_by} a răspuns între timp. Răspunsul tău nu a plecat; îl poți schimba pe al lui din admin.`
         : 'Nota nu mai există.');
       if (status !== 'saved') return;
@@ -211,7 +221,7 @@ export function createTrainingFeedback(ports: TrainingFeedbackPorts = livePorts,
         await toast(cb.id, status === 'answered' ? `${reply_by} a răspuns deja.` : status === 'missing' ? 'Nota nu mai există.' : undefined);
         if (status !== 'open') return;
         await waitFor(chat, 'reply', note);
-        await say(chat, `Scrie răspunsul pentru ${name}. Îl primește în privat, cu numele tău.`, CANCEL);
+        await say(chat, `Scrie răspunsul pentru ${name}. Îl primește în privat, cu numele tău. Îți confirm când l-am salvat.`, CANCEL);
       } else {
         const cancelled = inPrivate && data === 'tf:no' && waiting.delete(chat);
         await toast(cb.id, cancelled ? 'Am renunțat.' : undefined);

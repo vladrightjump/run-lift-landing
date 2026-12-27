@@ -122,7 +122,7 @@ it('o citire mai veche nu șterge cererea online abia trimisă și arată progra
 function serverPanou(contul: object, start = panou()) {
   let stare = start;
   const cereri: [string, Record<string, unknown>][] = [];
-  const control = { pica: false };
+  const control = { pica: false, stare: (noua: typeof stare) => { stare = noua; } };
   server.use(rpcHandler('member_portal', async ({ request }) => {
     const { p_action, p_data } = await request.json() as { p_action: string; p_data: Record<string, unknown> };
     if (p_action === 'read') return HttpResponse.json({ ...member, first_name: 'Ana', ...contul });
@@ -346,7 +346,7 @@ it('după antrenament: notează, scrie o notă și citește răspunsul', async (
   await screen.findByText('Notat: Greu.');
   expect(screen.getByRole('button', { name: 'Greu' }).getAttribute('aria-pressed')).toBe('true');
   apasa('Scrie-i antrenorului');
-  fireEvent.change(screen.getByLabelText('Scrie-i antrenorului'), { target: { value: ' Mă doare genunchiul ' } });
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Mă doare genunchiul ' } });
   control.pica = true;
   apasa('Trimite');
   await screen.findByText(/Răspunsul nu a fost salvat/);
@@ -354,6 +354,23 @@ it('după antrenament: notează, scrie o notă și citește răspunsul', async (
   apasa('Trimite');
   await screen.findByText(/Am trimis nota/);
   expect(cereri.at(-1)).toEqual(['dash_training', { session: 's', note: 'Mă doare genunchiul' }]);
+});
+
+it('nota scrisă rămâne la antrenamentul ei când se deschide următorul', async () => {
+  const cu = (id: string, date: string) => panou({ feedback: { open: { session: id, date, effort: null }, notes: [] } });
+  const { cereri, control } = serverPanou(inGrup, cu('a', '2026-10-06'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Scrie-i antrenorului' }));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Despre marți' } });
+  control.stare(cu('b', '2026-10-08'));
+  fireEvent(window, new Event('visibilitychange'));
+  await screen.findByText('Cum a fost antrenamentul de joi, 8 oct?');
+  expect(screen.getByText('Despre antrenamentul de marți, 6 oct.')).toBeTruthy();
+  control.pica = true;
+  apasa('Trimite');
+  await screen.findByText(/Încearcă din nou/);
+  expect(cereri.at(-1)).toEqual(['dash_training', { session: 'a', note: 'Despre marți' }]);
+  apasa('Renunță');
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('fără întrebare deschisă și fără note, secțiunea lipsește', async () => {

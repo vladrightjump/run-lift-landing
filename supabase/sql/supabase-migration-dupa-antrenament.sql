@@ -154,7 +154,10 @@ begin
   if note.reply is null and answer is not null then
     update runlift.training_notes set reply=answer, reply_by=p_author, replied_at=now() where id=p_id;
   end if;
-  return jsonb_build_object('status',case when note.reply is not null then 'answered' when answer is null then 'open' else 'saved' end,
+  return jsonb_build_object('status',case
+    -- Telegram poate livra de două ori același răspuns.
+    when note.reply=answer and note.reply_by=p_author then 'saved'
+    when note.reply is not null then 'answered' when answer is null then 'open' else 'saved' end,
     'name',(select full_name from public.members where id=note.member_id),'reply_by',note.reply_by);
 end $$;
 
@@ -194,7 +197,7 @@ begin
     left join runlift.member_accounts a on a.user_id=u.member_id where s.token=p_token;
   update runlift.training_notes set reply=answer, reply_by=case when answer is not null then author end,
       replied_at=case when answer is not null then now() end, member_told_at=case when answer is not null then member_told_at end
-    where id=p_id and reply is not distinct from p_seen;
+    where id=p_id and (reply is not distinct from p_seen or reply=answer);
   if not found then raise exception 'note_changed'; end if;
   return runlift.admin_training_feedback(p_token);
 end $$;
@@ -241,9 +244,13 @@ begin
   for change in select * from (values
     ('runlift.account_dashboard(uuid,text,jsonb)', 'elsif p_action=''dash_unlink'' then',
       'elsif p_action=''dash_training'' then
-    if not in_group or board.member_id is null then raise exception ''group_required''; end if;
-    if runlift.save_training_answer(board.member_id,(p_data->>''session'')::uuid,(p_data->>''effort'')::integer,p_data->>''note'')<>''saved'' then
-      raise exception ''training_closed''; end if;
+    -- `in_group` se calculează abia după acțiune.
+    if runlift.group_access(uid) is not true or board.member_id is null then raise exception ''group_required''; end if;
+    case runlift.save_training_answer(board.member_id,(p_data->>''session'')::uuid,(p_data->>''effort'')::integer,p_data->>''note'')
+      when ''saved'' then null;
+      when ''too_many'' then raise exception ''training_too_many'';
+      else raise exception ''training_closed'';
+    end case;
   elsif p_action=''dash_unlink'' then'),
     ('runlift.account_dashboard(uuid,text,jsonb)', '''event'',event,',
       '''feedback'',runlift.account_training_feedback(board.member_id,in_group),
@@ -256,6 +263,9 @@ begin
     ('runlift.admin_sala_uneste(uuid,uuid,uuid)', 'perform public.merge_members(p_pastrat, p_eliminat);',
       'insert into runlift.training_ratings(session_id,member_id,effort,rated_at)
     select session_id,p_pastrat,effort,rated_at from runlift.training_ratings where member_id=p_eliminat on conflict do nothing;
+  update runlift.training_notes k set reply=n.reply, reply_by=n.reply_by, replied_at=n.replied_at, member_told_at=n.member_told_at
+    from runlift.training_notes n where n.member_id=p_eliminat and n.reply is not null
+      and k.member_id=p_pastrat and k.session_id=n.session_id and k.text=n.text and k.reply is null;
   update runlift.training_notes n set member_id=p_pastrat where member_id=p_eliminat
     and not exists(select from runlift.training_notes k where k.member_id=p_pastrat and k.session_id=n.session_id and k.text=n.text);
   perform public.merge_members(p_pastrat, p_eliminat);')

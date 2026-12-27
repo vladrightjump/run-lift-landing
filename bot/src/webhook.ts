@@ -522,11 +522,12 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
   if (msg.chat.type !== "private") return;
   if (!msg.from) return;
   const text = (msg.text ?? "").trim();
+  // First: any command, also /cont, ends a note or a reply that waits for its text.
+  if (msg.chat.id === msg.from.id && await trainingFeedback.text(msg.from, text)) return;
   // The one-time link from the website account page.
   if (msg.chat.id === msg.from.id && await accountLinkText(msg.from.id, text)) return;
   // Before the general /start, which also turns on training messages.
   if (msg.chat.id === msg.from.id && await accountEntryText(msg.from, text)) return;
-  if (msg.chat.id === msg.from.id && await trainingFeedback.text(msg.from, text)) return;
   if (await memberForms.text({
     chatId: msg.chat.id, chatType: msg.chat.type, fromId: msg.from.id,
     fromName: [msg.from.first_name, msg.from.last_name].filter(Boolean).join(" "),

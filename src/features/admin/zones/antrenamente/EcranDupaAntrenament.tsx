@@ -16,7 +16,7 @@ export function EcranDupaAntrenament() {
   return <section className={styles.pagina} aria-labelledby="admin-dupa-titlu">
     <h2 id="admin-dupa-titlu" className={sharedSala['admin-sala-titlu']}>După antrenament</h2>
     <p>Numele le văd doar organizatorii. Răspunsul tău la o notă ajunge la membru în privat, pe Telegram, și în contul lui.</p>
-    {date.length > 0 && <p role="status">{noteFaraRaspuns === 0 ? 'Toate notele au răspuns.'
+    {date.some((a) => a.notes.length) && <p role="status">{noteFaraRaspuns === 0 ? 'Toate notele au răspuns.'
       : noteFaraRaspuns === 1 ? 'O notă așteaptă răspuns.' : `${noteFaraRaspuns} note așteaptă răspuns.`}</p>}
     {!date.length && <p>Niciun răspuns încă. Întrebarea din grup se pornește din „Setări bot”.</p>}
     {date.map((a) => <Antrenament key={a.id} antrenament={a} dupa={reincarca} />)}
