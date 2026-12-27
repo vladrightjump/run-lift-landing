@@ -348,6 +348,8 @@ for (const mobil of [false, true]) {
                 nume: el.getAttribute('data-css') || el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40) || el.tagName,
                 width, height, alegere,
                 camp: !alegere && el.matches('input, select, textarea'),
+                // Un glisor n-are text, deci regula de mărime de pe telefon nu-l privește.
+                text: el.matches('input:not([type=range]), select, textarea'),
                 font: parseFloat(getComputedStyle(el).fontSize),
                 compact: Boolean(el.closest('[data-css~="admin-ordonabila-pozitie"]')),
               };
@@ -361,7 +363,7 @@ for (const mobil of [false, true]) {
             } else {
               const minim = control.camp && !control.compact ? 44 : 36;
               expect(control.height, control.nume).toBeGreaterThanOrEqual(minim - 0.5);
-              if (mobil && control.camp) expect(control.font, control.nume).toBeGreaterThanOrEqual(16);
+              if (mobil && control.camp && control.text) expect(control.font, control.nume).toBeGreaterThanOrEqual(16);
             }
           }
         });

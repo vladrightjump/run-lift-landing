@@ -15,7 +15,7 @@ import { useEveniment } from './useEveniment';
 import { WeekTrack } from './WeekTrack';
 import styles from './GroupHome.module.css';
 
-/** Homepage-ul grupului, cât timp pagina lui nu e publicată din blocuri. `stare` e a setărilor din admin: fotografiile ascunse se știu abia după ele. */
+/** Homepage-ul grupului. `stare` e a setărilor din admin: fotografiile ascunse se știu abia după ele. */
 export function GroupHome({ homepage, settings, stare }: { homepage: PublicHomepage; settings: GroupSettings; stare: 'pending' | 'error' | 'success' }) {
   const acum = useNow(30_000);
   const trial = usePublicTrialStare();
