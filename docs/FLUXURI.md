@@ -285,20 +285,21 @@ dat la fața locului până la deadline-ul real. O închide `useRegistration`, p
 
 ### 2.6 „Anunță-mă la lansare" + confirmarea din email
 
-Formularul din `ComingSoon` (modal) și din `/despre-noi` (inline). Logica comună:
+Formularul din `ComingSoon` (modal), din `/despre-noi` (inline) și cel scurt de pe homepage
+(`EventNotify`), care apare când nu e niciun eveniment anunțat și cere doar prenumele și emailul. Logica comună:
 `src/features/inscriere/hooks/useLaunchForm.ts` + `src/features/inscriere/lib/launchForm.ts`. Câmpul `sursa` spune de unde a venit
-(`lansare` / `despre-noi`).
+(`lansare` / `despre-noi`); cel de pe homepage trimite `lansare`.
 
 ```mermaid
 sequenceDiagram
   actor U as Vizitator
-  participant P as ComingSoon / DespreNoi
+  participant P as ComingSoon / DespreNoi / EventNotify
   participant F as submit-form
   participant DB as launch_notifications
   participant E as send-email (mode=info)
   participant C as /confirmare
 
-  U->>P: nume, prenume, email, telefon
+  U->>P: nume, prenume, email, telefon (pe homepage doar prenume, email)
   P->>F: mode=launch (+ Turnstile)
   F->>DB: INSERT (ediția = current_launch_edition)
   alt email deja pe listă (409)
