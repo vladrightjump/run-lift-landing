@@ -64,6 +64,16 @@ describe('Botul de Telegram', () => {
     })));
   });
 
+  it('întrebarea de după antrenament pornește numai când e bifată', async () => {
+    api.incarcaSala.mockResolvedValue(dateSala());
+    randeaza();
+    const bifa = await screen.findByLabelText<HTMLInputElement>('Întreabă în grup cum a fost');
+    expect(bifa.checked).toBe(false);
+    fireEvent.click(bifa);
+    fireEvent.click(screen.getByRole('button', { name: 'Salvează setările' }));
+    await waitFor(() => expect(api.salveazaConfigBot).toHaveBeenCalledWith('tok', expect.objectContaining({ training_feedback: true })));
+  });
+
   it('previzualizarea urmează titlul la fiecare literă', async () => {
     api.incarcaSala.mockResolvedValue(dateSala());
     randeaza();

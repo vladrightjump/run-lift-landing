@@ -89,6 +89,7 @@ export const EcranGhidBot = ({ onEcran }: { onEcran: (ecran: EcranAdmin) => void
         <li><strong>Sondajul:</strong> pleacă în zilele și la ora salvate în „Setări bot”, pentru antrenamentul de a doua zi.</li>
         <li><strong>Rezumatul:</strong> ajunge organizatorilor în privat, dimineața, conform programului.</li>
         <li><strong>Reminderul:</strong> dacă este activat și confirmările sunt sub pragul ales, pleacă cu două ore înaintea antrenamentului.</li>
+        <li><strong>După antrenament:</strong> dacă e pornit în „Setări bot”, întreabă în grup cum a fost. O notă scrisă în privat ajunge la toți organizatorii; apasă „Răspunde” sub ea, iar următorul tău mesaj pleacă la membru.</li>
         <li><strong>Lista de inactivi:</strong> organizatorii primesc lunea un rezumat cu persoanele de verificat.</li>
         <li><strong>Apartenența:</strong> intrările și ieșirile din grup actualizează lista; botul reverifică periodic conturile cunoscute.</li>
       </ul>

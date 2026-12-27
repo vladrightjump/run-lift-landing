@@ -25,6 +25,7 @@ const CHEI_VECHI: EcranAdmin[] = [
   'grup-prezente',
   'grup-membri',
   'grup-obiective',
+  'grup-dupa',
   'grup-feedback',
   'grup-analiza',
   'grup-bot',

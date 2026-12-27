@@ -105,6 +105,20 @@ export const SetariBot = ({ forma, schimba, exempluData, activi, mesajeActive }:
       </fieldset>
 
       <fieldset className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
+        <legend>După antrenament</legend>
+        <label className={sharedSala['admin-sala-bifa']} data-css="admin-sala-bifa">
+          <input type="checkbox" checked={forma.training_feedback}
+            onChange={e => schimba('training_feedback', e.target.checked)} />{' '}
+          Întreabă în grup cum a fost
+        </label>
+        <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
+          Un singur mesaj, fără sunet, la două ore de la start; după un antrenament de seară, a doua zi la 08:30.
+          Fiecare notează cât de greu a fost și îți poate scrie în privat. Grupul nu vede răspunsurile,
+          iar mesajul spune că organizatorii le văd cu nume.
+        </p>
+      </fieldset>
+
+      <fieldset className={adminStyles['admin-config-grup']} data-css="admin-config-grup">
         <legend>Rezumatul de dimineață și reminderul</legend>
         <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">
           Rezumatul pleacă în privat, la admini. Reminderul pleacă în grup cu două ore înainte de

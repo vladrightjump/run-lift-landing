@@ -108,6 +108,7 @@ describe('niciun formular din src/ nu scapă fără capcană', () => {
     'src/features/cont/components/Recorduri.tsx',
     'src/features/cont/components/ObiectiveleMele.tsx',
     'src/features/cont/components/Feedback.tsx',
+    'src/features/cont/components/DupaAntrenament.tsx',
     'src/features/cont/components/AdaugaEmail.tsx',
     'src/features/admin/pages/AdminLogin.tsx',
     'src/features/admin/pages/ParolaUitata.tsx', // Formularul apare după confirmarea Google.
@@ -117,7 +118,7 @@ describe('niciun formular din src/ nu scapă fără capcană', () => {
     'src/features/admin/zones/antrenamente/DialogZiNastere.tsx',
     'src/features/admin/zones/antrenamente/EcranBot.tsx',
     'src/features/admin/zones/antrenamente/EcranDonatii.tsx',
-    'src/features/admin/zones/antrenamente/EcranObiective.tsx',
+    'src/features/admin/zones/antrenamente/RaspunsLaMembru.tsx',
     'src/features/admin/zones/antrenamente/EcranConturi.tsx', // Sesiune admin și reconfirmarea parolei la delegare.
     'src/features/admin/zones/antrenamente/InvitatiiAdmin.tsx', // La fel.
     'src/features/admin/zones/antrenamente/TrialSettings.tsx',

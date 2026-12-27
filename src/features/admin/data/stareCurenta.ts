@@ -50,6 +50,7 @@ export type EcranAdmin =
   | 'oameni'
   | 'grup-donatii'
   | 'grup-obiective'
+  | 'grup-dupa'
   | 'grup-realizari'
   | 'grup-feedback'
   | 'grup-probe'

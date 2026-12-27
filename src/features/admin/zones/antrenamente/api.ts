@@ -26,6 +26,8 @@ export type SalaConfig = {
   location: string;
   private_confirmation?: boolean;
   private_reminder_minutes?: number;
+  /** Întrebarea „cum a fost?”, trimisă în grup după fiecare antrenament. */
+  training_feedback?: boolean;
   auto_reminder_enabled: boolean;
   /** Reminderul automat nu pleacă dacă au confirmat deja cel puțin atâția. */
   reminder_threshold: number;

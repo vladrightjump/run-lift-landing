@@ -55,7 +55,7 @@ export const ConfidentialitatePage = () => {
             </dl>
           </li>)}
         </ul>
-        <p>Câmpurile obligatorii din formulare sunt cele fără de care nu te putem înscrie. Feedbackul despre antrenamente se salvează fără numele tău.</p>
+        <p>Câmpurile obligatorii din formulare sunt cele fără de care nu te putem înscrie. Când notezi un antrenament sau îi scrii antrenorului, organizatorii văd răspunsul cu numele tău. Formularul de feedback rămâne fără nume.</p>
         <p>Nu luăm decizii automate care te afectează.</p>
       </Sectiune>
 

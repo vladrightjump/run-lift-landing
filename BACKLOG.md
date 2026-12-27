@@ -112,6 +112,13 @@ Livrat: lista din cont, răspunsul organizatorilor și „L-am atins” (vezi `d
 - [ ] **Obiective măsurate singure**, din prezențe și recorduri.
 - [ ] **Obiectiv arătat grupului**, doar dacă alege membrul.
 
+## După antrenament, ce a rămas
+Livrat: întrebarea din grup, notele și răspunsurile (vezi `docs/features/dupa-antrenament.md`).
+- [ ] Un semn pentru organizatori când cineva notează „Prea greu” de două ori la rând sau lipsește după două antrenamente la care venea de obicei.
+- [ ] Notele noi în clopoțelul din admin (`admin_noutati`). Acum sunt doar în „De rezolvat” și în Telegram.
+- [ ] Ultimele notări și note în profilul membrului din admin.
+- [ ] Niveluri la antrenamentul săptămânii (începător, mediu, avansat) și timpii la stațiile HYROX, ca notarea să spună ce a făcut fiecare, nu doar cât de greu a fost.
+
 ## Evenimentul în grup, ce a rămas
 Livrat: postarea, „Vin / Nu pot” și înscrierea legată de cont (vezi `docs/features/eveniment-in-grup.md`).
 - [ ] **Reminder privat** pentru cine a apăsat „Vin” și nu a trimis formularul.

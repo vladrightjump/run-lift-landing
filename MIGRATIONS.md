@@ -5,7 +5,7 @@ Catalog al migrărilor care ating Run + Lift și botul de Telegram, care împart
 > **gym-app (parkgym.fit) nu mai e folosit.** Site-ul e oprit din 25 decembrie 2026. Baza de date
 > rămâne: o folosesc site-ul Run + Lift și botul. Mențiunile gym-app de mai jos sunt istorie.
 
-Ultima actualizare: 25 decembrie 2026.
+Ultima actualizare: 27 decembrie 2026.
 
 ---
 
@@ -49,6 +49,22 @@ Exposed schemas (`public, graphql_public, runlift`).
 **Întoarcere:** `create policy "Authenticated write members" on public.members for all to authenticated using (true) with check (true);`, la fel pentru `payments`, apoi ștergerea politicilor `Gym staff …`.
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
+
+## După antrenament — 27 decembrie 2026 (APLICATĂ)
+
+[Migrarea supabase-migration-dupa-antrenament](supabase/sql/supabase-migration-dupa-antrenament.sql) adaugă `public.bot_config.training_feedback` (oprit), tabelele `runlift.training_questions`, `training_ratings` și `training_notes`, funcțiile botului (`claim_training_question`, `telegram_training_answer`, `claim_note_message`, `telegram_note_reply`), ale adminului (`admin_training_feedback`, `admin_note_reply`) și citirea din cont. Schimbă punctual, peste corpul din producție, `account_dashboard`, `admin_sala_salveaza_config` și `admin_sala_uneste`; se oprește fără nicio schimbare dacă un corp nu e cel așteptat. [Cum funcționează](docs/features/dupa-antrenament.md).
+
+**Ordinea:** migrarea, apoi merge-ul (site-ul și botul). Fără ea, botul scrie o eroare în jurnal la fiecare minut, iar ecranul „După antrenament” nu se încarcă; restul merge ca înainte. Întrebarea se pornește separat, din Setări bot.
+
+**Înainte de aplicare:** păstrează `pg_get_functiondef` pentru cele trei funcții schimbate; de acolo se face întoarcerea.
+
+**Verificare după aplicare:** `select training_feedback from public.bot_config;` întoarce `false`; cele trei tabele au RLS activ și nu pot fi citite de `anon`, `authenticated` sau `service_role`; `anon` nu poate chema `telegram_training_answer`; `/cont` și Setări bot se deschid și se salvează ca înainte.
+
+**La rularea din nou a altei migrări:** `oameni` recreează `admin_sala_uneste`, iar `profil-dashboard` și `intrare-telegram` recreează `account_dashboard`. După oricare din ele, sau după întoarcerea lor, rulează din nou migrarea aceasta. Altfel, unirea a doi membri ar șterge notele celui eliminat.
+
+**Întoarcere:** oprește întrebarea din Setări bot. Pentru tot restul: întâi site-ul și botul de dinainte, apoi cele trei funcții cu corpurile păstrate, apoi `drop function` pentru `runlift.claim_training_question(), runlift.telegram_training_answer(bigint,uuid,integer,text), runlift.claim_note_message(), runlift.telegram_note_reply(uuid,text,text), runlift.admin_training_feedback(uuid), runlift.admin_note_reply(uuid,uuid,text,text), runlift.account_training_feedback(uuid,boolean), runlift.save_training_answer(uuid,uuid,integer,text), runlift.training_question_due(date,time), runlift.training_start(date,time)`, `drop table runlift.training_questions, runlift.training_ratings, runlift.training_notes` și `alter table public.bot_config drop column training_feedback`. Se pierd notările, notele și răspunsurile.
+
+Aplicată în producție pe 27 decembrie 2026 prin MCP `apply_migration` (`dupa_antrenament`), fără `begin`/`commit` din fișier, înainte de merge. Verificat după aplicare: cele zece funcții noi sunt identice cu fișierul, comutatorul e oprit, RLS e activ, tabelele nu pot fi citite direct de niciun rol public, iar panoul unui membru se încarcă. Cele trei funcții schimbate diferă de cele dinainte doar prin rândurile adăugate: fără ele, `md5(pg_get_functiondef(…))` e cel vechi, adică `b12f4d86cd5fe7894319bb00791f8950` (`account_dashboard`), `3f4b2c56064075fa086cbbb8f7de0dc0` (`admin_sala_salveaza_config`) și `8822f8be45fc8818c8d0052097ae6cbe` (`admin_sala_uneste`). Întoarcerea lor se face scoțând acele rânduri și comparând cu aceste valori. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## Oamenii: participanții legați de grup — 27 decembrie 2026 (APLICATĂ)
 

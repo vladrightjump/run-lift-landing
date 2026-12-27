@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { antrenament, member, obiectiv, panou, session } from '../../../tests/support/builders/member';
+import { antrenament, member, nota, obiectiv, panou, session } from '../../../tests/support/builders/member';
 import { server } from '../../../tests/support/vitest.setup';
 import { rpcHandler } from '../../../tests/support/handlers';
 import { SUPABASE } from '../../shared/lib/backend';
@@ -122,7 +122,7 @@ it('o citire mai veche nu șterge cererea online abia trimisă și arată progra
 function serverPanou(contul: object, start = panou()) {
   let stare = start;
   const cereri: [string, Record<string, unknown>][] = [];
-  const control = { pica: false };
+  const control = { pica: false, stare: (noua: typeof stare) => { stare = noua; } };
   server.use(rpcHandler('member_portal', async ({ request }) => {
     const { p_action, p_data } = await request.json() as { p_action: string; p_data: Record<string, unknown> };
     if (p_action === 'read') return HttpResponse.json({ ...member, first_name: 'Ana', ...contul });
@@ -136,6 +136,11 @@ function serverPanou(contul: object, start = panou()) {
       const { op, id, text } = p_data as { op: string; id: string; text: string };
       stare = { ...stare, goals: op === 'add' ? [...stare.goals, obiectiv('nou', text)] : op === 'delete' ? stare.goals.filter((o) => o.id !== id)
         : stare.goals.map((o) => o.id !== id ? o : op === 'edit' ? { ...o, text } : { ...o, achieved_at: op === 'achieve' ? '2026-12-01T10:00:00Z' : null }) };
+    }
+    if (p_action === 'dash_training') {
+      const { effort, note } = p_data as { effort?: number; note?: string };
+      stare = { ...stare, feedback: { open: { ...stare.feedback!.open!, effort: effort ?? stare.feedback!.open!.effort },
+        notes: note ? [nota('noua', note), ...stare.feedback!.notes] : stare.feedback!.notes } };
     }
     if (p_action === 'dash_result_add') stare = { ...stare, results: [...stare.results, { id: String(stare.results.length), ...p_data } as never] };
     if (p_action === 'dash_result_delete') stare = { ...stare, results: stare.results.filter((r) => r.id !== p_data.id) };
@@ -329,6 +334,49 @@ it('lista plină nu mai primește obiective, dar se poate schimba', async () => 
   expect(screen.queryByRole('button', { name: 'Adaugă un obiectiv' })).toBeNull();
   apasa(/^Schimbă: /);
   expect(screen.getByLabelText<HTMLInputElement>('Schimbă obiectivul').maxLength).toBe(400);
+});
+
+it('după antrenament: notează, scrie o notă și citește răspunsul', async () => {
+  const { cereri, control } = serverPanou(inGrup, panou({ feedback: { open: { session: 's', date: '2026-10-06', effort: null },
+    notes: [nota('a', 'Prea multe burpees', { reply: 'Joi facem mai puține.', reply_by: 'Vlad', replied_at: new Date().toISOString() }), nota('b', 'Doi'), nota('c', 'Trei')] } }));
+  await screen.findByText('Cum a fost antrenamentul de marți, 6 oct?');
+  expect(screen.getByText('Joi facem mai puține.')).toBeTruthy();
+  expect(screen.getByText('Note mai vechi (1)')).toBeTruthy();
+  apasa('Greu');
+  await screen.findByText('Notat: Greu.');
+  expect(screen.getByRole('button', { name: 'Greu' }).getAttribute('aria-pressed')).toBe('true');
+  apasa('Scrie-i antrenorului');
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Mă doare genunchiul ' } });
+  control.pica = true;
+  apasa('Trimite');
+  await screen.findByText(/Răspunsul nu a fost salvat/);
+  control.pica = false;
+  apasa('Trimite');
+  await screen.findByText(/Am trimis nota/);
+  expect(cereri.at(-1)).toEqual(['dash_training', { session: 's', note: 'Mă doare genunchiul' }]);
+});
+
+it('nota scrisă rămâne la antrenamentul ei când se deschide următorul', async () => {
+  const cu = (id: string, date: string) => panou({ feedback: { open: { session: id, date, effort: null }, notes: [] } });
+  const { cereri, control } = serverPanou(inGrup, cu('a', '2026-10-06'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Scrie-i antrenorului' }));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Despre marți' } });
+  control.stare(cu('b', '2026-10-08'));
+  fireEvent(window, new Event('visibilitychange'));
+  await screen.findByText('Cum a fost antrenamentul de joi, 8 oct?');
+  expect(screen.getByText('Despre antrenamentul de marți, 6 oct.')).toBeTruthy();
+  control.pica = true;
+  apasa('Trimite');
+  await screen.findByText(/Încearcă din nou/);
+  expect(cereri.at(-1)).toEqual(['dash_training', { session: 'a', note: 'Despre marți' }]);
+  apasa('Renunță');
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('fără întrebare deschisă și fără note, secțiunea lipsește', async () => {
+  serverPanou(inGrup, panou({ feedback: { open: null, notes: [] } }));
+  await screen.findByRole('button', { name: 'Dă feedback' });
+  expect(screen.queryByText('După antrenament')).toBeNull();
 });
 
 it('feedbackul cere o stare și o temă, iar reîncercarea păstrează același id', async () => {

@@ -1,13 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { ziLunaOra } from '../../../../shared/lib/formatare';
-import { asteaptaRaspuns, MAX_RASPUNS } from '../../../../shared/lib/obiective';
+import { asteaptaRaspuns } from '../../../../shared/lib/obiective';
 import adminStyles from '../../components/AdminStyles.module.css';
-import { useSesiuneAdmin } from '../../data/adminSession';
-import { useAdminMutation } from '../../data/useAdminMutation';
 import { raspundeLaObiectiv, useObiective, type OmCuObiective } from './obiectiveApi';
 import { Button } from '../../../../shared/ui/Button';
+import { RaspunsLaMembru } from './RaspunsLaMembru';
 import sharedSala from './SalaStyles.module.css';
-import styles from './EcranObiective.module.css';
+import styles from './RaspunsuriMembri.module.css';
 
 type Obiectiv = OmCuObiective['goals'][number];
 const FILTRE = {
@@ -50,50 +49,11 @@ export function EcranObiective() {
 }
 
 function RandObiectiv({ obiectiv: o, dupa }: { obiectiv: Obiectiv; dupa: () => Promise<void> }) {
-  const { token, onAuthError, showToast } = useSesiuneAdmin();
-  const trimite = useAdminMutation(raspundeLaObiectiv);
-  const [deschis, setDeschis] = useState(false);
-  const [ocupat, setOcupat] = useState(false);
-  const [problema, setProblema] = useState('');
-  // Obiectivul din clipa deschiderii: reîncărcarea automată nu trebuie să mute răspunsul pe alt text.
-  const [vazut, setVazut] = useState(o.text);
-  const schimbat = o.reply !== null && o.reply_to !== o.text;
-  const salveaza = async (text: string) => {
-    setOcupat(true);
-    setProblema('');
-    try {
-      await trimite(token, o.id, vazut, text);
-      setDeschis(false);
-      showToast({ kind: 'success', msg: text ? 'Răspuns salvat.' : 'Răspuns șters.' });
-      await dupa();
-    } catch (err) {
-      if (!onAuthError(err)) setProblema(String(err).includes('goal_changed')
-        ? 'Membrul a schimbat sau a șters obiectivul. Copiază textul, renunță și deschide din nou.'
-        : 'Răspunsul nu a fost salvat. Încearcă din nou.');
-    } finally { setOcupat(false); }
-  };
-  const laTrimitere = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void salveaza(String(new FormData(event.currentTarget).get('raspuns')).trim());
-  };
   return <>
-    <p className={styles.obiectiv}>{o.text}</p>
+    <p className={styles.text}>{o.text}</p>
     <small>{o.achieved_at ? `Atins pe ${ziLunaOra(o.achieved_at)}` : `Scris pe ${ziLunaOra(o.created_at)}`}</small>
-    {o.reply && !deschis && <blockquote>
-      <p>{o.reply}</p>
-      <small>{o.reply_by} · {ziLunaOra(o.replied_at!)}{schimbat && ` · pentru „${o.reply_to}”`}</small>
-    </blockquote>}
-    {deschis ? <form onSubmit={laTrimitere}>
-      <label>Răspuns pentru „{vazut}”
-        <textarea name="raspuns" rows={3} required maxLength={MAX_RASPUNS} defaultValue={schimbat ? '' : o.reply ?? ''} autoFocus /></label>
-      <small>Sfaturi de antrenament, fără detalii despre sănătate sau greutate. Membrul îți vede numele.</small>
-      {problema && <p role="alert">{problema}</p>}
-      <div className={styles.actiuni}>
-        <Button compact type="submit" data-css="admin-btn-accent" disabled={ocupat}>{ocupat ? 'Se salvează…' : 'Salvează răspunsul'}</Button>
-        {o.reply && <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={() => void salveaza('')}>Șterge răspunsul</Button>}
-        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={() => setDeschis(false)}>Renunță</Button>
-      </div>
-    </form> : <Button compact variant="ghost" data-css="admin-btn-ghost" aria-label={`${o.reply && !schimbat ? 'Schimbă răspunsul' : 'Răspunde'}: ${o.text}`}
-      onClick={() => { setVazut(o.text); setProblema(''); setDeschis(true); }}>{o.reply && !schimbat ? 'Schimbă răspunsul' : 'Răspunde'}</Button>}
+    <RaspunsLaMembru text={o.text} raspuns={o} pentruAltul={o.reply !== null && o.reply_to !== o.text ? o.reply_to : null}
+      vazut={o.text} trimite={(token, vazut, raspuns) => raspundeLaObiectiv(token, o.id, vazut, raspuns)}
+      conflict={{ cod: 'goal_changed', mesaj: 'Membrul a schimbat sau a șters obiectivul. Copiază textul, renunță și deschide din nou.' }} dupa={dupa} />
   </>;
 }
