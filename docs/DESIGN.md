@@ -73,6 +73,7 @@ Toate sunt în [`src/shared/ui`](../src/shared/ui).
 | `Icon` | pictogramele | `marime` |
 | `Notificare`, `NotificariZona` | ce s-a întâmplat fără tine: un card cu semn, titlu, detaliu și cel mult o acțiune; stă în pagină sau apare de la sine în zona din dreapta sus (sus, pe telefon) și pleacă după 8 secunde | `ton`: `accent`, `simplu`; `insigna` înlocuiește semnul rotund |
 | `Insigna` | semnul unei realizări: un tur de pistă în jurul cifrei. Se pune și în `Notificare`, prin `insigna` | `obtinuta`; `noua` aleargă turul o dată; mărimea din `--insigna` |
+| `Conversatie` | replicile dintre doi oameni, cele vechi strânse; aceeași în cont și în admin | `laVedere` |
 | `Realizari` | lista realizărilor unui om, obținute și următoare, aceeași în cont și în admin | `subtitlu`: `h3`, `h4` |
 | `Toast`, `ToastAdmin` | mesajul scurt de pe site; cel din admin poate avea „Anulează” | |
 | `AccessLayout`, `CadruScurt` | cadrul paginilor de autentificare; cel al paginilor scurte deschise din email | |

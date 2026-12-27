@@ -2,7 +2,7 @@
 export { FurnizorSala, useSala } from './useSala';
 export { useTrials } from './useTrials';
 export { useObiective } from './obiectiveApi';
-export { useDupaAntrenament } from './dupaAntrenamentApi';
+export { useMesaje } from './mesajeApi';
 export {
   trialNeedsAttention,
   trimiteComanda,

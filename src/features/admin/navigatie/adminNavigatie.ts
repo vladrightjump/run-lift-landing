@@ -133,6 +133,15 @@ export const ZONE: ZonaRegistru[] = [
         }],
       },
       {
+        cheie: 'mesaje',
+        eticheta: 'Mesaje',
+        ecrane: [{
+          cheie: 'grup-mesaje',
+          eticheta: 'Mesaje',
+          descriere: 'Conversațiile private cu membrii, din Telegram și de pe site',
+        }],
+      },
+      {
         cheie: 'obiective',
         eticheta: 'Obiective',
         ecrane: [{
@@ -147,7 +156,7 @@ export const ZONE: ZonaRegistru[] = [
         ecrane: [{
           cheie: 'grup-dupa',
           eticheta: 'După antrenament',
-          descriere: 'Pe cine întreabă botul cum a fost, ce au răspuns și notele la care puteți răspunde',
+          descriere: 'Pe cine întreabă botul cum a fost și ce au răspuns',
         }],
       },
       {

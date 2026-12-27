@@ -5,7 +5,7 @@ import {
   useSala,
   useTrials,
   useObiective,
-  useDupaAntrenament,
+  useMesaje,
   trialNeedsAttention,
   trimiteComanda,
   marcheazaComandaVerificata,
@@ -14,6 +14,7 @@ import {
 } from '../antrenamente';
 import { useId } from 'react';
 import type { EventConfig } from '../../../../shared/content/eventConfig';
+import { cuDe } from '../../../../shared/lib/formatare';
 import { useNow } from '../../../../shared/lib/useNow';
 import { cardAntrenament, deRezolvat, evenimenteleSaptamanii, saptamana, aziLaChisinau, ultimulRaspuns, ziLunga, type ElementDeRezolvat, type EvenimentZi, type TipEveniment, type ZiCuEvenimente } from './acum';
 import { Icon, type NumeIcon } from '../../../../shared/ui/Icon';
@@ -91,7 +92,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
   const { date: sala, eroare, ocupat, fa } = useSala();
   const { date: trials } = useTrials();
   const { faraRaspuns } = useObiective();
-  const { noteFaraRaspuns } = useDupaAntrenament();
+  const { asteapta } = useMesaje();
   const idSapt = useId();
   const idRez = useId();
 
@@ -101,7 +102,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
   const trialAttention = trials ? trialNeedsAttention(trials) : 0;
   if (trialAttention) lista.push({ cheie: 'probe', titlu: `${trialAttention} de rezolvat la persoanele noi`, detaliu: 'Prezențe de confirmat, întrebări sau mesaje nelivrate.', urgent: true, actiune: { eticheta: 'Vezi persoanele', ecran: 'grup-probe' } });
   if (faraRaspuns) lista.push({ cheie: 'obiective', titlu: `${faraRaspuns} ${faraRaspuns === 1 ? 'obiectiv așteaptă' : 'obiective așteaptă'} răspuns`, detaliu: 'Scrie-le membrilor câteva cuvinte despre ce își propun.', urgent: false, actiune: { eticheta: 'Răspunde', ecran: 'grup-obiective' } });
-  if (noteFaraRaspuns) lista.push({ cheie: 'note', titlu: noteFaraRaspuns === 1 ? '1 notă așteaptă răspuns' : `${noteFaraRaspuns} note așteaptă răspuns`, detaliu: 'Scrise de membri după antrenament.', urgent: false, actiune: { eticheta: 'Răspunde', ecran: 'grup-dupa' } });
+  if (asteapta) lista.push({ cheie: 'mesaje', titlu: asteapta === 1 ? 'Un membru așteaptă răspuns' : `${cuDe(asteapta, 'membri')} așteaptă răspuns`, detaliu: 'V-au scris în privat, din Telegram sau din cont.', urgent: false, actiune: { eticheta: 'Răspunde', ecran: 'grup-mesaje' } });
   const viu = sala ? ultimulRaspuns(sala, acum) : null;
 
   const laEveniment = (e: EvenimentZi) => {

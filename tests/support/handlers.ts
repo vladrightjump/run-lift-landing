@@ -60,6 +60,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     admin_sala_rezumat: null,
     admin_trial_data: trialData(),
     admin_goals: [],
+    admin_messages: [],
     admin_training_feedback: [],
     admin_training_asks: { auto: false, everyone: true, picked: [], bot_on: true, people: [], trainings: [] },
     admin_oameni: { inscrieri: [], zile_grup: [] },

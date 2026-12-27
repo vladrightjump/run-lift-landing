@@ -3,7 +3,7 @@ import { deriveEditionDates } from '../../src/shared/lib/config';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { publicGiveaway, publicReel, publicStats, publicTrialConfig } from '../support/builders/public';
 import { dateCeas } from '../support/builders/ceas';
-import { antrenamenteRegulate, member, nota, obiectiv, panou } from '../support/builders/member';
+import { antrenamenteRegulate, member, mesaj, obiectiv, panou } from '../support/builders/member';
 import { program } from '../support/builders/onlineProgram';
 import { saptamanaPublica } from '../support/builders/workouts';
 import { captureaza, type Cadru } from './captura';
@@ -66,9 +66,11 @@ const cuRealizari = {
 const dupaAntrenament = {
   google_member: ({ p_action }: { p_action: string }) => p_action.startsWith('dash') ? {
     ...contActiv.google_member({ p_action }),
-    feedback: { open: { session: 's', date: '2026-10-06', effort: 3 }, notes: [
-      nota('n1', 'Mă doare genunchiul la fandări', { reply: 'Joi facem fără fandări. Vino mai devreme și ne uităm împreună.', reply_by: 'Vlad', replied_at: '2026-10-06T10:00:00Z' }),
-    ] },
+    feedback: { open: { session: 's', date: '2026-10-06', effort: 3 } },
+    conversation: [
+      mesaj('m1', 'Mă doare genunchiul la fandări', { date: '2026-10-06' }),
+      mesaj('m2', 'Joi facem fără fandări. Vino mai devreme și ne uităm împreună.', { author: 'Vlad', created_at: '2026-10-06T10:00:00Z', new: true }),
+    ],
   } : membru,
 };
 const cuCeas = (member_watch: object) => ({ ...contActiv, member_watch });

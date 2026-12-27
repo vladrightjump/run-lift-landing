@@ -6,7 +6,7 @@ import { EDITIA_DE_TEST } from './builders/editiaDeTest';
 import { dateFeedback } from './builders/feedback';
 import { dateGiveaway, participareGiveaway } from './builders/giveaway';
 import { oameniBrowser } from './builders/oameni';
-import { antrenamentNotat, intrebari, obiectiv, omCuObiective } from './builders/member';
+import { antrenamentNotat, intrebari, obiectiv, omCuObiective, mesajMembru, omCuMesaje } from './builders/member';
 import { publicHomepage } from './builders/public';
 import { logEntry } from './builders/registrations';
 import { saptamanaDeNoutati } from './builders/noutati';
@@ -51,6 +51,17 @@ export const raspunsuriEcrane = {
   admin_trial_data: trialBrowserData(false),
   admin_oameni: oameniBrowser(),
   admin_goals: [omCuObiective([obiectiv('g1', 'Primii 5 km fără pauză')])],
+  admin_messages: [
+    omCuMesaje('ana', 'Ana Popescu', [
+      mesajMembru('m1', 'Mă doare genunchiul la fandări', { date: '2026-10-06', effort: 3 }),
+    ], { account: true }),
+    omCuMesaje('ion', 'Ion Rusu', [
+      mesajMembru('m2', 'Pot veni joi cu un prieten?', { created_at: '2026-10-05T16:20:00Z', seen: true }),
+      mesajMembru('m3', 'Sigur. Să vină cu 10 minute mai devreme.', { created_at: '2026-10-05T17:05:00Z', author: 'Vlad', delivered: true }),
+    ]),
+    omCuMesaje('maria', 'Maria Ionescu', [], { telegram: false, account: true }),
+    omCuMesaje('dan', 'Dan Cojocaru', [], { telegram: false }),
+  ],
   admin_training_feedback: [antrenamentNotat()],
   admin_training_asks: intrebari(),
   admin_sala_feedback_dashboard: dateFeedback({
@@ -73,7 +84,8 @@ export const continutEcran: Record<EcranRegistru['cheie'], (ecran: Locator) => L
   oameni: textVizibil('Elena Vieru'),
   'grup-donatii': textVizibil('Maria Ionescu · 1234'),
   'grup-obiective': textVizibil('Primii 5 km fără pauză'),
-  'grup-dupa': textVizibil('Mă doare genunchiul la fandări'),
+  'grup-mesaje': textVizibil('Mă doare genunchiul la fandări'),
+  'grup-dupa': textVizibil('2 răspunsuri, 12 cu „Vin” la sondaj'),
   'grup-realizari': (ecran) => ecran.getByRole('heading', { name: 'Săptămâni la rând' }),
   'grup-feedback': textVizibil(sugestie),
   'grup-probe': (ecran) => ecran.getByRole('button', { name: /Ana Rusu/ }),

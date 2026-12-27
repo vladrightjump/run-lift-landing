@@ -49,6 +49,7 @@ export type EcranAdmin =
   // Participanții la evenimente și membrii grupului, legați între ei.
   | 'oameni'
   | 'grup-donatii'
+  | 'grup-mesaje'
   | 'grup-obiective'
   | 'grup-dupa'
   | 'grup-realizari'

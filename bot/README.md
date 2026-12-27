@@ -326,6 +326,13 @@ La fiecare minut, botul trimite și deciziile de acces din Conturi către cei f�
 preluat nu se retrimite, nici după o eroare. Ambele au nevoie de
 [migrarea pentru intrarea din Telegram](../supabase/sql/supabase-migration-intrare-telegram.sql).
 
+## Mesaje între organizatori și membri
+
+`/scrie` în privat ia următorul mesaj al membrului și îl duce organizatorilor. Un text scris direct botului pleacă numai
+după confirmare. Organizatorii răspund cu butonul **Răspunde**, iar `/mesaje_grup` pregătește postarea cu invitația.
+La fiecare minut botul duce și ce s-a scris pe site sau în admin; un mesaj preluat nu se retrimite. Are nevoie de
+[migrarea mesaje](../supabase/sql/supabase-migration-mesaje.sql). Detalii: [docs/features/mesaje.md](../docs/features/mesaje.md).
+
 ## Feedback și profiluri din Telegram
 
 După [migrarea Supabase](../supabase/sql/supabase-migration-sala-feedback.sql), un organizator

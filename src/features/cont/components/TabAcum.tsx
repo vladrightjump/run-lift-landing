@@ -7,6 +7,7 @@ import { DupaAntrenament } from './DupaAntrenament';
 import { Evenimente } from './Evenimente';
 import { Feedback } from './Feedback';
 import { ListaAntrenamente } from './ListaAntrenamente';
+import { Mesaje } from './Mesaje';
 import { ObiectiveleMele } from './ObiectiveleMele';
 import { PrimulAntrenament } from './PrimulAntrenament';
 import { StareaPanoului } from './StareaPanoului';
@@ -29,7 +30,8 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
     <div className={kit.coloana}>
       {!inGrup && <PrimulAntrenament member={member} cereGrup={cereGrup} />}
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
-      {panou?.feedback && <DupaAntrenament sursa={sursa} feedback={panou.feedback} acum={acum} />}
+      {panou?.feedback && <DupaAntrenament sursa={sursa} feedback={panou.feedback} />}
+      {panou?.conversation && <Mesaje sursa={sursa} mesaje={panou.conversation} />}
       {panou && (inGrup || panou.linked) && <CardProgres sursa={sursa} cifre={cifre} conectare={!inGrup || !urmator} />}
       <div className={styles.pereche}>
         {panou ? <ObiectiveleMele sursa={sursa} lista={panou.goals} acum={acum} /> : !inGrup && <StareaPanoului sursa={sursa} />}

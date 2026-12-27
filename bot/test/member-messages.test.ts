@@ -48,7 +48,7 @@ test('/scrie and the group button take one message for the organizers', async ()
     assert.equal(await messages.text(ANA, ''), true);
     assert.equal(await messages.text(ANA, 'x'.repeat(1001)), true);
     assert.equal(await messages.text(ANA, 'Pot veni cu un prieten?'), true);
-    assert.deepEqual(writes.map(({ chat, session, text }) => [chat, session, text]), [[5, null, 'Pot veni cu un prieten?']]);
+    assert.deepEqual(writes.map((w) => [w.chat, w.session, w.text]), [[5, null, 'Pot veni cu un prieten?']]);
     assert.equal(button(), 'tm:w');
     assert.equal(await messages.text(ANA, 'mulțumesc'), false);
   }

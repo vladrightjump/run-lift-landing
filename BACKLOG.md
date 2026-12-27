@@ -84,6 +84,11 @@ Lipsesc datele, deci nu apar în pagină (vezi `docs/features/panou-membru.md`):
 - [ ] **Abonament și plăți**: datele din sală nu mai sunt la zi din iulie 2026.
 - [ ] **Poză de profil**: azi apar inițialele.
 
+## Mesaje cu membrii, ce a rămas
+Livrat: conversația privată din Telegram și din cont (vezi `docs/features/mesaje.md`).
+- [ ] **Poze și mesaje vocale**: azi merge doar textul.
+- [ ] **Paginile vechi**: după ce toate au reîncărcat, dispar câmpurile goale `notes` din `admin_training_feedback` și `account_training_feedback`, împreună cu `p_note` din `save_training_answer` și `telegram_training_answer`.
+
 ## Datele de la ceas, ce a rămas
 Livrat pentru COROS, închis până la lansare (vezi `docs/features/sanatate.md` și `MIGRATIONS.md`):
 - [ ] **Suunto**: conectarea merge numai pentru probă. Rămân citirea datelor, după ce vedem uneltele serverului lui, și acordul Suunto înainte să se deschidă altor membri.
