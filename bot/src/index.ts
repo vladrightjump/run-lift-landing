@@ -67,7 +67,10 @@ app.post("/telegram/webhook", ...webhookRoute(process.env.TELEGRAM_WEBHOOK_SECRE
   lastUpdateAt = Date.now();
 }));
 
-app.listen(PORT, () => {
+app.listen(PORT, (error) => {
+  // Express 5 hands a failed start (port taken) to this callback instead of
+  // throwing. Rethrow it: the process must stop so that Railway restarts it.
+  if (error) throw error;
   console.log(`[server] webhook listening on :${PORT}`);
   // The organizers' command menu (KTD13). Without a bot token (CI) there is
   // nothing to register.
