@@ -27,6 +27,7 @@ import { AdminAntrenamentTab } from '../zones/antrenamente/AdminAntrenamentTab';
 import { EcranPrezente } from '../zones/antrenamente/EcranPrezente';
 import { EcranConturi } from '../zones/antrenamente/EcranConturi';
 import { EcranMembri } from '../zones/antrenamente/EcranMembri';
+import { EcranOameni } from '../zones/antrenamente/oameni/EcranOameni';
 import { EcranDonatii } from '../zones/antrenamente/EcranDonatii';
 import { EcranObiective } from '../zones/antrenamente/EcranObiective';
 import { EcranRealizari } from '../zones/antrenamente/EcranRealizari';
@@ -175,6 +176,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
     'grup-prezente': null,
     'conturi': null,
     'grup-membri': null,
+    oameni: null,
     'grup-donatii': null,
     'grup-obiective': null,
     'grup-realizari': null,
@@ -300,6 +302,7 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
         {tab === 'grup-probe' && <EcranProbe />}
         {profilesEnabled && tab === 'conturi' && <EcranConturi />}
         {tab === 'grup-membri' && <EcranMembri />}
+        {tab === 'oameni' && <EcranOameni />}
         {tab === 'grup-donatii' && <EcranDonatii />}
         {tab === 'grup-obiective' && <EcranObiective />}
         {tab === 'grup-realizari' && <EcranRealizari inregistreazaGardaIesire={inregistreazaGardaIesire} />}

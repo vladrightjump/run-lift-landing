@@ -62,6 +62,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-bot-siguranta.sql',
   '../../../supabase/sql/supabase-migration-admin-noutati.sql',
   '../../../supabase/sql/supabase-migration-reguli-realizari.sql',
+  '../../../supabase/sql/supabase-migration-oameni.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -103,6 +104,7 @@ const INFRASTRUCTURA = `
 /** Tabelele golite între teste. Cele de backup se golesc odată cu sursele. */
 const TABELE = [
   'registrations',
+  'registration_members',
   'registrations_backup',
   'event_waitlist',
   'launch_notifications',
