@@ -17,7 +17,7 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Cererile „Anunță-mă” după dezabonare** — politica spune „până te dezabonezi”, dar rândul e și
       dovada că omul nu mai vrea emailuri. De ales: ștergem rândul sau schimbăm textul politicii.
 - [ ] **Copiile vechi din bază** — `runlift_vechi_copie_20261130`, `sala_copie_20261003`,
-      `gym_staff_copie_20261225`, `launch_notifications_backup_20260718` și `member_access_backup_20261219`
+      `launch_notifications_backup_20260718` și `member_access_backup_20261219`
       țin date personale în afara ștergerii la termen. De șters după confirmarea organizatorului.
 - [ ] **gym-app verifică doar dacă ești logat** — ecranele și acțiunile lui care folosesc cheia de service
       ocolesc `gym_staff`. gym-app nu mai e folosit și e oprit din 25 decembrie 2026, deci verificarea nu mai
@@ -48,8 +48,8 @@ Ultima actualizare: 4 august 2026.
       eroare scurtă dimineața poate ascunde o pană mai târziu; alerta de liniște ține minte sondajul
       în memorie și se poate repeta după o repornire.
 - [ ] **Curățenie gym-app** — după închiderea completă, `public.is_gym_staff()` rămâne apelabilă de
-      conturile autentificate (fără efect), iar tabelul `gym_staff` și schema `gym_staff_copie_20261225`
-      nu mai au rol. De retras într-o migrare, după ce copia nu mai e necesară.
+      conturile autentificate (fără efect), iar tabelul `gym_staff` nu mai are rol. De retras
+      într-o migrare.
 - [ ] **Teste pentru bot care lipsesc** — modul săptămânal al verificării webhook-ului, garda
       `status = 'pending'` din `bot_finish_action` și verificarea de liniște din `bot/src/index.ts`
       (de scos într-o funcție testabilă).
