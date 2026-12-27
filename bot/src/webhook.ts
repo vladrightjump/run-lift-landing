@@ -2,6 +2,7 @@ import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
 import { accountEntryCallback, accountEntryText } from './account-entry.js';
 import { accountLinkCallback, accountLinkText } from './account-link.js';
 import { eventInGroup } from './event-post.js';
+import { trainingFeedback } from './training-feedback.js';
 import { donationCallback, donationText } from './donation-control.js';
 import { birthdaySettings } from './birthday-settings.js';
 import { broadcastControl } from './broadcast-control.js';
@@ -146,6 +147,8 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
     }
     const cb = update.callback_query;
     const claim = updateClaim(update.update_id, (cb ?? update.message)?.from?.id);
+    if (cb && /^t[fn]:/.test(cb.data ?? '')) { await trainingFeedback.callback(cb); return true; }
+    if (cb && cb.message?.chat.id === cb.from.id) trainingFeedback.close(cb.from.id);
     if (cb?.data?.startsWith('dn:')) {
       await organizerSafely(cb.from.id, claim, () => donationCallback(cb));
       return true;
@@ -523,6 +526,7 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
   if (msg.chat.id === msg.from.id && await accountLinkText(msg.from.id, text)) return;
   // Before the general /start, which also turns on training messages.
   if (msg.chat.id === msg.from.id && await accountEntryText(msg.from, text)) return;
+  if (msg.chat.id === msg.from.id && await trainingFeedback.text(msg.from, text)) return;
   if (await memberForms.text({
     chatId: msg.chat.id, chatType: msg.chat.type, fromId: msg.from.id,
     fromName: [msg.from.first_name, msg.from.last_name].filter(Boolean).join(" "),

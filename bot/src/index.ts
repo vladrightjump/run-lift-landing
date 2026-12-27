@@ -18,6 +18,7 @@ import { inactivityAlert } from "./jobs/inactivity-alert.js";
 import { createBirthdayScheduler } from "./jobs/birthday-greetings.js";
 import { createGroupPostScheduler } from "./stats-features.js";
 import { eventInGroup } from "./event-post.js";
+import { trainingFeedback } from "./training-feedback.js";
 import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
 import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, ymdInTz } from "./lib/tz.js";
 import { readBotConfig } from "./lib/config.js";
@@ -145,6 +146,7 @@ if (schedulerEnabled()) cron.schedule(
       void redrawStalePolls().catch((err) => unreportedFailure("poll.redraw_stale", staleStarted, err));
 
       void accessNotices();
+      void trainingFeedback.deliver();
 
       const trialStarted = performance.now();
       await processTrialMessages().catch((err) => unreportedFailure("trial.run_worker", trialStarted, err));
@@ -168,6 +170,7 @@ if (schedulerEnabled()) cron.schedule(
         void prepareTrainingLink();
         void trainingMessages();
         void eventInGroup.tick(process.env.TELEGRAM_GROUP_CHAT_ID, hhmm);
+        void trainingFeedback.ask(process.env.TELEGRAM_GROUP_CHAT_ID);
         const donationStarted = performance.now();
         void donationReminders(process.env.TELEGRAM_GROUP_CHAT_ID)
           .catch(error => unreportedFailure('donations.worker', donationStarted, error));
