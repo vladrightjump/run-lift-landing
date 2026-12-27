@@ -11,7 +11,7 @@ import type { OmCuMesaje } from './mesajeApi';
 function randeaza(start: OmCuMesaje[] | null) {
   let date = start;
   const cereri: Record<string, unknown>[] = [];
-  const control = { refuza: '' };
+  const control = { refuza: '', date: (nou: OmCuMesaje[]) => { date = nou; } };
   const scrie = (nume: string, schimba: (om: OmCuMesaje, c: Record<string, never>) => OmCuMesaje) => rpcHandler(nume, async ({ request }) => {
     const { p_token: _, ...cerere } = await request.json() as Record<string, never>;
     cereri.push(cerere);
@@ -54,13 +54,46 @@ it('răspunde la ce vede pe ecran, iar reîncercarea nu trimite de două ori', a
   scrie(' Joi fără fandări ');
   control.refuza = 'message_unreachable';
   apasa('Trimite');
-  await screen.findByText(/nu mai are pe unde să ajungă/);
+  await screen.findByText(/Nu a plecat la nimeni/);
   control.refuza = '';
   apasa('Trimite');
   await screen.findByText('Nimeni nu așteaptă răspuns.');
   expect(cereri[1]).toEqual({ p_members: ['ana'], p_text: 'Joi fără fandări', p_upto: 'm1', p_request: expect.any(String) });
   expect(cereri[0]).toEqual(cereri[1]);
   expect(within(screen.getByRole('article', { name: 'Ana Popescu' })).getByText(/pleacă pe Telegram$/)).toBeTruthy();
+});
+
+it('textul schimbat după o eroare pleacă drept alt mesaj', async () => {
+  const { cereri, control } = randeaza([ana]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Răspunde: Ana Popescu' }));
+  scrie('Vino la 7');
+  control.refuza = 'timeout';
+  apasa('Trimite');
+  await screen.findByText(/Nu s-a salvat/);
+  control.refuza = '';
+  scrie('Vino la 6');
+  apasa('Trimite');
+  await screen.findByText('Nimeni nu așteaptă răspuns.');
+  expect(cereri[1].p_request).not.toBe(cereri[0].p_request);
+});
+
+it('ce scrie membrul cât se scrie răspunsul rămâne de văzut', async () => {
+  const { cereri, control } = randeaza([ana]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Răspunde: Ana Popescu' }));
+  scrie('Marți e bine');
+  control.date([{ ...ana, messages: [...ana.messages, mesajMembru('m9', 'Mă doare și spatele', { created_at: '2026-10-06T09:00:00Z' })] }]);
+  control.refuza = 'message_unreachable'; // Un refuz reîncarcă lista.
+  apasa('Trimite');
+  await screen.findByText(/Ana Popescu a mai scris între timp/);
+  control.refuza = '';
+  apasa('Trimite');
+  await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+  expect(cereri[1]).toMatchObject({ p_upto: 'm1' });
+});
+
+it('un mesaj preluat de bot și neconfirmat nu pare pe drum la nesfârșit', async () => {
+  randeaza([omCuMesaje('ion', 'Ion Rusu', [mesajMembru('m3', 'Sigur', { author: 'Vlad', unsure: true })])]);
+  await screen.findByText(/nu știm dacă a ajuns pe Telegram/);
 });
 
 it('un „mulțumesc” se închide fără răspuns', async () => {

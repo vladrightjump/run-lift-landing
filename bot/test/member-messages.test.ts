@@ -9,6 +9,9 @@ const ANA = { id: 5, first_name: 'Ana' }, VLAD = { id: 900, first_name: 'Vlad' }
 const fromAna = { id, text: 'Mă doare genunchiul', name: 'Ana Pop', recipient: '5', author: null, date: null, effort: null };
 const toAna = { ...fromAna, author: 'Vlad', text: 'Mergi mai ușor' };
 
+/** Telegram numbers the messages of a chat. */
+let n = 0;
+
 function fake(over: Partial<MemberMessagesPorts> = {}) {
   const sent: { chat: number; text: string; keyboard: string }[] = [];
   const writes: { chat: number; session: string | null; text: string; request: string }[] = [];
@@ -43,14 +46,14 @@ function fake(over: Partial<MemberMessagesPorts> = {}) {
 test('/scrie and the group button take one message for the organizers', async () => {
   for (const command of ['/scrie', '/scrie@RunliftBot', '/start scrie']) {
     const { messages, sent, writes, button } = fake();
-    assert.equal(await messages.text(ANA, command), true);
+    assert.equal(await messages.text(ANA, command, ++n), true);
     assert.match(sent[0].text, /Îl văd doar organizatorii, cu numele tău/);
-    assert.equal(await messages.text(ANA, ''), true);
-    assert.equal(await messages.text(ANA, 'x'.repeat(1001)), true);
-    assert.equal(await messages.text(ANA, 'Pot veni cu un prieten?'), true);
+    assert.equal(await messages.text(ANA, '', ++n), true);
+    assert.equal(await messages.text(ANA, 'x'.repeat(1001), ++n), true);
+    assert.equal(await messages.text(ANA, 'Pot veni cu un prieten?', ++n), true);
     assert.deepEqual(writes.map((w) => [w.chat, w.session, w.text]), [[5, null, 'Pot veni cu un prieten?']]);
     assert.equal(button(), 'tm:w');
-    assert.equal(await messages.text(ANA, 'mulțumesc'), false);
+    assert.equal(await messages.text(ANA, 'mulțumesc', ++n), false);
   }
 });
 
@@ -58,14 +61,14 @@ test('a message about a training keeps its training', async () => {
   const { messages, sent, writes } = fake();
   await messages.open(5, session);
   assert.match(sent[0].text, /^Cum a fost antrenamentul de marți, 6 oct\?/);
-  await messages.text(ANA, 'Greu');
+  await messages.text(ANA, 'Greu', ++n);
   assert.equal(writes[0].session, session);
 });
 
 test('text written without a button goes only after a confirmation, once', async () => {
   const { messages, sent, writes, tap, toasts, button } = fake();
-  await messages.offer(5, 'Bună');
-  await messages.offer(5, 'Azi nu ajung');
+  await messages.offer(5, 'Bună', ++n);
+  await messages.offer(5, 'Azi nu ajung', ++n);
   assert.match(sent[0].text, /^Trimit mesajul acesta organizatorilor\?/);
   assert.match(sent[1].text, /^Trimit mesajele acestea/);
   assert.equal(writes.length, 0);
@@ -75,32 +78,91 @@ test('text written without a button goes only after a confirmation, once', async
   assert.match(String(toasts.at(-1)), /a plecat deja/);
 });
 
-test('the offer ends with Nu, after 15 minutes and is never made to an organizer', async () => {
-  const { messages, sent, writes, tap, button, later } = fake();
-  await messages.offer(5, 'unu');
+test('the offer ends with Nu and after 15 minutes', async () => {
+  const { messages, writes, tap, button, later } = fake();
+  await messages.offer(5, 'unu', ++n);
   const first = button();
   await tap(ANA, 'tm:no'); await tap(ANA, first);
-  await messages.offer(5, 'doi');
+  await messages.offer(5, 'doi', ++n);
   const second = button();
   later(15); await tap(ANA, second);
   assert.equal(writes.length, 0);
-  const before = sent.length;
-  await messages.offer(900, 'trei');
-  assert.equal(sent.length, before);
+});
+
+test('/scrie with the text after it asks before sending', async () => {
+  const { messages, sent, writes, tap, button } = fake();
+  assert.equal(await messages.text(ANA, '/scrie Nu pot veni marți', ++n), true);
+  assert.match(sent[0].text, /^Trimit mesajul acesta/);
+  await tap(ANA, button());
+  assert.deepEqual(writes.map(({ text }) => text), ['Nu pot veni marți']);
+});
+
+/** Holds every save of `first` until released, like a slow database. */
+const slow = (first: string) => {
+  let release = () => {};
+  const saving = new Promise<void>((resolve) => { release = resolve; });
+  const requests = new Map<string, string>();
+  return { requests, release: () => release(), write: async (_: number, __: string | null, text: string | null, request: string | null) => {
+    if (text) requests.set(text, request!);
+    if (text === first) await saving;
+    return { status: text ? 'saved' as const : 'open' as const, date: null };
+  } };
+};
+
+test('two messages that arrive together are two messages', async () => {
+  const { requests, release, write } = slow('unu');
+  const { messages } = fake({ write });
+  await messages.open(5);
+  const both = [messages.text(ANA, 'unu', ++n), messages.text(ANA, 'doi', ++n)];
+  release();
+  assert.deepEqual(await Promise.all(both), [true, true]);
+  assert.equal(new Set(requests.values()).size, 2);
+});
+
+test('what is written while an offer is being saved becomes a new offer', async () => {
+  const { requests, release, write } = slow('unu');
+  const { messages, tap, button, sent } = fake({ write });
+  await messages.offer(5, 'unu', ++n);
+  const first = tap(ANA, button());
+  await messages.offer(5, 'doi', ++n);
+  assert.match(sent.at(-1)!.text, /^Trimit mesajul acesta/);
+  const second = button();
+  release(); await first;
+  await tap(ANA, second);
+  assert.deepEqual([...requests.keys()], ['unu', 'doi']);
+  assert.equal(new Set(requests.values()).size, 2);
+});
+
+test('an old Trimite never sends more than it showed, and a failed one can be tapped again', async () => {
+  let fails = true;
+  const written: string[] = [];
+  const { messages, tap, button, toasts } = fake({ write: async (_, __, text) => {
+    if (fails) { fails = false; throw new Error('timeout'); }
+    written.push(text!);
+    return { status: 'saved', date: null };
+  } });
+  await messages.offer(5, 'unu', ++n);
+  const old = button();
+  await messages.offer(5, 'doi', ++n);
+  await tap(ANA, old);
+  assert.match(String(toasts.at(-1)), /Ai mai scris între timp/);
+  await assert.rejects(tap(ANA, button()));
+  await tap(ANA, button());
+  assert.deepEqual(written, ['unu\ndoi']);
 });
 
 test('a command, another button, Renunță and 15 minutes all end the message', async () => {
   const { messages, tap, later, sent, writes } = fake();
   const open = () => tap(ANA, 'tm:w');
   await open();
-  assert.equal(await messages.text(ANA, '/eu'), false);
-  assert.equal(await messages.text(ANA, 'text'), false);
+  assert.equal(await messages.text(ANA, '/eu', ++n), false);
+  assert.equal(await messages.text(ANA, 'text', ++n), false);
   await open(); messages.close(5);
-  assert.equal(await messages.text(ANA, 'text'), false);
+  assert.equal(await messages.text(ANA, 'text', ++n), false);
   await open(); await tap(ANA, 'tm:no');
-  assert.equal(await messages.text(ANA, 'text'), false);
+  assert.equal(await messages.text(ANA, 'text', ++n), false);
   await open(); later(15);
-  assert.equal(await messages.text(ANA, 'text'), true);
+  assert.equal(await messages.text(ANA, 'text', ++n), true);
   assert.match(sent.at(-1)!.text, /nu a plecat/);
   assert.equal(writes.length, 0);
 });
@@ -108,21 +170,21 @@ test('a command, another button, Renunță and 15 minutes all end the message', 
 test('a refused message says why', async () => {
   for (const [status, why] of [['not_member', /„Vin”/], ['too_many', /20 de mesaje/]] as const) {
     const closed = fake({ write: async () => ({ status, date: null }) });
-    await closed.messages.text(ANA, '/scrie');
+    await closed.messages.text(ANA, '/scrie', ++n);
     assert.match(closed.sent[0].text, why);
-    assert.equal(await closed.messages.text(ANA, 'text'), false);
+    assert.equal(await closed.messages.text(ANA, 'text', ++n), false);
   }
 });
 
 test('a failed save keeps the message open and repeats the same request', async () => {
   const requests: string[] = [];
   const { messages } = fake({ write: async (_, __, text, request) => {
-    if (text) { requests.push(request); if (requests.length === 1) throw new Error('timeout'); }
+    if (text) { requests.push(request!); if (requests.length === 1) throw new Error('timeout'); }
     return { status: text ? 'saved' : 'open', date: null };
   } });
   await messages.open(5);
-  await assert.rejects(messages.text(ANA, 'mesaj'));
-  assert.equal(await messages.text(ANA, 'mesaj'), true);
+  await assert.rejects(messages.text(ANA, 'mesaj', 7));
+  assert.equal(await messages.text(ANA, 'mesaj', 7), true);
   assert.equal(requests[0], requests[1]);
 });
 
@@ -134,11 +196,11 @@ test('a button tapped while a reply is being saved keeps its own target', async 
     return { status: text === null ? 'open' : 'saved', name: 'Ana Pop' };
   } });
   await tap(VLAD, `tr:${id}`);
-  const first = messages.text(VLAD, 'primul');
+  const first = messages.text(VLAD, 'primul', ++n);
   await tap(VLAD, `tr:${id.replaceAll('2', '3')}`);
   release();
   await first;
-  assert.equal(await messages.text(VLAD, 'al doilea'), true);
+  assert.equal(await messages.text(VLAD, 'al doilea', ++n), true);
 });
 
 test('organizers get the message, one answers and the member gets the reply', async () => {
@@ -151,7 +213,7 @@ test('organizers get the message, one answers and the member gets the reply', as
   assert.equal(sent[4].text, '💬 Vlad, organizator:\n\nMergi mai ușor');
   assert.deepEqual(calls, [['delivered', id, true]]);
   await tap(VLAD, `tr:${id}`);
-  await messages.text(VLAD, 'Vino mai devreme');
+  await messages.text(VLAD, 'Vino mai devreme', ++n);
   assert.deepEqual(calls.at(-1), ['reply', id, 'Vlad', 'Vino mai devreme']);
   assert.match(sent.at(-1)!.text, /Am trimis răspunsul pentru Ana Pop/);
 });
@@ -160,8 +222,8 @@ test('only organizers can answer, and only in private', async () => {
   const { tap, messages, calls } = fake();
   await tap(ANA, `tr:${id}`);
   await tap(VLAD, `tr:${id}`, -100);
-  assert.equal(await messages.text(VLAD, 'text'), false);
-  assert.equal(await messages.text(ANA, 'text'), false);
+  assert.equal(await messages.text(VLAD, 'text', ++n), false);
+  assert.equal(await messages.text(ANA, 'text', ++n), false);
   assert.deepEqual(calls, []);
 });
 
@@ -169,14 +231,23 @@ test('the second organizer sees the first answer and can still add something', a
   const { messages, tap, sent } = fake({ reply: async () => ({ status: 'open', name: 'Ana Pop', answer: { author: 'Roma', text: 'Da' } }) });
   await tap(VLAD, `tr:${id}`);
   assert.match(sent[0].text, /^Roma i-a răspuns deja: „Da”\n\nScrie răspunsul/);
-  assert.equal(await messages.text(VLAD, 'text'), true);
+  assert.equal(await messages.text(VLAD, 'text', ++n), true);
+});
+
+test('an answer that came in the meantime is shown after the reply is saved', async () => {
+  const { messages, tap, sent, button } = fake({ reply: async (_, __, text) => text === null ? { status: 'open', name: 'Ana Pop', answer: null }
+    : { status: 'saved', name: 'Ana Pop', telegram: true, answer: { author: 'Roma', text: 'Da' } } });
+  await tap(VLAD, `tr:${id}`);
+  await messages.text(VLAD, 'Sigur', ++n);
+  assert.match(sent.at(-1)!.text, /Am trimis răspunsul pentru Ana Pop\.\n\nÎntre timp i-a răspuns și Roma: „Da”/);
+  assert.equal(button(), `tr:${id}`);
 });
 
 test('the organizer hears where the reply went', async () => {
   for (const [state, what] of [[{ status: 'saved', telegram: false }, /în contul de pe site/], [{ status: 'unreachable' }, /Nu mai am pe unde/], [{ status: 'missing' }, /nu mai există/]] as const) {
     const { messages, tap, sent } = fake({ reply: async (_, __, text) => text === null ? { status: 'open', name: 'Ana Pop' } : { ...state, name: 'Ana Pop' } });
     await tap(VLAD, `tr:${id}`);
-    await messages.text(VLAD, 'text');
+    await messages.text(VLAD, 'text', ++n);
     assert.match(sent.at(-1)!.text, what);
   }
 });

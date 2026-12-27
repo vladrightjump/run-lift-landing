@@ -19,7 +19,11 @@ export function useSalvare<Args extends unknown[]>(
       await dupa();
       return true;
     } catch (err) {
-      if (!onAuthError(err)) setProblema(Object.entries(erori).find(([cod]) => String(err).includes(cod))?.[1] ?? 'Nu s-a salvat. Încearcă din nou.');
+      if (onAuthError(err)) return false;
+      const cunoscuta = Object.entries(erori).find(([cod]) => String(err).includes(cod))?.[1];
+      setProblema(cunoscuta ?? 'Nu s-a salvat. Încearcă din nou.');
+      // Serverul știe ceva ce ecranul nu arată încă.
+      if (cunoscuta) void dupa();
       return false;
     } finally { setOcupat(false); }
   };

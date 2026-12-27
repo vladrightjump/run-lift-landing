@@ -39,8 +39,9 @@ do $$ begin
   insert into runlift.member_messages(member_id,text,session_id,request,created_at,told_at,seen_at)
     select member_id,text,session_id,md5(session_id||text)::uuid,created_at,organizers_told_at,replied_at from runlift.training_notes
     on conflict do nothing;
-  insert into runlift.member_messages(member_id,author,text,request,telegram,created_at,told_at)
-    select member_id,coalesce(reply_by,'Un organizator'),reply,id,true,replied_at,member_told_at from runlift.training_notes where reply is not null
+  insert into runlift.member_messages(member_id,author,text,request,telegram,created_at,told_at,delivered,seen_at)
+    select member_id,coalesce(reply_by,'Un organizator'),reply,id,true,replied_at,member_told_at,
+        case when member_told_at is not null then true end,member_told_at from runlift.training_notes where reply is not null
     on conflict do nothing;
 end $$;
 drop function if exists runlift.claim_note_message();
@@ -72,6 +73,9 @@ begin
       and request<>p_request and created_at>now()-interval '24 hours')>=20 then return 'too_many'; end if;
   insert into runlift.member_messages(member_id,author,text,session_id,request,telegram)
     values(p_member,p_author,body,p_session,p_request,p_telegram) on conflict do nothing;
+  -- Alt text sub același id s-ar pierde, deși cel care l-a scris ar vedea „trimis”.
+  if not found and not exists(select from runlift.member_messages where member_id=p_member and request=p_request and text=body) then
+    raise exception 'message_conflict'; end if;
   if p_author is not null then
     update runlift.member_messages set seen_at=now() where member_id=p_member and author is null and seen_at is null
       and created_at<=(select u.created_at from runlift.member_messages u where u.id=p_upto and u.member_id=p_member);
@@ -129,6 +133,9 @@ returns jsonb language plpgsql security definer set search_path to '' as $$
 declare
   msg runlift.member_messages;
 begin
+  -- Cine a oprit botul după ce s-a scris mesajul nu-l mai primește acolo.
+  update runlift.member_messages x set told_at=now(), delivered=false where x.told_at is null and x.author is not null and x.telegram
+    and not exists(select from runlift.member_channels(x.member_id) c where c.telegram or c.recent);
   update runlift.member_messages set told_at=now() where id=(select id from runlift.member_messages
     where told_at is null and (author is null or telegram) order by author is not null, created_at for update skip locked limit 1) returning * into msg;
   if msg.id is null then return null; end if;
@@ -185,7 +192,8 @@ begin
     from public.members m
     cross join lateral runlift.member_channels(m.id) c
     cross join lateral (select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'author',t.author,'text',t.text,'created_at',t.created_at,
-        'telegram',t.telegram,'delivered',t.delivered,'seen',t.seen_at is not null,'date',s.session_date,'effort',r.effort) order by t.created_at),'[]') messages
+        'telegram',t.telegram,'delivered',t.delivered,
+        'unsure',coalesce(t.author is not null and t.delivered is null and t.told_at<now()-interval '5 minutes',false),'seen',t.seen_at is not null,'date',s.session_date,'effort',r.effort) order by t.created_at),'[]') messages
       from (select * from runlift.member_messages where member_id=m.id order by created_at desc limit 50) t
       left join public.training_sessions s on s.id=t.session_id
       left join runlift.training_ratings r on r.session_id=t.session_id and r.member_id=t.member_id) x
@@ -193,6 +201,7 @@ begin
 end $$;
 
 -- `p_upto` vine numai la un răspuns într-o conversație. Un mesaj nou respectă /stop.
+-- Dacă unul dintre oameni nu mai poate primi mesajul, nu pleacă la nimeni: organizatorul vede lista nouă și alege.
 create or replace function runlift.admin_send_message(p_token uuid, p_members uuid[], p_text text, p_request uuid, p_upto uuid)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare
@@ -200,9 +209,10 @@ declare
   sent integer := 0;
 begin
   if runlift.admin_check_token(p_token) is not true then raise exception 'invalid_token'; end if;
-  for target in select m.id, c.telegram or (c.recent and p_upto is not null) as via, c.account
+  for target in select m.id, c.telegram or (c.recent and exists(select from runlift.member_messages u
+        where u.id=p_upto and u.member_id=m.id and u.author is null)) as via, c.account
       from public.members m cross join lateral runlift.member_channels(m.id) c where m.id=any(p_members) order by m.id loop
-    continue when not target.via and not target.account;
+    if not target.via and not target.account then raise exception 'message_unreachable'; end if;
     perform runlift.add_member_message(target.id,runlift.organizer_name(p_token),null,p_text,p_request,target.via,p_upto);
     sent := sent+1;
   end loop;

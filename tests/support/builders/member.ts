@@ -28,7 +28,7 @@ export const mesaj = (id: string, text: string, rest: Partial<MemberMessage> = {
   id, text, author: null, created_at: '2026-10-06T07:00:00Z', new: false, date: null, ...rest,
 });
 export const mesajMembru = (id: string, text: string, rest: Partial<MesajMembru> = {}): MesajMembru => ({
-  id, text, author: null, created_at: '2026-10-06T07:00:00Z', telegram: true, delivered: null, seen: false, date: null, effort: null, ...rest,
+  id, text, author: null, created_at: '2026-10-06T07:00:00Z', telegram: true, delivered: null, unsure: false, seen: false, date: null, effort: null, ...rest,
 });
 export const omCuMesaje = (id: string, name: string, messages: MesajMembru[] = [], rest: Partial<OmCuMesaje> = {}): OmCuMesaje => ({
   id, name, telegram: true, recent: false, account: false, messages, ...rest,

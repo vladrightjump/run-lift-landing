@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { EFORTURI } from '../../../../shared/lib/feedback';
 import { cuDe, ziLunaOra, ziScurta, ziuaSaptamanii } from '../../../../shared/lib/formatare';
 import { MAX_MESAJ } from '../../../../shared/lib/mesaje';
+import { useCerere } from '../../../../shared/lib/useCerere';
 import { Button } from '../../../../shared/ui/Button';
 import { Conversatie } from '../../../../shared/ui/Conversatie';
 import { TextareaField } from '../../../../shared/ui/Field';
@@ -12,7 +13,7 @@ import sharedSala from './SalaStyles.module.css';
 import styles from './RaspunsuriMembri.module.css';
 import { useSalvare } from './useSalvare';
 
-const ERORI = { message_unreachable: 'Mesajul nu mai are pe unde să ajungă: omul a oprit botul sau a plecat din grup și nu are cont.' };
+const ERORI = { message_unreachable: 'Nu a plecat la nimeni: cineva a oprit între timp botul sau a plecat din grup și nu are cont. Verifică oamenii și trimite din nou.' };
 const ultimul = (om: OmCuMesaje) => om.messages.at(-1)!.created_at;
 const ajunge = (om: OmCuMesaje) => om.telegram || om.account;
 
@@ -23,7 +24,7 @@ const detalii = (m: MesajMembru) => [
     m.telegram ? 'din Telegram' : 'din cont',
     m.date && `despre ${ziuaSaptamanii(m.date)}, ${ziScurta(m.date)}${m.effort ? ` (${EFORTURI[m.effort - 1]})` : ''}`,
   ] : [
-    !m.telegram ? 'doar în cont' : m.delivered === null ? 'pleacă pe Telegram' : m.delivered ? 'ajuns pe Telegram' : 'n-a ajuns pe Telegram',
+    !m.telegram ? 'doar în cont' : m.unsure ? 'nu știm dacă a ajuns pe Telegram' : m.delivered === null ? 'pleacă pe Telegram' : m.delivered ? 'ajuns pe Telegram' : 'n-a ajuns pe Telegram',
     m.seen && 'văzut în cont',
   ]),
 ].filter(Boolean).join(' · ');
@@ -49,15 +50,15 @@ export function EcranMesaje() {
   </section>;
 }
 
-/** Scrierea unui mesaj, cu același id la reîncercare: un răspuns pierdut pe drum nu trimite de două ori. */
 function useTrimitere(dupa: () => Promise<unknown>) {
-  const [cerere, setCerere] = useState(() => crypto.randomUUID());
+  const cerere = useCerere();
   const { ocupat, problema, salveaza } = useSalvare(trimiteMesaj, dupa, ERORI);
   const trimite = async (event: FormEvent<HTMLFormElement>, oameni: string[], panaLa: string | null) => {
     event.preventDefault();
     const text = String(new FormData(event.currentTarget).get('mesaj')).trim();
-    if (!text || !oameni.length || !await salveaza(oameni.length === 1 ? 'Mesaj trimis.' : `Mesaj trimis la ${cuDe(oameni.length, 'oameni')}.`, cerere, oameni, text, panaLa)) return false;
-    setCerere(crypto.randomUUID());
+    if (!text || !oameni.length || !await salveaza(oameni.length === 1 ? 'Mesaj trimis.' : `Mesaj trimis la ${cuDe(oameni.length, 'oameni')}.`,
+      cerere.id(text, ...oameni), oameni, text, panaLa)) return false;
+    cerere.gata();
     return true;
   };
   return { ocupat, problema, trimite };
@@ -90,7 +91,8 @@ function MesajNou({ oameni, dupa, inchide }: { oameni: OmCuMesaje[]; dupa: () =>
 function CuMembrul({ om, dupa }: { om: OmCuMesaje; dupa: () => Promise<unknown> }) {
   const { ocupat, problema, trimite } = useTrimitere(dupa);
   const inchidere = useSalvare(nuCereRaspuns, dupa, {});
-  const [raspunde, setRaspunde] = useState(false);
+  // Ultimul lui mesaj la deschiderea formularului: ce scrie între timp așteaptă mai departe.
+  const [raspunde, setRaspunde] = useState<{ panaLa: string | null }>();
   const ultimulLui = om.messages.filter((m) => m.author === null).at(-1)?.id ?? null;
   const asteapta = asteaptaRaspuns(om);
   const poate = ajunge(om) || (om.recent && !!ultimulLui);
@@ -98,16 +100,17 @@ function CuMembrul({ om, dupa }: { om: OmCuMesaje; dupa: () => Promise<unknown> 
     <h3>{om.name}{asteapta && <small> · așteaptă răspuns</small>}</h3>
     <Conversatie eticheta={`Conversația cu ${om.name}`} replici={om.messages.map((m) => ({ id: m.id, text: m.text, mea: m.author !== null, detalii: detalii(m) }))} />
     {inchidere.problema && <p role="alert">{inchidere.problema}</p>}
-    {raspunde ? <form onSubmit={(e) => void trimite(e, [om.id], ultimulLui).then((gata) => { if (gata) setRaspunde(false); })}>
+    {raspunde ? <form onSubmit={(e) => void trimite(e, [om.id], raspunde.panaLa).then((gata) => { if (gata) setRaspunde(undefined); })}>
       <TextareaField label={`Mesaj pentru ${om.name}`} name="mesaj" rows={3} maxLength={MAX_MESAJ} required autoFocus
         hint={`Îl primește ${om.telegram || !om.recent ? cale(om) : om.account ? 'pe Telegram și în cont' : 'pe Telegram'}, cu numele tău.`} />
+      {raspunde.panaLa !== ultimulLui && <p role="status">{om.name} a mai scris între timp. Răspunsul acesta nu închide și mesajul nou.</p>}
       {problema && <p role="alert">{problema}</p>}
       <div className={styles.actiuni}>
         <Button compact type="submit" data-css="admin-btn-accent" disabled={ocupat}>{ocupat ? 'Se trimite…' : 'Trimite'}</Button>
-        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={() => setRaspunde(false)}>Renunță</Button>
+        <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} onClick={() => setRaspunde(undefined)}>Renunță</Button>
       </div>
     </form> : <div className={styles.actiuni}>
-      {poate ? <Button compact variant="ghost" data-css="admin-btn-ghost" aria-label={`${asteapta ? 'Răspunde' : 'Scrie'}: ${om.name}`} onClick={() => setRaspunde(true)}>{asteapta ? 'Răspunde' : 'Scrie'}</Button>
+      {poate ? <Button compact variant="ghost" data-css="admin-btn-ghost" aria-label={`${asteapta ? 'Răspunde' : 'Scrie'}: ${om.name}`} onClick={() => setRaspunde({ panaLa: ultimulLui })}>{asteapta ? 'Răspunde' : 'Scrie'}</Button>
         : <p>Nu mai are pe unde să primească un răspuns: a oprit botul sau a plecat din grup și nu are cont.</p>}
       {asteapta && <Button compact variant="ghost" data-css="admin-btn-ghost" aria-label={`Nu cere răspuns: ${om.name}`} disabled={inchidere.ocupat}
         onClick={() => void inchidere.salveaza('Conversația nu mai așteaptă răspuns.', ultimulLui!)}>Nu cere răspuns</Button>}

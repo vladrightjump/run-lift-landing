@@ -13,17 +13,17 @@ Fiecare organizator primește mesajul în privat, cu butonul **Răspunde**. Mesa
 
 ## Cum scrie un organizator
 
-- **Din Telegram:** **Răspunde**, apoi textul. Dacă altcineva a răspuns între timp, vede ce, și poate adăuga.
-- **Din admin, Antrenamente → Mesaje:** răspunde într-o conversație sau, cu **Mesaj nou**, scrie unuia sau mai multor oameni. Fiecare primește copia lui, fără să știe de ceilalți.
+- **Din Telegram:** **Răspunde**, apoi textul. Dacă altcineva a răspuns între timp, vede ce.
+- **Din admin, Antrenamente → Mesaje:** răspunde într-o conversație sau, cu **Mesaj nou**, scrie unuia sau mai multor oameni. Fiecare primește copia lui, fără să știe de ceilalți. Dacă unul nu mai poate fi găsit, nu pleacă la nimeni și lista se actualizează.
 - **Nu cere răspuns** închide un „mulțumesc” fără să trimită nimic.
 - `/mesaje_grup` pregătește postarea care îi invită pe membri să scrie. Pleacă în grup numai după confirmare.
 
-Sub fiecare mesaj trimis scrie unde a ajuns: „pleacă pe Telegram”, „ajuns pe Telegram”, „n-a ajuns pe Telegram”, „doar în cont”, „văzut în cont”. Dacă Telegram refuză, organizatorii primesc și un mesaj de la bot.
+Sub fiecare mesaj trimis scrie unde a ajuns: „pleacă pe Telegram”, „ajuns pe Telegram”, „n-a ajuns pe Telegram”, „nu știm dacă a ajuns pe Telegram”, „doar în cont”, „văzut în cont”. Dacă Telegram refuză, organizatorii primesc și un mesaj de la bot.
 
 ## Pe unde ajunge
 
 - În cont, mereu, dacă omul are cont legat de grup. Contul arată câte mesaje noi are; unul devine văzut când ajunge pe ecran.
-- Pe Telegram, dacă a pornit mesajele botului cu `/start`. După `/stop` primește numai răspunsuri, și numai o săptămână de la ultimul lui mesaj trimis din Telegram.
+- Pe Telegram, dacă a pornit mesajele botului cu `/start`. `/stop` oprește mesajele noi. În conversația lui i se poate scrie mai departe, dar numai o săptămână de la ultimul lui mesaj trimis din Telegram.
 - Botul nu poate scrie primul. Cine n-a deschis botul și nu are cont apare în listă, dar nu poate fi bifat.
 
 ## Reguli

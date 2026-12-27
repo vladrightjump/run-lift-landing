@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ziScurta, ziuaSaptamanii } from '../../../shared/lib/formatare';
 import { MAX_MESAJ } from '../../../shared/lib/mesaje';
+import { useCerere } from '../../../shared/lib/useCerere';
 import { Button } from '../../../shared/ui/Button';
 import { TextareaField } from '../../../shared/ui/Field';
 import type { Panou } from '../data/usePanou';
@@ -14,8 +15,7 @@ export function FormularMesaj({ sursa, eticheta, despre, trimis, renunta }: {
   sursa: Panou; eticheta: string; despre?: Despre; trimis: () => void; renunta: () => void;
 }) {
   const [eroare, setEroare] = useState('');
-  // Același id la reîncercare: un răspuns pierdut pe drum nu trimite mesajul de două ori.
-  const [request] = useState(() => crypto.randomUUID());
+  const cerere = useCerere();
   const seTrimite = useRef(false);
   const ocupat = sursa.ocupat === 'dash_write';
   const trimite = async (event: FormEvent<HTMLFormElement>) => {
@@ -25,7 +25,7 @@ export function FormularMesaj({ sursa, eticheta, despre, trimis, renunta }: {
     seTrimite.current = true;
     setEroare('');
     try {
-      await sursa.trimite('dash_write', { text, request, session: despre?.session });
+      await sursa.trimite('dash_write', { text, request: cerere.id(text), session: despre?.session });
       trimis();
     } catch (e) {
       setEroare(String(e).includes('message_too_many') ? 'Ai trimis deja 20 de mesaje astăzi. Pentru mai mult, vorbește direct cu un organizator.'

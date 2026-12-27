@@ -383,15 +383,18 @@ it('fără întrebare deschisă și fără legătură cu grupul, cele două sec�
 
 it('mesajele: cel nou se vede în tab până ajunge pe ecran, iar omul poate scrie primul', async () => {
   let vede = () => {};
+  let urmarit: Element | undefined;
   vi.stubGlobal('IntersectionObserver', class {
     constructor(spune: (intrari: { isIntersecting: boolean }[]) => void) { vede = () => spune([{ isIntersecting: true }]); }
-    observe() {} disconnect() {}
+    observe(el: Element) { urmarit = el; } disconnect() {}
   });
   const { cereri } = serverPanou(inGrup, panou({ linked: true, conversation: [
     ...['unu', 'doi', 'trei', 'patru'].map((text) => mesaj(text, text)), mesaj('m', 'Joi ne vedem la 07:00', { author: 'Vlad', new: true })] }));
   await screen.findByRole('tab', { name: 'Acum (1)' });
   expect(screen.getByText('Mesaje mai vechi (1)')).toBeTruthy();
   expect(cereri).toEqual([]);
+  // Nu unul dintre cele strânse deasupra, care nu ajunge niciodată pe ecran.
+  expect(urmarit?.textContent).toContain('Joi ne vedem la 07:00');
   vede();
   await screen.findByRole('tab', { name: 'Acum' });
   expect(cereri).toEqual([['dash_seen', { upto: 'm' }]]);

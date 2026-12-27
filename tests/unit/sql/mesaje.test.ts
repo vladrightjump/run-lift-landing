@@ -67,6 +67,9 @@ it('organizatorul scrie unuia sau mai multora, doar pe unde le ajunge', async ()
   const [ana, ion] = [await memberId(ANA), await memberId(ION)];
   await expect(trimite([ana, ion], 'Salut')).rejects.toThrow('message_unreachable');
   await pornesteMesaje(ION);
+  // Ana nu poate fi găsită: nu pleacă nici la Ion, ca organizatorul să nu creadă că a ajuns la amândoi.
+  await expect(trimite([ana, ion], 'Salut')).rejects.toThrow('message_unreachable');
+  expect((await admin()).flatMap((o: { messages: object[] }) => o.messages)).toEqual([]);
   const token = await intra();
   expect(await admin()).toMatchObject([{ id: ana, telegram: false, account: true, messages: [] }, { id: ion, telegram: true, account: false }]);
   const cerere = crypto.randomUUID();
@@ -89,6 +92,28 @@ it('fără mesaje automate, răspunsul ajunge pe Telegram, dar un mesaj nou nu',
   await db.exec(`update runlift.member_messages set created_at=created_at-interval '8 days'`);
   await expect(trimite([ana], 'Prea târziu', id)).rejects.toThrow('message_unreachable');
   expect(await raspundeBot(id, 'Vlad', 'Prea târziu')).toEqual({ status: 'unreachable' });
+});
+
+it('alt text cu același id nu trece drept trimis', async () => {
+  const cerere = crypto.randomUUID();
+  await scrieBot(ANA, 'Vin la 7', cerere);
+  await expect(scrieBot(ANA, 'Vin la 6', cerere)).rejects.toThrow('message_conflict');
+});
+
+it('cine oprește botul înainte de livrare nu mai primește mesajul acolo, iar unul neconfirmat se vede ca atare', async () => {
+  const ion = await memberId(ION);
+  await pornesteMesaje(ION);
+  await trimite([ion], 'Salut');
+  await db.exec(`update public.members set bot_dm_enabled=false where telegram_user_id=${ION}`);
+  expect(await preia()).toBeNull();
+  await pornesteMesaje(ION);
+  // Doar un id de mesaj al lui ține loc de răspuns.
+  await trimite([ion], 'Al doilea', crypto.randomUUID());
+  await preia();
+  const stare = async () => (await admin()).find((o: { id: string }) => o.id === ion).messages;
+  expect(await stare()).toMatchObject([{ delivered: false, unsure: false }, { delivered: null, unsure: false }]);
+  await db.exec(`update runlift.member_messages set told_at=told_at-interval '10 minutes'`);
+  expect(await stare()).toMatchObject([{ delivered: false, unsure: false }, { delivered: null, unsure: true }]);
 });
 
 it('un răspuns acoperă doar mesajele pe care organizatorul le vedea', async () => {
@@ -176,7 +201,7 @@ it('notele scrise înainte de migrare trec în conversație, cu răspunsurile lo
   expect(mesaje).toHaveLength(3);
   expect(mesaje).toEqual(expect.arrayContaining([
     expect.objectContaining({ text: 'Greu azi', author: null, seen: true, date: expect.any(String) }),
-    expect.objectContaining({ text: 'Joi e mai ușor', author: 'Vlad' }),
+    expect.objectContaining({ text: 'Joi e mai ușor', author: 'Vlad', delivered: true }),
     expect.objectContaining({ text: 'Încă ceva', seen: false })]));
   // Ce a plecat deja nu mai pleacă o dată.
   expect(await preia()).toBeNull();

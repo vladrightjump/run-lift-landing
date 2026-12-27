@@ -60,7 +60,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Verificare după aplicare:** `member_messages` are RLS activ și nu poate fi citit de `anon`, `authenticated` sau `service_role`; `anon` nu poate chema `telegram_message` și `claim_member_message`; `/cont`, noutățile din admin și Membrii grupului se deschid ca înainte.
 
-**La rularea din nou a altei migrări:** după `profil-dashboard`, `intrare-telegram`, `admin-noutati`, `oameni`, `dupa-antrenament` sau `intreaba-in-privat`, rulează din nou și migrarea aceasta, ultima.
+**La rularea din nou a altei migrări:** după `profil-dashboard`, `intrare-telegram` sau `oameni`, rulează în ordine `dupa-antrenament`, `intreaba-in-privat` și migrarea aceasta. După `admin-noutati` ajunge migrarea aceasta.
 
 **Întoarcere:** întâi site-ul și botul de dinainte. Apoi, din `account_dashboard`, `admin_noutati` și `admin_sala_uneste` se scot rândurile adăugate, se rulează din nou `dupa-antrenament` și `intreaba-in-privat`, apoi `drop function` pentru cele 13 funcții din lista de drepturi a migrării și `drop table runlift.member_messages`. Se pierd conversațiile.
 

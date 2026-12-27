@@ -64,7 +64,7 @@ export interface TgUpdate {
     message?: { message_id: number; chat: TgChat };
   };
   message?: {
-    message_id?: number;
+    message_id: number;
     date?: number;
     from?: TgUser;
     chat: TgChat;
@@ -525,7 +525,7 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
   if (!msg.from) return;
   const text = (msg.text ?? "").trim();
   // First: any command, also /cont, ends a message or a reply that waits for its text.
-  if (msg.chat.id === msg.from.id && await memberMessages.text(msg.from, text)) return;
+  if (msg.chat.id === msg.from.id && await memberMessages.text(msg.from, text, msg.message_id)) return;
   // The one-time link from the website account page.
   if (msg.chat.id === msg.from.id && await accountLinkText(msg.from.id, text)) return;
   // Before the general /start, which also turns on training messages.
@@ -669,8 +669,9 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
   }
 
   // A member who simply writes to the bot most likely means the organizers.
-  if (member && text && !text.startsWith('/') && membership?.state !== 'kicked' && membership?.state !== 'left') {
-    await memberMessages.offer(msg.from.id, text);
+  if (member && text && !text.startsWith('/') && membership?.state !== 'kicked' && membership?.state !== 'left' &&
+      !organizerIds().includes(msg.from.id)) {
+    await memberMessages.offer(msg.from.id, text, msg.message_id);
     return;
   }
   if (membership?.state === 'in_group' || membership?.state === 'kicked' || (member && membership?.state !== 'left')) return;

@@ -2,7 +2,7 @@
 // shared with the website account and the admin. A member writes with /scrie, a
 // button, or simply by writing to the bot and confirming. Every organizer gets
 // the message with a "Răspunde" button. Nothing here writes to the group.
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { withinDeadline } from './lib/deadline.js';
 import { DRAFT_TTL_MS } from './lib/drafts.js';
 import { botFailure } from './lib/log.js';
@@ -34,9 +34,9 @@ export interface MemberMessagesPorts {
   claim(): Promise<Outgoing | null>;
   delivered(id: string, ok: boolean): Promise<unknown>;
   /** Without a text it only tells whether the person may write. */
-  write(telegramId: number, session: string | null, text: string | null, request: string): Promise<{ status: Status; date: string | null }>;
+  write(telegramId: number, session: string | null, text: string | null, request: string | null): Promise<{ status: Status; date: string | null }>;
   /** Without a text it only tells the state of the conversation. */
-  reply(message: string, author: string, text: string | null, request: string): Promise<Reply>;
+  reply(message: string, author: string, text: string | null, request: string | null): Promise<Reply>;
   send(chat: number, text: string, keyboard?: InlineKeyboard): Promise<{ ok: boolean }>;
   toast(id: string, text?: string): Promise<unknown>;
   organizers(): number[];
@@ -77,13 +77,17 @@ const livePorts: MemberMessagesPorts = {
   closeForms: (id) => memberForms.close(id),
 };
 
-/** `request` names one message, so a repeated save never writes it twice. */
-type Waiting = { request: string; expires: number } & (
+type Waiting = { expires: number } & (
   | { kind: 'message'; session: string | null }
-  | { kind: 'reply'; message: string }
+  /** `answer` is what another organizer had already replied when this one started. */
+  | { kind: 'reply'; message: string; answer?: string }
   /** Text written without a button: it goes only after a confirmation. */
-  | { kind: 'offer'; text: string });
+  | { kind: 'offer'; text: string; request: string });
 type Callback = Pick<NonNullable<TgUpdate['callback_query']>, 'id' | 'from' | 'data' | 'message'>;
+
+/** Names one Telegram message, so a redelivered update never saves it twice and two quick messages never share a name. */
+const requestFor = (chat: number, messageId: number): string =>
+  createHash('md5').update(`${chat}/${messageId}`).digest('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
 export function createMemberMessages(ports: MemberMessagesPorts = livePorts, now: () => number = Date.now) {
   // What each private chat is in the middle of. A restart loses it, and the
@@ -107,14 +111,14 @@ export function createMemberMessages(ports: MemberMessagesPorts = livePorts, now
 
   // A button tapped while the text was being saved opened something newer: keep it.
   const done = (chat: number, target: Waiting) => { if (waiting.get(chat) === target) waiting.delete(chat); };
-  const fresh = () => ({ request: randomUUID(), expires: now() + DRAFT_TTL_MS });
+  const expires = () => now() + DRAFT_TTL_MS;
   const tooLong = (text: string) => `Mesajul are ${text.length} de caractere. Scrie cel mult ${MAX_TEXT}.`;
 
   async function open(chat: number, session: string | null = null): Promise<void> {
-    const { status, date } = await ports.write(chat, session, null, randomUUID());
+    const { status, date } = await ports.write(chat, session, null, null);
     if (status === 'too_many' || status === 'not_member') { await say(chat, REFUSED[status]); return; }
     await ports.closeForms(chat);
-    waiting.set(chat, { kind: 'message', session, ...fresh() });
+    waiting.set(chat, { kind: 'message', session, expires: expires() });
     await say(chat, [
       date ? `Cum a fost antrenamentul de ${dayLabel(date)}? Scrie într-un mesaj ce a mers, ce te-a durut sau ce ai vrea altfel.`
         : 'Scrie mesajul pentru organizatori, într-un singur mesaj.',
@@ -149,31 +153,47 @@ export function createMemberMessages(ports: MemberMessagesPorts = livePorts, now
     }
   }
 
-  async function save(chat: number, target: Waiting, session: string | null, text: string): Promise<void> {
-    const { status } = await ports.write(chat, session, text, target.request);
-    done(chat, target);
+  async function save(chat: number, session: string | null, text: string, request: string): Promise<void> {
+    const { status } = await ports.write(chat, session, text, request);
     if (status === 'too_many' || status === 'not_member') { await say(chat, REFUSED[status]); return; }
     await say(chat, 'Am trimis mesajul organizatorilor. Răspunsul îl primești aici.', [[{ text: 'Mai scriu ceva', callback_data: WRITE }]]);
     void deliver();
   }
 
-  async function saveReply(from: { id: number; first_name?: string }, target: Waiting & { kind: 'reply' }, text: string): Promise<void> {
-    const { status, name, telegram } = await ports.reply(target.message, from.first_name ?? 'Un organizator', text, target.request);
+  async function saveReply(from: { id: number; first_name?: string }, target: Waiting & { kind: 'reply' }, text: string, request: string): Promise<void> {
+    const { status, name, telegram, answer } = await ports.reply(target.message, from.first_name ?? 'Un organizator', text, request);
     done(from.id, target);
-    await say(from.id, status === 'missing' ? 'Mesajul nu mai există.' : status === 'unreachable' ? UNREACHABLE
-      : telegram ? `Am trimis răspunsul pentru ${name}.` : `Am salvat răspunsul. ${name} îl vede în contul de pe site.`);
-    if (status === 'saved') void deliver();
+    if (status !== 'saved') { await say(from.id, status === 'unreachable' ? UNREACHABLE : 'Mesajul nu mai există.'); return; }
+    await say(from.id, [
+      telegram ? `Am trimis răspunsul pentru ${name}.` : `Am salvat răspunsul. ${name} îl vede în contul de pe site.`,
+      ...(answer && answer.text !== target.answer ? ['', `Între timp i-a răspuns și ${answer.author}: „${answer.text}”`] : []),
+    ].join('\n'), [[{ text: 'Mai scriu ceva', callback_data: `tr:${target.message}` }]]);
+    void deliver();
+  }
+
+  /** Text that came without a button: ask before showing it to anyone. Several messages in a row go as one. */
+  async function offer(chat: number, text: string, messageId: number): Promise<void> {
+    const before = waiting.get(chat);
+    const all = before?.kind === 'offer' && before.expires > now() ? `${before.text}\n${text}` : text;
+    if (all.length > MAX_TEXT) { await say(chat, tooLong(all)); return; }
+    const request = requestFor(chat, messageId);
+    waiting.set(chat, { kind: 'offer', text: all, request, expires: expires() });
+    await say(chat, `${all === text ? 'Trimit mesajul acesta' : 'Trimit mesajele acestea'} organizatorilor? Numai ei văd ce ai scris, cu numele tău.`,
+      [[{ text: 'Trimite', callback_data: `tm:ok:${request}` }, { text: 'Nu', callback_data: 'tm:no' }]]);
   }
 
   return {
     deliver,
     open,
+    offer,
     /** Another private button was tapped: the next message is no longer ours. */
     close: (chat: number) => { waiting.delete(chat); },
 
     /** Answers false when the text is neither /scrie nor something this chat was asked for. */
-    async text(from: { id: number; first_name?: string }, text: string): Promise<boolean> {
+    async text(from: { id: number; first_name?: string }, text: string, messageId: number): Promise<boolean> {
       if (/^\/(?:start(?:@\w+)?\s+)?scrie(?:@\w+)?$/i.test(text)) { await open(from.id); return true; }
+      const inline = /^\/scrie(?:@\w+)?\s+([\s\S]+)$/i.exec(text)?.[1];
+      if (inline) { await offer(from.id, inline, messageId); return true; }
       const target = waiting.get(from.id);
       if (!target || target.kind === 'offer') return false;
       if (text.startsWith('/')) { waiting.delete(from.id); return false; }
@@ -182,20 +202,12 @@ export function createMemberMessages(ports: MemberMessagesPorts = livePorts, now
         await say(from.id, 'Au trecut 15 minute, așa că mesajul nu a plecat. Apasă din nou butonul și trimite-l.');
       } else if (!text) await say(from.id, 'Pot trimite doar text. Scrie mesajul aici.', CANCEL);
       else if (text.length > MAX_TEXT) await say(from.id, tooLong(text), CANCEL);
-      else if (target.kind === 'reply') await saveReply(from, target, text);
-      else await save(from.id, target, target.session, text);
+      else if (target.kind === 'reply') await saveReply(from, target, text, requestFor(from.id, messageId));
+      else {
+        await save(from.id, target.session, text, requestFor(from.id, messageId));
+        done(from.id, target);
+      }
       return true;
-    },
-
-    /** A member wrote to the bot without a button: ask before showing it to anyone. Several messages in a row go as one. */
-    async offer(chat: number, text: string): Promise<void> {
-      if (ports.organizers().includes(chat)) return;
-      const before = waiting.get(chat);
-      const offer = before?.kind === 'offer' && before.expires > now() ? { ...before, text: `${before.text}\n${text}` } : { kind: 'offer' as const, text, ...fresh() };
-      if (offer.text.length > MAX_TEXT) { await say(chat, tooLong(offer.text)); return; }
-      waiting.set(chat, offer);
-      await say(chat, `${offer.text === text ? 'Trimit mesajul acesta' : 'Trimit mesajele acestea'} organizatorilor? Numai ei văd ce ai scris, cu numele tău.`,
-        [[{ text: 'Trimite', callback_data: `tm:ok:${offer.request}` }, { text: 'Nu', callback_data: 'tm:no' }]]);
     },
 
     async callback(cb: Callback): Promise<void> {
@@ -209,15 +221,26 @@ export function createMemberMessages(ports: MemberMessagesPorts = livePorts, now
         await toast(cb.id);
         await open(chat);
       } else if (inPrivate && offered) {
-        const valid = target?.kind === 'offer' && target.request === offered && target.expires > now();
-        await toast(cb.id, valid ? undefined : 'Mesajul a plecat deja sau a expirat. Scrie-l din nou dacă e nevoie.');
-        if (valid) await save(chat, target, null, target.text);
+        const offerNow = target?.kind === 'offer' && target.expires > now() ? target : undefined;
+        const chosen = offerNow?.request === offered ? offerNow : undefined;
+        // Taken before anything else: a second tap finds nothing, and text written meanwhile starts a new question.
+        if (chosen) waiting.delete(chat);
+        await toast(cb.id, chosen ? undefined : offerNow ? 'Ai mai scris între timp. Apasă „Trimite” sub ultima întrebare, cu tot ce ai scris.'
+          : 'Mesajul a plecat deja sau a expirat. Scrie-l din nou dacă e nevoie.');
+        if (!chosen) return;
+        try {
+          await save(chat, null, chosen.text, offered);
+        } catch (error) {
+          // Telegram delivers the tap again.
+          if (!waiting.has(chat)) waiting.set(chat, chosen);
+          throw error;
+        }
       } else if (inPrivate && message && ports.organizers().includes(chat)) {
-        const { status, name, answer } = await ports.reply(message, '', null, randomUUID());
+        const { status, name, answer } = await ports.reply(message, '', null, null);
         await toast(cb.id, status === 'missing' ? 'Mesajul nu mai există.' : undefined);
         if (status === 'missing') return;
         await ports.closeForms(chat);
-        waiting.set(chat, { kind: 'reply', message, ...fresh() });
+        waiting.set(chat, { kind: 'reply', message, answer: answer?.text, expires: expires() });
         await say(chat, [
           ...(answer ? [`${answer.author} i-a răspuns deja: „${answer.text}”`, ''] : []),
           `Scrie răspunsul pentru ${name}. Îl primește în privat, cu numele tău. Îți confirm când a plecat.`,

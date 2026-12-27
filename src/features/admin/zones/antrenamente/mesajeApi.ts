@@ -10,6 +10,8 @@ export type MesajMembru = {
   telegram: boolean;
   /** Ce a spus Telegram despre mesajul organizatorului; `null` cât n-a plecat. */
   delivered: boolean | null;
+  /** Botul l-a preluat de câteva minute și n-a mai spus nimic: poate a ajuns, poate nu. */
+  unsure: boolean;
   /** De la membru: are răspuns sau nu cere unul. De la organizator: văzut în cont. */
   seen: boolean;
   /** Antrenamentul despre care e mesajul și cum l-a notat omul, de la 1 la 4. */
