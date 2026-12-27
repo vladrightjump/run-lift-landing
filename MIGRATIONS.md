@@ -50,6 +50,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
+## Oamenii: participanții legați de grup — 27 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-oameni](supabase/sql/supabase-migration-oameni.sql) adaugă tabelul `runlift.registration_members` (înscrierea și membrul de care a legat-o organizatorul) și două funcții care cer sesiune de admin: `admin_oameni(uuid)` citește, `admin_leaga_inscrieri(uuid, uuid[], uuid)` leagă și dezleagă. Recreează `admin_sala_uneste`, ca unirea a doi membri să mute și legăturile. Nu schimbă nicio înscriere și niciun membru.
+
+**Ordinea:** migrarea, apoi merge-ul. Fără ea, restul adminului merge ca înainte, dar ecranul Oameni nu se încarcă.
+
+**Întoarcere:** întâi `admin_sala_uneste` cu corpul din instantaneul `runlift.sql`, apoi `drop function runlift.admin_leaga_inscrieri(uuid, uuid[], uuid); drop function runlift.admin_oameni(uuid); drop table runlift.registration_members;`. Se pierd doar legăturile făcute din admin.
+
 ## Regulile realizărilor — 25 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-reguli-realizari](supabase/sql/supabase-migration-reguli-realizari.sql) adaugă tabelul `runlift.achievement_settings`, cu un singur rând, și două funcții: `public_achievement_settings()`, pe care o citesc contul și adminul, și `admin_set_achievement_settings(uuid, integer, jsonb)`, care cere sesiune de admin și refuză o salvare făcută peste a altcuiva. Nu schimbă nimic existent și nu conține date despre oameni.

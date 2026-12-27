@@ -293,6 +293,8 @@ export const REFUZURI_SALA = [
   'acelasi_membru',
   'antrenament_anulat',
   'motiv_prea_lung',
+  'inscriere_inexistenta',
+  'inscriere_legata',
 ] as const;
 
 export type RefuzSala = (typeof REFUZURI_SALA)[number];
@@ -331,6 +333,8 @@ export const MESAJE_REFUZ: Record<RefuzSala, string> = {
   cont_inexistent: 'Contul a fost deja legat sau nu mai există.',
   acelasi_membru: 'Alege doi membri diferiți.',
   motiv_prea_lung: 'Motivul are voie la 200 de caractere.',
+  inscriere_inexistenta: 'O înscriere a fost ștearsă între timp. Lista s-a reîncărcat, încearcă din nou.',
+  inscriere_legata: 'Alt organizator l-a legat între timp de alt membru. Dezleagă-l întâi.',
   antrenament_anulat: 'Antrenamentul de mâine e anulat, deci botul n-are pentru ce să trimită sondaj sau reminder.',
 };
 
