@@ -90,15 +90,12 @@ const PRAGURI_UNICE = {
   'features/giveaway/pages/GiveawayPage.module.css': ['860px'],
   'features/landing/components/SiteNav.module.css': ['960px', '360px'],
   'features/landing/components/TopBar.module.css': ['360px'],
-  'shared/ui/EditorialPageBlock.module.css': ['410px'],
-  'shared/ui/OnlineTrainingSection.module.css': ['560px'],
 };
 
-/** Nuanțe folosite o singură dată: treptele de gri ale graficelor și lumina blocurilor editoriale. */
+/** Nuanțe folosite o singură dată: treptele de gri ale graficelor. */
 const CULORI_UNICE = {
   // Fazele somnului și treptele efortului: culori de date, folosite numai în graficele tabului.
   'features/sanatate/components/TabSanatate.module.css': ['#5b636b', '#6d757d', '#b9bec4'],
-  'shared/ui/EditorialPageBlock.module.css': ['#354410', '#4a5a22'],
 };
 
 describe('stilurile folosesc jetoanele comune', () => {

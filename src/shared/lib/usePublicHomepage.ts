@@ -3,15 +3,9 @@ import { HOMEPAGE_IMPLICIT, loadPublicHomepage, type PublicHomepage } from './ho
 import { usePublicQuery } from './usePublicQuery';
 export type HomepageState = PublicHomepage & { gata: boolean };
 
-function pastreazaOrdinea(layout: PublicHomepage, raspuns: PublicHomepage): PublicHomepage {
-  const { pages, ...setari } = raspuns;
-  const pagini = { ...pages };
-  if (layout.pages?.event) pagini.event = layout.pages.event;
-  else delete pagini.event;
-  return { ...setari, trialFirst: layout.trialFirst,
-    ...(layout.homepageMode && { homepageMode: layout.homepageMode }),
-    ...(Object.keys(pagini).length ? { pages: pagini } : {}) };
-}
+const pastreazaOrdinea = (afisat: PublicHomepage, raspuns: PublicHomepage): PublicHomepage => ({
+  ...raspuns, trialFirst: afisat.trialFirst, ...(afisat.homepageMode && { homepageMode: afisat.homepageMode }),
+});
 
 /** După două secunde ordinea se fixează, iar celelalte setări se actualizează la răspuns. */
 export function usePublicHomepage(enabled = true): HomepageState {

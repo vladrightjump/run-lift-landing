@@ -1,0 +1,6 @@
+.alege { align-items: end; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); display: flex; flex-wrap: wrap; gap: var(--space-10) var(--space-20); justify-content: space-between; margin-bottom: var(--space-12); padding: var(--space-10); }
+.alege p { flex-basis: 100%; margin: 0; }
+.camp { display: grid; font-size: var(--fs-xs); font-weight: 700; gap: var(--space-4); min-width: min(100%, 230px); }
+.camp select { font-size: var(--fs-xl); min-height: 44px; width: 100%; }
+.stare { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-12); }
+.stare small { color: var(--color-muted); }

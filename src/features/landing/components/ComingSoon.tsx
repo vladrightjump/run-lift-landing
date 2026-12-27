@@ -6,13 +6,11 @@ import { useEditionStrings, useEditionDates } from '../../../shared/lib/useEvent
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useLaunchForm } from '../../inscriere';
 import type { ToastKind } from '../../../shared/lib/useToast';
-import { firstVisitHref } from '../../../shared/content/sitePages';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
 import { Bara } from '../../../shared/ui/Bara';
 import { Button } from '../../../shared/ui/Button';
 import { Field } from '../../../shared/ui/Field';
 import { Pagina } from '../../../shared/ui/Pagina';
-import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
 import { usePublicTrialStare } from '../../trial';
 import { usePublicHomepage, type HomepageState } from '../../../shared/lib/usePublicHomepage';
 import { TrialTraining } from '../../trial';
@@ -55,11 +53,8 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
   // așteptare e plafonată la 2 s, deci întârzierea e scurtă.
   const ownSettings = usePublicHomepage(settings === undefined);
   const homepage = settings ?? ownSettings;
-  const published = homepage.pages?.[urmatorul ? 'waiting' : 'launch'];
-  const showTrial = published === undefined || published.some(block => block.kind === 'trial' && block.visible);
-  const firstVisitLink = firstVisitHref(homepage.pages?.about);
-  const cardSus = published === undefined && urmatorul && homepage.gata && !homepage.trialFirst;
-  const cardJos = published === undefined && urmatorul && homepage.gata && homepage.trialFirst && trialGata;
+  const cardSus = urmatorul && homepage.gata && !homepage.trialFirst;
+  const cardJos = urmatorul && homepage.gata && homepage.trialFirst && trialGata;
   const momentLabel = momentComplet(tinta);
   const { draft, setField, errors, state, submit, reset, hpProps } = useLaunchForm();
   const [open, setOpen] = useState(false);
@@ -174,7 +169,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
         )}
 
         <div className={shared1['cs-actions']} data-css={"cs-actions"}>
-          <Button className={`${shared1.actiune} ${shared1.puls}`} data-css="cs-cta" href={trial && showTrial ? '#prima-proba' : firstVisitLink}>Vin prima dată</Button>
+          <Button className={`${shared1.actiune} ${shared1.puls}`} data-css="cs-cta" href={trial ? '#prima-proba' : '/despre-noi#prima-vizita'}>Vin prima dată</Button>
           <Button variant="secondary" className={shared1.actiune} data-css="cs-cta-secondary" onClick={openForm}>
             Anunță-mă la lansarea cursei
           </Button>
@@ -182,7 +177,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
           {homepage.giveawayVisible && <GiveawayLink />}
         </div>
 
-        {showTrial && trialGata && !trial && (
+        {trialGata && !trial && (
           <p className={shared1['cs-sub']} role="status">{TRIAL_FALLBACK_MESSAGES[trialStatus]}</p>
         )}
 
@@ -195,7 +190,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
         {cardSus && <CardAntrenament />}
       </main>
 
-      {published === undefined && <TrialTraining config={trial} />}
+      <TrialTraining config={trial} />
       {/*
         „Proba primul" (din /admin): secțiunea de probă urcă imediat sub butoane,
         iar cardul coboară sub ea, în propria coloană centrată.
@@ -205,15 +200,6 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
           <CardAntrenament className={styles['cs-dupa-proba-card']} data-css={"cs-dupa-proba-card"} />
         </div>
       )}
-      {published && <PublishedPageBlocks blocks={published} renderSystem={block => {
-        if (block.kind === 'trial') return <TrialTraining config={trial} />;
-        if (block.kind === 'training-card') return (
-          <div className={styles['cs-dupa-proba']}>
-            <CardAntrenament className={styles['cs-dupa-proba-card']} />
-          </div>
-        );
-        return null;
-      }} />}
       <footer className={shared1['cs-footer']} data-css={"cs-footer"}>
         <span>Run + Lift · Chișinău</span>
         <a className={shared1.legatura} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">

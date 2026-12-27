@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, within } from '@testing-library/react';
 import { Landing } from './Landing';
 import { EventConfigProvider } from '../../../shared/lib/useEventConfig';
 import { SNAPSHOT_CONFIG, type SectionLayoutEntry } from '../../../shared/content/eventConfig';
@@ -14,6 +14,9 @@ import type { Reel } from '../../reels';
 const { clipuriMock } = vi.hoisted(() => ({ clipuriMock: [] as Reel[] }));
 vi.mock('../../reels/hooks/useTrainingReels', () => ({
   useTrainingReels: () => clipuriMock,
+}));
+vi.mock('../../inscriere/hooks/useStats', () => ({
+  useStats: () => ({ stats: { count: 0, participants: [], waitlist: 0 }, refresh: () => {} }),
 }));
 vi.mock('../../../shared/lib/usePublicHomepage', () => ({
   usePublicHomepage: () => ({ gata: true, giveawayVisible: false }),
@@ -137,6 +140,12 @@ describe('vizibilitatea scoate secțiunea și renumerotează restul', () => {
       { key: 'participants', visible: false },
     ]);
     expect(sectiuniDinPagina()).toEqual(['01 Locația']);
+  });
+
+  it('fără secțiunea de înscriere, „Cine vine" trimite la formularul de pe pagina lui', () => {
+    randeaza([{ key: 'registration', visible: false }, { key: 'participants', visible: true }]);
+    const participanti = document.querySelector<HTMLElement>('#participanti')!;
+    expect(within(participanti).getByRole('link', { name: 'Înscrie-te' }).getAttribute('href')).toBe('/inscriere');
   });
 
   it('numerele sunt unice și consecutive oricare ar fi filtrarea', () => {

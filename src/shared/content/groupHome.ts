@@ -1,5 +1,12 @@
 import gallery from './runLiftGallery.json';
-import { validPageHref } from './sitePages';
+
+const LOCAL_HREF = /^\/(?:[A-Za-z0-9_~.%?&#=+-][A-Za-z0-9_~.%/?&#=+-]*)?$/;
+const HTTPS_HREF = /^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:[/?#][A-Za-z0-9_~.!$&'()*+,;=:@%/?#-]*)?$/;
+const ENCODED_UNSAFE = /%0[\da-f]|%1[\da-f]|%20|%5c|%7f|^\/[^/?#]*%2f/i;
+/** Un link gol, o cale a site-ului sau o adresă https. Aceeași regulă ca în `admin_set_group_home_settings`. */
+export function validPageHref(href: string): boolean {
+  return href === '' || (!/[\s\\]/.test(href) && !ENCODED_UNSAFE.test(href) && (LOCAL_HREF.test(href) || HTTPS_HREF.test(href)));
+}
 
 export const groupPhotos = gallery;
 export const groupText = {

@@ -120,8 +120,7 @@ variantele și exemplele sunt în [`DESIGN.md`](DESIGN.md). `tokens.css` are val
 spațiu, un colț, o umbră, o durată sau un prag scrise de mână și la o variabilă care nu există.
 Textul pentru cititoare de ecran folosește `Ascuns.module.css`.
 
-Un bloc al site-ului care apare și în previzualizările din admin (`EditorialPageBlock`,
-`OnlineTrainingSection`, `CardSaptamana`) nu are nevoie de nimic în plus: paleta e aceeași.
+Un bloc al site-ului care apare și în previzualizările din admin (`CardSaptamana`) nu are nevoie de nimic în plus: paleta e aceeași.
 
 Modulele comune se importă înaintea modulului propriu, legat ca `styles`, pentru
 ca suprascrierile cu specificitate egală să păstreze ordinea. Piesele comune ale

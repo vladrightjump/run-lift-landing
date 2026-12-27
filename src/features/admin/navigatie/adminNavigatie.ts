@@ -289,9 +289,22 @@ export const ZONE: ZonaRegistru[] = [
     intrebare: 'Cum arată pagina?',
     file: [
       {
-        cheie: 'pagini',
-        eticheta: 'Pagini',
-        ecrane: [{ cheie: 'pagini', eticheta: 'Pagini', descriere: 'Structura și conținutul paginilor publice' }],
+        cheie: 'pagina-principala',
+        eticheta: 'Pagina principală',
+        ecrane: [{
+          cheie: 'pagina-principala',
+          eticheta: 'Pagina principală',
+          descriere: 'Textul, programul public și fotografiile de pe pagina principală',
+        }],
+      },
+      {
+        cheie: 'program-online',
+        eticheta: 'Program online',
+        ecrane: [{
+          cheie: 'program-online',
+          eticheta: 'Program online',
+          descriere: 'Programul HYROX pentru sportivii cu acces online',
+        }],
       },
       {
         cheie: 'clipuri',

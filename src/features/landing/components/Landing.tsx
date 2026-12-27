@@ -2,7 +2,6 @@ import shared2 from '../../../shared/ui/PublicMotion.module.css';
 import styles from './Landing.module.css';
 import { usePublicTrial } from '../../trial';
 import { TrialTraining } from '../../trial';
-import { CardAntrenament } from '../../antrenament';
 import { useState } from 'react';
 import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
@@ -14,8 +13,6 @@ import { useScrollReveal } from '../../../shared/lib/useScrollReveal';
 import { useSpotlight } from '../../../shared/lib/useSpotlight';
 import { useMagnetic } from '../../../shared/lib/useMagnetic';
 import { formatRoDate } from '../../../shared/content/format';
-import { firstVisitHref, initialPageBlocks, isEditorialBlock } from '../../../shared/content/sitePages';
-import { EditorialPageBlock } from '../../../shared/ui/EditorialPageBlock';
 import { useToast } from '../../../shared/lib/useToast';
 import { Pagina } from '../../../shared/ui/Pagina';
 import { Toast } from '../../../shared/ui/Toast';
@@ -52,7 +49,6 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
   const ownSettings = usePublicHomepage(settings === undefined);
   const homepage = settings ?? ownSettings;
   const lista = mode === 'leaderboard';
-  const continutGata = lista || homepage.gata;
   const config = useEventConfig();
   const { layout } = config;
   const { EVENT_DATE } = useEditionDates();
@@ -68,17 +64,16 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
     ...(lista ? [] : [`${config.slots.total} de locuri`]),
   ];
   const reels = useTrainingReels();
-  const sectiuni = homepage.pages?.event ?? initialPageBlocks('event', layout);
   // Secțiunea Instagram nu ocupă un număr când nu are clipuri disponibile.
-  const sectiuniVizibile = sectiuni.filter(
-    (bloc) => bloc.visible && (bloc.kind !== 'reels' || reels.length > 0)
+  const sectiuniVizibile = layout.filter(
+    ({ key, visible }) => visible && (key !== 'reels' || reels.length > 0)
   );
-  const signupHref = sectiuniVizibile.some((bloc) => bloc.kind === 'registration') ? '#inscriere' : '/inscriere';
+  const signupHref = sectiuniVizibile.some(({ key }) => key === 'registration') ? '#inscriere' : '/inscriere';
   const cd = useCountdown(EVENT_DATE);
   const { stats } = useStats();
   const now = useNow(30_000);
   // Secțiunile de sub fold intră cu fade-up în cascadă, nu dintr-odată.
-  useScrollReveal(continutGata);
+  useScrollReveal();
   // Haloul care urmărește cursorul peste carduri.
   useSpotlight();
   // CTA-urile mari se lasă atrase de cursor.
@@ -89,8 +84,6 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
 
   const { toast, hiding, showToast } = useToast();
   const reg = useRegistration({ stats, now, showToast });
-  // Blocurile editoriale și cardul de antrenament nu poartă număr, deci nu ocupă unul.
-  const numerotate = sectiuniVizibile.filter((bloc) => !isEditorialBlock(bloc) && bloc.kind !== 'training-card');
 
   return (
     <Pagina className={styles.root} data-css="e3-root">
@@ -102,7 +95,7 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
       <SignupBanner />
       <TopBar cd={cd} onInscrie={lista ? undefined : () => setOverlay(true)} showCta={!lista} />
       <Hero
-        trialHref={trial ? '#prima-proba' : firstVisitHref(homepage.pages?.about)}
+        trialHref={trial ? '#prima-proba' : '/despre-noi#prima-vizita'}
         onInscrie={lista ? undefined : () => setOverlay(true)}
         showCta={!lista}
         showGiveaway={homepage.giveawayVisible}
@@ -124,11 +117,8 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
           <VenueSection num="03" />
         </>
       ) : (
-        continutGata && sectiuniVizibile.map((bloc) => {
-          if (isEditorialBlock(bloc)) return <EditorialPageBlock key={`editorial/${bloc.id}`} block={bloc} />;
-          if (bloc.kind === 'training-card') return <CardAntrenament key={bloc.id} label="Antrenamentul grupului" />;
-          const num = String(numerotate.indexOf(bloc) + 1).padStart(2, '0');
-          const key = bloc.kind;
+        sectiuniVizibile.map(({ key }, index) => {
+          const num = String(index + 1).padStart(2, '0');
           switch (key) {
             case 'format':
               return <FormatSection key={key} num={num} />;
@@ -144,7 +134,7 @@ export const Landing = ({ mode = 'full', settings }: Props) => {
         })
       )}
       {lista && <TrialTraining config={trial} />}
-      {continutGata && <Footer />}
+      <Footer />
       {!lista && overlay && (
         <RegistrationOverlay reg={reg} stats={stats} onClose={() => setOverlay(false)} />
       )}

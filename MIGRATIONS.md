@@ -467,15 +467,15 @@ publicării conținutului în backoffice.
 ## Migrare pregătită — Antrenamente online
 
 Aplicați [migrarea pentru Antrenamente online](supabase/sql/supabase-migration-online-training.sql)
-după migrarea paginilor modulare, înainte de frontend. **Site → Pagini → Antrenamente online**
-administrează vitrina independent de ciorna paginii principale. Prima publicare cu cel puțin
-un program vizibil afișează secțiunea pe pagina grupului. Publicarea fără programe vizibile o ascunde.
+după migrarea paginilor modulare, înainte de frontend. Vitrina cu prețuri se administra din
+editorul de pagini, scos din admin și de pe site pe 27 decembrie 2026, fără să fi fost folosit.
+Tabelul `site_pages` și funcțiile `admin_read_site_page` și `admin_write_site_page` au rămas în bază.
 
 ## Migrare pregătită — homepage-ul grupului și paginile modulare
 
 Aplicați [migrarea pentru paginile modulare](supabase/sql/supabase-migration-group-modular-pages.sql)
 după `runlift_site_pages`, apoi publicați frontend-ul. Modul implicit al homepage-ului devine
-**Grupul de antrenament**. Administratorul poate alege din **Site → Pagini → Acasă · Grup**
+**Grupul de antrenament**. Administratorul poate alege din **Site → Pagina principală**
 modul **Calendar curse**, care urmează fazele ediției.
 
 Migrarea păstrează ciornele și publicările existente. Paginile de pre-lansare și între ediții

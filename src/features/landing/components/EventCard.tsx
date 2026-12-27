@@ -3,7 +3,7 @@ import { Button } from '../../../shared/ui/Button';
 import type { EvenimentPublic } from './useEveniment';
 import styles from './EventCard.module.css';
 
-/** Evenimentul ca panou: pe homepage-ul din blocuri și când e mai departe de o săptămână. */
+/** Evenimentul ca panou, când e mai departe de o săptămână. */
 export function EventCard({ eveniment }: { eveniment: EvenimentPublic }) {
   return <section className={styles.card} aria-labelledby="eveniment-titlu">
     <div>

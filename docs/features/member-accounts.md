@@ -13,7 +13,7 @@ This change adds email sign-in, private member profiles, event history, group ap
 | `/cont?grup=1` | Submit a request with the profile. Approval unlocks the next 14 days of scheduled web sessions. Rejected members can reapply. |
 | `/admin#conturi` | In **Antrenamente → Conturi**, search accounts, filter requests, review event activity, confirm or withdraw group access and switch online access on or off independently. |
 | `/antrenamente-online` | Authorized athletes follow the published HYROX program, choose a start date, record completion, effort and notes, and see their progress. |
-| `/admin#pagini` | Use the existing **Program HYROX** editor and preview to publish the shared online program. Event management stays under **Evenimente**. |
+| `/admin#program-online` | In **Site → Program online**, use the HYROX editor and preview to publish the shared online program. Event management stays under **Evenimente**. |
 
 Event history uses the verified mailbox and shows only edition and registration status. Names, birth dates, phone numbers and cancellation links from historical registrations stay out of this lookup. Using one family mailbox means the history is shared by anyone who controls that mailbox. Register with a personal address.
 

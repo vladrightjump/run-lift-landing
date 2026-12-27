@@ -1,8 +1,10 @@
+import { readGroupSettings, type GroupSettings } from '../../../../shared/content/groupHome';
+import type { HomepageMode } from '../../../../shared/lib/homepagePublic';
 import { rpc } from '../../../../shared/lib/rpc';
 
 /**
  * Cererile zonei Site: manetele cu efect imediat pe site (Coming Soon, ordinea
- * ecranului dintre ediții) și banda de clipuri. Ca restul backoffice-ului, trec
+ * ecranului dintre ediții), setările paginii principale și banda de clipuri. Ca restul backoffice-ului, trec
  * prin RPC-uri care validează tokenul de sesiune.
  */
 
@@ -45,6 +47,15 @@ export const setHomepageOrder = (token: string, trialFirst: boolean): Promise<vo
 
 export const setHomepageGiveaway = (token: string, visible: boolean): Promise<void> =>
   rpc<void>('admin_set_homepage_giveaway', { p_token: token, p_visible: visible });
+
+export const setHomepageMode = (token: string, mode: HomepageMode): Promise<void> =>
+  rpc<void>('admin_set_homepage_mode', { p_token: token, p_mode: mode });
+
+/** Refuză cu `group_settings_conflict` dacă altcineva a salvat între timp. */
+export const saveGroupHomeSettings = async (token: string, revision: number, settings: GroupSettings) =>
+  readGroupSettings(await rpc<unknown>('admin_set_group_home_settings', {
+    p_token: token, p_revision: revision, p_settings: settings,
+  }));
 
 /**
  * Un clip din bandă, așa cum îl vede backoffice-ul.

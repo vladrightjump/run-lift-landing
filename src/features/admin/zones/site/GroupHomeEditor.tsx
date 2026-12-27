@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { defaultCrop, GROUP_LIMITS, groupFields, groupPhotos, type GroupSettings, type PhotoCrop } from '../../../../shared/content/groupHome';
-import { validPageHref } from '../../../../shared/content/sitePages';
+import { defaultCrop, GROUP_LIMITS, groupFields, groupPhotos, validPageHref, type GroupSettings, type PhotoCrop } from '../../../../shared/content/groupHome';
 import { loadGroupHomeSettings } from '../../../../shared/lib/groupHomeSettings';
 import { GroupPhoto } from '../../../../shared/ui/GroupPhoto';
 import { useSesiuneAdmin } from '../../data/adminSession';
@@ -8,7 +7,7 @@ import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
 import admin from '../../components/AdminStyles.module.css';
 import { GroupPhotoPicker } from './GroupPhotoPicker';
-import { saveGroupHomeSettings } from './sitePagesApi';
+import { saveGroupHomeSettings } from './api';
 import { Button } from '../../../../shared/ui/Button';
 import styles from './GroupHomeEditor.module.css';
 
@@ -71,7 +70,6 @@ export function GroupHomeEditor({ register }: { register: (guard: (() => boolean
   }
 
   return <form className={styles.editor} onSubmit={save}>
-    <p>Aceste setări se aplică aspectului standard al paginii. Dacă publici o structură personalizată în „Acasă · Grup”, se afișează acea structură.</p>
     {error && <p role="alert">{error}</p>}
     <fieldset disabled={busy} className={styles.fields}>
       <legend>Conținutul paginii</legend>

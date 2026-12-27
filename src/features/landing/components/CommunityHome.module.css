@@ -5,7 +5,3 @@
 /* Secțiunile stau în cadru; una care vrea toată lățimea își ia `grid-column: lat`. */
 .continut { display: grid; grid-template-columns: [lat-start] minmax(var(--gutter), 1fr) [cadru-start] minmax(0, var(--frame)) [cadru-end] minmax(var(--gutter), 1fr) [lat-end]; }
 :where(.continut > *) { grid-column: cadru; min-width: 0; }
-/* Blocurile publicate din admin, unul sub altul. */
-.blocuri { margin-block: var(--space-24) var(--space-64); }
-.modularVisit { max-width: 29rem; }
-.modularVisit a { color: var(--color-text); text-decoration: underline var(--link-line); text-underline-offset: .25em; }

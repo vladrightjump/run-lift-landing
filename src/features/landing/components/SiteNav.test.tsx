@@ -6,7 +6,7 @@ import { SiteNav } from './SiteNav';
 afterEach(() => { vi.unstubAllGlobals(); });
 
 it('se strânge când derulezi și revine sus la lățimea întreagă', () => {
-  render(<SiteNav homepage={HOMEPAGE_IMPLICIT} programUrl="" aboutHref="#despre-noi" online={false} />);
+  render(<SiteNav homepage={HOMEPAGE_IMPLICIT} programUrl="" />);
   const strans = () => screen.getByRole('banner').getAttribute('data-strans');
   const deruleaza = (y: number) => { vi.stubGlobal('scrollY', y); fireEvent.scroll(window); };
   expect(strans()).toBe('false');
@@ -17,7 +17,7 @@ it('se strânge când derulezi și revine sus la lățimea întreagă', () => {
 });
 
 it('o atingere în afara meniului deschis îl închide, una în el nu', () => {
-  render(<><SiteNav homepage={HOMEPAGE_IMPLICIT} programUrl="" aboutHref="#despre-noi" online={false} /><p>Pagina</p></>);
+  render(<><SiteNav homepage={HOMEPAGE_IMPLICIT} programUrl="" /><p>Pagina</p></>);
   const meniu = screen.getByRole('button', { name: 'Meniu' });
   const deschis = () => meniu.getAttribute('aria-expanded');
   fireEvent.click(meniu);
