@@ -7,8 +7,8 @@ import type { EcranAdmin } from '../data/stareCurenta';
  *
  * Gruparea urmează ACTIVITATEA, nu tipul de ecran: organizatorul conduce
  * antrenamentele din parc, edițiile Run + Lift și pagina publică. Oamenii și
- * mesajele unei activități stau lângă ea — „Mesaje" din Antrenamente e
- * Telegram, „Mesaje" din Evenimente e email.
+ * mesajele unei activități stau lângă ea — „Conversații" din Antrenamente
+ * e cu membrii, „Mesaje" din Evenimente e email.
  *
  * Adresa e cheia ecranului (`#livrare`), nu calea zonei: toate cheile de
  * dinainte de redesign rămân valabile, deci niciun link salvat nu se rupe.
@@ -134,10 +134,10 @@ export const ZONE: ZonaRegistru[] = [
       },
       {
         cheie: 'mesaje',
-        eticheta: 'Mesaje',
+        eticheta: 'Conversații',
         ecrane: [{
           cheie: 'grup-mesaje',
-          eticheta: 'Mesaje',
+          eticheta: 'Conversații',
           descriere: 'Conversațiile private cu membrii, din Telegram și de pe site',
         }],
       },

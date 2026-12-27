@@ -10,7 +10,7 @@ import styles from './RaspunsuriMembri.module.css';
 export function EcranDupaAntrenament() {
   return <section className={styles.pagina} aria-labelledby="admin-dupa-titlu">
     <h2 id="admin-dupa-titlu" className={sharedSala['admin-sala-titlu']}>După antrenament</h2>
-    <p>Botul întreabă cum a fost, în privat și în cont. În grup nu scrie nimic. Numele le văd doar organizatorii. Ce v-au scris oamenii e la Mesaje.</p>
+    <p>Botul întreabă cum a fost, în privat și în cont. În grup nu scrie nimic. Numele le văd doar organizatorii. Ce v-au scris oamenii e la Conversații.</p>
     <IntreabaOamenii />
     <Raspunsuri />
   </section>;

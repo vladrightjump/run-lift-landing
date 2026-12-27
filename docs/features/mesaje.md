@@ -14,7 +14,7 @@ Fiecare organizator primește mesajul în privat, cu butonul **Răspunde**. Mesa
 ## Cum scrie un organizator
 
 - **Din Telegram:** **Răspunde**, apoi textul. Dacă altcineva a răspuns între timp, vede ce.
-- **Din admin, Antrenamente → Mesaje:** răspunde într-o conversație sau, cu **Mesaj nou**, scrie unuia sau mai multor oameni. Fiecare primește copia lui, fără să știe de ceilalți. Dacă unul nu mai poate fi găsit, nu pleacă la nimeni și lista se actualizează.
+- **Din admin, Antrenamente → Conversații:** răspunde într-o conversație sau, cu **Mesaj nou**, scrie unuia sau mai multor oameni. Fiecare primește copia lui, fără să știe de ceilalți. Dacă unul nu mai poate fi găsit, nu pleacă la nimeni și lista se actualizează.
 - **Nu cere răspuns** închide un „mulțumesc” fără să trimită nimic.
 - `/mesaje_grup` pregătește postarea care îi invită pe membri să scrie. Pleacă în grup numai după confirmare.
 

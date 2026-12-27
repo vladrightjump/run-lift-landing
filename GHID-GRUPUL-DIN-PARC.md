@@ -323,7 +323,7 @@ singur. Ca să nu plece anunțul, oprește botul înainte să publici ediția.
 Fiecare vede întrebarea în contul de pe site și, dacă a pornit mesajele botului, în privat. Lângă nume vezi pe unde
 îi ajunge. Omul apasă **Prea ușor**, **Numai bine**, **Greu** sau **Prea greu**, iar tu vezi cine ce a răspuns.
 
-Cine apasă **Scrie-i antrenorului** vă scrie în privat despre antrenamentul acela. Mesajul e la **Mesaje**, ca oricare altul.
+Cine apasă **Scrie-i antrenorului** vă scrie în privat despre antrenamentul acela. Mesajul e la **Conversații**, ca oricare altul.
 
 Politica de confidențialitate de pe site spune că notările și notele de după antrenament le văd organizatorii, cu nume.
 
@@ -332,7 +332,7 @@ Politica de confidențialitate de pe site spune că notările și notele de dup�
 Fiecare membru are o conversație privată cu voi, aceeași în Telegram și în contul lui. O văd toți organizatorii.
 
 - **Când îți scrie cineva**, botul îți trimite mesajul în privat. Apasă **Răspunde** și scrie: următorul tău mesaj
-  pleacă la el, cu prenumele tău. Poți răspunde și din **Antrenamente → Mesaje**, unde cine așteaptă stă primul.
+  pleacă la el, cu prenumele tău. Poți răspunde și din **Antrenamente → Conversații**, unde cine așteaptă stă primul.
 - **Când vrei să scrii tu**, apasă **Mesaj nou**, bifează oamenii și trimite. Fiecare îl primește separat.
 - **Nu cere răspuns** închide un „mulțumesc” fără să trimită nimic.
 

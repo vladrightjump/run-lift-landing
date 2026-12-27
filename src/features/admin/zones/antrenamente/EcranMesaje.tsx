@@ -40,7 +40,7 @@ export function EcranMesaje() {
   const conversatii = date.filter((om) => om.messages.length)
     .sort((a, b) => Number(asteaptaRaspuns(b)) - Number(asteaptaRaspuns(a)) || ultimul(b).localeCompare(ultimul(a)));
   return <section className={styles.pagina} aria-labelledby="admin-mesaje-titlu">
-    <h2 id="admin-mesaje-titlu" className={sharedSala['admin-sala-titlu']}>Mesaje</h2>
+    <h2 id="admin-mesaje-titlu" className={sharedSala['admin-sala-titlu']}>Conversații</h2>
     <p>Fiecare membru are o singură conversație, aceeași în Telegram și în contul lui. O văd toți organizatorii. Ceilalți membri nu o văd.</p>
     {nou ? <MesajNou oameni={date} dupa={reincarca} inchide={() => setNou(false)} />
       : <div className={styles.actiuni}><Button compact data-css="admin-btn-accent" onClick={() => setNou(true)}>Mesaj nou</Button></div>}
