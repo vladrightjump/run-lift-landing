@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { raspunde } from '../../../../tests/support/linkEmail';
+import { formResponse } from '../../../../tests/support/publicForms';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 import { groupDefaults, type GroupSettings } from '../../../shared/content/groupHome';
 import { HOMEPAGE_IMPLICIT } from '../../../shared/lib/homepagePublic';
@@ -31,8 +32,8 @@ it('evenimentul din următoarele șapte zile stă pe pistă, nu și pe card', as
   await acasa();
   expect(aleasa()).toBe('Sâmbătă, 26 decembrie, ora 11:00');
   expect(screen.getAllByRole('heading', { name: 'Antrenament special' })).toHaveLength(1);
-  // Antrenamentul se vede pe pistă, deci cardul de rezervare nu îl mai repetă.
-  expect(screen.queryByText('Următorul antrenament')).toBeNull();
+  expect(screen.queryByRole('form')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Când e următorul eveniment?' })).toBeNull();
 });
 
 it('un eveniment mai îndepărtat rămâne pe cardul lui, iar pista arată antrenamentele', async () => {
@@ -54,10 +55,37 @@ it('fără antrenament și fără eveniment pista lipsește', async () => {
   expect(pista()).toBeNull();
 });
 
-it('antrenamentul din ziua evenimentului se scrie pe cardul de rezervare', async () => {
+const urmatorul = () => screen.getByText('Următorul antrenament').parentElement!.querySelector('time')!.textContent;
+
+it('antrenamentul din ziua evenimentului se scrie lângă rezervare', async () => {
   await acasa({ start: '2026-12-29T11:00:00' });
   expect(aleasa()).toBe('Marți, 29 decembrie, ora 11:00');
-  expect(screen.getByText('Următorul antrenament').parentElement!.textContent).toContain('29 decembrie 2026');
+  expect(urmatorul()).toBe('Marți, 06:10 29 decembrie');
+});
+
+it.each([['2026-12-28T21:00:00+02:00', 'Mâine'], ['2026-12-29T05:00:00+02:00', 'Azi']])('la %s următorul antrenament e „%s"', async (acum, zi) => {
+  vi.setSystemTime(Date.parse(acum));
+  await acasa({ anuntat: false });
+  expect(urmatorul()).toBe(`${zi}, 06:10 marți, 29 decembrie`);
+});
+
+it('cu probele oprite, următorul antrenament vine din textul programului', async () => {
+  raspunde('public_trial_config', { body: { enabled: false } });
+  render(<GroupHome homepage={HOMEPAGE_IMPLICIT} settings={{ ...groupDefaults, schedule: 'Marți și joi, de la 06:10' }} stare="success" />);
+  await screen.findByText('Momentan nu sunt înscrieri deschise.');
+  expect(urmatorul()).toBe('Marți, 06:10 29 decembrie');
+});
+
+it('fără eveniment anunțat, cere prenumele și emailul pentru următorul', async () => {
+  const cereri = formResponse({ status: 200 });
+  await acasa({ anuntat: false });
+  fireEvent.click(screen.getByRole('button', { name: 'Anunță-mă' }));
+  await screen.findByRole('alert');
+  expect(cereri.count).toBe(0);
+  fireEvent.change(screen.getByLabelText('Prenume'), { target: { value: 'Ana' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@exemplu.ro' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Anunță-mă' }));
+  expect(await screen.findByText(/confirmă adresa din emailul/)).toBeTruthy();
 });
 
 it('dacă setările nu vin, fotografiile nu apar, fiindcă nu se știe care sunt ascunse', async () => {

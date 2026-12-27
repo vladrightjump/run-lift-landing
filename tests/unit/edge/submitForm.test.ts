@@ -342,11 +342,19 @@ describe('validarea — regulile mutate din RLS', () => {
   it.each([
     ['nume prea scurt', { nume: 'P' }, 'invalid:nume'],
     ['prenume prea scurt', { prenume: 'A' }, 'invalid:prenume'],
+    ['telefon scris greșit', { telefon: '12' }, 'invalid:telefon'],
     ['sursă din afara listei', { sursa: 'facebook' }, 'invalid:sursa'],
   ])('„anunță-mă": %s → %s', async (_, over, eroare) => {
     const f = await incarca();
     const { body } = await trimite(f, { ...LANSARE, data: { ...LANSARE.data, ...over } });
     expect(body).toEqual({ error: eroare });
+  });
+
+  it('„anunță-mă" primește și formularul scurt, fără nume și telefon', async () => {
+    const f = await incarca();
+    const { res } = await trimite(f, { ...LANSARE, data: { prenume: 'Ana', email: 'ana@exemplu.ro', nume: '', telefon: '' } });
+    expect(res.status).toBe(200);
+    expect(randScris(f)).toEqual({ nume: '', prenume: 'Ana', email: 'ana@exemplu.ro', telefon: '', sursa: 'lansare' });
   });
 
   it('„anunță-mă" fără sursă cade pe `lansare`', async () => {

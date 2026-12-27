@@ -31,7 +31,7 @@ export type LaunchOutcome =
  * `DespreNoi`: validare, submit, email best-effort, tratare duplicat/timeout/abort
  * și mașina de stări `form → loading → success`.
  */
-export const useLaunchForm = (sursa: SursaInscriere = 'lansare') => {
+export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) => {
   const submitLaunchNotificationMutation = useMutation({ mutationFn: (args: Parameters<typeof submitLaunchNotification>) => submitLaunchNotification(...args), networkMode: 'always' });
 
   const [draft, setDraft] = useState<LaunchDraft>(EMPTY_LAUNCH_DRAFT);
@@ -64,7 +64,7 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare') => {
   const submit = async (): Promise<LaunchOutcome> => {
     if (submittingRef.current) return { kind: 'busy' };
 
-    const errs = validateLaunchDraft(draft);
+    const errs = validateLaunchDraft(draft, scurt);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return { kind: 'invalid', message: LAUNCH_MESSAGES.validation };

@@ -1,0 +1,9 @@
+.anunta { composes: cutie from '../../../shared/ui/Suprafete.module.css'; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; gap: var(--space-24) clamp(var(--space-24), 5vw, 5rem); margin-block: clamp(var(--space-40), 5vw, 5rem); padding: clamp(var(--space-20), 3vw, var(--space-40)); border-radius: var(--radius-2xl); scroll-margin-block-start: 7rem; }
+.anunta h2 { margin: 0 0 var(--space-6); font: 650 clamp(1.6rem, 3vw, 2.25rem)/1.15 var(--font-display); letter-spacing: -.02em; text-wrap: balance; }
+.anunta p { margin: 0; line-height: 1.5; }
+.anunta form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: end; gap: var(--space-14); }
+.anunta form > p { grid-column: 1 / -1; }
+.button { composes: cuSageata from './Miscare.module.css'; min-height: 54px; padding-inline: var(--space-24); gap: var(--space-12); }
+.gata { font-size: var(--fs-4xl); font-weight: 600; }
+@media (max-width: 1100px) { .anunta { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .anunta form { grid-template-columns: minmax(0, 1fr); } .button { width: 100%; } }
