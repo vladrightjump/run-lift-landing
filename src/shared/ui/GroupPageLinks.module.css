@@ -1,2 +1,0 @@
-.links { display: flex; flex-wrap: wrap; gap: var(--space-10); justify-content: center; margin: var(--space-20) auto; }
-.legatura { composes: pastila from './Suprafete.module.css'; gap: var(--space-12); }

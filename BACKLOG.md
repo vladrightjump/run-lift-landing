@@ -118,6 +118,10 @@ Livrat: postarea, „Vin / Nu pot” și înscrierea legată de cont (vezi `docs
 - [ ] **Telefonul și data nașterii** completate automat la următoarea înscriere.
 
 ## Igienă / ops
+- [ ] **Retragerea editorului de pagini din bază** — editorul a ieșit din admin pe 27 decembrie 2026.
+      `runlift.site_pages` e gol, iar `admin_read_site_page` și `admin_write_site_page` nu mai au cine să le
+      cheme. O migrare nouă le poate șterge și poate scoate `pages`, `pages_v2` și `legacy_pages` din
+      `public_homepage()`, după ce nu mai sunt taburi deschise pe versiunea veche a site-ului.
 - [ ] **Reminder automat** (cron programat) în loc de broadcast manual.
 - [x] **Vercel Analytics** — pornit din `src/shared/lib/analytics.ts` (pachetul `@vercel/analytics`), nu
       din `index.html`: blocurile comentate de acolo au fost șterse, iar un test le ține șterse.

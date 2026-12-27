@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { rpcHandler } from '../../../../../tests/support/handlers';
 import { server } from '../../../../../tests/support/vitest.setup';
 import { FurnizorSesiuneAdmin } from '../../data/adminSession';
-import { AdminPagesTab } from './AdminPagesTab';
+import { AdminOnlineProgram } from './AdminOnlineProgram';
 
 const program = {
   version: 1,
@@ -32,22 +32,18 @@ const textProgram = () => screen.getByRole<HTMLTextAreaElement>('textbox', { nam
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 function deschide() {
-  const toast = vi.fn();
-  render(<FurnizorSesiuneAdmin token="token-program" onAuthError={() => false} showToast={toast}>
-    <AdminPagesTab inregistreazaGardaIesire={vi.fn()} />
+  let garda: (() => boolean) | null = null;
+  render(<FurnizorSesiuneAdmin token="token-program" onAuthError={() => false} showToast={vi.fn()}>
+    <AdminOnlineProgram register={noua => { garda = noua; }} />
   </FurnizorSesiuneAdmin>);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Pagină' }), { target: { value: 'online' } });
-  fireEvent.click(buton('Program HYROX'));
+  return { potiPleca: () => garda?.() ?? true };
 }
 
-it('importă, previzualizează, salvează și publică documentul separat de vitrină', async () => {
+it('importă, previzualizează, salvează, publică și retrage programul', async () => {
   let doc: { revision: number; draft: typeof program | null; published: typeof program | null; published_at: string | null } = documentGol;
   const scrieri: Scriere[] = [];
-  const scriePagina = vi.fn();
   server.use(
-    rpcHandler('admin_read_site_page', () => HttpResponse.json(documentGol)),
     rpcHandler('admin_read_online_program', () => HttpResponse.json(doc)),
-    rpcHandler('admin_write_site_page', scriePagina),
     rpcHandler('admin_write_online_program', async ({ request }) => {
       const write = await request.json() as Scriere;
       scrieri.push(write);
@@ -91,19 +87,18 @@ it('importă, previzualizează, salvează și publică documentul separat de vit
   await screen.findByText('Program ascuns');
   expect(doc.draft).toEqual(program);
   expect(scrieri.map(({ p_revision, p_action }) => [p_revision, p_action])).toEqual([[0, 'draft'], [1, 'publish'], [2, 'withdraw']]);
-  expect(scriePagina).not.toHaveBeenCalled();
 });
 
 it('permite păstrarea unei ciorne cu zile neverificate și protejează textul local la conflict', async () => {
   const doc = { ...documentGol, revision: 3 };
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   server.use(
-    rpcHandler('admin_read_site_page', () => HttpResponse.json(documentGol)),
     rpcHandler('admin_read_online_program', () => HttpResponse.json(doc)),
     rpcHandler('admin_write_online_program', () => HttpResponse.json({ message: 'program_conflict' }, { status: 409 })),
   );
-  deschide();
+  const { potiPleca } = deschide();
   await screen.findByText('Program ascuns');
+  expect(potiPleca()).toBe(true);
   fireEvent.change(textProgram(), { target: { value: '{' } });
   expect(screen.getByText('Fișierul sau textul trebuie să conțină un program JSON valid.')).toBeTruthy();
   expect(buton('Salvează ciorna').disabled).toBe(true);
@@ -115,7 +110,7 @@ it('permite păstrarea unei ciorne cu zile neverificate și protejează textul l
   expect(buton('Publică programul').disabled).toBe(true);
   expect(buton('Salvează ciorna').disabled).toBe(false);
 
-  fireEvent.click(buton('Vitrină'));
+  expect(potiPleca()).toBe(false);
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(textProgram().value).toBe(text);
   fireEvent.click(buton('Salvează ciorna'));

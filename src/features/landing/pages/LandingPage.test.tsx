@@ -74,30 +74,6 @@ describe('fazele homepage-ului', () => {
       .toBe('/despre-noi#prima-vizita');
   });
 
-  it('arată vitrina și linkul de plată când sunt publicate programe online', async () => {
-    const program = {
-      id: 'forta', kind: 'cta', visible: true, title: 'Forță pentru alergători',
-      eyebrow: '450 MDL', body: 'Patru săptămâni', label: 'Cumpără programul',
-      href: 'https://checkout.example.com/forta', image: null, variant: 'split', tone: 'dark', motion: 'none',
-    };
-    raspunde('public_homepage', { body: { homepage_mode: 'community', pages: { online: [program] } } });
-    page();
-    expect(await screen.findByRole('heading', { name: 'Antrenamente online' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: program.title })).toBeTruthy();
-    expect(screen.getByText(program.eyebrow)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /cumpără.*forță pentru alergători/i })).toHaveProperty('href', program.href);
-  });
-
-  it('o pagină de grup publicată goală păstrează meniul fără blocurile implicite', async () => {
-    // După eveniment: cât urmează, homepage-ul de grup îi arată cardul, cu titlul lui.
-    vi.useFakeTimers({ toFake: ['Date'], now: deriveEditionDates(SNAPSHOT_CONFIG).EVENT_END_DATE.getTime() + 1000 });
-    raspunde('public_homepage', { body: { homepage_mode: 'race', pages: { group: [] } } });
-    page('group');
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveProperty('textContent', 'Antrenamente în grup în Chișinău');
-    expect(screen.getByRole('navigation', { name: 'Navigare principală' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
-  });
-
   it('Coming Soon comută singur la landing după lansare', async () => {
     const launch = deriveEditionDates(SNAPSHOT_CONFIG).LAUNCH_DATE.getTime();
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });

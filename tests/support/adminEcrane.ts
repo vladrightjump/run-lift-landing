@@ -6,6 +6,7 @@ import { EDITIA_DE_TEST } from './builders/editiaDeTest';
 import { dateFeedback } from './builders/feedback';
 import { dateGiveaway, participareGiveaway } from './builders/giveaway';
 import { obiectiv, omCuObiective } from './builders/member';
+import { publicHomepage } from './builders/public';
 import { logEntry } from './builders/registrations';
 import { saptamanaDeNoutati } from './builders/noutati';
 import { comandaSala } from './builders/sala';
@@ -30,6 +31,7 @@ export const raspunsuriEcrane = {
   ...adminControlsData(editie),
   admin_noutati: saptamanaDeNoutati(moment.getTime()),
   public_config: EDITIA_DE_TEST,
+  public_homepage: publicHomepage({ homepage_mode: 'community' }),
   admin_sala_date: sala,
   admin_list_weekly_workout: [workout({ titlu: 'Forță și tempo' })],
   admin_get_event_config: [configRow({ editie, config: EDITIA_DE_TEST })],
@@ -79,7 +81,8 @@ export const continutEcran: Record<EcranRegistru['cheie'], (ecran: Locator) => L
   eveniment: (ecran) => ecran.getByRole('button', { name: `Editează ediția ${editie}` }),
   lansare: textVizibil('abonat@exemplu.md'),
   clipuri: textVizibil('Marți seara, în parc'),
-  pagini: (ecran) => ecran.getByRole('button', { name: 'Adaugă bloc' }),
+  'pagina-principala': (ecran) => ecran.getByRole('button', { name: 'Salvează și publică' }),
+  'program-online': (ecran) => ecran.getByRole('heading', { name: 'Conținutul programului' }),
   'coming-soon': (ecran) => ecran.getByRole('heading', { name: 'Coming Soon' }),
   giveaway: textVizibil('Andrei Dima'),
   'giveaway-extragere': (ecran) => ecran.getByRole('heading', { name: /Extragerea giveaway-ului/ }),

@@ -19,9 +19,7 @@ const turul = (linie: HTMLElement) => {
  * sub butonul „Meniu"; contul rămâne la vedere. Butonul e înaintea linkurilor în DOM, ca Tab să
  * intre direct în meniul deschis.
  */
-export function SiteNav({ homepage, programUrl, aboutHref, online }: {
-  homepage: PublicHomepage; programUrl: string; aboutHref: string; online: boolean;
-}) {
+export function SiteNav({ homepage, programUrl }: { homepage: PublicHomepage; programUrl: string }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -47,10 +45,9 @@ export function SiteNav({ homepage, programUrl, aboutHref, online }: {
           {open ? <XIcon aria-hidden="true" /> : <ListIcon aria-hidden="true" />}Meniu
         </button>
         <div className={styles.links} id="meniu-principal" data-open={open || undefined} onClick={() => setOpen(false)}>
-          <a href={aboutHref}>Despre noi</a>
+          <a href="#despre-noi">Despre noi</a>
           {programUrl && <a href={programUrl}>Program online</a>}
           {homepage.onlineProgram && <a href="/antrenamente-online">Program HYROX</a>}
-          {online && <a href="#antrenamente-online">Antrenamente online</a>}
           {homepage.giveawayVisible && <GiveawayLink />}
         </div>
         {profilesEnabled && <a className={styles.account} href="/cont">Contul meu</a>}

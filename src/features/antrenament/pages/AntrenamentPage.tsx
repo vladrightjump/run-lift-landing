@@ -1,10 +1,6 @@
 import cadruStyles from '../../../shared/ui/CadruScurt.module.css';
 import { useState } from 'react';
-import { initialPageBlocks, type SystemPageBlock } from '../../../shared/content/sitePages';
 import { usePublicHomepage } from '../../../shared/lib/usePublicHomepage';
-import { GroupPageLinks } from '../../../shared/ui/GroupPageLinks';
-import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
-import { TrialTraining, usePublicTrial } from '../../trial';
 import { INSTAGRAM_URL, INSTAGRAM_HANDLE } from '../../../shared/lib/config';
 import type { WeeklyWorkout } from '../data/api';
 import { CardSaptamana } from '../components/CardSaptamana';
@@ -52,16 +48,8 @@ const dinFragment = (hash: string, program: WeeklyWorkout[]): number | null => {
 const curenta = (program: WeeklyWorkout[]): number =>
   program.reduce((max, s) => (s.numar > max ? s.numar : max), program[0].numar);
 
-const DEFAULT_BLOCKS = initialPageBlocks('training');
-
-function FirstVisit() {
-  const trial = usePublicTrial();
-  return trial ? <TrialTraining config={trial} /> : <a href="/despre-noi">Află cum vii prima dată</a>;
-}
-
 export const AntrenamentPage = () => {
   const homepage = usePublicHomepage();
-  const blocks = homepage.pages?.training ?? DEFAULT_BLOCKS;
   const { data: program, isError: cerereEsuata } = useProgramAntrenament();
   // Eroarea contează doar cât timp n-avem program: un refresh picat n-are voie
   // să înlocuiască o săptămână deja afișată cu banda de eroare.
@@ -86,52 +74,46 @@ export const AntrenamentPage = () => {
 
   const saptamana = areProgram ? (program.find((s) => s.numar === ales) ?? null) : null;
 
-  const hasWorkout = blocks.some(block => block.kind === 'workout' && block.visible);
-  const requestedWeek = areProgram ? dinFragment(fragment, program) : null;
   const loading = <p className={cadruStyles['cs-sub']} data-css="cs-sub" role="status">Se încarcă…</p>;
-  const workout = (
-    <>
-      {!isError && program === undefined && loading}
 
-      {saptamana && <CardSaptamana numar={saptamana.numar} titlu={saptamana.titlu} corp={saptamana.corp} />}
+  return (
+    <CadruScurt meta="Run + Lift" subsol={false}>
+      <TitluScurt>Antrenamentul săptămânii</TitluScurt>
+      {homepage.onlineProgram && <p><a href="/antrenamente-online">Deschide programul HYROX</a></p>}
+      {homepage.gata ? <>
+        {!isError && program === undefined && loading}
 
-      {/*
-        Oprit, inexistent, sau doar versiuni vechi — pentru vizitator e
-        aceeași situație, iar pagina răspunde în loc să dea 404: linkul
-        trimis săptămâna trecută trebuie să rămână bun.
-      */}
-      {!isError && program?.length === 0 && (
-        <p className={cadruStyles['cs-sub']} data-css="cs-sub">
-          Nu e publicat niciun antrenament acum. Revino peste câteva zile sau vezi ce mai
-          facem pe{' '}
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
-            {INSTAGRAM_HANDLE}
-          </a>
-          .
-        </p>
-      )}
+        {saptamana && <CardSaptamana numar={saptamana.numar} titlu={saptamana.titlu} corp={saptamana.corp} />}
 
-      {isError && (
-        <p className={cadruStyles['cs-sub']} data-css="cs-sub" role="alert">
-          Nu am putut încărca antrenamentul. Reîncarcă pagina în câteva momente.
-        </p>
-      )}
-    </>
-  );
+        {/*
+          Oprit, inexistent, sau doar versiuni vechi — pentru vizitator e
+          aceeași situație, iar pagina răspunde în loc să dea 404: linkul
+          trimis săptămâna trecută trebuie să rămână bun.
+        */}
+        {!isError && program?.length === 0 && (
+          <p className={cadruStyles['cs-sub']} data-css="cs-sub">
+            Nu e publicat niciun antrenament acum. Revino peste câteva zile sau vezi ce mai
+            facem pe{' '}
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+              {INSTAGRAM_HANDLE}
+            </a>
+            .
+          </p>
+        )}
 
-  const renderSystem = (block: SystemPageBlock) => {
-    switch (block.kind) {
-      case 'workout': return workout;
-      case 'workout-program': return <>
-        {areProgram && (!hasWorkout || program.length > 1) && (
+        {isError && (
+          <p className={cadruStyles['cs-sub']} data-css="cs-sub" role="alert">
+            Nu am putut încărca antrenamentul. Reîncarcă pagina în câteva momente.
+          </p>
+        )}
+
+        {areProgram && program.length > 1 && (
           <div className={styles.selector}>
             <label className={styles.selectorEticheta} htmlFor="an-saptamana">
               Vrei să începi de la capăt? Alege o săptămână.
             </label>
-            <select id="an-saptamana" className={styles.selectorCamp}
-              value={hasWorkout ? ales ?? '' : alesManual ?? requestedWeek ?? ''}
+            <select id="an-saptamana" className={styles.selectorCamp} value={ales ?? ''}
               onChange={event => alege(Number(event.target.value))}>
-              {!hasWorkout && <option disabled value="">Alege o săptămână</option>}
               {program.map(s => (
                 <option key={s.numar} value={s.numar}>
                   Săptămâna {s.numar}{s.titlu ? `: ${s.titlu}` : ''}
@@ -140,19 +122,7 @@ export const AntrenamentPage = () => {
             </select>
           </div>
         )}
-        {!hasWorkout && (!areProgram || alesManual !== null || requestedWeek !== null) && workout}
-      </>;
-      case 'trial': return <FirstVisit />;
-      case 'group-links': return <GroupPageLinks />;
-      default: return null;
-    }
-  };
-
-  return (
-    <CadruScurt meta="Run + Lift" subsol={false}>
-      <TitluScurt>Antrenamentul săptămânii</TitluScurt>
-      {homepage.onlineProgram && <p><a href="/antrenamente-online">Deschide programul HYROX</a></p>}
-      {homepage.gata ? <PublishedPageBlocks blocks={blocks} renderSystem={renderSystem} /> : loading}
+      </> : loading}
     </CadruScurt>
   );
 };

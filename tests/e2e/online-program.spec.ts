@@ -65,9 +65,7 @@ test('în previzualizare, Escape închide doar selectorul activ', async ({ page,
   });
   await page.addInitScript(() => localStorage.setItem('runlift_admin_token', 'token-e2e'));
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/admin#pagini');
-  await page.getByRole('combobox', { name: 'Pagină', exact: true }).selectOption('online');
-  await page.getByRole('button', { name: 'Program HYROX', exact: true }).click();
+  await page.goto('/admin#program-online');
   await page.getByRole('button', { name: 'Previzualizează programul' }).click();
   const preview = page.getByRole('dialog', { name: 'Previzualizare program' });
   const videos = preview.getByRole('button', { name: /Video pentru B\. Walking Lunge/ });

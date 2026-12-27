@@ -5,7 +5,7 @@ export const publicStats = (over: { count?: number; participants?: { nume: strin
   count: 0, participants: [], waitlist: 0, ...over,
 });
 
-export const publicHomepage = (over: { trial_first?: boolean; training_location?: string | null; giveaway_visible?: boolean } = {}) => ({
+export const publicHomepage = (over: { trial_first?: boolean; training_location?: string | null; giveaway_visible?: boolean; homepage_mode?: 'community' | 'race' } = {}) => ({
   trial_first: false, training_location: null, giveaway_visible: false, ...over,
 });
 

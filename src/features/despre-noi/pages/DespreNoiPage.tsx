@@ -2,16 +2,13 @@ import shared5 from '../../../shared/ui/PublicControls.module.css';
 import shared4 from '../../../shared/ui/PublicSurface.module.css';
 import shared2 from '../../../shared/ui/PublicMotion.module.css';
 import styles from './DespreNoiPage.module.css';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ABOUT_STORY, initialPageBlocks, isEditorialBlock, type SystemPageBlock } from '../../../shared/content/sitePages';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Bara } from '../../../shared/ui/Bara';
 import { Button } from '../../../shared/ui/Button';
 import { Field, FormError } from '../../../shared/ui/Field';
 import { FormResult } from '../../../shared/ui/FormResult';
 import { Pagina } from '../../../shared/ui/Pagina';
 import { SectionHead } from '../../../shared/ui/SectionHead';
-import { PublishedPageBlocks } from '../../../shared/ui/PublishedPageBlocks';
-import { CardAntrenament } from '../../antrenament';
 import { TrialTraining, usePublicTrialStare } from '../../trial';
 import { useLaunchForm } from '../../inscriere';
 import { useScrollReveal } from '../../../shared/lib/useScrollReveal';
@@ -31,6 +28,11 @@ import { SectionNav } from '../components/SectionNav';
 import { ArrowDownRightIcon } from '@phosphor-icons/react/ArrowDownRight';
 import { useTrainingReels } from '../../reels';
 import { ReelsRail } from '../../reels';
+
+const POVESTE = [
+  'La început eram trei prieteni. Ne întâlneam în parc, în Chișinău, ca să alergăm și să lucrăm la forță împreună.',
+  'Pe măsură ce ni s-au alăturat și alții, am legat prietenii la antrenament. Așa a crescut Run + Lift.',
+];
 
 const VALORI = [
   { titlu: 'Ne încurajăm', text: 'Când mai ai o repetare de făcut, ai lângă tine oameni care te încurajează.' },
@@ -77,15 +79,14 @@ const marquee = (unde: string | null) => [
   ...(unde ? [unde] : []),
 ];
 
-const DEFAULT_BLOCKS = initialPageBlocks('about');
-const SECTION_NAV: Partial<Record<SystemPageBlock['kind'], readonly [string, string]>> = {
-  'about-story': ['poveste', ABOUT_STORY.title],
-  'about-values': ['comunitate', 'Comunitatea'],
-  'about-session': ['antrenament', 'Antrenamentul'],
-  'about-visit': ['prima-vizita', 'Prima vizită'],
-  'about-schedule': ['program', 'Program și hartă'],
-  'about-news': ['informatii', 'Noutăți'],
-};
+const CUPRINS = [
+  ['poveste', 'Povestea noastră'],
+  ['comunitate', 'Comunitatea'],
+  ['antrenament', 'Antrenamentul'],
+  ['prima-vizita', 'Prima vizită'],
+  ['program', 'Program și hartă'],
+  ['informatii', 'Noutăți'],
+] as const;
 
 export const DespreNoi = () => {
   const { draft, setField: setFieldBase, errors, state, submit, hpProps } = useLaunchForm('despre-noi');
@@ -98,18 +99,9 @@ export const DespreNoi = () => {
   const setari = usePublicHomepage();
   const loc = setari.gata ? trainingPlace(setari.trainingLocation) : null;
   const initialHash = useRef(window.location.hash);
-  const blocks = setari.pages?.about ?? DEFAULT_BLOCKS;
-  const nav = useMemo(() => blocks.flatMap(block => {
-    if (!block.visible || isEditorialBlock(block)) return [];
-    const section = SECTION_NAV[block.kind];
-    if (!section) return [];
-    const label = block.kind === 'about-story' ? block.title?.trim() || section[1] : section[1];
-    return [[section[0], label] as const];
-  }), [blocks]);
-  const hasSection = (id: string) => nav.some(([anchor]) => anchor === id);
-  const numbered = blocks.filter(block => block.visible && !isEditorialBlock(block) &&
-    (Boolean(SECTION_NAV[block.kind]) || (block.kind === 'reels' && reels.length > 0)));
-  const nr = (kind: SystemPageBlock['kind']) => String(numbered.findIndex(block => block.kind === kind) + 1).padStart(2, '0');
+  // Banda cu clipuri ocupă un număr doar când are ce arăta.
+  const dupaClipuri = reels.length > 0 ? 1 : 0;
+  const nr = (pozitie: number) => String(pozitie).padStart(2, '0');
   const [emailTrimis, setEmailTrimis] = useState('');
 
   useLayoutEffect(() => {
@@ -148,16 +140,53 @@ export const DespreNoi = () => {
     }
   };
 
-  const renderSystem = (block: SystemPageBlock) => {
-    switch (block.kind) {
-      case 'about-story': return (
+  return (
+    <Pagina className={styles['dn-root']} data-css="dn-root">
+      {/* Firul de progres al paginii, ca pe landing. Decorativ — dublează bara
+          nativă de scroll, în culoarea brandului. */}
+      <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
+      <Bara className={styles['dn-topbar']} data-css="dn-topbar">
+        <a className={styles['dn-logo']} data-css={"dn-logo"} href="/">
+          Run <span className={styles['dn-accent']} data-css={"dn-accent"}>+</span> Lift
+        </a>
+        {setari.gata && <SectionNav sections={CUPRINS} />}
+        {setari.gata && <a className={styles['dn-topbar-cta']} data-css="dn-topbar-cta" href="#prima-vizita">
+          Vin prima dată <ArrowDownRightIcon size={18} weight="bold" aria-hidden="true" />
+        </a>}
+      </Bara>
+
+      <main>
+      <section data-css="dn-hero">
+        <div className={styles['dn-hero-inner']} data-css="dn-hero-inner">
+          <p className={styles['dn-kicker']} data-css={"dn-kicker"}>Cine suntem</p>
+          <h1 className={styles['dn-hero-title']} data-css={"dn-hero-title"}>
+            {/* Cuvintele cresc din linia de bază prin mască, ca pe landing. */}
+            <span className={shared2['e3-word'] + ' ' + styles.cuvant1} data-css={"e3-word"} >
+              Comunitatea
+            </span>
+            <br />
+            <span className={shared2['e3-word'] + ' ' + styles['dn-accent'] + ' ' + styles.cuvant2} data-css={"e3-word dn-accent"} >
+              Run + Lift
+            </span>
+          </h1>
+          <p className={styles['dn-hero-sub']} data-css={"dn-hero-sub"}>
+            Facem antrenamente de grup în Chișinău. Alergăm împreună, apoi lucrăm la forță. Poți începe cu o sesiune de probă.
+          </p>
+          <a href="#program" className={styles.programLink}>Vezi programul <ArrowDownRightIcon size={20} aria-hidden="true" /></a>
+          <HeroFilm />
+        </div>
+      </section>
+
+      <Marquee items={marquee(loc?.where ?? null)} />
+
+      {setari.gata && <>
         <section id="poveste" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <SectionHead num={nr(block.kind)} hook="dn-section">{block.title?.trim() || ABOUT_STORY.title}</SectionHead>
+            <SectionHead num={nr(1)} hook="dn-section">Povestea noastră</SectionHead>
             <div className={styles['dn-story']} data-css={"dn-story"}>
               <div className={styles.poveste}>
-                {(block.body?.trim() || ABOUT_STORY.body).split(/\n{2,}/).map((text, index) => (
-                  <p key={index} className={styles['dn-story-text']} data-css={"dn-story-text"}>
+                {POVESTE.map((text) => (
+                  <p key={text} className={styles['dn-story-text']} data-css={"dn-story-text"}>
                     {text}
                   </p>
                 ))}
@@ -173,13 +202,12 @@ export const DespreNoi = () => {
             </div>
           </div>
         </section>
-      );
-      case 'about-values': return (
+
         <section id="comunitate" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <SectionHead num={nr(block.kind)} hook="dn-section">Comunitatea</SectionHead>
+            <SectionHead num={nr(2)} hook="dn-section">Comunitatea</SectionHead>
             <ul className={styles.activitati}>
-              {ACTIVITATI.filter(item => !item.href.startsWith('#') || hasSection(item.href.slice(1))).map((activitate) => (
+              {ACTIVITATI.map((activitate) => (
                 <li key={activitate.href}>
                   <h3>{activitate.titlu}</h3>
                   <p>{activitate.text}</p>
@@ -189,11 +217,10 @@ export const DespreNoi = () => {
             </ul>
           </div>
         </section>
-      );
-      case 'about-session': return (
+
         <section id="antrenament" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <SectionHead num={nr(block.kind)} hook="dn-section">Cum arată un antrenament</SectionHead>
+            <SectionHead num={nr(3)} hook="dn-section">Cum arată un antrenament</SectionHead>
             <div className={styles.etape}>
               {ETAPE.map((e) => (
                 <div key={e.nr} className={`${shared4['e3-card']} ${shared4['e3-spot']} ${styles['dn-step']}`} data-css={"dn-step e3-spot"} data-reveal>
@@ -205,19 +232,17 @@ export const DespreNoi = () => {
             </div>
           </div>
         </section>
-      );
-      case 'reels': return (
+
         <ReelsRail
           reels={reels}
-          num={nr(block.kind)}
+          num={nr(4)}
           headline="Cum arată la noi"
           body="Antrenamentele, filmate pe teren. Dacă vrei să vezi cum e înainte să vii, aici e."
         />
-      );
-      case 'about-visit': return (
+
         <section id="prima-vizita" className={styles['dn-section']} data-css="dn-section">
           <div className={styles['dn-container']}>
-            <SectionHead num={nr(block.kind)} hook="dn-section">Prima vizită</SectionHead>
+            <SectionHead num={nr(4 + dupaClipuri)} hook="dn-section">Prima vizită</SectionHead>
             <div className={styles.intrebari}>
               <details open className={styles.intrebare}>
                 <summary>Cum rezerv o probă?</summary>
@@ -234,14 +259,13 @@ export const DespreNoi = () => {
             </div>
             {proba.config
               ? <TrialTraining config={proba.config} embedded />
-              : proba.gata && <p className={styles.disponibilitate}>Programul probelor nu este disponibil momentan. {hasSection('informatii') && <a href="#informatii">Ține-mă la curent</a>}</p>}
+              : proba.gata && <p className={styles.disponibilitate}>Programul probelor nu este disponibil momentan. <a href="#informatii">Ține-mă la curent</a></p>}
           </div>
         </section>
-      );
-      case 'about-schedule': return (
+
         <section id="program" className={styles['dn-section']} data-css={"dn-section"}>
           <div className={styles['dn-container']} data-css={"dn-container"}>
-            <SectionHead num={nr(block.kind)} hook="dn-section">Unde ne antrenăm</SectionHead>
+            <SectionHead num={nr(5 + dupaClipuri)} hook="dn-section">Unde ne antrenăm</SectionHead>
             <div className={styles.loc}>
               <div>
                 <div data-reveal className={styles.orar}>
@@ -300,12 +324,11 @@ export const DespreNoi = () => {
             </div>
           </div>
         </section>
-      );
-      case 'about-news': return (
+
         <section className={styles['dn-section']} data-css={"dn-section dn-section-form"} id="informatii">
           <div className={styles['dn-form-grid']} data-css={"dn-form-grid"}>
             <div>
-              <SectionHead num={nr(block.kind)} hook="dn-section">Vrei mai multe informații?</SectionHead>
+              <SectionHead num={nr(6 + dupaClipuri)} hook="dn-section">Vrei mai multe informații?</SectionHead>
               <p className={styles['dn-form-intro']} data-css={"dn-form-intro"} data-reveal>
                 Lasă-ne datele tale și îți scriem când organizăm următorul antrenament deschis.
               </p>
@@ -381,52 +404,7 @@ export const DespreNoi = () => {
             )}
           </div>
         </section>
-      );
-      case 'training-card': return <CardAntrenament label="Programul grupului" />;
-      default: return null;
-    }
-  };
-
-  return (
-    <Pagina className={styles['dn-root']} data-css="dn-root">
-      {/* Firul de progres al paginii, ca pe landing. Decorativ — dublează bara
-          nativă de scroll, în culoarea brandului. */}
-      <div className={shared2['e3-progress']} data-css={"e3-progress"} aria-hidden="true" />
-      <Bara className={styles['dn-topbar']} data-css="dn-topbar">
-        <a className={styles['dn-logo']} data-css={"dn-logo"} href="/">
-          Run <span className={styles['dn-accent']} data-css={"dn-accent"}>+</span> Lift
-        </a>
-        {setari.gata && nav.length > 0 && <SectionNav sections={nav} />}
-        {setari.gata && hasSection('prima-vizita') && <a className={styles['dn-topbar-cta']} data-css="dn-topbar-cta" href="#prima-vizita">
-          Vin prima dată <ArrowDownRightIcon size={18} weight="bold" aria-hidden="true" />
-        </a>}
-      </Bara>
-
-      <main>
-      <section data-css="dn-hero">
-        <div className={styles['dn-hero-inner']} data-css="dn-hero-inner">
-          <p className={styles['dn-kicker']} data-css={"dn-kicker"}>Cine suntem</p>
-          <h1 className={styles['dn-hero-title']} data-css={"dn-hero-title"}>
-            {/* Cuvintele cresc din linia de bază prin mască, ca pe landing. */}
-            <span className={shared2['e3-word'] + ' ' + styles.cuvant1} data-css={"e3-word"} >
-              Comunitatea
-            </span>
-            <br />
-            <span className={shared2['e3-word'] + ' ' + styles['dn-accent'] + ' ' + styles.cuvant2} data-css={"e3-word dn-accent"} >
-              Run + Lift
-            </span>
-          </h1>
-          <p className={styles['dn-hero-sub']} data-css={"dn-hero-sub"}>
-            Facem antrenamente de grup în Chișinău. Alergăm împreună, apoi lucrăm la forță. Poți începe cu o sesiune de probă.
-          </p>
-          <a href={hasSection('program') ? '#program' : '/antrenament'} className={styles.programLink}>Vezi programul <ArrowDownRightIcon size={20} aria-hidden="true" /></a>
-          <HeroFilm />
-        </div>
-      </section>
-
-      <Marquee items={marquee(loc?.where ?? null)} />
-
-      {setari.gata && <PublishedPageBlocks blocks={blocks} renderSystem={renderSystem} />}
+      </>}
 
       </main>
 

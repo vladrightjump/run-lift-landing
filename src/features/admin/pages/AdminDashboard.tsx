@@ -13,7 +13,8 @@ import { AdminLaunchTab } from '../zones/evenimente/AdminLaunchTab';
 import { AdminEventTab } from '../zones/evenimente/AdminEventTab';
 import { AdminComingSoonTab } from '../zones/site/AdminComingSoonTab';
 import { AdminClipuriTab } from '../zones/site/AdminClipuriTab';
-import { AdminPagesTab } from '../zones/site/AdminPagesTab';
+import { AdminOnlineProgram } from '../zones/site/AdminOnlineProgram';
+import { EcranPaginaPrincipala } from '../zones/site/EcranPaginaPrincipala';
 import { EcranGiveaway } from '../zones/site/EcranGiveaway';
 import { EcranAcum } from '../zones/acum/EcranAcum';
 import { FurnizorSala } from '../zones/antrenamente';
@@ -167,7 +168,8 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
     eveniment: null,
     clipuri: null,
     antrenament: null,
-    pagini: null,
+    'pagina-principala': null,
+    'program-online': null,
     'coming-soon': null,
     giveaway: null,
     'giveaway-extragere': null,
@@ -345,7 +347,8 @@ const ContinutDashboard = ({ onLogout }: Pick<Props, 'onLogout'>) => {
           <AdminClipuriTab inregistreazaGardaIesire={inregistreazaGardaIesire} />
         )}
 
-        {tab === 'pagini' && <AdminPagesTab inregistreazaGardaIesire={inregistreazaGardaIesire} />}
+        {tab === 'pagina-principala' && <EcranPaginaPrincipala inregistreazaGardaIesire={inregistreazaGardaIesire} />}
+        {tab === 'program-online' && <AdminOnlineProgram register={inregistreazaGardaIesire} />}
 
         {tab === 'coming-soon' && (
           <AdminComingSoonTab
