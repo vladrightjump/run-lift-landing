@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { createBroadcastControl, parseBroadcast } from '../src/broadcast-control.js';
 import { sendGeneralPoll } from '../src/lib/telegram.js';
 
-function fixture(prepareFormInvite?: () => Promise<{ text: string; links: { text: string; url: string }[][] }>, prepareAccountInvite?: typeof prepareFormInvite) {
+function fixture(prepareInvite?: Parameters<typeof createBroadcastControl>[0]['prepareInvite']) {
  let now=0, group='-100', authorized=true, throws=false, ok=true;
  const replies: {text:string; kb?:{text:string;callback_data:string}[][]}[]=[];
  const sent: unknown[]=[];
- const c=createBroadcastControl({prepareFormInvite,prepareAccountInvite,authorized:id=>authorized && [1,2].includes(id),now:()=>now,
+ const c=createBroadcastControl({prepareInvite,authorized:id=>authorized && [1,2].includes(id),now:()=>now,
   destination:async()=>({id:group,title:'Run + Lift'}),reply:async(_id,text,kb)=>{replies.push({text,kb});},answer:async()=>{},
   publish:async(g,content)=>{sent.push({g,content}); if(throws)throw new Error('timeout');return {ok};}});
  const text=(s:string,id=1,chatType='private')=>c.text({chatId:id,fromId:id,chatType,fromName:'Vlad',text:s});
@@ -47,13 +47,13 @@ test('a slow form invitation cannot replace the newer broadcast preview', async 
  assert.ok(!f.replies.some(reply => reply.text.includes('Vechi')));
 });
 
-test('the account post goes to the group only after its preview is confirmed', async () => {
+for (const [command, kind] of [['/cont_grup', 'account-invite'], ['/mesaje_grup', 'message-invite']]) test(`${command} goes to the group only after its preview is confirmed`, async () => {
  const post = { text: 'Contul tău', links: [[{ text: 'Contul meu', url: 'https://t.me/TestBot?start=cont' }]] };
- const f = fixture(undefined, async () => post);
- await f.text('/cont_grup', 3);
- await f.text('/cont_grup', 1, 'supergroup');
+ const f = fixture(async asked => asked === kind ? post : undefined);
+ await f.text(command, 3);
+ await f.text(command, 1, 'supergroup');
  assert.equal(f.replies.filter(r => r.kb).length, 0);
- await f.text('/cont_grup');
+ await f.text(command);
  assert.match(f.replies.at(-1)!.text, /Contul tău/);
  assert.equal(f.sent.length, 0);
  await f.callback(f.token());

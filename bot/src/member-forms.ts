@@ -9,6 +9,7 @@ import { answerCallbackQuery, editMessageText, sendMessage, type InlineKeyboard 
 import { todayInTz } from './lib/tz.js';
 
 export const MEMBER_COMMANDS = [
+  { command: 'scrie', description: 'Scrie-le organizatorilor în privat' },
   { command: 'feedback', description: 'Spune-ne cum e în grup' },
   { command: 'profil', description: 'Completează sau editează profilul de antrenament' },
   { command: 'aniversare', description: 'Alege dacă vrei urări la ziua ta de naștere' },

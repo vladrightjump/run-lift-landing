@@ -2,6 +2,7 @@ import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
 import { accountEntryCallback, accountEntryText } from './account-entry.js';
 import { accountLinkCallback, accountLinkText } from './account-link.js';
 import { eventInGroup } from './event-post.js';
+import { memberMessages } from './member-messages.js';
 import { trainingFeedback } from './training-feedback.js';
 import { donationCallback, donationText } from './donation-control.js';
 import { birthdaySettings } from './birthday-settings.js';
@@ -147,8 +148,9 @@ export async function handleUpdate(update: TgUpdate): Promise<boolean> {
     }
     const cb = update.callback_query;
     const claim = updateClaim(update.update_id, (cb ?? update.message)?.from?.id);
-    if (cb && /^t[fn]:/.test(cb.data ?? '')) { await trainingFeedback.callback(cb); return true; }
-    if (cb && cb.message?.chat.id === cb.from.id) trainingFeedback.close(cb.from.id);
+    if (cb?.data?.startsWith('tf:')) { await trainingFeedback.callback(cb); return true; }
+    if (cb && /^t[mr]:/.test(cb.data ?? '')) { await memberMessages.callback(cb); return true; }
+    if (cb && cb.message?.chat.id === cb.from.id) memberMessages.close(cb.from.id);
     if (cb?.data?.startsWith('dn:')) {
       await organizerSafely(cb.from.id, claim, () => donationCallback(cb));
       return true;
@@ -522,8 +524,8 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
   if (msg.chat.type !== "private") return;
   if (!msg.from) return;
   const text = (msg.text ?? "").trim();
-  // First: any command, also /cont, ends a note or a reply that waits for its text.
-  if (msg.chat.id === msg.from.id && await trainingFeedback.text(msg.from, text)) return;
+  // First: any command, also /cont, ends a message or a reply that waits for its text.
+  if (msg.chat.id === msg.from.id && await memberMessages.text(msg.from, text)) return;
   // The one-time link from the website account page.
   if (msg.chat.id === msg.from.id && await accountLinkText(msg.from.id, text)) return;
   // Before the general /start, which also turns on training messages.
@@ -571,7 +573,7 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
     return;
   }
 
-  if (/^\/(mesaj|poll|feedback_grup|cont_grup)(?:@\w+)?(?:\s|$)/i.test(text)) {
+  if (/^\/(mesaj|poll|feedback_grup|cont_grup|mesaje_grup)(?:@\w+)?(?:\s|$)/i.test(text)) {
     await organizerSafely(msg.chat.id, claim, () => broadcastControl.text({
       chatId: msg.chat.id, chatType: msg.chat.type, fromId: msg.from!.id,
       fromName: msg.from!.first_name ?? String(msg.from!.id), text,
@@ -666,6 +668,11 @@ async function handleMessage(msg: NonNullable<TgUpdate["message"]>, claim: Updat
     return;
   }
 
+  // A member who simply writes to the bot most likely means the organizers.
+  if (member && text && !text.startsWith('/') && membership?.state !== 'kicked' && membership?.state !== 'left') {
+    await memberMessages.offer(msg.from.id, text);
+    return;
+  }
   if (membership?.state === 'in_group' || membership?.state === 'kicked' || (member && membership?.state !== 'left')) return;
   await trialPrivateMessage(msg.from, text, msg.message_id);
 }

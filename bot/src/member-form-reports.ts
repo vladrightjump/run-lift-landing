@@ -8,6 +8,7 @@ import { sendFormText } from './member-forms.js';
 export const FORM_ORGANIZER_COMMANDS = [
   { command: 'feedback_grup', description: 'Pregătește invitația de feedback și profil' },
   { command: 'cont_grup', description: 'Pregătește postarea „Contul meu” pentru grup' },
+  { command: 'mesaje_grup', description: 'Pregătește postarea „Scrie-ne în privat” pentru grup' },
   { command: 'feedback_rezultate', description: 'Vezi răspunsurile de feedback fără nume' },
   { command: 'profiluri', description: 'Vezi profilurile și obiectivele trimise' },
 ];

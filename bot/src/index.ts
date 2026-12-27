@@ -18,6 +18,7 @@ import { inactivityAlert } from "./jobs/inactivity-alert.js";
 import { createBirthdayScheduler } from "./jobs/birthday-greetings.js";
 import { createGroupPostScheduler } from "./stats-features.js";
 import { eventInGroup } from "./event-post.js";
+import { memberMessages } from "./member-messages.js";
 import { trainingFeedback } from "./training-feedback.js";
 import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
 import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, ymdInTz } from "./lib/tz.js";
@@ -146,7 +147,7 @@ if (schedulerEnabled()) cron.schedule(
       void redrawStalePolls().catch((err) => unreportedFailure("poll.redraw_stale", staleStarted, err));
 
       void accessNotices();
-      void trainingFeedback.deliver();
+      void memberMessages.deliver();
 
       const trialStarted = performance.now();
       await processTrialMessages().catch((err) => unreportedFailure("trial.run_worker", trialStarted, err));

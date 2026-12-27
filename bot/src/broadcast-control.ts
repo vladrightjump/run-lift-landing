@@ -7,15 +7,16 @@ import { ensureFormsAvailable } from './lib/member-form-data.js';
 import { organizerIds } from './lib/organizers.js';
 import { sendMessage, sendGeneralPoll, getTelegramGroupChat, getMe, answerCallbackQuery, type InlineKeyboard } from './lib/telegram.js';
 
+type Invite = 'form-invite' | 'account-invite' | 'message-invite';
 type Content = { kind: 'message'; text: string; links?: MemberFormLinks }
   | { kind: 'poll'; question: string; options: string[] };
-type BroadcastRequest = Content | { kind: 'form-invite' } | { kind: 'account-invite' };
+type BroadcastRequest = Content | { [K in Invite]: { kind: K } }[Invite];
 interface Destination { id: string; title: string }
 interface Deps {
   authorized(id: number): boolean;
   destination(): Promise<Destination>;
-  prepareFormInvite?(): Promise<{ text: string; links: MemberFormLinks } | undefined>;
-  prepareAccountInvite?(): Promise<{ text: string; links: MemberFormLinks } | undefined>;
+  /** A post with buttons that open the bot; undefined when it cannot be prepared now. */
+  prepareInvite?(kind: Invite): Promise<{ text: string; links: MemberFormLinks } | undefined>;
   reply(id: number, text: string, keyboard?: InlineKeyboard): Promise<unknown>;
   answer(id: string, text?: string): Promise<unknown>;
   publish(group: string, content: Content): Promise<{ ok: boolean }>;
@@ -25,6 +26,7 @@ const USAGE = '/mesaj Salut! Ne vedem la antrenament.\n/poll Ce preferați? | Al
 export function parseBroadcast(text: string): BroadcastRequest | string | null {
   if (/^\/feedback_grup(?:@\w+)?$/i.test(text.trim())) return { kind: 'form-invite' };
   if (/^\/cont_grup(?:@\w+)?$/i.test(text.trim())) return { kind: 'account-invite' };
+  if (/^\/mesaje_grup(?:@\w+)?$/i.test(text.trim())) return { kind: 'message-invite' };
   const match = /^\/(mesaj|poll)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(text.trim());
   if (!match) return null;
   const body = (match[2] ?? '').trim();
@@ -58,8 +60,8 @@ export function createBroadcastControl(deps: Deps) {
       try {
         if (typeof request === 'string') { await deps.reply(m.chatId, request); return true; }
         let content: Content;
-        if (request.kind === 'form-invite' || request.kind === 'account-invite') {
-          const prepared = await (request.kind === 'form-invite' ? deps.prepareFormInvite?.() : deps.prepareAccountInvite?.());
+        if (request.kind === 'form-invite' || request.kind === 'account-invite' || request.kind === 'message-invite') {
+          const prepared = await deps.prepareInvite?.(request.kind);
           if (drafts.get(m.fromId) !== preparing) return true;
           if (!prepared) {
             await deps.reply(m.chatId, request.kind === 'form-invite'
@@ -120,6 +122,37 @@ export function createBroadcastControl(deps: Deps) {
   };
 }
 
+async function formInvite() {
+  try {
+    await ensureFormsAvailable();
+    const links = memberFormLinks(await getMe(), true);
+    if (!links) return undefined;
+    return {
+      text: 'Salut! Vrem să aflăm cum te simți în grup și ce ți-ar plăcea să facem mai des. Poți să ne lași feedback sau să îți completezi profilul de antrenament. Ambele se deschid în privat.',
+      links,
+    };
+  } catch {
+    console.error('[member-forms] group invitation unavailable');
+    return undefined;
+  }
+}
+
+const DEEP_LINK_INVITES = {
+  'account-invite': {
+    target: 'cont', button: 'Contul meu',
+    text: 'Ai un cont pe site: vezi următorul antrenament, cine vine, progresul și recordurile tale. Apasă butonul, iar botul îți trimite în privat linkul tău. Nu ai nevoie de email sau parolă.',
+  },
+  'message-invite': {
+    target: 'scrie', button: 'Scrie organizatorilor',
+    text: 'Ai o întrebare, ceva te doare sau ai vrea altfel la antrenamente? Scrie-ne în privat prin bot. Mesajul îl văd doar organizatorii, iar răspunsul îl primești tot în privat.',
+  },
+} as const;
+async function deepLinkInvite(kind: keyof typeof DEEP_LINK_INVITES) {
+  const { target, button, text } = DEEP_LINK_INVITES[kind];
+  const url = memberFormDeepLink(await getMe(), target);
+  return url ? { text, links: [[{ text: button, url }]] } : undefined;
+}
+
 export const broadcastControl = createBroadcastControl({
   authorized: id => organizerIds().includes(id),
   now: Date.now,
@@ -130,27 +163,7 @@ export const broadcastControl = createBroadcastControl({
     if (!chat) throw new Error('Grupul nu poate fi verificat');
     return {id, title:chat.title ?? id};
   },
-  async prepareFormInvite() {
-    try {
-      await ensureFormsAvailable();
-      const links = memberFormLinks(await getMe(), true);
-      if (!links) return undefined;
-      return {
-        text: 'Salut! Vrem să aflăm cum te simți în grup și ce ți-ar plăcea să facem mai des. Poți să ne lași feedback sau să îți completezi profilul de antrenament. Ambele se deschid în privat.',
-        links,
-      };
-    } catch {
-      console.error('[member-forms] group invitation unavailable');
-      return undefined;
-    }
-  },
-  async prepareAccountInvite() {
-    const url = memberFormDeepLink(await getMe(), 'cont');
-    return url ? {
-      text: 'Ai un cont pe site: vezi următorul antrenament, cine vine, progresul și recordurile tale. Apasă butonul, iar botul îți trimite în privat linkul tău. Nu ai nevoie de email sau parolă.',
-      links: [[{ text: 'Contul meu', url }]],
-    } : undefined;
-  },
+  prepareInvite: (kind) => kind === 'form-invite' ? formInvite() : deepLinkInvite(kind),
   reply: (id,text,kb) => sendMessage(id,text,kb ? {reply_markup:{inline_keyboard:kb}} : undefined),
   answer: answerCallbackQuery,
   publish: (group, content) => content.kind === 'message'
