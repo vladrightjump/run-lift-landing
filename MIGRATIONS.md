@@ -50,7 +50,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
-## Mesaje între organizatori și membri — 27 decembrie 2026 (NEAPLICATĂ)
+## Mesaje între organizatori și membri — 28 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-mesaje](supabase/sql/supabase-migration-mesaje.sql) adaugă tabelul `runlift.member_messages`, funcțiile botului (`telegram_message`, `claim_member_message`, `member_message_delivered`, `telegram_message_reply`) și ale adminului (`admin_messages`, `admin_send_message`, `admin_message_done`). Mută în el notele de după antrenament, apoi șterge `training_notes`, `claim_note_message`, `telegram_note_reply` și `admin_note_reply`. Schimbă `save_training_answer`, `admin_training_feedback` și `account_training_feedback`, iar punctual, peste corpul din producție, `account_dashboard`, `admin_noutati` și `admin_sala_uneste`; se oprește fără nicio schimbare dacă un corp nu e cel așteptat. [Cum funcționează](docs/features/mesaje.md).
 
