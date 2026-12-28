@@ -29,7 +29,7 @@ import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
 import { createAdminClient } from "./lib/supabase.js";
 import { createBotMonitor, monitorStatusRoute } from "./lib/monitor-status.js";
-import { createFrequentWebhookCheck, expectedWebhookUrl, webhookProblems } from "./lib/webhook-health.js";
+import { createFrequentWebhookCheck, createWeeklyWebhookCheck, expectedWebhookUrl } from "./lib/webhook-health.js";
 import { createSilenceCheck } from "./lib/silence-alert.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -111,6 +111,11 @@ let lastInactivityRun: string | null = null;
 let inactivityRetryAt = 0;
 let inactivityAlertedOn: string | null = null;
 const checkWebhookOften = createFrequentWebhookCheck({
+  expectedUrl: expectedWebhookUrl(),
+  read: getWebhookInfo,
+  alert: alertAdmins,
+});
+const checkWebhookWeekly = createWeeklyWebhookCheck({
   expectedUrl: expectedWebhookUrl(),
   read: getWebhookInfo,
   alert: alertAdmins,
@@ -264,19 +269,7 @@ if (schedulerEnabled()) cron.schedule(
         claim("webhookcheck")
       ) {
         const checkStarted = performance.now();
-        void (async () => {
-          const info = await getWebhookInfo();
-          const i = info.result;
-          if (!info.ok || !i) {
-            return alertAdmins("⚠️ Verificare webhook: nu am putut citi starea de la Telegram.");
-          }
-          const probs = webhookProblems(i, expectedWebhookUrl(), Date.now(), false);
-          if (probs.length) {
-            await alertAdmins(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
-          } else {
-            console.log("[webhook-check] OK");
-          }
-        })().catch((err) => unreportedFailure("webhook.check", checkStarted, err));
+        void checkWebhookWeekly().catch((err) => unreportedFailure("webhook.check", checkStarted, err));
       }
       if (monitorToken) void monitor.recordTick(read, configReadAt);
     } catch (err) {
