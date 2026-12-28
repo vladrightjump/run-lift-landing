@@ -140,6 +140,39 @@ test.describe('/inscriere — pagina cu link direct', () => {
     expect(requested).toBe(false);
   });
 
+  test('o cifră ștearsă din dată nu golește câmpul', async ({ page, network }) => {
+    await fixClock(page);
+    mockStats(network, 0);
+    await page.goto('/inscriere');
+    const data = dateField(page);
+    const iso = page.locator('input[name="dataNasterii"]');
+
+    await data.pressSequentially('15051994');
+    await data.press('Backspace');
+    await expect(data).toHaveValue('15.05.199');
+    await expect(iso).toHaveValue('');
+    await data.press('5');
+    await expect(data).toHaveValue('15.05.1995');
+    await expect(iso).toHaveValue('1995-05-15');
+  });
+
+  test('ziua se corectează pe loc, fără să se strice luna și anul', async ({ page, network }) => {
+    await fixClock(page);
+    mockStats(network, 0);
+    await page.goto('/inscriere');
+    const data = dateField(page);
+
+    await data.pressSequentially('15051994');
+    // Cursorul după „15.": primul Backspace trece peste punct, al doilea șterge 5.
+    await data.evaluate((c: HTMLInputElement) => c.setSelectionRange(3, 3));
+    await data.press('Backspace');
+    await expect(data).toHaveValue('15.05.1994');
+    await data.press('Backspace');
+    await data.press('6');
+    await expect(data).toHaveValue('16.05.1994');
+    await expect(page.locator('input[name="dataNasterii"]')).toHaveValue('1994-05-16');
+  });
+
   test('după confirmare ajunge pe landing, cu bannerul afișat o singură dată', async ({ page, network }) => {
     await fixClock(page);
     mockStats(network, 12);
