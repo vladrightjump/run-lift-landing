@@ -106,7 +106,8 @@ test('homepage-ul grupului: fotografiile curg, se opresc din buton și se deschi
   const start = await sus();
   await expect.poll(sus).toBeLessThan(start);
   await galerie.getByRole('button', { name: 'Oprește mișcarea fotografiilor' }).click();
-  // Pauza prinde la următorul cadru, deci poziția mai poate aluneca cu o fracțiune de pixel; în mers ar face vreo 5 px.
+  // Pauza prinde abia la un cadru următor, iar până atunci coloana mai alunecă: măsurăm după ce a prins. În mers ar face vreo 5 px.
+  await coloana.evaluate((c) => Promise.all(c.getAnimations().map((a) => a.ready)));
   const oprit = await sus();
   await page.waitForTimeout(300);
   expect(await sus()).toBeCloseTo(oprit, 0);
