@@ -50,6 +50,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
+## Zile de naștere scrise din Oameni — 28 decembrie 2026 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-oameni-zile](supabase/sql/supabase-migration-oameni-zile.sql) adaugă tabelul `runlift.registration_birthdays` (data scrisă de organizator pentru cine a fost doar la evenimente) și funcția `admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer)`, care cere sesiune de admin. Pentru un membru, funcția cheamă `admin_sala_set_birthday` și pune și anul în `birth_date`; nu pornește urările. Recreează `admin_oameni`, care întoarce în plus data organizatorului, anul și membrii cu urările pornite.
+
+**Ordinea:** migrarea, apoi merge-ul. Site-ul de dinainte merge și cu funcția nouă. După o rulare din nou a migrării `oameni`, rulează din nou și migrarea aceasta.
+
+**Întoarcere:** întâi site-ul de dinainte, apoi `admin_oameni` din `supabase-migration-oameni.sql`, apoi `drop function runlift.admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer); drop table runlift.registration_birthdays;`. Se pierd datele scrise pentru cei din afara grupului; cele ale membrilor rămân.
+
 ## După antrenament — 27 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-dupa-antrenament](supabase/sql/supabase-migration-dupa-antrenament.sql) adaugă `public.bot_config.training_feedback` (oprit), tabelele `runlift.training_questions`, `training_ratings` și `training_notes`, funcțiile botului (`claim_training_question`, `telegram_training_answer`, `claim_note_message`, `telegram_note_reply`), ale adminului (`admin_training_feedback`, `admin_note_reply`) și citirea din cont. Schimbă punctual, peste corpul din producție, `account_dashboard`, `admin_sala_salveaza_config` și `admin_sala_uneste`; se oprește fără nicio schimbare dacă un corp nu e cel așteptat. [Cum funcționează](docs/features/dupa-antrenament.md).

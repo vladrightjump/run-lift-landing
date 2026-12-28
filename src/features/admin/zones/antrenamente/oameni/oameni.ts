@@ -1,13 +1,11 @@
 import { mutaZile } from '../../../../../shared/lib/zile';
 import type { SalaMembru } from '../api';
-import type { Inscriere, OameniDate } from './api';
+import type { Inscriere, OameniDate, ZiNastere } from './api';
 import { cuvinte, grupeaza, potriveste } from './potrivire';
 
-type Nastere = {
-  zi: number; luna: number;
-  /** Lipsește când data vine numai din Telegram. */
-  an: number | null;
-  dinTelegram: boolean;
+type Nastere = ZiNastere & {
+  /** `membru`: salvată în fișa din grup; `organizator`: scrisă în admin; `inscriere`: scrisă de om la un eveniment. */
+  sursa: 'membru' | 'organizator' | 'inscriere';
   /** Alte date scrise la înscrieri, `YYYY-MM-DD`. */
   altele: string[];
 };
@@ -32,16 +30,25 @@ const dupaFolosire = (valori: string[]) => {
   return [...cate].sort((a, b) => b[1] - a[1]).map(([v]) => v);
 };
 
-const nastereOmului = (inscrieri: Inscriere[], telegram?: { zi: number; luna: number }): Nastere | null => {
+const dinIso = (iso: string): ZiNastere => ({ zi: Number(iso.slice(8)), luna: Number(iso.slice(5, 7)), an: Number(iso.slice(0, 4)) });
+
+const nastereOmului = (inscrieri: Inscriere[], membru?: ZiNastere): Nastere | null => {
   // Data scrisă de cele mai multe ori: o greșeală de tastare se face o dată.
-  const date = dupaFolosire(inscrieri.flatMap((i) => i.nastere ?? []));
-  const laFel = (iso: string) => !telegram || (Number(iso.slice(8)) === telegram.zi && Number(iso.slice(5, 7)) === telegram.luna);
-  const aleasa = date.find(laFel);
-  if (!telegram && !aleasa) return null;
+  const scrise = dupaFolosire(inscrieri.flatMap((i) => i.nastere ?? []));
+  const organizator = inscrieri.flatMap((i) => i.zi_organizator ?? []).at(-1);
+  const data = membru ?? organizator ?? (scrise.length ? dinIso(scrise[0]) : null);
+  if (!data) return null;
   return {
-    zi: telegram?.zi ?? Number(aleasa!.slice(8)), luna: telegram?.luna ?? Number(aleasa!.slice(5, 7)),
-    an: aleasa ? Number(aleasa.slice(0, 4)) : null, dinTelegram: !!telegram, altele: date.filter((d) => d !== aleasa),
+    zi: data.zi, luna: data.luna, an: data.an, sursa: membru ? 'membru' : organizator ? 'organizator' : 'inscriere',
+    altele: scrise.filter((iso) => { const d = dinIso(iso); return d.zi !== data.zi || d.luna !== data.luna || d.an !== data.an; }),
   };
+};
+
+/** Ziua există în luna ei, iar cu an, data nu e în viitor. Fără an, 29 februarie e bună. */
+export const dataValida = ({ zi, luna, an }: ZiNastere, azi: string) => {
+  const anul = an ?? 2000;
+  if (![zi, luna, anul].every(Number.isInteger) || zi < 1 || luna < 1 || luna > 12 || anul < 1900) return false;
+  return zi <= new Date(Date.UTC(anul, luna, 0)).getUTCDate() && new Date(Date.UTC(anul, luna - 1, zi)).toISOString().slice(0, 10) <= azi;
 };
 
 /** Numele scris de cele mai multe ori și celelalte, fără cele care diferă doar prin ordine sau diacritice. */
@@ -90,7 +97,7 @@ export const propuneri = (oameni: Om[], membri: SalaMembru[]): Propunere[] => {
 export type Aniversare = { data: string; pesteZile: number; implineste: number | null };
 
 /** Următoarea zi de naștere, de azi înainte. 29 februarie cade pe 28 în anii care n-o au. */
-export const urmatoareaAniversare = (n: Nastere, azi: string): Aniversare => {
+export const urmatoareaAniversare = (n: ZiNastere, azi: string): Aniversare => {
   const inAnul = (an: number) => {
     const bisect = new Date(Date.UTC(an, 1, 29)).getUTCMonth() === 1;
     const zi = n.luna === 2 && n.zi === 29 && !bisect ? 28 : n.zi;

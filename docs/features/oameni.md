@@ -22,4 +22,12 @@ Stă în `runlift.registration_members`, pe înscriere, nu pe email. Dispare oda
 
 ## Ziua de naștere
 
-Data salvată în Telegram câștigă. Altfel e data scrisă de cele mai multe ori la înscrieri; celelalte se arată alături. Data din înscriere nu se copiază în Telegram, deci botul nu felicită pe nimeni din cauza acestui ecran: pentru asta omul alege singur.
+Se arată prima care există:
+
+1. cea din fișa membrului, aceeași cu „Zi de naștere” din Membri;
+2. cea scrisă de un organizator pentru cine a fost doar la evenimente;
+3. cea scrisă de cele mai multe ori la înscrieri. Celelalte se arată alături.
+
+„Zi de naștere” din listă o scrie sau o corectează pentru oricine, cu sau fără an, iar datele de la înscriere se aleg cu o apăsare. Pentru un membru se salvează în fișa lui. Pentru ceilalți stă în `runlift.registration_birthdays`, lângă înscrieri: ce a scris omul în formular nu se schimbă, iar data dispare odată cu înscrierea. După legare, următoarea salvare trece în fișa membrului.
+
+Botul felicită numai membrii care și-au pornit singuri urările. Data din înscriere nu ajunge singură în fișă, iar când un membru cu urările pornite primește o dată de la organizator, dialogul spune că botul îl va felicita.

@@ -63,6 +63,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-admin-noutati.sql',
   '../../../supabase/sql/supabase-migration-reguli-realizari.sql',
   '../../../supabase/sql/supabase-migration-oameni.sql',
+  '../../../supabase/sql/supabase-migration-oameni-zile.sql',
   '../../../supabase/sql/supabase-migration-dupa-antrenament.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
@@ -106,6 +107,7 @@ const INFRASTRUCTURA = `
 const TABELE = [
   'registrations',
   'registration_members',
+  'registration_birthdays',
   'registrations_backup',
   'event_waitlist',
   'launch_notifications',

@@ -62,6 +62,11 @@ const CADRE: Cadru[] = [
     gata: (p) => p.getByRole('dialog', { name: 'Cine e Elena Vieru?' }),
   },
   {
+    nume: 'admin-dialog-nastere', url: '/admin#oameni', admin: true, raspunsuri, fereastra: true,
+    pregateste: (p) => p.getByRole('button', { name: 'Zi de naștere Elena Vieru' }).click(),
+    gata: (p) => p.getByRole('dialog', { name: 'Zi de naștere: Elena Vieru' }),
+  },
+  {
     nume: 'admin-dialog-stergere', url: '/admin#participanti', admin: true, raspunsuri, fereastra: true,
     pregateste: (p) => p.getByTitle('Șterge înscrierea', { exact: true }).press('Enter'),
     gata: (p) => p.getByRole('alertdialog', { name: 'Ștergi înscrierea?' }),

@@ -7,3 +7,9 @@
 .cautaDialog { box-sizing: border-box; width: 100%; }
 .optiuni { max-height: 46vh; overflow-y: auto; }
 .optiuni li { padding-right: var(--space-4); }
+.nastere { display: grid; gap: var(--space-12); min-width: 0; }
+.data { display: grid; grid-template-columns: 1fr 1.6fr 1.6fr; align-items: end; gap: var(--space-10); }
+.data label { display: grid; gap: var(--space-8); min-width: 0; font-size: var(--fs-sm); }
+.data :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; }
+.scrise { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); color: var(--color-muted); font-size: var(--fs-sm); }
+.scrise > span { flex: 1 1 100%; }
