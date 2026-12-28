@@ -14,11 +14,9 @@ const VECHI = '02222222-2222-2222-2222-222222222222';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const cheama = (sql: string, args: unknown[] = [], rol = 'anon') => caRol(db, rol, async () => (await db.query<{ r: any }>(`select runlift.${sql} r`, args)).rows[0].r);
 const bot = (sql: string, args: unknown[] = []) => cheama(sql, args, 'service_role');
-const raspunde = async (om: number, efort: number | null, nota: string | null = null, sesiune = AZI) =>
-  (await bot('telegram_training_answer($1,$2,$3,$4)', [om, sesiune, efort, nota])).status;
-const mesaj = () => bot('claim_note_message()');
+const raspunde = async (om: number, efort: number, sesiune = AZI) =>
+  (await bot('telegram_training_answer($1,$2,$3,null)', [om, sesiune, efort])).status;
 const admin = () => cheama('admin_training_feedback($1)', [ADMIN_TOKEN]);
-const raspunsAdmin = (id: string, vazut: string | null, text: string | null) => cheama('admin_note_reply($1,$2,$3,$4)', [ADMIN_TOKEN, id, vazut, text]);
 const memberId = async (telegram: number) => (await db.query<{ id: string }>('select id from public.members where telegram_user_id=$1', [telegram])).rows[0].id;
 const intra = async () => {
   const { code } = await caRol(db, 'service_role', async () => (await db.query<{ r: { code: string } }>('select public.issue_member_entry($1) r', [ANA])).rows[0].r);
@@ -133,7 +131,7 @@ it('notarea se poate schimba două zile și e doar a celor din grup', async () =
   expect(await raspunde(ANA, 4)).toBe('saved');
   expect(await raspunde(ANA, 3)).toBe('saved');
   expect(await raspunde(999, 3)).toBe('not_member');
-  expect(await raspunde(ANA, 3, null, VECHI)).toBe('closed');
+  expect(await raspunde(ANA, 3, VECHI)).toBe('closed');
   await db.exec(`update public.telegram_group_memberships set state='left' where telegram_user_id=${ION}`);
   expect(await raspunde(ION, 1)).toBe('not_member');
   expect(await admin()).toMatchObject([{ id: AZI, came: 2, ratings: [{ name: 'Ana Pop', effort: 3 }], notes: [] }]);
@@ -141,51 +139,18 @@ it('notarea se poate schimba două zile și e doar a celor din grup', async () =
   expect(await raspunde(ANA, 3)).toBe('closed');
 });
 
-it('nota ajunge o dată la organizatori, iar răspunsul o dată la membru', async () => {
-  await raspunde(ANA, 3);
-  expect(await raspunde(ANA, null, '  Mă doare genunchiul ')).toBe('saved');
-  expect(await raspunde(ANA, null, 'Mă doare genunchiul')).toBe('saved');
-  const nota = await mesaj();
-  expect(nota).toMatchObject({ kind: 'note', name: 'Ana Pop', effort: 3, text: 'Mă doare genunchiul' });
-  expect(await mesaj()).toBeNull();
-  expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Vlad', null])).toMatchObject({ status: 'open', name: 'Ana Pop' });
-  expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Vlad', 'Mergi mai ușor marți'])).toMatchObject({ status: 'saved' });
-  expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Roma', 'Altceva'])).toMatchObject({ status: 'answered', reply_by: 'Vlad' });
-  // Același răspuns, livrat de Telegram încă o dată.
-  expect(await bot('telegram_note_reply($1,$2,$3)', [nota.id, 'Vlad', 'Mergi mai ușor marți'])).toMatchObject({ status: 'saved' });
-  expect(await mesaj()).toMatchObject({ kind: 'reply', recipient: String(ANA), reply: 'Mergi mai ușor marți', reply_by: 'Vlad' });
-  expect(await mesaj()).toBeNull();
-  // Corectura din admin nu mai trimite un mesaj și nu trece peste textul altcuiva.
-  await expect(raspunsAdmin(nota.id, null, 'Pe nevăzute')).rejects.toThrow('note_changed');
-  expect((await raspunsAdmin(nota.id, 'Mergi mai ușor marți', 'Marți mergi ușor'))[0].notes[0]).toMatchObject({ reply: 'Marți mergi ușor', reply_by: 'Operator' });
-  await raspunsAdmin(nota.id, 'Mergi mai ușor marți', 'Marți mergi ușor');
-  expect(await mesaj()).toBeNull();
-});
-
-it('cel mult cinci note la un antrenament', async () => {
-  for (const n of [1, 2, 3, 4, 5]) expect(await raspunde(ANA, null, `nota ${n}`)).toBe('saved');
-  expect(await raspunde(ANA, null, 'nota 6')).toBe('too_many');
-  expect(await raspunde(ANA, null, 'nota 5')).toBe('saved');
-});
-
-it('în admin rămân antrenamentele recente și notele vechi fără răspuns', async () => {
-  await db.exec(`update public.training_sessions set session_date=runlift.sala_azi()-200 where id='${VECHI}'`);
+it('în admin rămân antrenamentele din ultimele 60 de zile', async () => {
   await db.query(`insert into runlift.training_ratings(session_id,member_id,effort) values($1,$2,2)`, [VECHI, await memberId(ION)]);
+  expect(await admin()).toMatchObject([{ id: VECHI, ratings: [{ name: 'Ion Rusu', effort: 2 }] }]);
+  await db.exec(`update public.training_sessions set session_date=runlift.sala_azi()-200 where id='${VECHI}'`);
   expect(await admin()).toEqual([]);
-  const { id } = (await db.query<{ id: string }>(`insert into runlift.training_notes(session_id,member_id,text) values($1,$2,'Veche') returning id`, [VECHI, await memberId(ION)])).rows[0];
-  expect(await admin()).toMatchObject([{ id: VECHI, notes: [{ text: 'Veche' }] }]);
-  expect(await raspunsAdmin(id, null, 'Gata')).toEqual([]);
   await expect(cheama('admin_training_feedback($1)', [crypto.randomUUID()])).rejects.toThrow('invalid_token');
-  await expect(cheama('admin_note_reply($1,$2,$3,$4)', [crypto.randomUUID(), id, 'Gata', 'x'])).rejects.toThrow('invalid_token');
 });
 
-it('în cont: notează ultimul antrenament, scrie o notă și vede răspunsul', async () => {
+it('în cont: notează ultimul antrenament la care a fost întrebat', async () => {
   const token = await intra();
-  expect((await cont(token)).feedback).toMatchObject({ open: { session: AZI, effort: null }, notes: [] });
-  const dupa = await cont(token, 'dash_training', { session: AZI, effort: 2, note: 'A fost bine' });
-  expect(dupa.feedback).toMatchObject({ open: { effort: 2 }, notes: [{ text: 'A fost bine', reply: null }] });
-  await raspunsAdmin(dupa.feedback.notes[0].id, null, 'Bravo');
-  expect((await cont(token)).feedback.notes).toMatchObject([{ reply: 'Bravo', reply_by: 'Operator' }]);
+  expect((await cont(token)).feedback).toMatchObject({ open: { session: AZI, effort: null } });
+  expect((await cont(token, 'dash_training', { session: AZI, effort: 2 })).feedback).toMatchObject({ open: { effort: 2 } });
   await expect(cont(token, 'dash_training', { session: VECHI, effort: 2 })).rejects.toThrow('training_closed');
   // Fără întrebare, contul nu arată nimic și nu primește nimic.
   await db.exec('delete from runlift.training_asks');
@@ -193,26 +158,20 @@ it('în cont: notează ultimul antrenament, scrie o notă și vede răspunsul', 
   await expect(cont(token, 'dash_training', { session: AZI, effort: 2 })).rejects.toThrow('training_closed');
 });
 
-it('din cont nu mai scrie cine a plecat, a fost scos sau e blocat, iar a șasea notă e refuzată cu motivul ei', async () => {
+it('din cont nu mai notează cine a plecat, a fost scos sau e blocat', async () => {
   const token = await intra();
-  const scrie = (note: string) => cont(token, 'dash_training', { session: AZI, note });
-  for (const n of [1, 2, 3, 4, 5]) await scrie(`nota ${n}`);
-  await expect(scrie('nota 6')).rejects.toThrow('training_too_many');
-  await db.exec('delete from runlift.training_notes');
+  const noteaza = () => cont(token, 'dash_training', { session: AZI, effort: 2 });
   for (const stare of ['left', 'kicked']) {
     await db.exec(`update public.telegram_group_memberships set state='${stare}' where telegram_user_id=${ANA}`);
-    await expect(scrie('după plecare')).rejects.toThrow('group_required');
+    await expect(noteaza()).rejects.toThrow('group_required');
   }
   await db.exec(`update public.telegram_group_memberships set state='in_group'; update runlift.member_accounts set group_blocked=true`);
-  await expect(scrie('blocat')).rejects.toThrow('group_required');
-  expect(await mesaj()).toBeNull();
+  await expect(noteaza()).rejects.toThrow('group_required');
 });
 
-it('la unirea a doi membri, notările și notele trec la cel păstrat', async () => {
+it('la unirea a doi membri, notările și întrebările trec la cel păstrat', async () => {
   await raspunde(ANA, 2); await raspunde(ION, 4);
-  await raspunde(ANA, null, 'la fel'); await raspunde(ION, null, 'la fel'); await raspunde(ION, null, 'doar Ion');
   const [ana, ion] = [await memberId(ANA), await memberId(ION)];
-  await db.query(`update runlift.training_notes set reply='Răspuns', reply_by='Vlad', replied_at=now() where text='la fel' and member_id=$1`, [ion]);
   await db.query('update public.members set telegram_user_id=null where id=$1', [ion]);
   await db.query('update runlift.training_asks set told_at=now() where member_id=$1', [ion]);
   await automat(true, [ion]);
@@ -222,8 +181,6 @@ it('la unirea a doi membri, notările și notele trec la cel păstrat', async ()
   expect((await db.query('select told_at from runlift.training_asks where session_id=$1', [AZI])).rows).toEqual([{ told_at: expect.any(Date) }]);
   const [zi] = await admin();
   expect(zi.ratings).toMatchObject([{ member_id: ana, effort: 2 }]);
-  expect(zi.notes.map((n: { text: string; name: string }) => [n.name, n.text])).toEqual([['Ana Pop', 'doar Ion'], ['Ana Pop', 'la fel']]);
-  expect(zi.notes[1].reply).toBe('Răspuns');
 });
 
 it('setările botului nu mai schimbă întrebarea automată', async () => {
@@ -232,13 +189,13 @@ it('setările botului nu mai schimbă întrebarea automată', async () => {
   expect(await cheamaIn('admin_training_asks($1)')).toMatchObject({ auto: true });
 });
 
-it('a doua rulare a celor două migrări nu schimbă nimic', async () => {
+it('a doua rulare a migrărilor nu schimbă nimic', async () => {
   const corpuri = async () => (await db.query(`select p.oid::regprocedure::text f, md5(p.prosrc) h from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='runlift' order by 1`)).rows;
-  await raspunde(ANA, 3, 'rămâne');
+  await raspunde(ANA, 3);
   const inainte = await corpuri();
-  for (const nume of ['dupa-antrenament', 'intreaba-in-privat'])
+  for (const nume of ['dupa-antrenament', 'intreaba-in-privat', 'mesaje'])
     await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${nume}.sql`), 'utf8'));
   expect(await corpuri()).toEqual(inainte);
-  expect((await admin())[0]).toMatchObject({ ratings: [{ effort: 3 }], notes: [{ text: 'rămâne' }] });
+  expect((await admin())[0]).toMatchObject({ ratings: [{ effort: 3 }] });
 });

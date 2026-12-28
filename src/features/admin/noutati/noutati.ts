@@ -25,6 +25,7 @@ const FELURI: Record<FelNoutate, Descriere> = {
   giveaway: { fapt: 'participă la giveaway', semn: 'persoana', ecran: 'giveaway' },
   parere: { fapt: 'Părere nouă de la grup', semn: 'mesaj', ecran: 'grup-feedback' },
   obiectiv: { fapt: 'are un obiectiv nou', semn: 'tinta', ecran: 'grup-obiective' },
+  mesaj: { fapt: 'v-a scris', semn: 'mesaj', ecran: 'grup-mesaje' },
   cont: { fapt: 'și-a făcut cont', semn: 'persoana', ecran: 'conturi' },
   cerere_grup: { fapt: 'cere acces în grup', semn: 'persoana', ecran: 'conturi' },
   cerere_online: { fapt: 'cere antrenamentele online', semn: 'persoana', ecran: 'conturi' },

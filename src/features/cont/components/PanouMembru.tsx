@@ -55,7 +55,7 @@ export function PanouMembru({ member, update, join, logout }: {
     <Antet member={member} panou={panou} azi={azi} editeaza={() => editeaza()} />
     {reusite && <Felicitare key={member.user_id} cont={member.user_id} prenume={member.first_name} obtinute={reusite.obtinute} azi={azi}
       vezi={() => { alege('progres'); focus(ID_REALIZARI); }} inchisa={() => focus(tabId(activ))} />}
-    <Taburi activ={activ} alege={alege} panouri={{
+    <Taburi activ={activ} alege={alege} necitite={panou?.conversation?.filter((m) => m.new).length ?? 0} panouri={{
       acum: <TabAcum {...comun} alege={alege} cereGrup={() => editeaza(true)} />,
       progres: <TabProgres {...comun} reusite={reusite} azi={azi} />,
       sanatate: sanatate.acces && <TabSanatate sursa={sanatate} acum={acum} azi={azi} urmatoarele={panou?.upcoming ?? []} />,

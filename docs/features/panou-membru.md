@@ -10,6 +10,7 @@
 | Cine vine | Prenumele celor cu răspunsul „Vin”, vizibile numai celor din grup |
 | Luna, totalul, seria, realizările, calendarul | Confirmările cu „Vin” din grup sau de pe site. Nu sunt o prezență verificată |
 | De cât timp e în grup | Data la care a apărut în listă; fără legătură cu Telegram, data contului |
+| Mesaje | Conversația cu organizatorii, aceeași din Telegram ([detalii](mesaje.md)) |
 | Lista de obiective | `runlift.member_goals`, câte un rând pentru fiecare; cele active au 400 de caractere cu totul. Organizatorii le văd și răspund la ele |
 | Obiectivul lunar și recordurile | Tabele private ale contului. Organizatorii nu le văd în admin |
 

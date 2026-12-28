@@ -1,6 +1,7 @@
 import type { AntrenamentNotat, Intrebari } from '../../../src/features/admin/zones/antrenamente/dupaAntrenamentApi';
+import type { MesajMembru, OmCuMesaje } from '../../../src/features/admin/zones/antrenamente/mesajeApi';
 import type { OmCuObiective } from '../../../src/features/admin/zones/antrenamente/obiectiveApi';
-import type { Dashboard, Goal, TrainingNote } from '../../../src/shared/lib/member';
+import type { Dashboard, Goal, MemberMessage } from '../../../src/shared/lib/member';
 
 export const session = {
   user: {id:'member-a',email:'ana@example.com'}, access_token:'example-access', refresh_token:'example-refresh',
@@ -23,13 +24,18 @@ export const omCuObiective = (goals: Goal[], rest: Partial<OmCuObiective> = {}):
   person: 'ana', name: 'Ana Popescu', username: null, member_id: null, came: null,
   goals: goals.map((g) => ({ created_at: '2026-10-01T09:00:00Z', ...g })), ...rest,
 });
-export const nota = (id: string, text: string, rest: Partial<TrainingNote> = {}): TrainingNote => ({
-  id, date: '2026-10-06', text, created_at: '2026-10-06T07:00:00Z', reply: null, reply_by: null, replied_at: null, ...rest,
+export const mesaj = (id: string, text: string, rest: Partial<MemberMessage> = {}): MemberMessage => ({
+  id, text, author: null, created_at: '2026-10-06T07:00:00Z', new: false, date: null, ...rest,
+});
+export const mesajMembru = (id: string, text: string, rest: Partial<MesajMembru> = {}): MesajMembru => ({
+  id, text, author: null, created_at: '2026-10-06T07:00:00Z', telegram: true, delivered: null, unsure: false, seen: false, date: null, effort: null, ...rest,
+});
+export const omCuMesaje = (id: string, name: string, messages: MesajMembru[] = [], rest: Partial<OmCuMesaje> = {}): OmCuMesaje => ({
+  id, name, telegram: true, recent: false, account: false, messages, ...rest,
 });
 export const antrenamentNotat = (rest: Partial<AntrenamentNotat> = {}): AntrenamentNotat => ({
   id: 's1', date: '2026-10-06', starts_at: '06:10', came: 12,
-  ratings: [{ member_id: 'ana', name: 'Ana Popescu', effort: 3 }, { member_id: 'ion', name: 'Ion Rusu', effort: 2 }],
-  notes: [{ ...nota('n1', 'Mă doare genunchiul la fandări'), member_id: 'ana', name: 'Ana Popescu' }], ...rest,
+  ratings: [{ member_id: 'ana', name: 'Ana Popescu', effort: 3 }, { member_id: 'ion', name: 'Ion Rusu', effort: 2 }], ...rest,
 });
 export const intrebari = (rest: Partial<Intrebari> = {}): Intrebari => ({
   auto: true, everyone: false, picked: ['ana'], bot_on: true,

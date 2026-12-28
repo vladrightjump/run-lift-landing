@@ -15,10 +15,11 @@ const panelId = (id: Tab) => `panou-${id}`;
  * Panourile rămân montate: un formular început și cifrele deja numărate nu o iau de la capăt.
  * Un panou lipsă scoate și tabul. Cu Sănătate, taburile devin o bară care plutește, jos pe telefon.
  */
-export function Taburi({ activ, alege, panouri }: {
-  activ: Tab; alege: (tab: Tab) => void; panouri: Record<Exclude<Tab, 'sanatate'>, ReactNode> & { sanatate?: ReactNode };
+export function Taburi({ activ, alege, panouri, necitite }: {
+  /** Mesajele noi, care stau în primul tab. */
+  necitite: number; activ: Tab; alege: (tab: Tab) => void; panouri: Record<Exclude<Tab, 'sanatate'>, ReactNode> & { sanatate?: ReactNode };
 }) {
-  const taburi = TABURI.filter(({ id }) => panouri[id]);
+  const taburi = TABURI.filter(({ id }) => panouri[id]).map((t) => t.id === 'acum' && necitite > 0 ? { ...t, content: `Acum (${necitite})` } : t);
   const plutitor = !!panouri.sanatate;
   return <>
     <div className={plutitor ? styles.bara : styles.taburi}>

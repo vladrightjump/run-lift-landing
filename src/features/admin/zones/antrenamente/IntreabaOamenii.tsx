@@ -3,24 +3,21 @@ import { ziScurta, ziuaSaptamanii } from '../../../../shared/lib/formatare';
 import { Button } from '../../../../shared/ui/Button';
 import { GrupRadio } from '../../../../shared/ui/GrupRadio';
 import adminStyles from '../../components/AdminStyles.module.css';
-import { useSesiuneAdmin } from '../../data/adminSession';
-import { useAdminMutation } from '../../data/useAdminMutation';
 import { useAdminResource } from '../../data/useAdminResource';
+import { Bife, cale, comuta } from './BifeOameni';
 import { incarcaIntrebari, intreabaAcum, salveazaAutomat, type Intrebari } from './dupaAntrenamentApi';
 import styles from './RaspunsuriMembri.module.css';
+import { useSalvare } from './useSalvare';
 
 type Om = Intrebari['people'][number];
 type Mod = 'oprit' | 'toti' | 'alesi';
 
+const ERORI = { training_closed: 'La antrenamentul acesta nu se mai poate răspunde: au trecut două zile sau a fost anulat.' };
 const MODURI: { valoare: Mod; eticheta: string; descriere: string }[] = [
   { valoare: 'oprit', eticheta: 'Nu întreba singur', descriere: 'Întrebi doar tu, mai jos, când vrei.' },
   { valoare: 'toti', eticheta: 'Pe toți cei care au venit', descriere: 'După fiecare antrenament, la două ore de la start; seara târziu, a doua zi la 08:30.' },
   { valoare: 'alesi', eticheta: 'Doar pe cine aleg', descriere: 'La aceeași oră, dar numai pe oamenii bifați, dacă au venit.' },
 ];
-const cale = (om: Om) => om.telegram && om.account ? 'pe Telegram și în cont' : om.telegram ? 'pe Telegram' : om.account ? 'în cont'
-  : 'nu-i ajunge: n-a deschis botul și nu are cont';
-const comuta = (lista: string[], id: string) => lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id];
-
 /** Pe cine întreabă botul cum a fost: singur, după fiecare antrenament, sau acum, la un antrenament ales. */
 export function IntreabaOamenii() {
   const { date, eroare, reincarca } = useAdminResource(incarcaIntrebari, undefined, { queryKey: ['antrenamente', 'intrebari'] });
@@ -41,41 +38,8 @@ export function IntreabaOamenii() {
   </>;
 }
 
-function Bife({ oameni, bifati, onSchimba, ocupat, blocat }: { oameni: Om[]; bifati: string[]; onSchimba: (id: string) => void; ocupat: boolean; blocat?: (om: Om) => string | undefined }) {
-  return <ul className={styles.bife}>{oameni.map((om) => {
-    const motiv = blocat?.(om);
-    return <li key={om.id}><label>
-      <input type="checkbox" checked={bifati.includes(om.id)} disabled={ocupat || !!motiv} onChange={() => onSchimba(om.id)} />
-      <span>{om.name} <small>{motiv ?? cale(om)}</small></span>
-    </label></li>;
-  })}</ul>;
-}
-
-/** O scriere care spune ce s-a întâmplat și reîncarcă lista. */
-function useSalvare<Args extends unknown[]>(scrie: (token: string, ...args: Args) => Promise<unknown>, dupa: () => Promise<unknown>) {
-  const { token, onAuthError, showToast } = useSesiuneAdmin();
-  const mutatie = useAdminMutation(scrie);
-  const [ocupat, setOcupat] = useState(false);
-  const [problema, setProblema] = useState('');
-  const salveaza = async (reusita: string, ...args: Args) => {
-    setOcupat(true);
-    setProblema('');
-    try {
-      await mutatie(token, ...args);
-      showToast({ kind: 'success', msg: reusita });
-      await dupa();
-      return true;
-    } catch (err) {
-      if (!onAuthError(err)) setProblema(String(err).includes('training_closed')
-        ? 'La antrenamentul acesta nu se mai poate răspunde: au trecut două zile sau a fost anulat.' : 'Nu s-a salvat. Încearcă din nou.');
-      return false;
-    } finally { setOcupat(false); }
-  };
-  return { ocupat, problema, salveaza };
-}
-
 function Automat({ date, dupa }: { date: Intrebari; dupa: () => Promise<unknown> }) {
-  const { ocupat, problema, salveaza } = useSalvare(salveazaAutomat, dupa);
+  const { ocupat, problema, salveaza } = useSalvare(salveazaAutomat, dupa, ERORI);
   // Ce a schimbat organizatorul; reîncărcarea automată nu-i șterge alegerea.
   const [ciorna, setCiorna] = useState<{ mod: Mod; bifati: string[] }>();
   const mod = ciorna?.mod ?? (!date.auto ? 'oprit' : date.everyone ? 'toti' : 'alesi');
@@ -101,7 +65,7 @@ function Automat({ date, dupa }: { date: Intrebari; dupa: () => Promise<unknown>
 }
 
 function LaAntrenament({ antrenament: a, oameni, dupa }: { antrenament: Intrebari['trainings'][number]; oameni: Om[]; dupa: () => Promise<unknown> }) {
-  const { ocupat, problema, salveaza } = useSalvare(intreabaAcum, dupa);
+  const { ocupat, problema, salveaza } = useSalvare(intreabaAcum, dupa, ERORI);
   const [alesi, setAlesi] = useState<string[]>([]);
   const veniti = oameni.filter((o) => a.came.includes(o.id));
   const liberi = veniti.filter((o) => !a.asked.includes(o.id) && (o.telegram || o.account));

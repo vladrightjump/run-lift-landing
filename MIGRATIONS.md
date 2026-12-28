@@ -5,7 +5,7 @@ Catalog al migrărilor care ating Run + Lift și botul de Telegram, care împart
 > **gym-app (parkgym.fit) nu mai e folosit.** Site-ul e oprit din 25 decembrie 2026. Baza de date
 > rămâne: o folosesc site-ul Run + Lift și botul. Mențiunile gym-app de mai jos sunt istorie.
 
-Ultima actualizare: 27 decembrie 2026.
+Ultima actualizare: 28 decembrie 2026.
 
 ---
 
@@ -58,7 +58,23 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Întoarcere:** întâi site-ul de dinainte, apoi `admin_oameni` din `supabase-migration-oameni.sql`, apoi `drop function runlift.admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer); drop table runlift.registration_birthdays;`. Se pierd datele scrise pentru cei din afara grupului; cele ale membrilor rămân.
 
-## Întrebarea de după antrenament, în privat — 27 decembrie 2026 (NEAPLICATĂ)
+## Mesaje între organizatori și membri — 28 decembrie 2026 (APLICATĂ)
+
+[Migrarea supabase-migration-mesaje](supabase/sql/supabase-migration-mesaje.sql) adaugă tabelul `runlift.member_messages`, funcțiile botului (`telegram_message`, `claim_member_message`, `member_message_delivered`, `telegram_message_reply`) și ale adminului (`admin_messages`, `admin_send_message`, `admin_message_done`). Mută în el notele de după antrenament, apoi șterge `training_notes`, `claim_note_message`, `telegram_note_reply` și `admin_note_reply`. Schimbă `save_training_answer`, `admin_training_feedback` și `account_training_feedback`, iar punctual, peste corpul din producție, `account_dashboard`, `admin_noutati` și `admin_sala_uneste`; se oprește fără nicio schimbare dacă un corp nu e cel așteptat. [Cum funcționează](docs/features/mesaje.md).
+
+**Ordinea:** `intreaba-in-privat`, apoi migrarea aceasta, apoi merge-ul (site-ul și botul). Între migrare și merge, botul vechi scrie o eroare în jurnal la fiecare minut, iar un răspuns la o notă nu se salvează. Paginile deschise înainte merg mai departe.
+
+**Înainte de aplicare:** `select count(*) from runlift.training_notes;`. Pe 27 decembrie era `0`; dacă nu mai e, notele trec în conversație cu răspunsurile lor.
+
+**Verificare după aplicare:** `member_messages` are RLS activ și nu poate fi citit de `anon`, `authenticated` sau `service_role`; `anon` nu poate chema `telegram_message` și `claim_member_message`; `/cont`, noutățile din admin și Membrii grupului se deschid ca înainte.
+
+**La rularea din nou a altei migrări:** după `profil-dashboard`, `intrare-telegram` sau `oameni`, rulează în ordine `dupa-antrenament`, `intreaba-in-privat` și migrarea aceasta. După `admin-noutati` ajunge migrarea aceasta.
+
+**Întoarcere:** întâi site-ul și botul de dinainte. Apoi, din `account_dashboard`, `admin_noutati` și `admin_sala_uneste` se scot rândurile adăugate, se rulează din nou `dupa-antrenament` și `intreaba-in-privat`, apoi `drop function` pentru cele 13 funcții din lista de drepturi a migrării și `drop table runlift.member_messages`. Se pierd conversațiile.
+
+Aplicată în producție pe 28 decembrie 2026 prin MCP `apply_migration` (`mesaje`), fără `begin`/`commit` din fișier, înainte de merge, cu `training_notes` gol. Verificat după aplicare: cele 16 funcții sunt identice cu fișierul, tabelul are RLS activ și nu poate fi citit de niciun rol public, funcțiile botului pot fi chemate numai de `service_role`, iar nicio funcție nu mai pomenește `training_notes`. `md5(pg_get_functiondef(…))` înainte: `aa64bd1142d11f0d11e379c7fe3e2f0b` (`account_dashboard`), `5fa9744fd0cfae9ca3a1c73c5f5de85c` (`admin_noutati`) și `7caedf9702225dc412ab0ab5dae1aaad` (`admin_sala_uneste`). Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+
+## Întrebarea de după antrenament, în privat — 28 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-intreaba-in-privat](supabase/sql/supabase-migration-intreaba-in-privat.sql) mută întrebarea din grup la oamenii aleși. Adaugă `public.bot_config.training_feedback_all`, tabelele `runlift.training_asks` și `training_ask_people`, funcția botului `claim_training_ask` și ale adminului `admin_training_asks`, `admin_training_auto`, `admin_ask_training`. Șterge `claim_training_question` și tabelul `training_questions`, gol cât întrebarea n-a pornit niciodată. Schimbă `save_training_answer` și `account_training_feedback`, scoate setarea din `admin_sala_salveaza_config` și adaugă un pas în `admin_sala_uneste`. [Cum funcționează](docs/features/dupa-antrenament.md).
 
@@ -71,6 +87,8 @@ Exposed schemas (`public, graphql_public, runlift`).
 **La rularea din nou a altei migrări:** după `dupa-antrenament` sau `oameni`, rulează din nou și migrarea aceasta.
 
 **Întoarcere:** întâi `update public.bot_config set training_feedback=false where id=1;`, pentru că botul vechi citește aceeași setare ca „întreabă în grup”. Urmează site-ul și botul de dinainte, apoi `drop function runlift.claim_training_ask(), runlift.admin_training_asks(uuid), runlift.admin_training_auto(uuid,boolean,uuid[]), runlift.admin_ask_training(uuid,uuid,uuid[]);`, scoaterea celor două rânduri despre `training_asks` și `training_ask_people` din `admin_sala_uneste`, migrarea `dupa-antrenament` rulată din nou, apoi `drop function runlift.training_came(uuid), runlift.training_open(date,time); drop table runlift.training_asks, runlift.training_ask_people; alter table public.bot_config drop column training_feedback_all;`. Se pierd lista celor întrebați și alegerea pentru întrebarea automată.
+
+Aplicată în producție pe 28 decembrie 2026 prin MCP `apply_migration` (`intreaba_in_privat`), fără `begin`/`commit` din fișier, înainte de merge. Verificat după aplicare: cele opt funcții sunt identice cu fișierul, întrebarea automată e oprită, tabelele noi au RLS activ și nu pot fi citite de niciun rol public, iar `anon` nu poate chema `claim_training_ask`. `md5(pg_get_functiondef(…))` înainte: `0689005ee8056618f648bc9e88b36e06` (`admin_sala_salveaza_config`) și `38c200d363d709ca6aa6f7f0a8a1e8e9` (`admin_sala_uneste`). Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## După antrenament — 27 decembrie 2026 (APLICATĂ)
 

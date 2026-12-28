@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from '../../shared/lib/config';
  * se schimbă și rândul de aici, împreună cu `VERSIUNE`. Datele de la ceas au și un acord separat,
  * în `sanatate/components/Conectare.tsx`: cele două texte numesc aceleași date.
  */
-export const VERSIUNE = { iso: '2026-12-27', text: '27 decembrie 2026' };
+export const VERSIUNE = { iso: '2026-12-28', text: '28 decembrie 2026' };
 
 /** Datele pe care operatorul le-a aprobat pentru pagina publică. */
 export const OPERATOR = {
@@ -20,7 +20,7 @@ export const SITUATII = [
   { cand: 'Ceri să fii anunțat', ce: 'Nume, prenume, telefon, email', deCe: 'Îți scriem când se deschid înscrierile', temei: 'Acordul tău' },
   { cand: 'Îți faci cont', ce: 'Nume, email, parola (păstrată ca amprentă, nu o putem citi) sau legătura cu contul Google', deCe: 'Intri în cont și îți vezi istoricul', temei: 'Contul tău (contract)' },
   { cand: 'Folosești contul', ce: 'Obiective, recorduri, obiectivul lunar, jurnalul programului online', deCe: 'Îți arătăm progresul, iar organizatorii răspund la obiective', temei: 'Contul tău (contract)' },
-  { cand: 'Vii la antrenamentele de grup', ce: 'Numele și contul de Telegram, răspunsurile „Vin” sau „Nu”, prezența, ziua de naștere, mesajele trimise organizatorilor prin bot', deCe: 'Organizăm antrenamentele și, dacă vrei, te felicităm', temei: 'Participarea ta în grup (contract); acordul tău pentru felicitări' },
+  { cand: 'Vii la antrenamentele de grup', ce: 'Numele și contul de Telegram, răspunsurile „Vin” sau „Nu”, prezența, ziua de naștere, mesajele trimise organizatorilor prin bot sau din cont și răspunsurile lor', deCe: 'Organizăm antrenamentele și, dacă vrei, te felicităm', temei: 'Participarea ta în grup (contract); acordul tău pentru felicitări' },
   { cand: 'Donezi sau plătești', ce: 'Suma, data și felul plății, fără datele cardului', deCe: 'Ținem evidența banilor grupului', temei: 'Interesul nostru legitim' },
   { cand: 'Participi la un giveaway', ce: 'Nume, telefon, email, contul de Instagram', deCe: 'Tragem la sorți și contactăm câștigătorul', temei: 'Regulamentul acceptat (contract); acordul tău pentru alte mesaje' },
   { cand: 'Primești emailuri de la noi sau ne scrii', ce: 'Adresa, subiectul, textul și dacă mesajul a plecat', deCe: 'Știm ce ți-am trimis, nu trimitem de două ori și îți răspundem', temei: 'Interesul nostru legitim' },

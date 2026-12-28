@@ -41,15 +41,19 @@ export type Goal = {
   /** Obiectivul așa cum era când s-a scris răspunsul. */
   reply_to: string | null;
 };
-/** O notă scrisă după antrenament și răspunsul organizatorilor. */
-export type TrainingNote = {
-  id: string; date: string; text: string; created_at: string;
-  reply: string | null; reply_by: string | null; replied_at: string | null;
+/** Un mesaj din conversația membrului cu organizatorii. */
+export type MemberMessage = {
+  id: string; text: string; created_at: string;
+  /** Numele organizatorului; lipsește când a scris membrul. */
+  author: string | null;
+  /** De la un organizator și încă nevăzut în cont. */
+  new: boolean;
+  /** Antrenamentul despre care e mesajul. */
+  date: string | null;
 };
 export type TrainingFeedback = {
-  /** Ultimul antrenament cu „Vin”, cât se mai poate răspunde. */
+  /** Ultimul antrenament la care omul a fost întrebat, cât se mai poate răspunde. */
   open: { session: string; date: string; effort: number | null } | null;
-  notes: TrainingNote[];
 };
 export type Dashboard = {
   user_id: string; linked: boolean; left_group: boolean; telegram_name: string | null; member_status: string | null; messages: boolean | null;
@@ -58,9 +62,11 @@ export type Dashboard = {
   link: { code: string; bot_username: string | null } | null;
   /** Lipsește până la migrarea `dupa-antrenament`. */
   feedback?: TrainingFeedback;
+  /** Lipsește până la migrarea `mesaje`, iar `null` înseamnă fără legătură cu grupul. */
+  conversation?: MemberMessage[] | null;
 };
 export type DashAction = 'dashboard' | 'dash_answer' | 'dash_goal' | 'dash_result_add' | 'dash_result_delete'
-  | 'dash_link' | 'dash_unlink' | 'dash_messages' | 'dash_feedback' | 'dash_goals' | 'dash_training';
+  | 'dash_link' | 'dash_unlink' | 'dash_messages' | 'dash_feedback' | 'dash_goals' | 'dash_training' | 'dash_write' | 'dash_seen';
 
 let client: InstanceType<typeof AuthClient> | undefined;
 export const memberAuth = () => client ??= new AuthClient({

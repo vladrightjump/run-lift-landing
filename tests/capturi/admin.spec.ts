@@ -48,6 +48,14 @@ const CADRE: Cadru[] = [
     gata: (p) => continutEcran[cheie](p.getByRole('main')),
   })),
   {
+    nume: 'admin-mesaj-nou', url: '/admin#grup-mesaje', admin: true, raspunsuri,
+    pregateste: async (p) => {
+      await p.getByRole('button', { name: 'Mesaj nou' }).click();
+      await p.getByRole('checkbox', { name: /Ana Popescu/ }).check();
+    },
+    gata: (p) => p.getByRole('textbox', { name: 'Mesajul' }),
+  },
+  {
     nume: 'admin-conturi-invitatie', url: '/admin#conturi', admin: true, raspunsuri: invitatii,
     gata: (p) => p.getByText('invitat@gmail.com'),
   },

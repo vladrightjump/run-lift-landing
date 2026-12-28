@@ -3,7 +3,7 @@ import { rpc } from '../../../shared/lib/rpc';
 export type FelNoutate =
   | 'vine' | 'nu_mai_vine' | 'proba' | 'intrebare'
   | 'vine_eveniment' | 'inscriere' | 'renunt' | 'asteptare' | 'anunt' | 'giveaway'
-  | 'parere' | 'obiectiv' | 'cont' | 'cerere_grup' | 'cerere_online';
+  | 'parere' | 'obiectiv' | 'mesaj' | 'cont' | 'cerere_grup' | 'cerere_online';
 
 /** Un rând din `runlift.admin_noutati`, cele mai noi primele. */
 export type Noutate = {
@@ -11,7 +11,7 @@ export type Noutate = {
   id: string;
   fel: FelNoutate;
   nume: string | null;
-  /** Începutul unei întrebări sau al unui obiectiv. */
+  /** Începutul unei întrebări, al unui mesaj sau al unui obiectiv. */
   text: string | null;
   /** Momentul; lipsește la păreri, care au doar ziua, și la cererile care așteaptă. */
   la: string | null;

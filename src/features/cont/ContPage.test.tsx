@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { antrenament, member, nota, obiectiv, panou, session } from '../../../tests/support/builders/member';
+import { antrenament, member, mesaj, obiectiv, panou, session } from '../../../tests/support/builders/member';
 import { server } from '../../../tests/support/vitest.setup';
 import { rpcHandler } from '../../../tests/support/handlers';
 import { SUPABASE } from '../../shared/lib/backend';
@@ -138,10 +138,10 @@ function serverPanou(contul: object, start = panou()) {
         : stare.goals.map((o) => o.id !== id ? o : op === 'edit' ? { ...o, text } : { ...o, achieved_at: op === 'achieve' ? '2026-12-01T10:00:00Z' : null }) };
     }
     if (p_action === 'dash_training') {
-      const { effort, note } = p_data as { effort?: number; note?: string };
-      stare = { ...stare, feedback: { open: { ...stare.feedback!.open!, effort: effort ?? stare.feedback!.open!.effort },
-        notes: note ? [nota('noua', note), ...stare.feedback!.notes] : stare.feedback!.notes } };
+      stare = { ...stare, feedback: { open: { ...stare.feedback!.open!, effort: p_data.effort as number } } };
     }
+    if (p_action === 'dash_write') stare = { ...stare, conversation: [...stare.conversation!, mesaj('nou', String(p_data.text))] };
+    if (p_action === 'dash_seen') stare = { ...stare, conversation: stare.conversation!.map((m) => ({ ...m, new: false })) };
     if (p_action === 'dash_result_add') stare = { ...stare, results: [...stare.results, { id: String(stare.results.length), ...p_data } as never] };
     if (p_action === 'dash_result_delete') stare = { ...stare, results: stare.results.filter((r) => r.id !== p_data.id) };
     return HttpResponse.json({ ...stare, link: p_action === 'dash_link' ? { code: 'a'.repeat(32), bot_username: 'RunLiftBot' } : null });
@@ -336,12 +336,11 @@ it('lista plină nu mai primește obiective, dar se poate schimba', async () => 
   expect(screen.getByLabelText<HTMLInputElement>('Schimbă obiectivul').maxLength).toBe(400);
 });
 
-it('după antrenament: notează, scrie o notă și citește răspunsul', async () => {
-  const { cereri, control } = serverPanou(inGrup, panou({ feedback: { open: { session: 's', date: '2026-10-06', effort: null },
-    notes: [nota('a', 'Prea multe burpees', { reply: 'Joi facem mai puține.', reply_by: 'Vlad', replied_at: new Date().toISOString() }), nota('b', 'Doi'), nota('c', 'Trei')] } }));
+const deschis = (id: string, date: string) => ({ feedback: { open: { session: id, date, effort: null } }, conversation: [] });
+
+it('după antrenament: notează, iar nota pentru antrenor intră în Mesaje', async () => {
+  const { cereri, control } = serverPanou(inGrup, panou(deschis('s', '2026-10-06')));
   await screen.findByText('Cum a fost antrenamentul de marți, 6 oct?');
-  expect(screen.getByText('Joi facem mai puține.')).toBeTruthy();
-  expect(screen.getByText('Note mai vechi (1)')).toBeTruthy();
   apasa('Greu');
   await screen.findByText('Notat: Greu.');
   expect(screen.getByRole('button', { name: 'Greu' }).getAttribute('aria-pressed')).toBe('true');
@@ -349,34 +348,63 @@ it('după antrenament: notează, scrie o notă și citește răspunsul', async (
   fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Mă doare genunchiul ' } });
   control.pica = true;
   apasa('Trimite');
-  await screen.findByText(/Răspunsul nu a fost salvat/);
+  await screen.findByText(/Mesajul nu a plecat/);
   control.pica = false;
   apasa('Trimite');
-  await screen.findByText(/Am trimis nota/);
-  expect(cereri.at(-1)).toEqual(['dash_training', { session: 's', note: 'Mă doare genunchiul' }]);
+  await screen.findByText(/Răspunsul îl găsești la Mesaje/);
+  expect(screen.getByRole('list', { name: 'Conversația cu organizatorii' }).textContent).toContain('Mă doare genunchiul');
+  const [prima, adoua] = cereri.filter(([actiune]) => actiune === 'dash_write').map(([, date]) => date);
+  expect(prima).toEqual({ text: 'Mă doare genunchiul', session: 's', request: expect.any(String) });
+  expect(adoua).toEqual(prima);
 });
 
 it('nota scrisă rămâne la antrenamentul ei când se deschide următorul', async () => {
-  const cu = (id: string, date: string) => panou({ feedback: { open: { session: id, date, effort: null }, notes: [] } });
-  const { cereri, control } = serverPanou(inGrup, cu('a', '2026-10-06'));
+  const { cereri, control } = serverPanou(inGrup, panou(deschis('a', '2026-10-06')));
   fireEvent.click(await screen.findByRole('button', { name: 'Scrie-i antrenorului' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Despre marți' } });
-  control.stare(cu('b', '2026-10-08'));
+  control.stare(panou(deschis('b', '2026-10-08')));
   fireEvent(window, new Event('visibilitychange'));
   await screen.findByText('Cum a fost antrenamentul de joi, 8 oct?');
   expect(screen.getByText('Despre antrenamentul de marți, 6 oct.')).toBeTruthy();
   control.pica = true;
   apasa('Trimite');
   await screen.findByText(/Încearcă din nou/);
-  expect(cereri.at(-1)).toEqual(['dash_training', { session: 'a', note: 'Despre marți' }]);
+  expect(cereri.at(-1)).toMatchObject(['dash_write', { session: 'a', text: 'Despre marți' }]);
   apasa('Renunță');
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it('fără întrebare deschisă și fără note, secțiunea lipsește', async () => {
-  serverPanou(inGrup, panou({ feedback: { open: null, notes: [] } }));
+it('fără întrebare deschisă și fără legătură cu grupul, cele două secțiuni lipsesc', async () => {
+  serverPanou(inGrup, panou({ feedback: { open: null }, conversation: null }));
   await screen.findByRole('button', { name: 'Dă feedback' });
   expect(screen.queryByText('După antrenament')).toBeNull();
+  expect(screen.queryByText('Mesaje')).toBeNull();
+});
+
+it('mesajele: cel nou se vede în tab până ajunge pe ecran, iar omul poate scrie primul', async () => {
+  let vede = () => {};
+  let urmarit: Element | undefined;
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(spune: (intrari: { isIntersecting: boolean }[]) => void) { vede = () => spune([{ isIntersecting: true }]); }
+    observe(el: Element) { urmarit = el; } disconnect() {}
+  });
+  const { cereri } = serverPanou(inGrup, panou({ linked: true, conversation: [
+    ...['unu', 'doi', 'trei', 'patru'].map((text) => mesaj(text, text)), mesaj('m', 'Joi ne vedem la 07:00', { author: 'Vlad', new: true })] }));
+  await screen.findByRole('tab', { name: 'Acum (1)' });
+  expect(screen.getByText('Mesaje mai vechi (1)')).toBeTruthy();
+  expect(cereri).toEqual([]);
+  // Nu unul dintre cele strânse deasupra, care nu ajunge niciodată pe ecran.
+  expect(urmarit?.textContent).toContain('Joi ne vedem la 07:00');
+  vede();
+  await screen.findByRole('tab', { name: 'Acum' });
+  expect(cereri).toEqual([['dash_seen', { upto: 'm' }]]);
+  // Rămâne însemnat cât omul e pe pagină.
+  expect(screen.getByText('Nou ·', { exact: false }).textContent).toBe('Nou · ');
+  apasa('Scrie organizatorilor');
+  fireEvent.change(screen.getByRole('textbox', { name: /Mesaj pentru organizatori/ }), { target: { value: 'Vin și eu' } });
+  apasa('Trimite');
+  await screen.findByText('Am trimis mesajul.');
+  expect(cereri.at(-1)).toEqual(['dash_write', { text: 'Vin și eu', request: expect.any(String) }]);
 });
 
 it('feedbackul cere o stare și o temă, iar reîncercarea păstrează același id', async () => {
