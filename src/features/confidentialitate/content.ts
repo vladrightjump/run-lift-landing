@@ -34,6 +34,7 @@ export const SERVICII = [
   ['Resend', 'Trimiterea emailurilor'],
   ['ImprovMX și Gmail', 'Primirea emailurilor pe care ni le scrii'],
   ['Cloudflare Turnstile', 'Verificarea anti-robot din formulare'],
+  ['Cloudflare R2', 'Copiile de siguranță ale bazei, criptate, pe servere din Uniunea Europeană'],
   ['Google', 'Intrarea cu contul Google, dacă o alegi, harta locului și fonturile site-ului'],
   ['YouTube', 'Clipurile, când le pornești'],
   ['Telegram', 'Grupul și mesajele botului'],
@@ -49,4 +50,5 @@ export const TERMENE = [
   ['Participările la giveaway', 'Până la încheierea lui. Rămân numele și Instagramul câștigătorului și contactele celor care au cerut vești'],
   ['Emailurile trimise', '1 an'],
   ['Datele de la ceas', 'Numai ultimele 90 de zile. Când deconectezi ceasul sau îți ștergem contul, ștergem tot'],
+  ['Copiile de siguranță', 'De regulă, cel mult 28 de zile. Ce ștergem din bază rămâne în ele până se înlocuiesc'],
 ];
