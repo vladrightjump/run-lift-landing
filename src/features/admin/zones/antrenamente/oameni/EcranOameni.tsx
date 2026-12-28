@@ -7,8 +7,9 @@ import { useAdminResource } from '../../../data/useAdminResource';
 import type { SalaMembru } from '../api';
 import sharedSala from '../SalaStyles.module.css';
 import { useSala } from '../useSala';
-import { dezleagaInscrieri, incarcaOameni, leagaInscrieri } from './api';
+import { dezleagaInscrieri, incarcaOameni, leagaInscrieri, salveazaZiNastere, type ZiNastere } from './api';
 import { DialogLegare, type Optiune } from './DialogLegare';
+import { DialogNastere } from './DialogNastere';
 import { aIesit, aniversariApropiate, dupaAniversare, oamenii, propuneri, urmatoareaAniversare, type Aniversare, type Om } from './oameni';
 import { potriveste, simplifica, telefon } from './potrivire';
 import styles from './EcranOameni.module.css';
@@ -18,6 +19,7 @@ const FILTRE = {
   ambele: { nume: 'Legați', arata: (om: Om) => !!om.membru && om.inscrieri.length > 0 },
   evenimente: { nume: 'Doar la evenimente', arata: (om: Om) => !om.membru },
   grup: { nume: 'Doar în grup', arata: (om: Om) => !om.inscrieri.length },
+  faraZi: { nume: 'Fără zi de naștere', arata: (om: Om) => !om.nastere },
 };
 type Filtru = keyof typeof FILTRE;
 
@@ -32,6 +34,10 @@ const membrul = (m: SalaMembru) => [
 const cand = ({ pesteZile }: Aniversare) => pesteZile === 0 ? 'azi' : pesteZile === 1 ? 'mâine' : `peste ${cuDe(pesteZile, 'zile')}`;
 const implineste = ({ implineste: ani }: Aniversare) => ani ? `împlinește ${cuDe(ani, 'ani')}` : 'anul nu e știut';
 
+/** Data din fișa membrului, așa cum e pe ecran. */
+const dinFisa = ({ nastere: n }: Om): ZiNastere | null => n?.sursa === 'membru' ? { zi: n.zi, luna: n.luna, an: n.an } : null;
+const SURSE = { membru: ' · salvată în Membri', organizator: ' · scrisă de un organizator', inscriere: '' };
+
 /** Un om, cu tot ce știm despre el pe rândul de sub nume. */
 const Detalii = ({ om, azi }: { om: Om; azi: string }) => {
   const aniversare = om.nastere && urmatoareaAniversare(om.nastere, azi);
@@ -44,7 +50,7 @@ const Detalii = ({ om, azi }: { om: Om; azi: string }) => {
         {om.membru && om.membru.full_name !== om.nume && ` ca „${om.membru.full_name}”`}
       </small>
       <small>
-        {aniversare ? `${ziLunga(aniversare.data)} · ${implineste(aniversare)}${om.nastere?.dinTelegram ? ' · ziua din Telegram' : ''}` : 'fără zi de naștere'}
+        {aniversare ? `${ziLunga(aniversare.data)} · ${implineste(aniversare)}${SURSE[om.nastere!.sursa]}` : 'fără zi de naștere'}
         {!!om.nastere?.altele.length && ` · la înscriere a scris și ${om.nastere.altele.map(ziCuAn).join(', ')}`}
       </small>
     </span>
@@ -65,6 +71,7 @@ export const EcranOameni = () => {
   const [dupaZi, setDupaZi] = useState(false);
   const [cauta, setCauta] = useState('');
   const [deschis, setDeschis] = useState<Om | null>(null);
+  const [nastere, setNastere] = useState<Om | null>(null);
 
   const membri = sala?.membri;
   const toti = useMemo(() => (date && membri ? oamenii(date, membri) : null), [date, membri]);
@@ -90,6 +97,12 @@ export const EcranOameni = () => {
     fa((t) => leagaInscrieri(t, om.inscrieri.map((i) => i.id), membru.id), `${om.nume} e legat de ${membru.full_name} din grup.`);
   const dezleaga = (om: Om, membru: SalaMembru) =>
     void fa((t) => dezleagaInscrieri(t, om.inscrieri.map((i) => i.id), membru.id), `${om.nume} nu mai e legat de grup.`);
+
+  const salveazaZi = async (om: Om, zi: ZiNastere | null) => {
+    const reusit = await fa((t) => salveazaZiNastere(t, om.inscrieri.map((i) => i.id), om.membru?.id ?? null, dinFisa(om), zi),
+      zi ? `Ziua de naștere pentru ${om.nume} e salvată.` : `Data salvată pentru ${om.nume} e ștearsă.`);
+    if (reusit) setNastere(null);
+  };
 
   // Din grup se caută un om de la evenimente, iar de la evenimente un membru.
   const cautaMembru = !!deschis?.inscrieri.length;
@@ -168,9 +181,12 @@ export const EcranOameni = () => {
           {vizibili.map((om) => (
             <li key={om.cheie} className={sharedSala['admin-sala-rand']} data-css="admin-sala-rand">
               <Detalii om={om} azi={azi} />
-              {om.membru && om.inscrieri.length
-                ? <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Dezleagă ${om.nume}`} onClick={() => dezleaga(om, om.membru!)}>Dezleagă</Button>
-                : <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Leagă ${om.nume}`} onClick={() => setDeschis(om)}>Leagă</Button>}
+              <span className={sharedSala['admin-sala-actiuni']} data-css="admin-sala-actiuni">
+                <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Zi de naștere ${om.nume}`} onClick={() => setNastere(om)}>Zi de naștere</Button>
+                {om.membru && om.inscrieri.length
+                  ? <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Dezleagă ${om.nume}`} onClick={() => dezleaga(om, om.membru!)}>Dezleagă</Button>
+                  : <Button compact variant="ghost" data-css="admin-btn-ghost" disabled={ocupat} aria-label={`Leagă ${om.nume}`} onClick={() => setDeschis(om)}>Leagă</Button>}
+              </span>
             </li>
           ))}
         </ul>
@@ -178,6 +194,10 @@ export const EcranOameni = () => {
           {faraZi === 1 ? 'Un om nu are' : `${cuDe(faraZi, 'oameni')} nu au`} zi de naștere și nu {faraZi === 1 ? 'apare' : 'apar'} în ordinea asta.</p>}
       </section>
 
+      {nastere && (
+        <DialogNastere om={nastere} azi={azi} ocupat={ocupat} urari={!!nastere.membru && date!.cu_urari.includes(nastere.membru.id)}
+          onInchide={() => setNastere(null)} onSalveaza={(zi) => void salveazaZi(nastere, zi)} />
+      )}
       {deschis && (
         <DialogLegare
           titlu={`Cine e ${deschis.nume}?`}

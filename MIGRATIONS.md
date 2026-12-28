@@ -50,6 +50,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
+## Zile de naștere scrise din Oameni — 28 decembrie 2026 (APLICATĂ)
+
+[Migrarea supabase-migration-oameni-zile](supabase/sql/supabase-migration-oameni-zile.sql) adaugă tabelul `runlift.registration_birthdays` (data scrisă de organizator pentru cine a fost doar la evenimente) și funcția `admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer)`, care cere sesiune de admin. Pentru un membru, funcția cheamă `admin_sala_set_birthday` și pune și anul în `birth_date`; nu pornește urările. Recreează `admin_oameni`, care întoarce în plus data organizatorului, anul și membrii cu urările pornite.
+
+**Ordinea:** migrarea, apoi merge-ul. Site-ul de dinainte merge și cu funcția nouă. După o rulare din nou a migrării `oameni`, rulează din nou și migrarea aceasta.
+
+**Întoarcere:** întâi site-ul de dinainte, apoi `admin_oameni` din `supabase-migration-oameni.sql`, apoi `drop function runlift.admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer); drop table runlift.registration_birthdays;`. Se pierd datele scrise pentru cei din afara grupului; cele ale membrilor rămân.
+
 ## Întrebarea de după antrenament, în privat — 27 decembrie 2026 (NEAPLICATĂ)
 
 [Migrarea supabase-migration-intreaba-in-privat](supabase/sql/supabase-migration-intreaba-in-privat.sql) mută întrebarea din grup la oamenii aleși. Adaugă `public.bot_config.training_feedback_all`, tabelele `runlift.training_asks` și `training_ask_people`, funcția botului `claim_training_ask` și ale adminului `admin_training_asks`, `admin_training_auto`, `admin_ask_training`. Șterge `claim_training_question` și tabelul `training_questions`, gol cât întrebarea n-a pornit niciodată. Schimbă `save_training_answer` și `account_training_feedback`, scoate setarea din `admin_sala_salveaza_config` și adaugă un pas în `admin_sala_uneste`. [Cum funcționează](docs/features/dupa-antrenament.md).
