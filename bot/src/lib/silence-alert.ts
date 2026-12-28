@@ -38,3 +38,28 @@ export function silenceAlertDue(s: {
   if (s.startedAt >= s.pollSentAt + SILENCE_MS) return false;
   return s.now - Math.max(s.pollSentAt, s.startedAt) >= SILENCE_MS;
 }
+
+// One alert per poll when no update arrives within 3 hours of it. A failed read
+// throws to the caller and leaves the poll unalerted. lastUpdateAt is asked again
+// after the read, so an update that arrives meanwhile counts.
+export function createSilenceCheck(deps: {
+  startedAt: number;
+  lastUpdateAt: () => number | null;
+  readSessions: (dates: string[], signal: AbortSignal) => Promise<{ session_date: string; poll_message_id: number | null }[]>;
+  alert: (text: string) => Promise<void>;
+}) {
+  let alertedPoll: number | null = null;
+  return async (now: number, pollDays: number[], pollTime: string): Promise<void> => {
+    const slots = pollSlots(now, pollDays, pollTime);
+    if (!slots.length) return;
+    // An update after the newest poll already rules the alert out: skip the read.
+    const beforeRead = deps.lastUpdateAt();
+    if (beforeRead !== null && beforeRead >= slots[0].sentAt) return;
+    const rows = await deps.readSessions(slots.map((slot) => slot.sessionDate), AbortSignal.timeout(10_000));
+    const pollSentAt = lastPollSentAt(slots, rows);
+    const { startedAt } = deps;
+    if (!silenceAlertDue({ now, startedAt, lastUpdateAt: deps.lastUpdateAt(), pollSentAt, alertedPoll })) return;
+    alertedPoll = pollSentAt;
+    await deps.alert("⚠️ Botul n-a primit niciun mesaj de la Telegram în 3 ore de la sondaj. Verifică grupul și webhook-ul.");
+  };
+}
