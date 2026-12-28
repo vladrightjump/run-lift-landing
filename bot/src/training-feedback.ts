@@ -1,17 +1,16 @@
-// After a training: one silent question in the group, and a private line between
-// a member and the organizers. The group sees the question, never the answers.
-// A tap in the group saves how hard it was; "Scrie-i antrenorului" opens the
-// private chat, where the next message becomes a note. The organizers get the
-// note with a "Răspunde" button, and their next message goes back to the member.
+// After a training: a private question to the people the organizers chose, and a
+// private line between a member and the organizers. Nothing goes to the group.
+// A tap saves how hard it was; after "Scrie-i antrenorului" the next message
+// becomes a note. The organizers get the note with a "Răspunde" button, and
+// their next message goes back to the member.
 import { withinDeadline } from './lib/deadline.js';
 import { DRAFT_TTL_MS } from './lib/drafts.js';
-import { memberFormDeepLink, type MemberFormLinks } from './lib/feedback-invitation.js';
 import { botFailure } from './lib/log.js';
 import { alertAdmins } from './lib/notify.js';
 import { organizerIds } from './lib/organizers.js';
 import { dayLabel } from './lib/poll-text.js';
 import { createAdminClient } from './lib/supabase.js';
-import { answerCallbackQuery, getMe, sendMessage, type InlineKeyboard } from './lib/telegram.js';
+import { answerCallbackQuery, sendMessage, type InlineKeyboard } from './lib/telegram.js';
 import { memberForms } from './member-forms.js';
 import type { TgUpdate } from './webhook.js';
 
@@ -22,18 +21,15 @@ type NoteMessage = {
 };
 type NoteState = { status: 'missing' | 'open' | 'saved' | 'answered'; name?: string; reply_by?: string | null };
 
-type Keyboard = (InlineKeyboard[number][number] | MemberFormLinks[number][number])[][];
-
 export interface TrainingFeedbackPorts {
-  claimQuestion(): Promise<{ session: string; date: string } | null>;
+  claimAsk(): Promise<{ session: string; date: string; telegram: string } | null>;
   claimMessage(): Promise<NoteMessage | null>;
   /** Without an effort and a note it only tells whether an answer is still possible. */
   answer(telegramId: number, session: string, effort: number | null, note: string | null): Promise<{ status: AnswerStatus; date: string }>;
   /** Without a text it only tells whether the note still waits for a reply. */
   reply(note: string, author: string, text: string | null): Promise<NoteState>;
-  send(chat: number | string, text: string, keyboard?: Keyboard, silent?: boolean): Promise<{ ok: boolean }>;
+  send(chat: number, text: string, keyboard?: InlineKeyboard): Promise<{ ok: boolean }>;
   toast(id: string, text?: string): Promise<unknown>;
-  link(session: string): Promise<string | undefined>;
   organizers(): number[];
   alert(text: string): Promise<unknown>;
   closeForms(id: number): Promise<void>;
@@ -57,18 +53,14 @@ async function rpc(name: string, args: Record<string, unknown> = {}) {
 }
 
 const livePorts: TrainingFeedbackPorts = {
-  claimQuestion: () => rpc('claim_training_question') as ReturnType<TrainingFeedbackPorts['claimQuestion']>,
+  claimAsk: () => rpc('claim_training_ask') as ReturnType<TrainingFeedbackPorts['claimAsk']>,
   claimMessage: () => rpc('claim_note_message') as Promise<NoteMessage | null>,
   answer: (telegramId, session, effort, note) => rpc('telegram_training_answer', {
     p_telegram: telegramId, p_session: session, p_effort: effort, p_note: note,
   }) as ReturnType<TrainingFeedbackPorts['answer']>,
   reply: (note, author, text) => rpc('telegram_note_reply', { p_id: note, p_author: author, p_text: text }) as Promise<NoteState>,
-  send: (chat, text, keyboard, silent) => sendMessage(chat, text, {
-    ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
-    ...(silent ? { disable_notification: true } : {}),
-  }),
+  send: (chat, text, keyboard) => sendMessage(chat, text, keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
   toast: (id, text) => answerCallbackQuery(id, text),
-  link: async (session) => memberFormDeepLink(await getMe(), `nota_${session}`),
   organizers: () => organizerIds(),
   alert: alertAdmins,
   closeForms: (id) => memberForms.close(id),
@@ -81,7 +73,7 @@ export function createTrainingFeedback(ports: TrainingFeedbackPorts = livePorts,
   // The chats whose next message is a note or a reply. A restart loses them,
   // and the person taps the button again.
   const waiting = new Map<number, Waiting>();
-  let delivering = false;
+  let delivering = false, asking = false;
 
   const say = async (chat: number, text: string, keyboard?: InlineKeyboard) => {
     const started = performance.now();
@@ -163,31 +155,33 @@ export function createTrainingFeedback(ports: TrainingFeedbackPorts = livePorts,
     /** Another private button was tapped: the next message is no longer ours. */
     close: (chat: number) => { waiting.delete(chat); },
 
-    async ask(group: string | undefined): Promise<void> {
-      if (!group || !/^-\d+$/.test(group)) return;
+    /** Asks everyone who waits for the question. A claimed question is never sent again; it stays in the account. */
+    async ask(): Promise<void> {
+      if (asking) return;
+      asking = true;
       const started = performance.now();
       try {
-        const question = await ports.claimQuestion();
-        if (!question) return;
-        const url = await ports.link(question.session).catch(() => undefined);
-        const button = (effort: number) => ({ text: EFFORTS[effort - 1], callback_data: `tf:${effort}:${question.session}` });
-        const reply = await ports.send(group, [
-          `Cum a fost antrenamentul de ${dayLabel(question.date)}?`,
-          '', 'Organizatorii văd cine și ce a răspuns. Grupul nu vede.',
-        ].join('\n'), [
-          [button(1), button(2)], [button(3), button(4)],
-          ...(url ? [[{ text: 'Scrie-i antrenorului', url }]] : []),
-        ], true);
-        if (!reply.ok) throw reply;
+        for (let i = 0; i < 25; i++) {
+          const item = await ports.claimAsk();
+          if (!item) return;
+          const button = (effort: number) => ({ text: EFFORTS[effort - 1], callback_data: `tf:${effort}:${item.session}` });
+          await say(Number(item.telegram), [
+            `Cum a fost antrenamentul de ${dayLabel(item.date)}?`,
+            '', 'Organizatorii văd răspunsul cu numele tău. Grupul nu îl vede.',
+          ].join('\n'), [
+            [button(1), button(2)], [button(3), button(4)],
+            [{ text: 'Scrie-i antrenorului', callback_data: `tf:n:${item.session}` }],
+          ]);
+        }
       } catch (error) {
-        botFailure('training_feedback.ask', 'telegram', started, error);
+        botFailure('training_feedback.ask', 'supabase', started, error);
+      } finally {
+        asking = false;
       }
     },
 
     /** Answers false when the message is not a note or a reply. */
     async text(from: { id: number; first_name?: string }, text: string): Promise<boolean> {
-      const session = new RegExp(`^/start(?:@\\w+)?\\s+nota_(${UUID})$`).exec(text)?.[1];
-      if (session) { await openNote(from.id, session); return true; }
       const target = waiting.get(from.id);
       if (!target) return false;
       if (text.startsWith('/')) { waiting.delete(from.id); return false; }

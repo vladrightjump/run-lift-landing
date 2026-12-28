@@ -94,7 +94,6 @@ export async function sendMessage(
     reply_markup?: Record<string, unknown>;
     parse_mode?: "HTML";
     link_preview_options?: { is_disabled: boolean };
-    disable_notification?: boolean;
   },
 ): Promise<TelegramResponse<SentMessage>> {
   return call<SentMessage>("sendMessage", {

@@ -193,7 +193,7 @@ schimba înapoi.
   sondajul următor, iar unul deja în grup își păstrează textul. Titlul e pentru sondajul din ziua
   dinainte; sondajul unui antrenament extra postat mai devreme spune „Antrenament — Sâmbătă, 10 oct",
   iar unul postat în aceeași zi „Antrenament azi".
-- **După antrenament:** întrebarea „cum a fost?”, oprită la început (vezi [După antrenament](#după-antrenament)).
+- **După antrenament:** întrebarea „cum a fost?”, în privat, pentru cine alegi tu (vezi [După antrenament](#după-antrenament)).
 - **Rezumatul de dimineață** (în privat, la admini): zilele și ora.
 - **Reminderul automat** pleacă în grup cu două ore înainte de ora antrenamentului din ziua aceea
   (și a unuia mutat sau extra), doar dacă au confirmat mai puțini decât **pragul**, și o singură
@@ -315,9 +315,13 @@ singur. Ca să nu plece anunțul, oprește botul înainte să publici ediția.
 
 ### După antrenament
 
-Dacă o pornești din **Setări bot**, botul întreabă grupul cum a fost, o dată și fără sunet, la două ore de
-la start. Fiecare apasă **Prea ușor**, **Numai bine**, **Greu** sau **Prea greu**. Tu vezi cine ce a răspuns, în
-**Antrenamente → După antrenament**; grupul nu vede.
+În **Antrenamente → După antrenament** alegi pe cine întreabă botul cum a fost. În grup nu apare nimic.
+
+- **Întreabă automat:** după fiecare antrenament, pe toți cei care au venit sau doar pe oamenii bifați.
+- **Întreabă acum:** alegi un antrenament din ultimele două zile și bifezi oamenii.
+
+Fiecare vede întrebarea în contul de pe site și, dacă a pornit mesajele botului, în privat. Lângă nume vezi pe unde
+îi ajunge. Omul apasă **Prea ușor**, **Numai bine**, **Greu** sau **Prea greu**, iar tu vezi cine ce a răspuns.
 
 Cine apasă **Scrie-i antrenorului** îți lasă o notă în privat. O primesc toți organizatorii. Apasă **Răspunde**
 sub ea și scrie: următorul tău mesaj pleacă la membru, cu prenumele tău. Contează primul răspuns, iar corecturile

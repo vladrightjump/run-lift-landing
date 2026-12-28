@@ -3,24 +3,33 @@ import { ziLunaOra, ziScurta, ziuaSaptamanii } from '../../../../shared/lib/form
 import { Button } from '../../../../shared/ui/Button';
 import adminStyles from '../../components/AdminStyles.module.css';
 import { raspundeLaNota, useDupaAntrenament, type AntrenamentNotat } from './dupaAntrenamentApi';
+import { IntreabaOamenii } from './IntreabaOamenii';
 import { RaspunsLaMembru } from './RaspunsLaMembru';
 import sharedSala from './SalaStyles.module.css';
 import styles from './RaspunsuriMembri.module.css';
 
 export function EcranDupaAntrenament() {
+  return <section className={styles.pagina} aria-labelledby="admin-dupa-titlu">
+    <h2 id="admin-dupa-titlu" className={sharedSala['admin-sala-titlu']}>După antrenament</h2>
+    <p>Botul întreabă cum a fost, în privat și în cont. În grup nu scrie nimic. Numele le văd doar organizatorii.</p>
+    <IntreabaOamenii />
+    <Raspunsuri />
+  </section>;
+}
+
+function Raspunsuri() {
   const { date, eroare, reincarca, noteFaraRaspuns } = useDupaAntrenament();
   if (!date) return eroare
     ? <div className={adminStyles['admin-banner']}><p role="alert">Răspunsurile nu au putut fi încărcate.</p>
       <Button compact variant="ghost" data-css="admin-btn-ghost" onClick={() => void reincarca()}>Reîncearcă</Button></div>
     : <p role="status">Se încarcă răspunsurile…</p>;
-  return <section className={styles.pagina} aria-labelledby="admin-dupa-titlu">
-    <h2 id="admin-dupa-titlu" className={sharedSala['admin-sala-titlu']}>După antrenament</h2>
-    <p>Numele le văd doar organizatorii. Răspunsul tău la o notă ajunge la membru în privat, pe Telegram, și în contul lui.</p>
+  return <>
+    <h2>Răspunsuri</h2>
     {date.some((a) => a.notes.length) && <p role="status">{noteFaraRaspuns === 0 ? 'Toate notele au răspuns.'
       : noteFaraRaspuns === 1 ? 'O notă așteaptă răspuns.' : `${noteFaraRaspuns} note așteaptă răspuns.`}</p>}
-    {!date.length && <p>Niciun răspuns încă. Întrebarea din grup se pornește din „Setări bot”.</p>}
+    {!date.length && <p>Niciun răspuns încă.</p>}
     {date.map((a) => <Antrenament key={a.id} antrenament={a} dupa={reincarca} />)}
-  </section>;
+  </>;
 }
 
 function Antrenament({ antrenament: a, dupa }: { antrenament: AntrenamentNotat; dupa: () => Promise<unknown> }) {

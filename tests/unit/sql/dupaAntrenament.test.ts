@@ -31,13 +31,14 @@ const inceputAcum = (minute: number) => db.exec(`update public.training_sessions
 
 beforeEach(async () => {
   await reseteaza(db);
-  await db.exec(`insert into public.bot_config(id,training_feedback) values(1,true);
+  await db.exec(`insert into public.bot_config(id,training_feedback) values(1,true) on conflict (id) do update set enabled=true, training_feedback=true, training_feedback_all=true;
     insert into public.members(full_name,telegram_user_id) values('Ana Pop',${ANA}),('Ion Rusu',${ION});
     insert into public.telegram_group_memberships(telegram_user_id,chat_id,state,observed_at,next_check_at)
       values(${ANA},'-1','in_group',now(),now()),(${ION},'-1','in_group',now(),now());
     insert into public.training_sessions(id,session_date,starts_at,location) values
       ('${AZI}',runlift.sala_azi(),'06:10','Parc'),('${VECHI}',runlift.sala_azi()-30,'06:10','Parc');
-    insert into public.attendance(session_id,member_id,response) select s.id,m.id,'yes' from public.training_sessions s, public.members m;`);
+    insert into public.attendance(session_id,member_id,response) select s.id,m.id,'yes' from public.training_sessions s, public.members m;
+    insert into runlift.training_asks(session_id,member_id) select s.id,m.id from public.training_sessions s, public.members m;`);
   await inceputAcum(130);
 });
 
@@ -48,29 +49,84 @@ it('întrebarea vine la două ore de la start, iar seara târziu așteaptă dimi
   expect(await Promise.all(['06:10', '19:00', '19:30', '22:30'].map(laOra))).toEqual(['06 08:10', '06 21:00', '07 08:30', '07 08:30']);
 });
 
-it('întrebarea pleacă o singură dată, numai cu comutatorul pornit și numai dacă a venit cineva', async () => {
-  // Fără regula de seară, ca testul să nu depindă de ora la care rulează.
+/** Fără regula de seară, ca testul să nu depindă de ora la care rulează. */
+const faraSeara = async (test: () => Promise<void>) => {
   const regula = (await db.query<{ f: string }>(`select pg_get_functiondef('runlift.training_question_due(date,time)'::regprocedure) f`)).rows[0].f;
   await db.exec(`create or replace function runlift.training_question_due(p_date date, p_time time) returns timestamptz language sql stable set search_path to ''
     as $$ select runlift.training_start(p_date,p_time)+interval '2 hours' $$`);
-  try {
-    const refuza = async (strica: string, repara: string) => {
-      await db.exec(strica);
-      expect(await bot('claim_training_question()')).toBeNull();
-      await db.exec(repara);
-    };
-    await refuza('update public.bot_config set training_feedback=false', 'update public.bot_config set training_feedback=true');
-    await refuza('update public.bot_config set enabled=false', 'update public.bot_config set enabled=true');
-    await refuza("update public.training_sessions set status='cancelled'", "update public.training_sessions set status='scheduled'");
-    await refuza("update public.attendance set response='no'", "update public.attendance set response='yes'");
-    await inceputAcum(110);
-    expect(await bot('claim_training_question()')).toBeNull();
-    await inceputAcum(245);
-    expect(await bot('claim_training_question()')).toBeNull();
-    await inceputAcum(130);
-    expect(await bot('claim_training_question()')).toMatchObject({ session: AZI });
-    expect(await bot('claim_training_question()')).toBeNull();
-  } finally { await db.exec(regula); }
+  try { await test(); } finally { await db.exec(regula); }
+};
+const intreaba = () => bot('claim_training_ask()');
+const peRand = async () => {
+  const oameni: number[] = [];
+  for (let om = await intreaba(); om; om = await intreaba()) oameni.push(Number(om.telegram));
+  return oameni.sort();
+};
+const cheamaIn = (sql: string, ...args: unknown[]) => cheama(sql, [ADMIN_TOKEN, ...args]);
+const automat = (pornit: boolean, oameni: string[] | null) => cheamaIn('admin_training_auto($1,$2,$3)', pornit, oameni);
+
+it('automat: întreabă în privat, o singură dată, pe cei care au venit și pot primi mesaje', () => faraSeara(async () => {
+  await db.exec('delete from runlift.training_asks; update public.members set bot_dm_enabled=true');
+  const refuza = async (strica: string, repara: string) => {
+    await db.exec(strica);
+    expect(await intreaba()).toBeNull();
+    expect((await db.query('select from runlift.training_asks')).rows).toHaveLength(0);
+    await db.exec(repara);
+  };
+  await refuza('update public.bot_config set training_feedback=false', 'update public.bot_config set training_feedback=true');
+  await refuza('update public.bot_config set enabled=false', 'update public.bot_config set enabled=true');
+  await refuza("update public.training_sessions set status='cancelled'", "update public.training_sessions set status='scheduled'");
+  await refuza("update public.attendance set response='no'", "update public.attendance set response='yes'");
+  await refuza("update public.telegram_group_memberships set state='left'", "update public.telegram_group_memberships set state='in_group'");
+  await inceputAcum(110);
+  expect(await intreaba()).toBeNull();
+  await inceputAcum(245);
+  expect(await intreaba()).toBeNull();
+  await inceputAcum(130);
+  await db.exec(`update public.members set bot_dm_enabled=false where telegram_user_id=${ION}`);
+  expect(await peRand()).toEqual([ANA]);
+  // Ion n-a deschis botul: întrebarea îl așteaptă în cont, iar mesajul pleacă dacă îl pornește la timp.
+  expect((await cheamaIn('admin_training_asks($1)')).trainings[0].asked).toHaveLength(2);
+  await db.exec('update public.members set bot_dm_enabled=true');
+  expect(await peRand()).toEqual([ION]);
+}));
+
+it('automat: doar oamenii aleși, iar lista rămâne când se trece la toți', () => faraSeara(async () => {
+  await db.exec('delete from runlift.training_asks; update public.members set bot_dm_enabled=true');
+  const [ana, ion] = [await memberId(ANA), await memberId(ION)];
+  expect(await automat(true, [ion])).toMatchObject({ auto: true, everyone: false, picked: [ion] });
+  expect(await peRand()).toEqual([ION]);
+  expect(await automat(true, null)).toMatchObject({ everyone: true, picked: [ion] });
+  expect(await peRand()).toEqual([ANA]);
+  await db.exec('delete from runlift.training_asks');
+  // Lista rămasă goală nu înseamnă „toți”.
+  await automat(true, [ana]);
+  await db.query('delete from public.members where id=$1', [ana]);
+  expect(await intreaba()).toBeNull();
+  expect(await automat(false, null)).toMatchObject({ auto: false });
+}));
+
+it('de mână: întreabă oamenii bifați la un antrenament recent, chiar cu întrebarea automată oprită', async () => {
+  await db.exec('delete from runlift.training_asks; update public.members set bot_dm_enabled=true; update public.bot_config set training_feedback=false');
+  await inceputAcum(30);
+  const [ana, ion] = [await memberId(ANA), await memberId(ION)];
+  const inainte = await cheamaIn('admin_training_asks($1)');
+  expect(inainte).toMatchObject({ auto: false, bot_on: true, people: [{ id: ana, name: 'Ana Pop', telegram: true, account: false }, { id: ion }], trainings: [{ id: AZI, asked: [] }] });
+  expect(inainte.trainings[0].came.sort()).toEqual([ana, ion].sort());
+  expect((await cheamaIn('admin_ask_training($1,$2,$3)', AZI, [ana])).trainings[0].asked).toEqual([ana]);
+  await cheamaIn('admin_ask_training($1,$2,$3)', AZI, [ana]);
+  expect(await peRand()).toEqual([ANA]);
+  // Cine a notat deja din cont nu mai primește mesajul.
+  await cheamaIn('admin_ask_training($1,$2,$3)', AZI, [ion]);
+  await raspunde(ION, 2);
+  expect(await peRand()).toEqual([]);
+  await expect(cheamaIn('admin_ask_training($1,$2,$3)', VECHI, [ana])).rejects.toThrow('training_closed');
+  // Cine n-a venit nu e întrebat, nici cu id-ul trimis de mână.
+  await db.query("delete from runlift.training_asks where member_id=$1", [ion]);
+  await db.query("update public.attendance set response='no' where member_id=$1", [ion]);
+  expect((await cheamaIn('admin_ask_training($1,$2,$3)', AZI, [ion])).trainings[0].asked).toEqual([ana]);
+  for (const [sql, args] of [['admin_training_asks($1)', []], ['admin_training_auto($1,$2,$3)', [true, null]], ['admin_ask_training($1,$2,$3)', [AZI, [ana]]]] as [string, unknown[]][])
+    await expect(cheama(sql, [crypto.randomUUID(), ...args])).rejects.toThrow('invalid_token');
 });
 
 it('notarea se poate schimba două zile și e doar a celor din grup', async () => {
@@ -131,10 +187,10 @@ it('în cont: notează ultimul antrenament, scrie o notă și vede răspunsul', 
   await raspunsAdmin(dupa.feedback.notes[0].id, null, 'Bravo');
   expect((await cont(token)).feedback.notes).toMatchObject([{ reply: 'Bravo', reply_by: 'Operator' }]);
   await expect(cont(token, 'dash_training', { session: VECHI, effort: 2 })).rejects.toThrow('training_closed');
-  for (const inchide of ["update public.bot_config set training_feedback=false", "update public.bot_config set training_feedback=true; update public.attendance set response='no'"]) {
-    await db.exec(inchide);
-    expect((await cont(token)).feedback.open).toBeNull();
-  }
+  // Fără întrebare, contul nu arată nimic și nu primește nimic.
+  await db.exec('delete from runlift.training_asks');
+  expect((await cont(token)).feedback.open).toBeNull();
+  await expect(cont(token, 'dash_training', { session: AZI, effort: 2 })).rejects.toThrow('training_closed');
 });
 
 it('din cont nu mai scrie cine a plecat, a fost scos sau e blocat, iar a șasea notă e refuzată cu motivul ei', async () => {
@@ -158,32 +214,31 @@ it('la unirea a doi membri, notările și notele trec la cel păstrat', async ()
   const [ana, ion] = [await memberId(ANA), await memberId(ION)];
   await db.query(`update runlift.training_notes set reply='Răspuns', reply_by='Vlad', replied_at=now() where text='la fel' and member_id=$1`, [ion]);
   await db.query('update public.members set telegram_user_id=null where id=$1', [ion]);
+  await db.query('update runlift.training_asks set told_at=now() where member_id=$1', [ion]);
+  await automat(true, [ion]);
   await cheama('admin_sala_uneste($1,$2,$3)', [ADMIN_TOKEN, ana, ion]);
+  expect(await cheamaIn('admin_training_asks($1)')).toMatchObject({ picked: [ana], trainings: [{ asked: [ana] }] });
+  // Mesajul primit de cel eliminat nu mai pleacă încă o dată la același om.
+  expect((await db.query('select told_at from runlift.training_asks where session_id=$1', [AZI])).rows).toEqual([{ told_at: expect.any(Date) }]);
   const [zi] = await admin();
   expect(zi.ratings).toMatchObject([{ member_id: ana, effort: 2 }]);
   expect(zi.notes.map((n: { text: string; name: string }) => [n.name, n.text])).toEqual([['Ana Pop', 'doar Ion'], ['Ana Pop', 'la fel']]);
   expect(zi.notes[1].reply).toBe('Răspuns');
 });
 
-it('comutatorul se salvează, iar un admin deschis dinainte nu îl oprește', async () => {
-  const config = (await cheama('admin_sala_date($1)', [ADMIN_TOKEN])).config;
-  const pornit = async () => (await db.query<{ p: boolean }>('select training_feedback p from public.bot_config')).rows[0].p;
-  const salveaza = (c: object) => cheama('admin_sala_salveaza_config($1,$2)', [ADMIN_TOKEN, JSON.stringify(c)]);
-  expect(config.training_feedback).toBe(true);
-  await salveaza({ ...config, training_feedback: false });
-  expect(await pornit()).toBe(false);
-  await db.exec('update public.bot_config set training_feedback=true');
-  const { training_feedback: _, ...vechi } = config;
-  await salveaza(vechi);
-  expect(await pornit()).toBe(true);
+it('setările botului nu mai schimbă întrebarea automată', async () => {
+  const { config } = await cheamaIn('admin_sala_date($1)');
+  await cheamaIn('admin_sala_salveaza_config($1,$2)', JSON.stringify({ ...config, training_feedback: false }));
+  expect(await cheamaIn('admin_training_asks($1)')).toMatchObject({ auto: true });
 });
 
-it('a doua rulare a migrării nu schimbă nimic', async () => {
+it('a doua rulare a celor două migrări nu schimbă nimic', async () => {
   const corpuri = async () => (await db.query(`select p.oid::regprocedure::text f, md5(p.prosrc) h from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='runlift' order by 1`)).rows;
   await raspunde(ANA, 3, 'rămâne');
   const inainte = await corpuri();
-  await db.exec(readFileSync(resolve(__dirname, '../../../supabase/sql/supabase-migration-dupa-antrenament.sql'), 'utf8'));
+  for (const nume of ['dupa-antrenament', 'intreaba-in-privat'])
+    await db.exec(readFileSync(resolve(__dirname, `../../../supabase/sql/supabase-migration-${nume}.sql`), 'utf8'));
   expect(await corpuri()).toEqual(inainte);
   expect((await admin())[0]).toMatchObject({ ratings: [{ effort: 3 }], notes: [{ text: 'rămâne' }] });
 });
