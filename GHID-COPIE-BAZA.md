@@ -15,7 +15,7 @@ Nu intră secretele funcțiilor Edge, cheile din Vault, programările `pg_cron` 
 
 1. **Bucketul.** Cloudflare → R2 → **Create bucket**: numele `runlift-backup`, **Specify jurisdiction** → **European Union**. Nu pune reguli în **Bucket lock rules**: ar opri înlocuirea copiei.
 2. **Cheia R2.** R2 → **Manage API tokens** → **Create API token**: dreptul **Object Read & Write**, numai pentru `runlift-backup`.
-3. **Cheia copiei.** Pe calculator: `brew install age`, apoi `age-keygen`. Rândul `AGE-SECRET-KEY-…` merge în managerul de parole și nicăieri altundeva. `age1…` e cheia publică.
+3. **Cheia copiei.** Pe calculator: `brew install age`, apoi `age-keygen -pq=false`. Fără `-pq=false`, cheia începe cu `age1pq1` și versiunea de `age` din GitHub n-o cunoaște. Rândul `AGE-SECRET-KEY-…` merge în managerul de parole și nicăieri altundeva. `age1…` e cheia publică.
 4. **Utilizatorul bazei.** Poate doar să citească. În Supabase → SQL Editor, cu o parolă lungă, generată, fără apostrof:
 
    ```sql

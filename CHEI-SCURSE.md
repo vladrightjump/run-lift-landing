@@ -39,7 +39,7 @@ Cine îl are poate trimite botului update-uri false (voturi, comenzi care par de
   Editor: `alter role copie_saptamanala password '<parola nouă>';`, apoi pune-o în secret.
 - **Cheia R2:** cine o are poate descărca, înlocui sau șterge copia, dar nu o poate deschide.
   Cloudflare → R2 → **Manage API tokens**: șterge-o, fă alta și pune ambele valori în secrete.
-- **Cheia care deschide copiile (`AGE-SECRET-KEY-…`):** fă una nouă cu `age-keygen` și schimbă `COPIE_CHEIE`,
+- **Cheia care deschide copiile (`AGE-SECRET-KEY-…`):** fă una nouă cu `age-keygen -pq=false` și schimbă `COPIE_CHEIE`,
   apoi fă o copie nouă: o înlocuiește pe cea care se deschide cu cheia scăpată.
 
 Verifică: Actions → **Copia săptămânală a bazei** → **Run workflow** iese verde. Pașii: `GHID-COPIE-BAZA.md`.
