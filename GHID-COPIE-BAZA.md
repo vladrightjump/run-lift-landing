@@ -36,13 +36,16 @@ Nu intră secretele funcțiilor Edge, cheile din Vault, programările `pg_cron` 
    | Variabilă | `COPIE_CHEIE` | cheia publică `age1…` |
    | Variabilă | `R2_CONT` | Account ID din Cloudflare |
 
-6. Pornește prima copie de mână, ca mai jos.
+6. **Alerta de cost.** Cloudflare → Manage Account → Billing → Billable Usage → **Create budget alert**, la 1 dolar.
+7. Pornește prima copie de mână, ca mai jos.
 
 ## Copia
 
 **De la sine:** duminică seara. După urcare, rularea descarcă fișierul și îl compară, apoi îl șterge pe cel vechi. Dacă pică înainte, copia veche rămâne. O copie de peste două ori mai mică decât cea din R2 e refuzată, fiindcă arată a date pierdute; dacă baza chiar s-a micșorat, șterge copia veche din R2 și pornește rularea din nou.
 
 **Dacă observi date stricate sau șterse din greșeală,** descarcă imediat copia din R2: duminică o înlocuiește una făcută din baza stricată.
+
+**Costul.** R2 e gratuit până la 10 GB, dar nu are o limită de cheltuieli. O pune rularea: un fișier peste 100 MB nu se urcă, iar în bucket rămâne unul singur. Alerta din Cloudflare acoperă cazul în care cineva ar folosi cheia R2 furată.
 
 **De mână,** înainte de o migrare sau de un eveniment: GitHub → Actions → **Copia săptămânală a bazei** → **Run workflow**. Și ea o înlocuiește pe cea din R2.
 
