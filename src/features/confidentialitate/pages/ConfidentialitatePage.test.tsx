@@ -10,7 +10,7 @@ describe('politica de confidențialitate', () => {
     const operator = screen.getByRole('region', { name: 'Cine răspunde de datele tale' });
     expect(within(operator).getByText('Vladislav Filip')).toBeDefined();
     expect(within(operator).getByRole('link', { name: 'contact@runlift.md' }).getAttribute('href')).toBe('mailto:contact@runlift.md');
-    expect(screen.getByText('27 decembrie 2026').getAttribute('datetime')).toBe('2026-12-27');
+    expect(screen.getByText('28 decembrie 2026').getAttribute('datetime')).toBe('2026-12-28');
     expect(document.body.textContent).not.toMatch(/DE COMPLETAT|DE CONFIRMAT|gmail\.com/i);
   });
 
