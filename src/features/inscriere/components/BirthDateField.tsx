@@ -49,6 +49,8 @@ export const BirthDateField = ({ value, onChange, error, errMsg, hint }: Props) 
 
   // Resetul formularului (`resetForm`) golește valoarea din afară — urmăm, la
   // schimbarea ei, chiar în randare: fără un cadru intermediar cu textul vechi.
+  // Ce trimitem noi se notează în `onChange`: altfel golul unei date incomplete
+  // s-ar întoarce ca un reset și ar șterge tot ce e scris.
   const [valoareUrmata, setValoareUrmata] = useState(value);
   if (value !== valoareUrmata) {
     setValoareUrmata(value);
@@ -71,18 +73,17 @@ export const BirthDateField = ({ value, onChange, error, errMsg, hint }: Props) 
         hint={hint}
         value={text}
         onChange={(e) => {
-          const masked = formatMask(e.target.value);
+          const camp = e.target;
+          const masked = formatMask(camp.value);
+          const iso = toISO(masked);
+          // Cursorul rămâne după aceeași cifră. Altfel sare la capăt, iar ziua
+          // corectată la mijloc și-ar primi cifra nouă la sfârșitul anului.
+          const cursor = formatMask(camp.value.slice(0, camp.selectionStart ?? undefined)).length;
+          camp.value = masked;
+          camp.setSelectionRange(cursor, cursor);
           setText(masked);
-          onChange(toISO(masked));
-        }}
-        onKeyDown={(e) => {
-          // Backspace peste un punct șterge și cifra de dinaintea lui.
-          if (e.key === 'Backspace' && text.endsWith('.')) {
-            e.preventDefault();
-            const next = text.slice(0, -2);
-            setText(next);
-            onChange(toISO(next));
-          }
+          setValoareUrmata(iso);
+          onChange(iso);
         }}
       />
     </>
