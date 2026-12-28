@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { SUPABASE } from '../../src/shared/lib/backend';
 import { installAdminResponses } from '../support/admin';
+import { copieHandler, rulareCopie } from '../support/handlers';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { member } from '../support/builders/member';
 import { functionReply, type ResponseOptions } from '../support/responses';
@@ -32,6 +33,7 @@ export type Cadru = {
 
 const MOMENT = Date.parse('2026-10-07T09:00:00Z');
 const DIMENSIUNI = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
+const GITHUB = 'https://api.github.com';
 const FONTURI = 'https://fonts.gstatic.com';
 /** Butonul Google real vine de la Google și nu poate fi fotografiat stabil. */
 const GOOGLE = `window.google={accounts:{id:{initialize(){},renderButton(c){
@@ -45,10 +47,12 @@ export function captureaza(cadru: Cadru) {
       test(cadru.nume, async ({ page, network, baseURL }) => {
         // Aceeași ediție în ambele versiuni, chiar dacă una și-a aliniat instantaneul din cod.
         installAdminResponses(network, { public_config: EDITIA_DE_TEST, ...cadru.raspunsuri });
+        // Ultima copie a bazei, din duminica dinaintea datelor de test.
+        network.use(copieHandler([rulareCopie('2026-10-04T19:17:00Z')]));
         if (cadru.functie) network.use(functionReply(...cadru.functie));
         // Hărți, clipuri și postere: conținut din afara site-ului, diferit de la o rulare la alta.
         await page.route(
-          ({ origin }) => ![baseURL, SUPABASE.url, FONTURI].includes(origin),
+          ({ origin }) => ![baseURL, SUPABASE.url, FONTURI, GITHUB].includes(origin),
           (ruta) => ruta.request().url().startsWith('https://accounts.google.com/gsi/client')
             ? ruta.fulfill({ contentType: 'text/javascript', body: GOOGLE })
             : ruta.abort(),

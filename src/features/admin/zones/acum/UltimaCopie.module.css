@@ -1,0 +1,4 @@
+.copie { display: inline-flex; align-items: center; gap: var(--space-4); }
+.copie a { color: var(--color-text); font-weight: 600; text-decoration-color: var(--link-line); text-underline-offset: 3px; }
+.copie svg { flex: none; color: var(--color-ok); }
+.problema, .problema a, .problema svg { color: var(--color-danger); }

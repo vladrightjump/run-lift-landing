@@ -20,6 +20,12 @@ export const functionHandler = (name: string, resolver: HttpResponseResolver) =>
 export const responseHandler = (response: Response) =>
   http.all(`${SUPABASE.url}/*`, () => response, { once: true });
 
+/** Rulările copiei de siguranță, citite de admin direct din GitHub. */
+export const copieHandler = (rulari: object[]) =>
+  http.get('https://api.github.com/repos/vladrightjump/run-lift-landing/actions/workflows/copie-baza.yml/runs', () => HttpResponse.json({ workflow_runs: rulari }));
+export const rulareCopie = (la: number | string, conclusion: string | null = 'success', id = 1) =>
+  ({ id, status: conclusion ? 'completed' : 'in_progress', conclusion, run_started_at: new Date(la).toISOString() });
+
 export function createHandlers(overrides: Record<string, unknown> = {}, latencyMs = 0) {
   const defaults: Record<string, unknown> = {
     confirm_signup: 'confirmat',
@@ -80,6 +86,7 @@ export function createHandlers(overrides: Record<string, unknown> = {}, latencyM
     ...['registrations', 'event_waitlist', 'launch_notifications'].map((table) =>
       http.post(`${SUPABASE.url}/rest/v1/${table}`, () => new HttpResponse(null, { status: 201 }))
     ),
+    http.get('https://api.github.com/*', () => HttpResponse.json({ workflow_runs: [rulareCopie(Date.now() - 3_600_000)] })),
     functionHandler('submit-form', () => HttpResponse.json({ ok: true })),
     functionHandler('send-email', () => HttpResponse.json({ sent: 1 })),
   ];

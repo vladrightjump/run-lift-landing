@@ -49,7 +49,7 @@ Nu intră secretele funcțiilor Edge, cheile din Vault, programările `pg_cron` 
 
 **De mână,** înainte de o migrare sau de un eveniment: GitHub → Actions → **Copia săptămânală a bazei** → **Run workflow**. Și ea o înlocuiește pe cea din R2.
 
-**Când pică,** se deschide o problemă în GitHub, care ajunge pe email. GitHub oprește rulările programate dacă repo-ul nu are activitate 60 de zile: după o pauză lungă, uită-te în Actions.
+**Când pică,** se deschide o problemă în GitHub, care ajunge pe email. În admin, ecranul Acum arată când s-a făcut ultima copie; dacă a picat sau întârzie, apare și în „De rezolvat”. GitHub oprește rulările programate dacă repo-ul nu are activitate 60 de zile: după o pauză lungă, uită-te în Actions.
 
 **Pe calculator,** fără GitHub și R2, cu `pg_dump` 17 (`brew install postgresql@17`) și `age` în PATH. Copiile de aici se șterg de mână, după cel mult 30 de zile:
 
