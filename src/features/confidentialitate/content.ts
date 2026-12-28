@@ -16,7 +16,7 @@ export const OPERATOR = {
 
 /** Când primim date, ce primim, pentru ce și pe ce temei. */
 export const SITUATII = [
-  { cand: 'Te înscrii la un eveniment sau pe lista de așteptare', ce: 'Nume, telefon, email, data nașterii, numele echipei', deCe: 'Îți ținem locul, verificăm vârsta minimă și te anunțăm despre eveniment', temei: 'Înscrierea ta (contract)' },
+  { cand: 'Te înscrii la un eveniment sau pe lista de așteptare', ce: 'Nume, telefon, email, data nașterii, numele echipei', deCe: 'Îți ținem locul, verificăm vârsta minimă și te anunțăm despre eveniment. Organizatorii văd data nașterii și ca să știe când e ziua ta', temei: 'Înscrierea ta (contract); interesul nostru legitim pentru ziua de naștere' },
   { cand: 'Ceri să fii anunțat', ce: 'Nume, prenume, telefon, email', deCe: 'Îți scriem când se deschid înscrierile', temei: 'Acordul tău' },
   { cand: 'Îți faci cont', ce: 'Nume, email, parola (păstrată ca amprentă, nu o putem citi) sau legătura cu contul Google', deCe: 'Intri în cont și îți vezi istoricul', temei: 'Contul tău (contract)' },
   { cand: 'Folosești contul', ce: 'Obiective, recorduri, obiectivul lunar, jurnalul programului online', deCe: 'Îți arătăm progresul, iar organizatorii răspund la obiective', temei: 'Contul tău (contract)' },
