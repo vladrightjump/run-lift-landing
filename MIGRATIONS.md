@@ -50,6 +50,14 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
+## Zile de naștere scrise din Oameni — 28 decembrie 2026 (APLICATĂ)
+
+[Migrarea supabase-migration-oameni-zile](supabase/sql/supabase-migration-oameni-zile.sql) adaugă tabelul `runlift.registration_birthdays` (data scrisă de organizator pentru cine a fost doar la evenimente) și funcția `admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer)`, care cere sesiune de admin. Pentru un membru, funcția cheamă `admin_sala_set_birthday` și pune și anul în `birth_date`; nu pornește urările. Recreează `admin_oameni`, care întoarce în plus data organizatorului, anul și membrii cu urările pornite.
+
+**Ordinea:** migrarea, apoi merge-ul. Site-ul de dinainte merge și cu funcția nouă. După o rulare din nou a migrării `oameni`, rulează din nou și migrarea aceasta.
+
+**Întoarcere:** întâi site-ul de dinainte, apoi `admin_oameni` din `supabase-migration-oameni.sql`, apoi `drop function runlift.admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer); drop table runlift.registration_birthdays;`. Se pierd datele scrise pentru cei din afara grupului; cele ale membrilor rămân.
+
 ## Mesaje între organizatori și membri — 28 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-mesaje](supabase/sql/supabase-migration-mesaje.sql) adaugă tabelul `runlift.member_messages`, funcțiile botului (`telegram_message`, `claim_member_message`, `member_message_delivered`, `telegram_message_reply`) și ale adminului (`admin_messages`, `admin_send_message`, `admin_message_done`). Mută în el notele de după antrenament, apoi șterge `training_notes`, `claim_note_message`, `telegram_note_reply` și `admin_note_reply`. Schimbă `save_training_answer`, `admin_training_feedback` și `account_training_feedback`, iar punctual, peste corpul din producție, `account_dashboard`, `admin_noutati` și `admin_sala_uneste`; se oprește fără nicio schimbare dacă un corp nu e cel așteptat. [Cum funcționează](docs/features/mesaje.md).

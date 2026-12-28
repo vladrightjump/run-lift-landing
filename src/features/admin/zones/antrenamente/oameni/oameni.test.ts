@@ -3,11 +3,11 @@ import { inscriereOm } from '../../../../../../tests/support/builders/oameni';
 import { membruSala } from '../../../../../../tests/support/builders/sala';
 import type { SalaMembru } from '../api';
 import type { Inscriere, ZiGrup } from './api';
-import { aniversariApropiate, dupaAniversare, oamenii, propuneri, urmatoareaAniversare } from './oameni';
+import { aniversariApropiate, dataValida, dupaAniversare, oamenii, propuneri, urmatoareaAniversare } from './oameni';
 
 const membru = (id: string, full_name: string, peste: Partial<SalaMembru> = {}) => membruSala(id, { full_name, telegram_membership: 'in_group', ...peste });
-const lista = (inscrieri: Inscriere[], membri: SalaMembru[] = [], zile_grup: ZiGrup[] = []) => oamenii({ inscrieri, zile_grup }, membri);
-const nastut = (an: number | null, luna: number, zi: number) => ({ an, luna, zi, dinTelegram: false, altele: [] });
+const lista = (inscrieri: Inscriere[], membri: SalaMembru[] = [], zile_grup: ZiGrup[] = []) => oamenii({ inscrieri, zile_grup, cu_urari: [] }, membri);
+const nastut = (an: number | null, luna: number, zi: number) => ({ an, luna, zi });
 
 it('strânge evenimentele și grupul într-o singură listă, fără cei care doar au ieșit din grup', () => {
   const oameni = lista(
@@ -21,14 +21,34 @@ it('strânge evenimentele și grupul într-o singură listă, fără cei care do
 
 it('alege data scrisă de cele mai multe ori și le spune pe celelalte', () => {
   const [om] = lista(['1984-10-16', '1984-10-03', '1984-10-03'].map((nastere, i) => inscriereOm(`i${i}`, 'Mihai Pop', { nastere, email: 'x@exemplu.md' })));
-  expect(om.nastere).toEqual({ zi: 3, luna: 10, an: 1984, dinTelegram: false, altele: ['1984-10-16'] });
+  expect(om.nastere).toEqual({ zi: 3, luna: 10, an: 1984, sursa: 'inscriere', altele: ['1984-10-16'] });
 });
 
-it('data din Telegram câștigă, iar anul vine din înscrierea cu aceeași zi', () => {
+it('data din fișa membrului câștigă, iar cea de la înscriere rămâne la vedere', () => {
   const inscrieri = [inscriereOm('a', 'Ana', { nastere: '1990-05-02', membru: 'ana' })];
-  const nastere = (zi: number, luna: number) => lista(inscrieri, [membru('ana', 'Ana')], [{ membru: 'ana', zi, luna }])[0].nastere;
-  expect(nastere(2, 5)).toMatchObject({ zi: 2, luna: 5, an: 1990, altele: [] });
-  expect(nastere(3, 5)).toMatchObject({ zi: 3, luna: 5, an: null, dinTelegram: true, altele: ['1990-05-02'] });
+  const nastere = (zi: number, luna: number, an: number | null = null) => lista(inscrieri, [membru('ana', 'Ana')], [{ membru: 'ana', zi, luna, an }])[0].nastere;
+  expect(nastere(2, 5)).toMatchObject({ zi: 2, luna: 5, an: null, sursa: 'membru', altele: ['1990-05-02'] });
+  expect(nastere(2, 5, 1990)).toMatchObject({ an: 1990, altele: [] });
+  expect(nastere(3, 5)).toMatchObject({ zi: 3, luna: 5, an: null, sursa: 'membru', altele: ['1990-05-02'] });
+  expect(nastere(2, 5, 1991)).toMatchObject({ an: 1991, altele: ['1990-05-02'] });
+});
+
+it('data scrisă de organizator trece peste cea de la înscriere, dar nu peste a membrului', () => {
+  const inscrieri = [
+    inscriereOm('a', 'Ana Rusu', { nastere: '1990-05-02', email: 'a@exemplu.md', zi_organizator: { zi: 3, luna: 5, an: 1990 } }),
+    // O înscriere venită după corectură intră sub aceeași dată.
+    inscriereOm('b', 'Ana Rusu', { nastere: '1990-05-02', email: 'a@exemplu.md' }),
+  ];
+  expect(lista(inscrieri)[0].nastere).toEqual({ zi: 3, luna: 5, an: 1990, sursa: 'organizator', altele: ['1990-05-02'] });
+  const legate = inscrieri.map((i) => ({ ...i, membru: 'ana' }));
+  expect(lista(legate, [membru('ana', 'Ana')], [{ membru: 'ana', zi: 4, luna: 5, an: null }])[0].nastere).toMatchObject({ zi: 4, sursa: 'membru' });
+});
+
+it.each<[boolean, number, number, number | null]>([
+  [true, 29, 2, null], [true, 29, 2, 2000], [false, 29, 2, 2001], [false, 31, 4, null], [false, 0, 4, null], [false, 1, 13, null],
+  [true, 27, 12, 2026], [false, 28, 12, 2026], [false, 1, 1, 90], [false, 1.5, 1, null], [false, NaN, 1, null],
+])('data e bună (%s): %s.%s.%s', (buna, zi, luna, an) => {
+  expect(dataValida({ zi, luna, an }, '2026-12-27')).toBe(buna);
 });
 
 it('propune numai perechi destul de sigure, cu cei care sunt în grup și nu sunt legați', () => {
@@ -72,6 +92,6 @@ it('arată cele din 30 de zile sau, când nu e niciuna, prima care vine', () => 
 
 it('arată celelalte nume cu care s-a înscris, fără cele scrise doar altfel', () => {
   const inscrieri = ['Ana Rusu', 'RUSU Ana', 'Ana Rusu', 'Ana'].map((nume, i) => inscriereOm(`n${i}`, nume, { email: 'n@exemplu.md' }));
-  const [om] = oamenii({ inscrieri, zile_grup: [] }, []);
+  const [om] = oamenii({ inscrieri, zile_grup: [], cu_urari: [] }, []);
   expect([om.nume, om.alteNume]).toEqual(['Ana Rusu', ['Ana']]);
 });

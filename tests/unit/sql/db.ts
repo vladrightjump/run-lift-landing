@@ -63,6 +63,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-admin-noutati.sql',
   '../../../supabase/sql/supabase-migration-reguli-realizari.sql',
   '../../../supabase/sql/supabase-migration-oameni.sql',
+  '../../../supabase/sql/supabase-migration-oameni-zile.sql',
   '../../../supabase/sql/supabase-migration-dupa-antrenament.sql',
   '../../../supabase/sql/supabase-migration-intreaba-in-privat.sql',
   '../../../supabase/sql/supabase-migration-mesaje.sql',
@@ -108,6 +109,7 @@ const INFRASTRUCTURA = `
 const TABELE = [
   'registrations',
   'registration_members',
+  'registration_birthdays',
   'registrations_backup',
   'event_waitlist',
   'launch_notifications',
