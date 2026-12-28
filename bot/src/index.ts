@@ -30,7 +30,7 @@ import { getWebhookInfo } from "./lib/telegram.js";
 import { createAdminClient } from "./lib/supabase.js";
 import { createBotMonitor, monitorStatusRoute } from "./lib/monitor-status.js";
 import { createFrequentWebhookCheck, expectedWebhookUrl, webhookProblems } from "./lib/webhook-health.js";
-import { lastPollSentAt, pollSlots, silenceAlertDue } from "./lib/silence-alert.js";
+import { createSilenceCheck } from "./lib/silence-alert.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const monitorToken = process.env.BOT_MONITOR_TOKEN;
@@ -48,9 +48,13 @@ const monitor = createBotMonitor({
 });
 // The last update Telegram delivered in this process; the silence alert counts
 // from the process start until the first one.
-const startedAt = Date.now();
 let lastUpdateAt: number | null = null;
-let silenceAlertedPoll: number | null = null;
+const checkSilence = createSilenceCheck({
+  startedAt: Date.now(),
+  lastUpdateAt: () => lastUpdateAt,
+  readSessions: readPollSessions,
+  alert: alertAdmins,
+});
 
 // ── Webhook HTTP server ───────────────────────────────────────────────────────
 // Telegram POSTs updates here. We verify the secret-token header. Successful /
@@ -111,20 +115,6 @@ const checkWebhookOften = createFrequentWebhookCheck({
   read: getWebhookInfo,
   alert: alertAdmins,
 });
-
-// One alert per poll when no update arrives within 3 hours of it.
-async function checkSilence(pollDays: number[], pollTime: string): Promise<void> {
-  const now = Date.now();
-  const slots = pollSlots(now, pollDays, pollTime);
-  if (!slots.length) return;
-  // An update after the newest poll already rules the alert out: skip the read.
-  if (lastUpdateAt !== null && lastUpdateAt >= slots[0].sentAt) return;
-  const rows = await readPollSessions(slots.map((slot) => slot.sessionDate), AbortSignal.timeout(10_000));
-  const pollSentAt = lastPollSentAt(slots, rows);
-  if (!silenceAlertDue({ now, startedAt, lastUpdateAt, pollSentAt, alertedPoll: silenceAlertedPoll })) return;
-  silenceAlertedPoll = pollSentAt;
-  await alertAdmins("⚠️ Botul n-a primit niciun mesaj de la Telegram în 3 ore de la sondaj. Verifică grupul și webhook-ul.");
-}
 
 // UTC on purpose: node-cron compares local clock times and, under the process
 // TZ, skips the repeated hour after the autumn clock change. The jobs below
@@ -263,7 +253,7 @@ if (schedulerEnabled()) cron.schedule(
         void checkWebhookOften(Date.now())
           .catch((err) => unreportedFailure("webhook.check_frequent", deliveryStarted, err));
         const silenceStarted = performance.now();
-        void checkSilence(cfg.pollDays, cfg.pollTime)
+        void checkSilence(Date.now(), cfg.pollDays, cfg.pollTime)
           .catch((err) => unreportedFailure("alert.check_silence", silenceStarted, err));
       }
 
