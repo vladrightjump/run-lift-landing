@@ -14,9 +14,17 @@ export AWS_DEFAULT_REGION=auto
 # Bucketul e în jurisdicția UE, care are adresa ei.
 r2() { aws --endpoint-url "https://$R2_CONT.eu.r2.cloudflarestorage.com" s3api "$@"; }
 
+# Limita noastră: R2 nu are una de cheltuieli, iar gratuit sunt 10 GB. Cu un singur fișier
+# de cel mult 100 MB, copia nu poate ajunge acolo.
+LIMITA=100000000
+nou="$(wc -c <"$fisier" | tr -d ' ')"
+if [ "$nou" -gt "$LIMITA" ]; then
+  echo "Copia are $nou octeți, peste limita de $LIMITA. N-o urc." >&2
+  exit 1
+fi
+
 # Fiind o singură copie, una goală n-are voie s-o înlocuiască pe cea bună. O scădere la mai
 # puțin de jumătate înseamnă, aproape sigur, date pierdute: rularea pică și copia veche rămâne.
-nou="$(wc -c <"$fisier" | tr -d ' ')"
 # shellcheck disable=SC2016 # ghilimelele inverse sunt ale JMESPath
 vechi="$(r2 list-objects-v2 --bucket "$R2_BUCKET" --prefix runlift- --query 'max(Contents[].Size || `[0]`)' --output text)"
 if [ $((nou * 2)) -lt "$vechi" ]; then

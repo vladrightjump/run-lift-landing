@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -77,6 +77,15 @@ it('o copie mult mai mică nu o înlocuiește pe cea bună', () => {
   const r = ruleaza();
   expect(r.status).not.toBe(0);
   expect(r.stderr).toContain('verifică întâi baza');
+  expect(ramase()).toEqual(nume(7));
+});
+
+it('un fișier peste 100 MB nu se urcă', () => {
+  inBucket(7);
+  truncateSync(fisier, 100_000_001);
+  const r = ruleaza();
+  expect(r.status).not.toBe(0);
+  expect(r.stderr).toContain('peste limita');
   expect(ramase()).toEqual(nume(7));
 });
 
