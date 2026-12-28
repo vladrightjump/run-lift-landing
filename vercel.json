@@ -32,7 +32,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://challenges.cloudflare.com; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com; frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://maps.google.com https://www.google.com https://www.youtube-nocookie.com; connect-src 'self' https://accounts.google.com/gsi/ https://whyndrjcezmtajbykeil.supabase.co https://challenges.cloudflare.com; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://challenges.cloudflare.com; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com; frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://maps.google.com https://www.google.com https://www.youtube-nocookie.com; connect-src 'self' https://accounts.google.com/gsi/ https://whyndrjcezmtajbykeil.supabase.co https://challenges.cloudflare.com https://api.github.com/repos/vladrightjump/run-lift-landing/; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
         },
         {
           "key": "X-Content-Type-Options",

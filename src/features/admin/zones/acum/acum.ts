@@ -258,7 +258,7 @@ export type ElementDeRezolvat = {
   titlu: string;
   detaliu: string;
   urgent: boolean;
-  actiune?: { eticheta: string; ecran?: EcranAdmin; reia?: ComandaAcum; inAsteptare?: boolean };
+  actiune?: { eticheta: string; ecran?: EcranAdmin; reia?: ComandaAcum; inAsteptare?: boolean; /** O pagină din afara adminului. */ link?: string };
 };
 
 const NUME_COMANDA: Record<SalaComanda['action'], string> = {

@@ -20,6 +20,8 @@ import { cardAntrenament, deRezolvat, evenimenteleSaptamanii, saptamana, aziLaCh
 import { Icon, type NumeIcon } from '../../../../shared/ui/Icon';
 import { CardulAntrenamentului } from './CardulAntrenamentului';
 import { CardulEditiei } from './CardulEditiei';
+import { UltimaCopie } from './UltimaCopie';
+import { copieDeRezolvat, useCopieBazei } from './copieBazei';
 import { useEsteTelefon } from '../../../../shared/ui/useEsteTelefon';
 import type { EcranAdmin, FazaSite, SemnaleAdmin } from '../../data/stareCurenta';
 import { Button } from '../../../../shared/ui/Button';
@@ -93,12 +95,15 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
   const { date: trials } = useTrials();
   const { faraRaspuns } = useObiective();
   const { asteapta } = useMesaje();
+  const copie = useCopieBazei(acum.getTime());
   const idSapt = useId();
   const idRez = useId();
 
   const s = saptamana(sala?.azi ?? aziLaChisinau(acum));
   const zile = evenimenteleSaptamanii(s, sala, { config, inscrisi, asteptare }, acum);
   const lista = deRezolvat(semnale, faza, sala, acum);
+  const copiaCere = copie.stare && copieDeRezolvat(copie.stare, acum.getTime());
+  if (copiaCere) lista.push(copiaCere);
   const trialAttention = trials ? trialNeedsAttention(trials) : 0;
   if (trialAttention) lista.push({ cheie: 'probe', titlu: `${trialAttention} de rezolvat la persoanele noi`, detaliu: 'Prezențe de confirmat, întrebări sau mesaje nelivrate.', urgent: true, actiune: { eticheta: 'Vezi persoanele', ecran: 'grup-probe' } });
   if (faraRaspuns) lista.push({ cheie: 'obiective', titlu: `${faraRaspuns} ${faraRaspuns === 1 ? 'obiectiv așteaptă' : 'obiective așteaptă'} răspuns`, detaliu: 'Scrie-le membrilor câteva cuvinte despre ce își propun.', urgent: false, actiune: { eticheta: 'Răspunde', ecran: 'grup-obiective' } });
@@ -150,7 +155,12 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
                 <p className={styles['admin-inbox-detaliu']} data-css={"admin-inbox-detaliu"}>{el.detaliu}</p>
               </div>
               <div className={styles['admin-inbox-actiuni']} data-css={"admin-inbox-actiuni"}>
-                {el.actiune && (
+                {el.actiune?.link && (
+                  <Button compact variant="ghost" data-css="admin-buton" href={el.actiune.link} target="_blank" rel="noopener noreferrer">
+                    {el.actiune.eticheta}
+                  </Button>
+                )}
+                {el.actiune && !el.actiune.link && (
                   <Button compact variant="ghost" data-css="admin-buton"
                     disabled={el.actiune.inAsteptare || (Boolean(el.actiune.reia) && ocupat)}
                     onClick={() => laActiune(el)}
@@ -205,6 +215,7 @@ export const EcranAcum = ({ semnale, faza, config, inscrisi, asteptare, onEcran,
           <span className={styles['admin-viu-punct']} data-css={"admin-viu-punct"} aria-hidden="true" />
           Live
         </span>
+        <UltimaCopie {...copie} acum={acum.getTime()} />
       </p>
 
       {telefon ? (

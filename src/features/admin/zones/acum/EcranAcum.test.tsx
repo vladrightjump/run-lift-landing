@@ -5,11 +5,12 @@ import { EcranAcum } from './EcranAcum';
 import { citesteFiltruUrmatorul } from '../antrenamente/filtruUrmatorul';
 import { SNAPSHOT_CONFIG, type EventConfig } from '../../../../shared/content/eventConfig';
 import { dateSala } from '../../../../../tests/support/builders/sala';
-import { HttpResponse } from 'msw';
+import { HttpResponse, http } from 'msw';
 import { trialData } from '../../../../../tests/support/builders/trial';
 import { server } from '../../../../../tests/support/vitest.setup';
-import { rpcHandler } from '../../../../../tests/support/handlers';
+import { copieHandler, rpcHandler, rulareCopie } from '../../../../../tests/support/handlers';
 import type { SemnaleAdmin } from '../../data/stareCurenta';
+import { ADRESA_RULARI, PAGINA_COPIEI } from './copieBazei';
 
 /**
  * Ecranul Acum (U8): săptămâna, „De rezolvat", antrenamentul și ediția, pe
@@ -212,5 +213,27 @@ describe('Acum pe desktop', () => {
     expect(screen.getByRole('img', { name: '22 din 30 locuri ocupate' })).toBeDefined();
     expect(screen.getByText(/22 din 30 înscriși · 4 în așteptare/)).toBeDefined();
     expect(screen.getByText(/Se închid înscrierile vineri/)).toBeDefined();
+  });
+
+  it('arată ultima copie a bazei, cu link la rulări', async () => {
+    server.use(copieHandler([rulareCopie('2026-10-04T19:17:00Z')]));
+    randeaza();
+    const link = await screen.findByRole('link', { name: /4 oct\.?, 22:17/ });
+    expect(link.getAttribute('href')).toBe(PAGINA_COPIEI);
+    expect(screen.queryByText('Copia bazei întârzie')).toBeNull();
+  });
+
+  it('o copie picată intră în „De rezolvat”, cu link la jurnal', async () => {
+    server.use(copieHandler([rulareCopie('2026-10-07T10:00:00Z', 'failure', 7), rulareCopie('2026-10-04T19:17:00Z')]));
+    randeaza();
+    expect(await screen.findByText('Copia bazei a picat')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Vezi jurnalul' }).getAttribute('href')).toMatch(/\/actions\/runs\/7$/);
+  });
+
+  it('când GitHub nu răspunde, o spune fără alarmă', async () => {
+    server.use(http.get(ADRESA_RULARI, () => new HttpResponse(null, { status: 403 })));
+    randeaza();
+    expect(await screen.findByRole('link', { name: 'n-am putut verifica' })).toBeDefined();
+    expect(screen.queryByText(/Copia bazei/)).toBeNull();
   });
 });
