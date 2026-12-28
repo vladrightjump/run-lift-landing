@@ -33,6 +33,17 @@ Cine îl are poate trimite botului update-uri false (voturi, comenzi care par de
 4. Verifică la fel ca mai sus. Dacă după 10 minute vine alerta „Webhook Telegram: eroare de livrare
    recentă”, secretul din Railway și cel înregistrat diferă: repetă pasul 3.
 
+## Cheile copiei săptămânale (mediul `copie-baza` din GitHub)
+
+- **Parola bazei (`COPIE_PGPASSWORD`):** cine o are poate citi toată baza, dar nu o poate schimba. În Supabase → SQL
+  Editor: `alter role copie_saptamanala password '<parola nouă>';`, apoi pune-o în secret.
+- **Cheia R2:** cine o are poate descărca, înlocui sau șterge copia, dar nu o poate deschide.
+  Cloudflare → R2 → **Manage API tokens**: șterge-o, fă alta și pune ambele valori în secrete.
+- **Cheia care deschide copiile (`AGE-SECRET-KEY-…`):** fă una nouă cu `age-keygen` și schimbă `COPIE_CHEIE`,
+  apoi fă o copie nouă: o înlocuiește pe cea care se deschide cu cheia scăpată.
+
+Verifică: Actions → **Copia săptămânală a bazei** → **Run workflow** iese verde. Pașii: `GHID-COPIE-BAZA.md`.
+
 ## Cheia de service Supabase
 
 Cine o are citește și scrie tot proiectul `ironworks-gym`, ocolind RLS: membri, înscrieri, conturi,
