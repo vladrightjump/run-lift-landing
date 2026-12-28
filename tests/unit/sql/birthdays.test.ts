@@ -5,7 +5,7 @@ import { ADMIN_TOKEN, porneste, reseteaza, type BazaTest } from './db';
 const migration = readFileSync('supabase/sql/supabase-migration-sala-aniversari.sql', 'utf8');
 const member = '11111111-2222-3333-4444-555555555555';
 let db: BazaTest;
-beforeAll(async () => { db = await porneste(); });
+beforeAll(async () => { db = await porneste(); }, 60_000);
 beforeEach(async () => {
   await reseteaza(db);
   await db.query('insert into public.members (id, full_name, telegram_user_id) values ($1, $2, 42)', [member, 'Ana']);

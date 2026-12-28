@@ -6,7 +6,7 @@ let db: BazaTest;
 beforeAll(async () => {
   db = await porneste();
   await db.exec(readFileSync('supabase/sql/supabase-migration-sala-feedback.sql', 'utf8'));
-});
+}, 60_000);
 afterAll(async () => { await db?.close(); });
 
 describe('Telegram member forms', () => {
