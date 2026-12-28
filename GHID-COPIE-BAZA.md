@@ -1,6 +1,6 @@
 # Copia de siguranță a bazei
 
-În fiecare duminică seara, GitHub face o copie criptată a bazei și o urcă în Cloudflare R2, într-un bucket privat din Uniunea Europeană. Rămân ultimele patru.
+În fiecare duminică seara, GitHub face o copie criptată a bazei și o urcă în Cloudflare R2, într-un bucket privat din Uniunea Europeană. E mereu una singură: cea nouă o înlocuiește pe cea veche.
 
 Repo-ul e public, deci copia se criptează înainte să iasă din rulare, nu devine niciodată artefact și nu se comite. GitHub are doar cheia publică, cu care copia se închide. Cheia care o deschide e numai la organizator. **Dacă se pierde, copiile nu se mai deschid.**
 
@@ -13,7 +13,7 @@ Nu intră secretele funcțiilor Edge, cheile din Vault, programările `pg_cron` 
 
 ## Pregătirea, o singură dată
 
-1. **Bucketul.** Cloudflare → R2 → **Create bucket**: numele `runlift-backup`, **Specify jurisdiction** → **European Union**. În **Settings** → **Bucket lock rules**, adaugă o regulă fără prefix, de 21 de zile: nici cine ar fura cheia de la pasul 2 nu poate șterge sau suprascrie copiile recente.
+1. **Bucketul.** Cloudflare → R2 → **Create bucket**: numele `runlift-backup`, **Specify jurisdiction** → **European Union**. Nu pune reguli în **Bucket lock rules**: ar opri înlocuirea copiei.
 2. **Cheia R2.** R2 → **Manage API tokens** → **Create API token**: dreptul **Object Read & Write**, numai pentru `runlift-backup`.
 3. **Cheia copiei.** Pe calculator: `brew install age`, apoi `age-keygen`. Rândul `AGE-SECRET-KEY-…` merge în managerul de parole și nicăieri altundeva. `age1…` e cheia publică.
 4. **Utilizatorul bazei.** Poate doar să citească. În Supabase → SQL Editor, cu o parolă lungă, generată, fără apostrof:
@@ -40,9 +40,11 @@ Nu intră secretele funcțiilor Edge, cheile din Vault, programările `pg_cron` 
 
 ## Copia
 
-**De la sine:** duminică seara. După urcare, rularea descarcă fișierul și îl compară, apoi șterge ce are 28 de zile sau mai mult, dar lasă mereu cel puțin patru copii.
+**De la sine:** duminică seara. După urcare, rularea descarcă fișierul și îl compară, apoi îl șterge pe cel vechi. Dacă pică înainte, copia veche rămâne. O copie de peste două ori mai mică decât cea din R2 e refuzată, fiindcă arată a date pierdute; dacă baza chiar s-a micșorat, șterge copia veche din R2 și pornește rularea din nou.
 
-**De mână,** înainte de o migrare sau de un eveniment: GitHub → Actions → **Copia săptămânală a bazei** → **Run workflow**.
+**Dacă observi date stricate sau șterse din greșeală,** descarcă imediat copia din R2: duminică o înlocuiește una făcută din baza stricată.
+
+**De mână,** înainte de o migrare sau de un eveniment: GitHub → Actions → **Copia săptămânală a bazei** → **Run workflow**. Și ea o înlocuiește pe cea din R2.
 
 **Când pică,** se deschide o problemă în GitHub, care ajunge pe email. GitHub oprește rulările programate dacă repo-ul nu are activitate 60 de zile: după o pauză lungă, uită-te în Actions.
 
@@ -54,7 +56,7 @@ PGHOST=<Host> PGUSER=copie_saptamanala.whyndrjcezmtajbykeil COPIE_CHEIE=age1… 
 
 ## Proba restaurării
 
-O copie neîncercată nu e o copie. Descarcă ultima din Cloudflare → R2 → `runlift-backup`. O dată la trei luni, într-un proiect Supabase nou și gol, niciodată în producție.
+O copie neîncercată nu e o copie. Descarcă copia din Cloudflare → R2 → `runlift-backup`. O dată la trei luni, într-un proiect Supabase nou și gol, niciodată în producție.
 
 Proiectul nou are nevoie întâi de extensiile `pgcrypto` și `pg_net`. Completează cele șase valori de mai jos, apoi rulează:
 

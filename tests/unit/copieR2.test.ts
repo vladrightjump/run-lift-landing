@@ -14,15 +14,15 @@ let fisier: string;
 
 const AWS = `#!/bin/bash
 [ "$2" = "https://cont.eu.r2.cloudflarestorage.com" ] || { echo "adresă greșită: $2" >&2; exit 1; }
-comanda="$4"; shift 4
+comanda="$4"; shift 4; lista='ls "$BUCKET"'
 while [ $# -gt 0 ]; do
-  case "$1" in --key) cheie="$2"; shift 2;; --body) corp="$2"; shift 2;; --*) shift 2;; *) tinta="$1"; shift;; esac
+  case "$1" in --query) [[ "$2" != max* ]] || lista='wc -c "$BUCKET"/* 2>/dev/null | sort -n | awk "END { print \\$1 + 0 }"'; shift 2;; --key) cheie="$2"; shift 2;; --body) corp="$2"; shift 2;; --*) shift 2;; *) tinta="$1"; shift;; esac
 done
 [ "$comanda" != "$PICA" ] || exit 1
 case "$comanda" in
   put-object) cp "$corp" "$BUCKET/$cheie";;
   get-object) cp "$BUCKET/$cheie" "$tinta"; [ -z "$STRICA" ] || echo stricat >> "$tinta";;
-  list-objects-v2) ls "$BUCKET";;
+  list-objects-v2) eval "$lista";;
   delete-object) rm "$BUCKET/$cheie";;
 esac
 `;
@@ -60,29 +60,31 @@ it('prima copie ajunge în bucketul gol', () => {
   expect(ramase()).toEqual(nume(0));
 });
 
-it('săptămână de săptămână rămân ultimele patru', () => {
-  inBucket(7, 14, 21, 28);
+it('copia nouă o înlocuiește pe cea veche', () => {
+  inBucket(7);
   expect(ruleaza().status).toBe(0);
-  expect(ramase()).toEqual(nume(0, 7, 14, 21));
+  expect(ramase()).toEqual(nume(0));
 });
 
-it('copiile făcute de mână nu scot copii pe care bucketul le ține blocate', () => {
-  inBucket(1, 2, 3, 7, 14, 21, 28);
+it('rămâne una singură și când s-au adunat mai multe', () => {
+  inBucket(1, 7, 90);
   expect(ruleaza().status).toBe(0);
-  expect(ramase()).toEqual(nume(0, 1, 2, 3, 7, 14, 21));
+  expect(ramase()).toEqual(nume(0));
 });
 
-it('după o pauză lungă rămân tot patru copii, oricât de vechi', () => {
-  inBucket(90, 97, 104, 111);
-  expect(ruleaza().status).toBe(0);
-  expect(ramase()).toEqual(nume(0, 90, 97, 104));
+it('o copie mult mai mică nu o înlocuiește pe cea bună', () => {
+  writeFileSync(join(bucket, copie(7)), 'veche'.repeat(20));
+  const r = ruleaza();
+  expect(r.status).not.toBe(0);
+  expect(r.stderr).toContain('verifică întâi baza');
+  expect(ramase()).toEqual(nume(7));
 });
 
 it.each([
   ['urcarea pică', { PICA: 'put-object' }],
   ['copia din R2 diferă', { STRICA: '1' }],
-])('dacă %s, rularea pică și copiile vechi rămân', (_, mediu) => {
-  inBucket(7, 14, 21, 28, 35);
+])('dacă %s, rularea pică și copia veche rămâne', (_, mediu) => {
+  inBucket(7);
   expect(ruleaza(mediu).status).not.toBe(0);
-  nume(7, 14, 21, 28, 35).forEach((n) => expect(existsSync(join(bucket, n))).toBe(true));
+  expect(existsSync(join(bucket, copie(7)))).toBe(true);
 });

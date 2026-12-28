@@ -50,7 +50,7 @@ jobs:
           fisier="$(scripts/copie-baza.sh "$RUNNER_TEMP/copii")"
           echo "fisier=$fisier" >> "$GITHUB_OUTPUT"
 
-      - name: Urcă în R2, verifică și șterge copiile vechi
+      - name: Înlocuiește copia din R2
         env:
           FISIER: ${{ steps.copie.outputs.fisier }}
           R2_CONT: ${{ vars.R2_CONT }}
