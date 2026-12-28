@@ -9,18 +9,17 @@ const ANA = { id: 5, first_name: 'Ana' }, VLAD = { id: 900, first_name: 'Vlad' }
 const message = { kind: 'note' as const, id: note, name: 'Ana Pop', recipient: '5', date: '2026-10-06', effort: 3, text: 'Mă doare genunchiul', reply: null, reply_by: null };
 
 function fake(over: Partial<TrainingFeedbackPorts> = {}) {
-  const sent: { chat: number | string; text: string; keyboard: string; silent?: boolean }[] = [];
+  const sent: { chat: number; text: string; keyboard: string }[] = [];
   const calls: unknown[][] = [];
   const toasts: (string | undefined)[] = [];
   let clock = 0;
   const feedback = createTrainingFeedback({
-    claimQuestion: async () => ({ session, date: '2026-10-06' }),
+    claimAsk: async () => null,
     claimMessage: async () => null,
     answer: async (...args) => { calls.push(['answer', ...args]); return { status: 'saved', date: '2026-10-06' }; },
     reply: async (...args) => { calls.push(['reply', ...args]); return { status: args[2] === null ? 'open' : 'saved', name: 'Ana Pop' }; },
-    send: async (chat, text, keyboard, silent) => { sent.push({ chat, text, keyboard: JSON.stringify(keyboard ?? []), silent }); return { ok: true }; },
+    send: async (chat, text, keyboard) => { sent.push({ chat, text, keyboard: JSON.stringify(keyboard ?? []) }); return { ok: true }; },
     toast: async (_, text) => { toasts.push(text); },
-    link: async (id) => `https://t.me/bot?start=nota_${id}`,
     organizers: () => [900, 901],
     alert: async (text) => { calls.push(['alert', text]); },
     closeForms: async (id) => { calls.push(['close', id]); },
@@ -31,27 +30,30 @@ function fake(over: Partial<TrainingFeedbackPorts> = {}) {
   return { feedback, sent, calls, toasts, tap, later: (minutes: number) => { clock += minutes * 60_000; } };
 }
 
-test('the question is silent, says who sees the answers and links to the private chat', async () => {
-  const { feedback, sent } = fake();
-  await feedback.ask('-100');
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].silent, true);
-  assert.match(sent[0].text, /marți, 6 oct/);
-  assert.match(sent[0].text, /Organizatorii văd cine și ce a răspuns\. Grupul nu vede\./);
-  for (const part of [`tf:1:${session}`, `tf:4:${session}`, `nota_${session}`]) assert.ok(sent[0].keyboard.includes(part));
-  await feedback.ask(undefined);
-  assert.equal(sent.length, 1);
+test('the question goes in private to each person and says who sees the answers', async () => {
+  const queue = ['5', '6'].map((telegram) => ({ session, date: '2026-10-06', telegram }));
+  const { feedback, sent } = fake({ claimAsk: async () => queue.shift() ?? null });
+  await feedback.ask();
+  assert.deepEqual(sent.map(({ chat }) => chat), [5, 6]);
+  assert.match(sent[0].text, /marți, 6 oct\?\n\nOrganizatorii văd răspunsul cu numele tău\. Grupul nu îl vede\./);
+  for (const part of [`tf:1:${session}`, `tf:4:${session}`, `tf:n:${session}`]) assert.ok(sent[0].keyboard.includes(part));
 });
 
-test('without the bot name the question goes out with the ratings only', async () => {
-  const { feedback, sent } = fake({ link: async () => { throw new Error('timeout'); } });
-  await feedback.ask('-100');
-  assert.ok(sent[0].keyboard.includes(`tf:2:${session}`) && !sent[0].keyboard.includes('url'));
+test('one refused message does not stop the others', async () => {
+  const queue = ['5', '6'].map((telegram) => ({ session, date: '2026-10-06', telegram }));
+  const tried: number[] = [];
+  const { feedback } = fake({ claimAsk: async () => queue.shift() ?? null, send: async (chat) => {
+    tried.push(chat);
+    if (chat === 5) throw new Error('timeout');
+    return { ok: true };
+  } });
+  await feedback.ask();
+  assert.deepEqual(tried, [5, 6]);
 });
 
-test('a tap in the group saves the rating and writes nothing in the chat', async () => {
+test('a tap saves the rating and sends no other message', async () => {
   const { tap, calls, toasts, sent } = fake();
-  await tap(ANA, `tf:3:${session}`, -100);
+  await tap(ANA, `tf:3:${session}`);
   assert.deepEqual(calls, [['answer', 5, session, 3, null]]);
   assert.deepEqual(toasts, ['Notat: Greu. Văd doar organizatorii.']);
   assert.equal(sent.length, 0);
@@ -60,15 +62,15 @@ test('a tap in the group saves the rating and writes nothing in the chat', async
 test('a refused rating says why', async () => {
   for (const status of ['closed', 'not_member'] as const) {
     const { tap, toasts } = fake({ answer: async () => ({ status, date: '2026-10-06' }) });
-    await tap(ANA, `tf:3:${session}`, -100);
+    await tap(ANA, `tf:3:${session}`);
     assert.match(String(toasts[0]), status === 'closed' ? /două zile/ : /„Vin”/);
     assert.ok(String(toasts[0]).length <= 200);
   }
 });
 
-test('the private link takes one message as the note', async () => {
-  const { feedback, calls, sent } = fake();
-  assert.equal(await feedback.text(ANA, `/start nota_${session}`), true);
+test('the button takes one message as the note', async () => {
+  const { feedback, tap, calls, sent } = fake();
+  await tap(ANA, `tf:n:${session}`);
   assert.match(sent[0].text, /Organizatorii văd nota cu numele tău/);
   assert.equal(await feedback.text(ANA, ''), true);
   assert.equal(await feedback.text(ANA, 'x'.repeat(601)), true);
@@ -81,7 +83,7 @@ test('the private link takes one message as the note', async () => {
 
 test('a command, another button, Renunță and 15 minutes all end the note', async () => {
   const { feedback, tap, later, sent, calls } = fake();
-  const open = () => feedback.text(ANA, `/start nota_${session}`);
+  const open = () => tap(ANA, `tf:n:${session}`);
   await open();
   assert.equal(await feedback.text(ANA, '/eu'), false);
   assert.equal(await feedback.text(ANA, 'text'), false);
@@ -97,11 +99,11 @@ test('a command, another button, Renunță and 15 minutes all end the note', asy
 
 test('a failed save keeps the note open for the redelivered message', async () => {
   let fail = true;
-  const { feedback } = fake({ answer: async (_, __, ___, text) => {
+  const { feedback, tap } = fake({ answer: async (_, __, ___, text) => {
     if (text && fail) { fail = false; throw new Error('timeout'); }
     return { status: 'saved', date: '2026-10-06' };
   } });
-  await feedback.text(ANA, `/start nota_${session}`);
+  await tap(ANA, `tf:n:${session}`);
   await assert.rejects(feedback.text(ANA, 'nota'));
   assert.equal(await feedback.text(ANA, 'nota'), true);
 });
@@ -157,8 +159,8 @@ test('a reply that cannot reach the member is reported to the organizers', async
 
 test('a missing function in the database never reaches the scheduler', async () => {
   const missing = async () => { throw Object.assign(new Error('missing'), { code: 'PGRST202' }); };
-  const { feedback, sent } = fake({ claimQuestion: missing, claimMessage: missing });
-  await feedback.ask('-100');
+  const { feedback, sent } = fake({ claimAsk: missing, claimMessage: missing });
+  await feedback.ask();
   await feedback.deliver();
   assert.equal(sent.length, 0);
 });
@@ -175,12 +177,13 @@ test('through the webhook, /cont ends a waiting note and the next text is not se
     return Response.json(name === 'telegram_group_memberships' ? [{ state: 'in_group' }]
       : name === 'members' ? [] : { ok: true, result: { message_id: 1, username: 'RunliftFixtureBot' } });
   });
+  const open = () => handleUpdate({ callback_query: { id: 'q', from: ANA, data: `tf:n:${session}`, message: { message_id: 1, chat: { id: ANA.id, type: 'private' } } } });
   const write = (text: string) => handleUpdate({ message: { message_id: 1, from: ANA, chat: { id: ANA.id, type: 'private' }, text } });
-  await write(`/start nota_${session}`);
+  await open();
   await write('/cont');
   await write('linkul nu merge');
   assert.deepEqual(notes, [null]);
-  await write(`/start nota_${session}`);
+  await open();
   await write('Mă doare genunchiul');
   assert.deepEqual(notes, [null, null, 'Mă doare genunchiul']);
 });

@@ -147,7 +147,7 @@ export const ZONE: ZonaRegistru[] = [
         ecrane: [{
           cheie: 'grup-dupa',
           eticheta: 'După antrenament',
-          descriere: 'Cât de greu a fost pentru fiecare și notele la care puteți răspunde',
+          descriere: 'Pe cine întreabă botul cum a fost, ce au răspuns și notele la care puteți răspunde',
         }],
       },
       {

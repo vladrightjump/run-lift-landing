@@ -6,7 +6,7 @@ import { EDITIA_DE_TEST } from './builders/editiaDeTest';
 import { dateFeedback } from './builders/feedback';
 import { dateGiveaway, participareGiveaway } from './builders/giveaway';
 import { oameniBrowser } from './builders/oameni';
-import { antrenamentNotat, obiectiv, omCuObiective } from './builders/member';
+import { antrenamentNotat, intrebari, obiectiv, omCuObiective } from './builders/member';
 import { publicHomepage } from './builders/public';
 import { logEntry } from './builders/registrations';
 import { saptamanaDeNoutati } from './builders/noutati';
@@ -52,6 +52,7 @@ export const raspunsuriEcrane = {
   admin_oameni: oameniBrowser(),
   admin_goals: [omCuObiective([obiectiv('g1', 'Primii 5 km fără pauză')])],
   admin_training_feedback: [antrenamentNotat()],
+  admin_training_asks: intrebari(),
   admin_sala_feedback_dashboard: dateFeedback({
     total: 1, feelings: [1, 0, 0, 0], topics: [0, 0, 1, 0, 0, 0], comment_count: 1,
     comments: [{ comment: sugestie, submitted_on: '2026-10-06' }],

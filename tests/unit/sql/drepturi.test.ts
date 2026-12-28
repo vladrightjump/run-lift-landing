@@ -158,7 +158,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'public_group_home_settings',
     // Pragurile și textele realizărilor. Nimic despre oameni.
     'public_achievement_settings', 'admin_set_achievement_settings',
-    'admin_accounts', 'admin_organizer', 'admin_set_password', 'admin_noutati', 'admin_goals', 'admin_goal_reply', 'admin_training_feedback', 'admin_note_reply', 'admin_oameni', 'admin_leaga_inscrieri', 'admin_dezleaga_inscrieri', 'admin_oameni_zi_nastere',
+    'admin_accounts', 'admin_organizer', 'admin_set_password', 'admin_noutati', 'admin_goals', 'admin_goal_reply', 'admin_training_feedback', 'admin_note_reply', 'admin_training_asks', 'admin_training_auto', 'admin_ask_training', 'admin_oameni', 'admin_leaga_inscrieri', 'admin_dezleaga_inscrieri', 'admin_oameni_zi_nastere',
     // Giveaway-ul curent, perioada și starea lui. Fără numărul de participări
     // și fără date personale (vezi `giveaway.test.ts`).
     'public_giveaway',
@@ -236,7 +236,7 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'online_program_valid', 'account_events',
     // Ajutoarele funcțiilor grupului: ziua la Chișinău și urma scrierilor.
     'sala_azi', 'donations', 'donation_roster', 'claim_donation', 'finish_donation', 'claim_training_dm', 'finish_training_dm',
-    'training_start', 'training_question_due', 'save_training_answer', 'claim_training_question', 'telegram_training_answer', 'claim_note_message', 'telegram_note_reply', 'account_training_feedback',
+    'training_start', 'training_question_due', 'save_training_answer', 'claim_training_ask', 'training_open', 'training_came', 'telegram_training_answer', 'claim_note_message', 'telegram_note_reply', 'account_training_feedback',
     'sala_jurnal',
     'sala_capture_poll',
     // Ajutoarele giveaway-ului și garda de înscriere: le cheamă doar triggerul

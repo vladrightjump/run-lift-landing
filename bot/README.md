@@ -36,7 +36,7 @@ din admin → „Botul de Telegram" — și:
   organizatorilor câte o alertă cu butoane (vezi „Alerta de inactivitate”); lunea la 09:05 verifică webhook-ul;
 - pe 1 ale lunii, de la 10:00, postează rezumatul lunii trecute (`stats-features.ts`; o singură dată,
   prin `public.bot_announcements`, migrarea `supabase-migration-bot-anunturi.sql`);
-- dacă e pornit din admin, întreabă în grup cum a fost, la două ore de la startul antrenamentului, și duce notele
+- îi întreabă în privat cum a fost pe oamenii aleși din admin, după antrenament, și duce notele
   la organizatori și răspunsurile la membri ([docs/features/dupa-antrenament.md](../docs/features/dupa-antrenament.md));
 - golește coada de comenzi (`public.bot_actions`) venite din admin.
 

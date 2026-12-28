@@ -1,4 +1,4 @@
-import type { AntrenamentNotat } from '../../../src/features/admin/zones/antrenamente/dupaAntrenamentApi';
+import type { AntrenamentNotat, Intrebari } from '../../../src/features/admin/zones/antrenamente/dupaAntrenamentApi';
 import type { OmCuObiective } from '../../../src/features/admin/zones/antrenamente/obiectiveApi';
 import type { Dashboard, Goal, TrainingNote } from '../../../src/shared/lib/member';
 
@@ -30,6 +30,12 @@ export const antrenamentNotat = (rest: Partial<AntrenamentNotat> = {}): Antrenam
   id: 's1', date: '2026-10-06', starts_at: '06:10', came: 12,
   ratings: [{ member_id: 'ana', name: 'Ana Popescu', effort: 3 }, { member_id: 'ion', name: 'Ion Rusu', effort: 2 }],
   notes: [{ ...nota('n1', 'Mă doare genunchiul la fandări'), member_id: 'ana', name: 'Ana Popescu' }], ...rest,
+});
+export const intrebari = (rest: Partial<Intrebari> = {}): Intrebari => ({
+  auto: true, everyone: false, picked: ['ana'], bot_on: true,
+  people: [{ id: 'ana', name: 'Ana Popescu', telegram: true, account: true }, { id: 'ion', name: 'Ion Rusu', telegram: true, account: false },
+    { id: 'maria', name: 'Maria Ionescu', telegram: false, account: true }, { id: 'dan', name: 'Dan Cojocaru', telegram: false, account: false }],
+  trainings: [{ id: 's1', date: '2026-10-06', starts_at: '06:10', came: ['ana', 'ion', 'dan'], asked: ['ana'] }], ...rest,
 });
 export const panou = (rest: Partial<Dashboard> = {}): Dashboard => ({
   user_id: session.user.id, linked: false, left_group: false, telegram_name: null, member_status: null, messages: null, member_since: '2026-07-21',

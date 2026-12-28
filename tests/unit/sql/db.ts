@@ -65,6 +65,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-oameni.sql',
   '../../../supabase/sql/supabase-migration-oameni-zile.sql',
   '../../../supabase/sql/supabase-migration-dupa-antrenament.sql',
+  '../../../supabase/sql/supabase-migration-intreaba-in-privat.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `
@@ -133,7 +134,7 @@ const TABELE = [
   'watch_links', 'watch_states', 'watch_clients', 'watch_days', 'watch_workouts',
   'member_accounts', 'member_workouts', 'google_admin_links', 'google_proofs', 'google_member_sessions',
   'donation_months', 'donation_members', 'training_dm_log',
-  'training_questions', 'training_ratings', 'training_notes',
+  'training_asks', 'training_ask_people', 'training_ratings', 'training_notes',
   'telegram_feedback_invites',
   'giveaway_entries',
   'giveaways',
