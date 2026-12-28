@@ -1,0 +1,83 @@
+name: Copia săptămânală a bazei
+
+# Duminică seara: copia bazei, criptată pe runner, apoi în Cloudflare R2. Repo-ul e public,
+# deci copia nu se urcă niciodată ca artefact și nimic din ea nu ajunge în jurnal.
+# Cheia care o deschide nu e în GitHub. Pregătirea și restaurarea: GHID-COPIE-BAZA.md.
+
+on:
+  schedule:
+    # Ora e UTC: 22:17 la Chișinău iarna, 23:17 vara.
+    - cron: '17 20 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: copie-baza
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  copie:
+    name: Copie criptată în R2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Mediul dă secretele numai ramurii `main`.
+    environment: copie-baza
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # `pg_dump` trebuie să fie cel puțin la versiunea serverului (17); Ubuntu 24.04 vine cu 16.
+      - name: Instalează pg_dump 17 și age
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+
+      - name: Copiază și criptează
+        id: copie
+        env:
+          PGHOST: ${{ vars.COPIE_PGHOST }}
+          PGUSER: ${{ vars.COPIE_PGUSER }}
+          PGPASSWORD: ${{ secrets.COPIE_PGPASSWORD }}
+          COPIE_CHEIE: ${{ vars.COPIE_CHEIE }}
+        run: |
+          fisier="$(scripts/copie-baza.sh "$RUNNER_TEMP/copii")"
+          echo "fisier=$fisier" >> "$GITHUB_OUTPUT"
+
+      - name: Urcă în R2, verifică și șterge copiile vechi
+        env:
+          FISIER: ${{ steps.copie.outputs.fisier }}
+          R2_CONT: ${{ vars.R2_CONT }}
+          R2_BUCKET: runlift-backup
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: scripts/copie-r2.sh "$FISIER"
+
+  # O copie care nu s-a făcut trebuie să se vadă. Problema deschisă ajunge pe emailul
+  # organizatorului. Textul e public, deci spune doar că a picat și unde e jurnalul.
+  alerta:
+    name: Anunță că a picat
+    needs: copie
+    if: ${{ always() && needs.copie.result != 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLU: Copia săptămânală a bazei a picat
+          TEXT: 'Jurnalul: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Pașii: GHID-COPIE-BAZA.md.'
+        run: |
+          deschisa=$(gh issue list --state open --search "\"$TITLU\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$deschisa" ]; then
+            gh issue comment "$deschisa" --body "$TEXT"
+          else
+            gh issue create --title "$TITLU" --body "$TEXT" --assignee "$GITHUB_REPOSITORY_OWNER"
+          fi
