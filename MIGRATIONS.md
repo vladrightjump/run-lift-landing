@@ -50,7 +50,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
-## Mesaje între organizatori și membri — 28 decembrie 2026 (NEAPLICATĂ)
+## Mesaje între organizatori și membri — 28 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-mesaje](supabase/sql/supabase-migration-mesaje.sql) adaugă tabelul `runlift.member_messages`, funcțiile botului (`telegram_message`, `claim_member_message`, `member_message_delivered`, `telegram_message_reply`) și ale adminului (`admin_messages`, `admin_send_message`, `admin_message_done`). Mută în el notele de după antrenament, apoi șterge `training_notes`, `claim_note_message`, `telegram_note_reply` și `admin_note_reply`. Schimbă `save_training_answer`, `admin_training_feedback` și `account_training_feedback`, iar punctual, peste corpul din producție, `account_dashboard`, `admin_noutati` și `admin_sala_uneste`; se oprește fără nicio schimbare dacă un corp nu e cel așteptat. [Cum funcționează](docs/features/mesaje.md).
 
@@ -63,6 +63,8 @@ Exposed schemas (`public, graphql_public, runlift`).
 **La rularea din nou a altei migrări:** după `profil-dashboard`, `intrare-telegram` sau `oameni`, rulează în ordine `dupa-antrenament`, `intreaba-in-privat` și migrarea aceasta. După `admin-noutati` ajunge migrarea aceasta.
 
 **Întoarcere:** întâi site-ul și botul de dinainte. Apoi, din `account_dashboard`, `admin_noutati` și `admin_sala_uneste` se scot rândurile adăugate, se rulează din nou `dupa-antrenament` și `intreaba-in-privat`, apoi `drop function` pentru cele 13 funcții din lista de drepturi a migrării și `drop table runlift.member_messages`. Se pierd conversațiile.
+
+Aplicată în producție pe 28 decembrie 2026 prin MCP `apply_migration` (`mesaje`), fără `begin`/`commit` din fișier, înainte de merge, cu `training_notes` gol. Verificat după aplicare: cele 16 funcții sunt identice cu fișierul, tabelul are RLS activ și nu poate fi citit de niciun rol public, funcțiile botului pot fi chemate numai de `service_role`, iar nicio funcție nu mai pomenește `training_notes`. `md5(pg_get_functiondef(…))` înainte: `aa64bd1142d11f0d11e379c7fe3e2f0b` (`account_dashboard`), `5fa9744fd0cfae9ca3a1c73c5f5de85c` (`admin_noutati`) și `7caedf9702225dc412ab0ab5dae1aaad` (`admin_sala_uneste`). Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## Întrebarea de după antrenament, în privat — 28 decembrie 2026 (APLICATĂ)
 
