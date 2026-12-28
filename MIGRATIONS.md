@@ -50,7 +50,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Ce nu acoperă:** ecranele gym-app care folosesc cheia de service (vezi `BACKLOG.md`). Activarea conturilor cere în continuare închiderea completă a celor două tabele, la oprirea gym-app.
 
-## Zile de naștere scrise din Oameni — 28 decembrie 2026 (NEAPLICATĂ)
+## Zile de naștere scrise din Oameni — 28 decembrie 2026 (APLICATĂ)
 
 [Migrarea supabase-migration-oameni-zile](supabase/sql/supabase-migration-oameni-zile.sql) adaugă tabelul `runlift.registration_birthdays` (data scrisă de organizator pentru cine a fost doar la evenimente) și funcția `admin_oameni_zi_nastere(uuid, uuid[], uuid, jsonb, integer, integer, integer)`, care cere sesiune de admin. Pentru un membru, funcția cheamă `admin_sala_set_birthday` și pune și anul în `birth_date`; nu pornește urările. Recreează `admin_oameni`, care întoarce în plus data organizatorului, anul și membrii cu urările pornite.
 
