@@ -1,7 +1,7 @@
 import { test, expect, type NetworkFixture } from '../support/playwright';
 import { rpcResponse } from '../support/responses';
 import { publicStats } from '../support/builders/public';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 
 /**
@@ -109,6 +109,26 @@ const scrollTo = async (page: Page, y: number) => {
   );
 };
 
+/**
+ * Blocul din ecran e dezvăluit și ajunge la opacity 1.
+ *
+ * `useScrollReveal` scoate `opacity: 0` când blocul intră în ecran, apoi pornește
+ * fade-up-ul. Pe o mașină încărcată browserul nu mai desenează cadre, iar
+ * animația stă pe loc secunde întregi deși pagina e corectă. Așteptăm deci
+ * dezvăluirea, ducem animația la capăt și verificăm unde ajunge.
+ */
+const seDezvaluie = async (bloc: Locator) => {
+  await bloc.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => bloc.evaluate((el: HTMLElement) => el.style.opacity), {
+      message: 'blocul din ecran a rămas ascuns',
+      timeout: 3000,
+    })
+    .not.toBe('0');
+  await bloc.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+  await expect(bloc).toHaveCSS('opacity', '1', { timeout: 3000 });
+};
+
 test.beforeEach(async ({ page, network }) => {
   await page.addInitScript(() => {
     const base = new Date('2026-08-06T10:00:00+03:00').getTime();
@@ -181,16 +201,15 @@ test.describe('Mișcare — efecte legate de scroll', () => {
     await page.goto('/?preview=landing');
     await settle(page);
     const revealables = page.locator('[data-reveal]');
+    // Pagina se randează după `goto`: numărate prea devreme, blocurile sunt 0.
+    await expect(revealables).not.toHaveCount(0);
     const n = await revealables.count();
-    expect(n).toBeGreaterThan(0);
 
     // `useScrollReveal` pune opacity:0 pe ce e sub fold și o scoate la intersecție.
     // Dacă observer-ul nu se declanșează, blocul rămâne invizibil — iar
     // `toBeVisible()` NU prinde asta, fiindcă ignoră opacity.
     for (let i = 0; i < n; i++) {
-      const el = revealables.nth(i);
-      await el.scrollIntoViewIfNeeded();
-      await expect(el).toHaveCSS('opacity', '1', { timeout: 3000 });
+      await seDezvaluie(revealables.nth(i));
     }
   });
 });
@@ -563,11 +582,10 @@ test.describe('Mișcare — pagina „Despre noi"', () => {
     await page.goto('/despre-noi');
     await settle(page);
     const blocuri = page.locator('[data-reveal]');
+    await expect(blocuri).not.toHaveCount(0);
     const n = await blocuri.count();
-    expect(n).toBeGreaterThan(0);
     for (let i = 0; i < n; i++) {
-      await blocuri.nth(i).scrollIntoViewIfNeeded();
-      await expect(blocuri.nth(i)).toHaveCSS('opacity', '1', { timeout: 3000 });
+      await seDezvaluie(blocuri.nth(i));
     }
   });
 
