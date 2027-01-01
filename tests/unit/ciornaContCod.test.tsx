@@ -1,4 +1,4 @@
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
@@ -46,6 +46,7 @@ describe('datele din cont, cu cod pe email', () => {
     await waitFor(() => expect(identitate()).toEqual(['Bogdan', 'Nou', 'bogdan@example.com']));
     act(() => conecteaza(null));
     await waitFor(() => expect(identitate()).toEqual(['', '', '']));
+    expect(screen.getByText('Te-am deconectat, scrie din nou datele.')).toBeTruthy();
     expect(document.querySelector('input[name="account"][value="create"]')).toHaveProperty('checked', true);
   });
 });

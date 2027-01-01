@@ -7,6 +7,7 @@ import { RegistrationSection } from '../../src/features/inscriere/components/Reg
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
 import { EventConfigProvider } from '../../src/shared/lib/useEventConfig';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
+import { TurnstileError } from '../../src/shared/lib/turnstile';
 import { porneste, reseteaza, caRol, type BazaTest } from './sql/db';
 
 /**
@@ -17,11 +18,13 @@ import { porneste, reseteaza, caRol, type BazaTest } from './sql/db';
  * Cazul: omul ia ultimul loc, răspunsul se pierde pe drum, el trimite din nou.
  */
 
-// Anti-bot-ul are testele lui; aici dovezile sunt mereu bune.
+// Anti-bot-ul are testele lui; aici dovezile sunt bune, în afară de testele care cer altceva.
+const DOVEZI_BUNE = async () => ({ token: 't', hp: '', elapsed: 30_000 });
+const antiBot = vi.hoisted(() => ({ collect: vi.fn<() => Promise<{ token: string; hp: string; elapsed: number }>>() }));
 vi.mock('../../src/features/inscriere/lib/antiBot', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/features/inscriere/lib/antiBot')>()),
   useAntiBot: () => ({
-    collect: async () => ({ token: 't', hp: '', elapsed: 30_000 }),
+    collect: antiBot.collect,
     restart: () => {},
     hpProps: {},
   }),
@@ -93,6 +96,7 @@ beforeEach(async () => {
   await reseteaza(db, { locuri: 1 });
   moduri.length = 0;
   pierdeRaspunsul = false;
+  antiBot.collect.mockReset().mockImplementation(DOVEZI_BUNE);
   showToast.mockClear();
   vi.stubGlobal('fetch', retea);
 });
@@ -331,5 +335,84 @@ describe.each([
       completeazaSiTrimite('Trimite înscrierea');
       await citeste(DUBLAT);
     });
+  });
+});
+
+/* ---------- Refuzuri care nu țin de email ---------- */
+
+const INCHIS = 'Înscrierile s-au închis.';
+const CAPTCHA_BLOCAT = 'Verificarea anti-bot nu s-a putut încărca. Dezactivează blocantul de reclame și încearcă din nou.';
+const CAPTCHA_RESPINS = 'Verificarea anti-bot nu a trecut. Reîncarcă pagina și încearcă din nou.';
+
+const termenTrecut = () => db.query(`update runlift.app_config set value = '2020-01-01T00:00:00Z' where key = 'registration_deadline'`);
+const nepublicat = () => db.query('delete from runlift.event_config');
+const blocat = async () => {
+  antiBot.collect.mockRejectedValue(new TurnstileError('api.js nu s-a putut încărca'));
+};
+/** Serverul adevărat respinge capcana completată. */
+const respins = async () => {
+  antiBot.collect.mockResolvedValue({ token: 't', hp: 'robot', elapsed: 30_000 });
+};
+
+describe.each([
+  ['pagina', RegistrationSection],
+  ['fereastra', RegistrationForm],
+])('ce citește cine e refuzat, %s', (_nume, Suprafata) => {
+  const citeste = async (text: string, buton: 'Contactează organizatorii' | 'Încearcă din nou') => {
+    await panoulDeEsec();
+    expect.soft(screen.queryByText(text)).not.toBeNull();
+    expect.soft(screen.queryByText(FARA_LEGATURA)).toBeNull();
+    expect.soft(showToast).toHaveBeenLastCalledWith('error', text);
+    const altul = buton === 'Încearcă din nou' ? 'Contactează organizatorii' : 'Încearcă din nou';
+    expect.soft(screen.queryByRole(buton === 'Încearcă din nou' ? 'button' : 'link', { name: buton })).not.toBeNull();
+    expect.soft(screen.queryByRole(altul === 'Încearcă din nou' ? 'button' : 'link', { name: altul })).toBeNull();
+  };
+
+  it.each([
+    ['termen trecut, la înscriere', termenTrecut, 5, 'Trimite înscrierea'],
+    ['eveniment nepublicat, la înscriere', nepublicat, 5, 'Trimite înscrierea'],
+    ['eveniment nepublicat, pe lista de așteptare', nepublicat, 1, 'Intră pe lista de așteptare'],
+  ])('%s: închiderea rămâne pe ecran și nu se cere aceeași trimitere', async (_cand, inchide, locuri, buton) => {
+    await reseteaza(db, { locuri });
+    await inchide();
+    randeazaEcran(Suprafata, locuri, locuri === 1 ? 1 : 0);
+
+    completeazaSiTrimite(buton);
+    await citeste(INCHIS, 'Contactează organizatorii');
+  });
+
+  it.each([
+    ['blocată în browser', blocat, CAPTCHA_BLOCAT],
+    ['respinsă de server', respins, CAPTCHA_RESPINS],
+  ])('verificarea anti-bot %s: ecranul spune asta și lasă o nouă încercare', async (_cand, strica, text) => {
+    await reseteaza(db, { locuri: 5 });
+    await strica();
+    randeazaEcran(Suprafata, 5, 0);
+
+    completeazaSiTrimite('Trimite înscrierea');
+    await citeste(text, 'Încearcă din nou');
+  });
+
+  it('verificarea blocată la mutarea pe lista de așteptare spune același lucru', async () => {
+    await reseteaza(db, { locuri: 1 });
+    await scrieRand('registrations', 'ion@example.com');
+    antiBot.collect.mockImplementationOnce(DOVEZI_BUNE).mockRejectedValue(new TurnstileError('challenge eșuat'));
+    randeazaEcran(Suprafata, 1, 0);
+
+    completeazaSiTrimite('Trimite înscrierea');
+    await citeste(CAPTCHA_BLOCAT, 'Încearcă din nou');
+    expect(moduri).toEqual(['registration']);
+  });
+
+  it('o legătură căzută spune în continuare să verifici conexiunea', async () => {
+    await reseteaza(db, { locuri: 5 });
+    randeazaEcran(Suprafata, 5, 0);
+
+    pierdeRaspunsul = true;
+    completeazaSiTrimite('Trimite înscrierea');
+    await panoulDeEsec();
+
+    expect(screen.queryByText(FARA_LEGATURA)).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeNull();
   });
 });

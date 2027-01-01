@@ -8,6 +8,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Checkbox } from '../../../shared/ui/Field';
 import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
+import type { Refuz } from '../hooks/useRegistration';
 
 /**
  * Bucățile pe care le randează AMÂNDOUĂ suprafețele de înscriere: secțiunea 03
@@ -168,29 +169,33 @@ export const ButonReset = ({ peListaDeAsteptare, onClick, className }: {
   </Button>
 );
 
+/** Linkul spre Instagram de pe ecranul „închis". */
+export const LinkContact = ({ size, className }: { size?: 'small'; className?: string }) => (
+  <Button href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" size={size} className={className} data-css="e3-cta">
+    {TEXT_CONTACT}
+  </Button>
+);
+
 /**
  * Panoul unei trimiteri nereușite; butonul curăță erorile și readuce formularul.
- * Un email deja luat spune asta pe ecranul care rămâne, nu doar în toast, și
- * nu cere aceeași trimitere încă o dată.
+ * Un refuz spune motivul lui pe ecranul care rămâne, nu doar în toast, și nu cere
+ * aceeași trimitere dacă ar fi refuzată la fel.
  */
-export const PanouEsec = ({ refuzEmail, onRevino, compact, className }: {
-  refuzEmail?: string;
+export const PanouEsec = ({ refuz, onRevino, compact, className }: {
+  refuz?: Refuz;
   onRevino: () => void;
   compact?: boolean;
   className?: string;
 }) => (
-  <PanouStare stare="esuat" compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuzEmail ?? TEXT_EROARE_MESAJ}>
-    <Button size="small" className={className} data-css="e3-retry" onClick={onRevino}>
-      {refuzEmail ? 'Schimbă emailul' : 'Încearcă din nou'}
-    </Button>
+  <PanouStare stare="esuat" compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuz?.mesaj ?? TEXT_EROARE_MESAJ}>
+    {refuz?.fel === 'inchis' ? (
+      <LinkContact size="small" className={className} />
+    ) : (
+      <Button size="small" className={className} data-css="e3-retry" onClick={onRevino}>
+        {refuz?.fel === 'email' ? 'Schimbă emailul' : 'Încearcă din nou'}
+      </Button>
+    )}
   </PanouStare>
-);
-
-/** Linkul spre Instagram de pe ecranul „închis". */
-export const LinkContact = ({ size }: { size?: 'small' }) => (
-  <Button href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" size={size} data-css="e3-cta">
-    {TEXT_CONTACT}
-  </Button>
 );
 
 /** Bara de segmente care arată cât s-a ocupat din ediție. */

@@ -170,7 +170,7 @@ export const RegistrationSection = ({ reg: comun, stats, num = '03' }: Props) =>
             )}
 
             {phase === 'error' && (
-              <PanouEsec refuzEmail={reg.refuzEmail} onRevino={reiaFormularul} className={styles.actiune} />
+              <PanouEsec refuz={reg.refuz} onRevino={reiaFormularul} className={styles.actiune} />
             )}
           </div>
         </div>

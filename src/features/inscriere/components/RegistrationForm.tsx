@@ -162,7 +162,7 @@ export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSl
       )}
 
       {phase === 'error' && (
-        <PanouEsec compact refuzEmail={reg.refuzEmail} onRevino={reiaFormularul} />
+        <PanouEsec compact refuz={reg.refuz} onRevino={reiaFormularul} />
       )}
     </div>
   );

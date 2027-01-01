@@ -32,6 +32,18 @@ describe('formatMask — punctele apar în timp ce scrii', () => {
     expect(formatMask('120819901234')).toBe('12.08.1990');
   });
 
+  // Browserul completează `autocomplete="bday"` cu anul în față.
+  it.each(['1994-05-15', '1994/05/15', '1994.05.15', '1994-5-15'])('data completată de browser, %s, nu se amestecă', (data) => {
+    expect(formatMask(data)).toBe('15.05.1994');
+    expect(toISO(formatMask(data))).toBe('1994-05-15');
+  });
+
+  it('scrisă de mână cifră cu cifră, masca merge ca până acum', () => {
+    let camp = '';
+    for (const tasta of '15-05-1994') camp = formatMask(camp + tasta);
+    expect(camp).toBe('15.05.1994');
+  });
+
   it('șirul gol rămâne gol', () => {
     expect(formatMask('')).toBe('');
   });

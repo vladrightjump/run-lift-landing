@@ -17,7 +17,7 @@ const dinCont = (member: Awaited<ReturnType<typeof readMember>>) =>
   ({ prenume:member.first_name, nume:member.last_name, email:member.email ?? '' });
 
 /** Nebifat: nimeni nu primește un cont pe care nu l-a cerut. */
-function AccountOptIn({ reg: { ciorna, scrie, contAreLoc, puneContul, urmeazaContul } }: ChoiceProps) {
+function AccountOptIn({ reg: { ciorna, scrie, contAreLoc, citireNoua, urmeazaContul } }: ChoiceProps) {
   const [member,setMember] = useState<string | null>(null);
   const bifat = ciorna.account === 'create';
   const bifa = useCampNecontrolat('checked', bifat);
@@ -25,15 +25,16 @@ function AccountOptIn({ reg: { ciorna, scrie, contAreLoc, puneContul, urmeazaCon
   useEffect(() => {
     if (!member) return;
     let active = true;
+    const raspunde = citireNoua();
     // Fără răspuns rămâne ce se știa: formularul se completează de mână, ca înainte.
     void readMember(member).then((account) => {
       if (!active) return;
       // Cine are deja un loc completează acum pentru altcineva, deci datele lui nu se arată.
       const areLoc = account.events?.some((e) => e.current !== false && e.status !== 'withdrawn') ?? false;
-      puneContul({ id:member, areLoc, date:dinCont(account) });
-    }).catch(() => {});
+      raspunde({ id:member, areLoc, date:dinCont(account) });
+    }).catch(() => { if (active) raspunde(); });
     return () => { active = false; };
-  },[member,puneContul]);
+  },[member,citireNoua]);
   if (member && contAreLoc) return <p className={styles.choice}>Ai deja o înscriere la acest eveniment, o vezi în <a href="/cont">contul tău</a>. Aici poți înscrie pe altcineva.</p>;
   return member ? <p className={styles.choice}>Ești conectat. Înscrierea apare în <a href="/cont">contul tău</a>.</p>
     : <div className={styles.choice}>
@@ -44,7 +45,7 @@ function AccountOptIn({ reg: { ciorna, scrie, contAreLoc, puneContul, urmeazaCon
 const CHEIE_SESIUNE = 'runlift-member';
 
 /** Aici datele contului intră și când există deja un loc, ca până acum. */
-function EmailCodeChoice({ reg: { ciorna, scrie, contEmail, puneContul, urmeazaContul } }: ChoiceProps) {
+function EmailCodeChoice({ reg: { ciorna, scrie, contEmail, citireNoua, urmeazaContul } }: ChoiceProps) {
   const ales = ciorna.account ?? 'create';
   const cuCont = useCampNecontrolat('checked', ales === 'create');
   const faraCont = useCampNecontrolat('checked', ales === 'guest');
@@ -64,16 +65,17 @@ function EmailCodeChoice({ reg: { ciorna, scrie, contEmail, puneContul, urmeazaC
       if (alMeu !== rand) return;
       urmeazaContul(id);
       if (!id) return;
-      const member = await readMember(id);
+      const raspunde = citireNoua();
+      const member = await readMember(id).catch(() => undefined);
       if (alMeu !== rand) return;
-      puneContul({ id, areLoc:false, date:dinCont(member) });
+      raspunde(member && { id, areLoc:false, date:dinCont(member) });
     }
     const citeste = () => void start().catch(() => {});
     const dinAltaFila = (e: StorageEvent) => { if (!e.key || e.key === CHEIE_SESIUNE) citeste(); };
     window.addEventListener('storage', dinAltaFila);
     citeste();
     return () => { rand++; window.removeEventListener('storage', dinAltaFila); };
-  },[puneContul,urmeazaContul]);
+  },[citireNoua,urmeazaContul]);
   return contEmail ? <p className={styles.choice}>Înscrierile cu {contEmail} apar în <a href="/cont">contul tău</a>.</p>
     : <fieldset className={styles.choice}>
       <legend>Cont Run + Lift</legend>

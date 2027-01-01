@@ -24,9 +24,11 @@ vi.mock('../../src/shared/lib/memberAccess', () => ({
 
 const inainte = new Date(SNAPSHOT_CONFIG.start + SNAPSHOT_CONFIG.tz).getTime() - 3 * 3_600_000;
 
+const showToast = vi.fn();
+
 const Formulare = ({ ocupate }: { ocupate: number }) => {
   const stats = { count:ocupate, participants:[], waitlist:0 };
-  const reg = useRegistration({ stats, now:inainte, showToast:() => {} });
+  const reg = useRegistration({ stats, now:inainte, showToast });
   const [deschisa, setDeschisa] = useState(false);
   return <>
     <button type="button" onClick={() => setDeschisa(!deschisa)}>Fereastra</button>
@@ -74,7 +76,10 @@ const marcate = (loc: HTMLElement) =>
 
 // Formularul ține starea „se trimite” cel puțin 700 ms.
 configure({ asyncUtilTimeout:3_000 });
-beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches:true, addEventListener() {}, removeEventListener() {} })));
+beforeEach(() => {
+  showToast.mockClear();
+  vi.stubGlobal('matchMedia', () => ({ matches:true, addEventListener() {}, removeEventListener() {} }));
+});
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('după o trimitere eșuată', () => {
@@ -256,13 +261,17 @@ describe('datele din cont', () => {
   type Om = keyof typeof CONTURI;
   /** Serverul de conturi: cine are deja un loc și ale cui citiri nu mai ajung. */
   function conturi() {
-    const stareConturi = { cuLoc:new Set<Om>(), picate:new Set<Om>(), asteapta:undefined as Promise<void> | undefined };
+    const stareConturi = { cuLoc:new Set<Om>(), picate:new Set<Om>(), refuzate:new Set<Om>(),
+      asteapta:undefined as Promise<void> | undefined, citiri:0 };
     server.use(rpcHandler('google_member', async ({ request }) => {
       const { p_token, p_action } = await request.json() as { p_token: Om; p_action: string };
       if (p_action !== 'read') return HttpResponse.json({});
+      stareConturi.citiri++;
+      // Ce știe serverul se ia la sosirea cererii, ca un răspuns întârziat să fie și vechi.
+      const events = stareConturi.cuLoc.has(p_token) ? [{ edition:7, status:'registered', current:true }] : [];
       await stareConturi.asteapta;
       if (stareConturi.picate.has(p_token)) return HttpResponse.error();
-      const events = stareConturi.cuLoc.has(p_token) ? [{ edition:7, status:'registered', current:true }] : [];
+      if (stareConturi.refuzate.has(p_token)) return HttpResponse.json({ message:'invalid_token' }, { status:400 });
       return HttpResponse.json({ user_id:p_token, goal:'', events, ...CONTURI[p_token] });
     }));
     return stareConturi;
@@ -364,6 +373,80 @@ describe('datele din cont', () => {
     await reincearca(pagina);
     expect(identitate(pagina())).toEqual(NIMIC);
     expect(camp(pagina(), 'telefon').value).toBe('069123456');
+  });
+
+  const DECONECTAT = 'Te-am deconectat, scrie din nou datele.';
+
+  it.each([['formularul din pagină', pagina], ['fereastră', fereastra]])('%s: sesiunea refuzată la reîncercare: datele contului pleacă cu o explicație', async (_nume, loc) => {
+    const stareServer = await cuAna();
+    if (loc === fereastra) deschideSauInchide();
+    await waitFor(() => expect(identitate(loc())).toEqual(ANA));
+    scrie(loc(), 'prenume', 'Anișoara');
+    scrieRestul(loc());
+    expect(screen.queryByText(DECONECTAT)).toBeNull();
+    formResponse({ networkError:true });
+    trimite(loc());
+    stareServer.refuzate.add('ana');
+    await reincearca(loc);
+
+    expect(await within(loc()).findByText(DECONECTAT)).toBeTruthy();
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('error', DECONECTAT));
+    expect(showToast.mock.calls.filter(([, text]) => text === DECONECTAT)).toHaveLength(1);
+    expect(identitate(loc())).toEqual(['Anișoara', '', '']);
+    expect(camp(loc(), 'telefon').value).toBe('069123456');
+    expect(dataScrisa(loc()).value).toBe('15.05.1994');
+
+    // Intrat din nou, explicația nu mai are ce spune.
+    stareServer.refuzate.clear();
+    conecteaza('ana');
+    await waitFor(() => expect(identitate(loc())).toEqual(['Anișoara', 'Veche', 'ana@example.com']));
+    expect(screen.queryByText(DECONECTAT)).toBeNull();
+  });
+
+  it('deconectare fără nimic din cont în formular: nicio explicație', async () => {
+    await cuAna();
+    for (const [nume, value] of [['prenume', 'Maria'], ['nume', 'Rusu'], ['email', 'maria@example.com']]) scrie(pagina(), nume, value);
+    await act(() => signOutGoogle());
+    expect(identitate(pagina())).toEqual(['Maria', 'Rusu', 'maria@example.com']);
+    expect(screen.queryByText(DECONECTAT)).toBeNull();
+  });
+
+  it('o citire veche care răspunde târziu nu ascunde „Ai deja o înscriere” și nu umple câmpurile', async () => {
+    const stareServer = conturi();
+    const veche = deferred<void>();
+    stareServer.asteapta = veche.promise;
+    saveGoogleMember({ token:'ana', user_id:'ana' });
+    randeaza();
+    await waitFor(() => expect(stareServer.citiri).toBe(1));
+
+    // Locul se ia între timp, iar fereastra citește din nou și primește răspuns prima.
+    stareServer.asteapta = undefined;
+    stareServer.cuLoc.add('ana');
+    deschideSauInchide();
+    await areLoc(fereastra);
+    await areLoc(pagina);
+
+    veche.resolve();
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    for (const loc of [pagina(), fereastra()]) {
+      expect(within(loc).queryByText(/Ai deja o înscriere la acest eveniment/)).not.toBeNull();
+      expect(identitate(loc)).toEqual(NIMIC);
+    }
+  });
+
+  it('fereastra închisă înaintea răspunsului ei nu aruncă citirea paginii', async () => {
+    const stareServer = conturi();
+    const prima = deferred<void>();
+    stareServer.asteapta = prima.promise;
+    saveGoogleMember({ token:'ana', user_id:'ana' });
+    randeaza();
+    await waitFor(() => expect(stareServer.citiri).toBe(1));
+    stareServer.asteapta = new Promise(() => {});
+    deschideSauInchide();
+    await waitFor(() => expect(stareServer.citiri).toBe(2));
+    deschideSauInchide();
+    prima.resolve();
+    await completata();
   });
 
   it('contul sosit târziu nu acoperă o valoare pusă fără eveniment', async () => {
