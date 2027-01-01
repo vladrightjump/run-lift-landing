@@ -595,6 +595,60 @@ describe('anunțul anulării din admin (sala_06, R13)', () => {
     ]);
   });
 
+  // Botul preia prima comandă; apoi vine opusa, iar apoi din nou prima, care
+  // șterge opusa încă nepreluată. Tace numai dacă grupul știe sigur starea zilei.
+  const bot = (sql: string, ...args: unknown[]) => caRol(db, 'service_role', () => db.query(sql, args));
+  const preia = async () => (await bot('select id from public.bot_claim_actions(1)')) as { rows: { id: string }[] };
+  const incheie = (id: string, ok: boolean, rezultat: string) =>
+    bot('select public.bot_finish_action($1, $2, $3)', id, ok, rezultat);
+
+  const URMARI: {
+    cum: string;
+    inainte?: (id: string) => Promise<unknown>;
+    dupa?: (id: string) => Promise<unknown>;
+    prima: string;
+    seAdauga: boolean;
+  }[] = [
+    { cum: 'preluată și neîncheiată', prima: 'pending', seAdauga: true },
+    {
+      cum: 'expirată ca „neconfirmat"',
+      inainte: async () => {
+        await db.query(`update public.bot_actions set claimed_at = now() - interval '6 minutes'`);
+        await preia();
+      },
+      prima: 'failed',
+      seAdauga: true,
+    },
+    { cum: 'eșuată', inainte: (id) => incheie(id, false, 'send failed'), prima: 'failed', seAdauga: true },
+    // Rezultatele sunt cele din `queuedNotice` (bot/src/lib/day-actions.ts).
+    {
+      cum: 'sărită ca „depășită"',
+      dupa: (id) => incheie(id, true, 'depășită: starea s-a schimbat între timp'),
+      prima: 'done',
+      seAdauga: true,
+    },
+    { cum: 'anunțată', inainte: (id) => incheie(id, true, 'anunțat'), prima: 'done', seAdauga: false },
+  ];
+
+  describe.each([
+    { intai: true, pornire: 'scheduled', actiune: 'cancel_session' },
+    { intai: false, pornire: 'cancelled', actiune: 'reactivate_session' },
+  ])('$actiune, opusa ei, apoi iar $actiune', ({ intai, pornire, actiune }) => {
+    it.each(URMARI)('prima $cum', async ({ inainte, dupa, prima, seAdauga }) => {
+      await cuSondaj('2026-10-08', pornire);
+      await cheama('admin_sala_seteaza_antrenament', ADMIN_TOKEN, '2026-10-08', intai);
+      const { id } = (await preia()).rows[0];
+      await inainte?.(id);
+      await cheama('admin_sala_seteaza_antrenament', ADMIN_TOKEN, '2026-10-08', !intai);
+      await dupa?.(id);
+      await cheama('admin_sala_seteaza_antrenament', ADMIN_TOKEN, '2026-10-08', intai);
+      expect((await coada()).map((c) => [c.action, c.status])).toEqual([
+        [actiune, prima],
+        ...(seAdauga ? [[actiune, 'pending']] : []),
+      ]);
+    });
+  });
+
   it('motivul trimis pe nume (p_motiv), ca din adminul nou, ajunge în anunț', async () => {
     await cuSondaj('2026-10-08');
     await caRol(db, 'anon', () =>

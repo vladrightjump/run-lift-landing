@@ -5,10 +5,16 @@
 -- cu `claimed_at` completat, deci era șters și el: comanda nouă nu se mai scria,
 -- iar grupul rămânea cu anunțul vechi. Acum se șterge numai un rând nepreluat.
 --
+-- Perechea anulată reciproc tace numai când grupul știe sigur starea zilei. Dacă
+-- ultima comandă rămasă pentru zi e preluată și neîncheiată, eșuată sau sărită
+-- ca „depășită", comanda nouă intră totuși în coadă. Acceptat: grupul poate
+-- primi un anunț de reactivare pentru o anulare pe care botul tocmai a sărit-o.
+--
 -- Doar `create or replace`, cu aceeași semnătură: drepturile rămân. Restul
 -- corpului e cel din `supabase-migration-sala-ziua-din-telegram.sql`. Cere
 -- coloana `claimed_at` din `supabase-migration-bot-siguranta.sql`. Se poate rula
--- de mai multe ori. Botul nu se schimbă.
+-- de mai multe ori. Botul nu se schimbă, dar funcția citește începutul
+-- rezultatului său, „depășită".
 --
 -- Se aplică prin MCP `apply_migration` ca `sala_comanda_preluata`.
 --
@@ -60,15 +66,33 @@ begin
   -- altfel nimeni n-a votat și n-are pe cine pomeni.
   if v_schimbat and v_sondaj is not null then
     -- O anulare urmată de reactivare (sau invers) înainte ca botul să preia
-    -- prima comandă se anulează reciproc: grupul n-a aflat încă de ea, deci nu
-    -- află de niciuna. O comandă preluată (`claimed_at`) poate fi deja în grup,
-    -- deci rămâne, iar cea opusă intră în coadă.
+    -- prima comandă se anulează reciproc. O comandă preluată (`claimed_at`) poate
+    -- fi deja în grup, deci rămâne.
     delete from public.bot_actions
      where status = 'pending'
        and claimed_at is null
        and action = case when p_anulat then 'reactivate_session' else 'cancel_session' end
        and payload ->> 'data' = p_data::text;
-    if not found then
+    -- Tăcem numai dacă grupul știe sigur starea zilei. Comanda nouă intră în
+    -- coadă și după ștergere, când ultima rămasă pentru zi e preluată și
+    -- neîncheiată, eșuată sau sărită ca „depășită" (`queuedNotice` din bot o
+    -- încheie `done`, fără să fi anunțat). Un mesaj repetat e mai bun decât unul
+    -- lipsă: grupul poate primi o reactivare pentru o anulare pe care botul
+    -- tocmai a sărit-o.
+    if not found or exists (
+      select 1
+        from (
+          select b.status, b.claimed_at, b.result
+            from public.bot_actions b
+           where b.action in ('cancel_session', 'reactivate_session')
+             and b.payload ->> 'data' = p_data::text
+           order by b.created_at desc
+           limit 1
+        ) u
+       where (u.status = 'pending' and u.claimed_at is not null)
+          or u.status = 'failed'
+          or u.result like 'depășită%'
+    ) then
       insert into public.bot_actions (action, payload)
       values (
         case when p_anulat then 'cancel_session' else 'reactivate_session' end,
