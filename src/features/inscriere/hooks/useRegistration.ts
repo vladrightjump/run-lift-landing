@@ -9,8 +9,8 @@ import { submitRegistration, submitWaitlist, isDuplicateError, isWaitlistFullErr
 import { isTimeoutError, isAbortError, isNetworkOrCspError, SubmitHttpError } from '../../../shared/lib/errors';
 import type { AntiBot, PublicStats } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { useAntiBot, antiBotErrorMessage, ANTIBOT_MESSAGES } from '../lib/antiBot';
-import { isTurnstileError } from '../../../shared/lib/turnstile';
+import { useAntiBot, ANTIBOT_MESSAGES } from '../lib/antiBot';
+import { isTurnstileError, TurnstileError } from '../../../shared/lib/turnstile';
 import {
   validate,
   errorMessage,
@@ -35,6 +35,8 @@ const delay = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 const TEXT_EMAIL_DUBLAT = 'Există deja o înscriere cu acest email.';
 const TEXT_DEJA_PE_LISTA = 'Ești deja pe lista de așteptare cu acest email.';
 const TEXT_INSCRIERI_INCHISE = 'Înscrierile s-au închis.';
+export const TEXT_FARA_LEGATURA =
+  'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
 
 /**
  * O trimitere refuzată, nu una care n-a ajuns: textul ei stă și pe ecranul care rămâne,
@@ -43,6 +45,17 @@ const TEXT_INSCRIERI_INCHISE = 'Înscrierile s-au închis.';
 export type Refuz = { mesaj: string; fel: 'email' | 'inchis' | 'antibot' };
 type Esec = Refuz | { mesaj: string; fel?: undefined };
 
+/** Verificarea oprită în browser. Fără internet sau fără răspuns la timp nu e vina unui blocant. */
+const esecVerificare = (err: unknown): Esec => {
+  const cauza = err instanceof TurnstileError ? err.cauza : 'provocare';
+  if (!navigator.onLine || cauza === 'fara-raspuns') return { mesaj: TEXT_FARA_LEGATURA };
+  return { mesaj: cauza === 'refuzat' ? ANTIBOT_MESSAGES.captchaBlocked : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' };
+};
+
+/** Dovezi refuzate de server. Capcana completată rămâne așa până la reîncărcare; restul se reia cu alt token. */
+const esecRespins = (hp: string): Esec =>
+  ({ mesaj: hp.trim() ? ANTIBOT_MESSAGES.captcha : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' });
+
 /**
  * Ce se spune pentru un submit eșuat. Stă aici, nu inline în `catch`, fiindcă sunt
  * DOUĂ căi care pot pica din aceleași motive — înscrierea normală și comutarea
@@ -50,7 +63,7 @@ type Esec = Refuz | { mesaj: string; fel?: undefined };
  * rămas în urmă și dădea „Înscrierea nu a putut fi trimisă" pentru un captcha
  * blocat.
  */
-const esecPentru = (err: unknown): Esec =>
+const esecPentru = (err: unknown, hp: string): Esec =>
   isTimeoutError(err)
     ? { mesaj: 'Serverul răspunde greu. Încearcă din nou.' }
     : isAlreadyOnWaitlistError(err)
@@ -60,9 +73,9 @@ const esecPentru = (err: unknown): Esec =>
     : isRegistrationClosedError(err)
     ? { mesaj: TEXT_INSCRIERI_INCHISE, fel: 'inchis' }
     : isTurnstileError(err)
-    ? { mesaj: antiBotErrorMessage(err), fel: 'antibot' }
+    ? esecVerificare(err)
     : isBotRejectedError(err)
-    ? { mesaj: ANTIBOT_MESSAGES.captcha, fel: 'antibot' }
+    ? esecRespins(hp)
     : isNetworkOrCspError(err)
     ? { mesaj: 'Conexiune blocată sau indisponibilă. Reîncearcă.' }
     : { mesaj: 'Înscrierea nu a putut fi trimisă.' };
@@ -297,7 +310,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     } catch (err) {
       await enforceMin();
       logClientError('antibot:registration', err);
-      finishError({ mesaj: antiBotErrorMessage(err), fel: 'antibot' });
+      finishError(esecVerificare(err));
       return;
     }
 
@@ -321,7 +334,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       // Serverul a închis înscrierile (termen trecut sau eveniment nepublicat) —
       // clientul putea avea ceasul în urmă. Nu e o eroare de raportat.
       if (isRegistrationClosedError(err)) {
-        finishError(esecPentru(err));
+        finishError(esecPentru(err, proofs.hp));
         return;
       }
       // Locurile s-au ocupat între timp (numărătoarea din client era stale): serverul
@@ -349,14 +362,14 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
           // token NOU (cel dintâi s-a consumat), deci poate pica din exact
           // aceleași motive anti-bot — iar un mesaj generic ar trimite omul să
           // reîncerce la nesfârșit în loc să-i spună să oprească blocantul.
-          finishError(esecPentru(wlErr));
+          finishError(esecPentru(wlErr, proofs.hp));
           return;
         }
       }
       logClientError(asWaitlist ? 'waitlist' : 'registration', err, {
         status: err instanceof SubmitHttpError ? err.status : undefined,
       });
-      finishError(esecPentru(err));
+      finishError(esecPentru(err, proofs.hp));
     }
   };
 

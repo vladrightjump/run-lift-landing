@@ -90,6 +90,15 @@ for (const ecran of ECRANE) {
         await trimite(loc);
         await asteaptaFocusVazut(campuri(loc).acord);
       });
+
+      test(`${intrare.nume}: după un refuz, panoul e întreg pe ecran`, async ({ page, network }) => {
+        await deschide(page, network, intrare.url);
+        network.use(submitFormResponse({ status: 403, body: { error: 'captcha_failed' } }));
+        const loc = await intrare.formular(page);
+        await completeaza(loc);
+        await trimite(loc);
+        await expect(loc.locator('[data-css*="e3-reg-panel-err"]')).toBeInViewport({ ratio: 1 });
+      });
     }
 
     test('după o trimitere eșuată, fereastra și pagina țin tot ce s-a scris', async ({ page, network }) => {

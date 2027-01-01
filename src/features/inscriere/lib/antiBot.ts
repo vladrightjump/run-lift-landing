@@ -22,6 +22,8 @@ export const HONEYPOT_NAME = 'website';
 
 export const ANTIBOT_MESSAGES = {
   captcha: 'Verificarea anti-bot nu a trecut. Reîncarcă pagina și încearcă din nou.',
+  /** Când o nouă încercare ia alt token și păstrează ce e scris în formular. */
+  captchaRetry: 'Verificarea anti-bot nu a trecut. Încearcă din nou.',
   captchaBlocked:
     'Verificarea anti-bot nu s-a putut încărca. Dezactivează blocantul de reclame și încearcă din nou.',
 } as const;

@@ -1,6 +1,6 @@
 import shared3 from '../../../shared/ui/PublicControls.module.css';
 import styles from './registrationStates.module.css';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { downloadEventIcs, shareSignup } from '../../../shared/lib/calendar';
 import type { EventConfig } from '../../../shared/content/eventConfig';
@@ -8,7 +8,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Checkbox } from '../../../shared/ui/Field';
 import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
-import type { Refuz } from '../hooks/useRegistration';
+import { TEXT_FARA_LEGATURA, type Refuz } from '../hooks/useRegistration';
 
 /**
  * Bucățile pe care le randează AMÂNDOUĂ suprafețele de înscriere: secțiunea 03
@@ -29,8 +29,6 @@ import type { Refuz } from '../hooks/useRegistration';
 
 export const TEXT_INCARCARE = 'Se trimite înscrierea…';
 const TEXT_EROARE_TITLU = 'Ceva n-a mers';
-const TEXT_EROARE_MESAJ =
-  'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
 export const TEXT_SUCCES_ASTEPTARE =
   'Toate locurile sunt ocupate momentan. Te contactăm pe email sau telefon imediat ce se eliberează un loc, în ordinea înscrierii.';
 const TEXT_ACORD =
@@ -122,17 +120,25 @@ const PANOU: Record<Stare, { clasa?: string; css: string; semn?: ReactNode }> = 
 };
 
 /** Semnul, titlul și explicația unei stări; acțiunile ei vin ca `children`. */
-export const PanouStare = ({ stare, titlu, mesaj, compact = false, children }: {
+export const PanouStare = ({ stare, titlu, mesaj, compact = false, inVedere = false, children }: {
   stare: Stare;
   titlu: ReactNode;
   mesaj?: ReactNode;
   /** Mai strâns, pe pagina `/inscriere` și în fereastra ei. */
   compact?: boolean;
+  /** Pentru un refuz, în formularul care a trimis; celălalt nu mișcă pagina. */
+  inVedere?: boolean;
   children?: ReactNode;
 }) => {
   const { clasa, css, semn } = PANOU[stare];
+  const panou = useRef<HTMLDivElement>(null);
+  // Formularul era mai înalt decât panoul: de unde s-a apăsat, motivul poate rămâne deasupra ecranului.
+  useEffect(() => {
+    if (inVedere) panou.current?.scrollIntoView?.({ block: 'center' });
+  }, [inVedere]);
   return (
     <Card
+      ref={panou}
       highlighted={stare === 'reusit'}
       className={[styles.panou, compact && styles.compact, clasa].filter(Boolean).join(' ')}
       data-css={`e3-reg-panel${compact ? ' e3-reg-panel-compact' : ''}${css}`}
@@ -181,13 +187,14 @@ export const LinkContact = ({ size, className }: { size?: 'small'; className?: s
  * Un refuz spune motivul lui pe ecranul care rămâne, nu doar în toast, și nu cere
  * aceeași trimitere dacă ar fi refuzată la fel.
  */
-export const PanouEsec = ({ refuz, onRevino, compact, className }: {
+export const PanouEsec = ({ refuz, onRevino, inVedere, compact, className }: {
   refuz?: Refuz;
   onRevino: () => void;
+  inVedere: boolean;
   compact?: boolean;
   className?: string;
 }) => (
-  <PanouStare stare="esuat" compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuz?.mesaj ?? TEXT_EROARE_MESAJ}>
+  <PanouStare stare="esuat" inVedere={inVedere} compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuz?.mesaj ?? TEXT_FARA_LEGATURA}>
     {refuz?.fel === 'inchis' ? (
       <LinkContact size="small" className={className} />
     ) : (

@@ -146,7 +146,7 @@ export const RegistrationSection = ({ reg: comun, stats, num = '03' }: Props) =>
 
             {/* Închis (eveniment trecut / înscrieri închise / totul plin) */}
             {closedReason && (
-              <PanouStare stare="inchis" {...textInchis(closedReason)}>
+              <PanouStare stare="inchis" inVedere={closedReason === 'full' && reg.trimisDin === reg.din} {...textInchis(closedReason)}>
                 <LinkContact />
               </PanouStare>
             )}
@@ -170,7 +170,7 @@ export const RegistrationSection = ({ reg: comun, stats, num = '03' }: Props) =>
             )}
 
             {phase === 'error' && (
-              <PanouEsec refuz={reg.refuz} onRevino={reiaFormularul} className={styles.actiune} />
+              <PanouEsec refuz={reg.refuz} onRevino={reiaFormularul} inVedere={reg.trimisDin === reg.din} className={styles.actiune} />
             )}
           </div>
         </div>

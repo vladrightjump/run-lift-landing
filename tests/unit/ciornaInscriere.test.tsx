@@ -403,6 +403,25 @@ describe('datele din cont', () => {
     expect(screen.queryByText(DECONECTAT)).toBeNull();
   });
 
+  it('explicația pleacă după ce omul scrie în câmpurile golite și nu mai revine', async () => {
+    await cuAna();
+    deschideSauInchide();
+    scrie(pagina(), 'prenume', 'Anișoara');
+    await act(() => signOutGoogle());
+    const explicatii = () => screen.queryAllByText(DECONECTAT);
+    expect(explicatii()).toHaveLength(2);
+
+    // Un câmp rămas al omului nu ține loc de cele golite.
+    scrie(pagina(), 'prenume', 'Ana');
+    scrie(pagina(), 'nume', 'Rusu');
+    expect(explicatii()).toHaveLength(2);
+    scrie(fereastra(), 'email', 'a');
+    expect(explicatii()).toHaveLength(0);
+    scrie(fereastra(), 'email', '');
+    expect(explicatii()).toHaveLength(0);
+    expect(showToast.mock.calls.filter(([, text]) => text === DECONECTAT)).toHaveLength(1);
+  });
+
   it('deconectare fără nimic din cont în formular: nicio explicație', async () => {
     await cuAna();
     for (const [nume, value] of [['prenume', 'Maria'], ['nume', 'Rusu'], ['email', 'maria@example.com']]) scrie(pagina(), nume, value);
@@ -432,6 +451,27 @@ describe('datele din cont', () => {
       expect(within(loc).queryByText(/Ai deja o înscriere la acest eveniment/)).not.toBeNull();
       expect(identitate(loc)).toEqual(NIMIC);
     }
+  });
+
+  it('o citire mai nouă care pică nu aruncă una veche care a reușit', async () => {
+    const stareServer = conturi();
+    const veche = deferred<void>();
+    stareServer.asteapta = veche.promise;
+    saveGoogleMember({ token:'ana', user_id:'ana' });
+    randeaza();
+    await waitFor(() => expect(stareServer.citiri).toBe(1));
+
+    // Fereastra citește din nou, iar citirea ei pică prima.
+    stareServer.asteapta = undefined;
+    stareServer.picate.add('ana');
+    deschideSauInchide();
+    await waitFor(() => expect(stareServer.citiri).toBe(2));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+
+    stareServer.picate.clear();
+    veche.resolve();
+    await completata();
+    expect(identitate(fereastra())).toEqual(ANA);
   });
 
   it('fereastra închisă înaintea răspunsului ei nu aruncă citirea paginii', async () => {

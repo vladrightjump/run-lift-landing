@@ -347,7 +347,7 @@ const CAPTCHA_RESPINS = 'Verificarea anti-bot nu a trecut. Reîncarcă pagina ș
 const termenTrecut = () => db.query(`update runlift.app_config set value = '2020-01-01T00:00:00Z' where key = 'registration_deadline'`);
 const nepublicat = () => db.query('delete from runlift.event_config');
 const blocat = async () => {
-  antiBot.collect.mockRejectedValue(new TurnstileError('api.js nu s-a putut încărca'));
+  antiBot.collect.mockRejectedValue(new TurnstileError('api.js nu s-a putut încărca', 'refuzat'));
 };
 /** Serverul adevărat respinge capcana completată. */
 const respins = async () => {
@@ -393,10 +393,10 @@ describe.each([
     await citeste(text, 'Încearcă din nou');
   });
 
-  it('verificarea blocată la mutarea pe lista de așteptare spune același lucru', async () => {
+  it('verificarea picată la mutarea pe lista de așteptare spune același lucru', async () => {
     await reseteaza(db, { locuri: 1 });
     await scrieRand('registrations', 'ion@example.com');
-    antiBot.collect.mockImplementationOnce(DOVEZI_BUNE).mockRejectedValue(new TurnstileError('challenge eșuat'));
+    antiBot.collect.mockImplementationOnce(DOVEZI_BUNE).mockRejectedValue(new TurnstileError('api.js nu s-a putut încărca', 'refuzat'));
     randeazaEcran(Suprafata, 1, 0);
 
     completeazaSiTrimite('Trimite înscrierea');

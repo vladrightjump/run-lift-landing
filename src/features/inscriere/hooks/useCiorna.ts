@@ -28,43 +28,50 @@ export const TEXT_DECONECTAT = 'Te-am deconectat, scrie din nou datele.';
 
 const DATE_DIN_CONT = ['nume', 'prenume', 'email'] as const;
 
-/** `deconectat`: odată cu sesiunea au plecat din formular date pe care omul nu le scrisese el. */
-type Stare = { scris: Ciorna; cont?: Cont; deconectat?: boolean };
+/** `golite`: câmpurile golite odată cu sesiunea, în care omul n-a scris încă. */
+type Stare = { scris: Ciorna; cont?: Cont; golite?: (typeof DATE_DIN_CONT)[number][] };
 
-const faraSesiune = ({ scris, cont, deconectat }: Stare): Stare => ({
+const faraSesiune = ({ scris }: Stare, cont: Cont): Stare => ({
   scris,
-  deconectat: deconectat || (!!cont && !cont.areLoc && DATE_DIN_CONT.some((n) => !!cont.date[n] && scris[n] === undefined)),
+  golite: cont.areLoc ? [] : DATE_DIN_CONT.filter((n) => !!cont.date[n] && scris[n] === undefined),
 });
 
 export const useCiorna = () => {
-  const [{ scris, cont, deconectat }, setStare] = useState<Stare>({ scris: {} });
-  /** Numerele citirilor contului: ultima pornită și ultima care a răspuns. */
-  const citiri = useRef({ pornita: 0, raspunsa: 0 });
+  const [{ scris, cont, golite }, setStare] = useState<Stare>({ scris: {} });
+  /** Cine e conectat și numerele citirilor contului: ultima pornită și ultima reușită. */
+  const citiri = useRef({ cine: null as string | null, pornita: 0, reusita: 0 });
 
   const pune = <K extends keyof Ciorna>(nume: K, valoare: Ciorna[K]) =>
-    setStare((prev) => ({ ...prev, scris: { ...prev.scris, [nume]: valoare } }));
+    setStare((prev) => ({
+      ...prev,
+      scris: { ...prev.scris, [nume]: valoare },
+      golite: valoare ? prev.golite?.filter((n) => n !== nume) : prev.golite,
+    }));
 
   /** Cine e conectat acum: datele altui cont sau de dinaintea deconectării se uită pe loc. */
   const urmeazaContul = useCallback(
-    (id: string | null) =>
+    (id: string | null) => {
+      citiri.current.cine = id;
       setStare((prev) => {
-        if (id === null) return prev.cont ? faraSesiune(prev) : prev;
+        if (id === null) return prev.cont ? faraSesiune(prev, prev.cont) : prev;
         if (prev.cont?.id === id) return prev;
         return { scris: prev.scris };
-      }),
+      });
+    },
     []
   );
 
   /**
-   * Se cheamă înaintea unei citiri a contului și întoarce locul ei de răspuns (gol la eșec).
-   * Pagina și fereastra citesc fiecare, deci un răspuns nu mai contează după unul mai nou.
+   * Se cheamă înaintea unei citiri a contului și întoarce locul ei de răspuns; o citire picată
+   * nu răspunde. Pagina și fereastra citesc fiecare, deci un răspuns nu contează dacă unul mai
+   * nou a reușit sau dacă între timp e conectat altcineva.
    */
   const citireNoua = useCallback(() => {
     const aMea = ++citiri.current.pornita;
-    return (citit?: Cont) => {
-      if (aMea < citiri.current.raspunsa) return;
-      citiri.current.raspunsa = aMea;
-      if (citit) setStare((prev) => ({ scris: prev.scris, cont: citit }));
+    return (citit: Cont) => {
+      if (citit.id !== citiri.current.cine || aMea < citiri.current.reusita) return;
+      citiri.current.reusita = aMea;
+      setStare((prev) => ({ scris: prev.scris, cont: citit }));
     };
   }, []);
 
@@ -74,5 +81,5 @@ export const useCiorna = () => {
 
   const goleste = () => setStare({ scris: {} });
 
-  return { ciorna, scris, contAreLoc, contEmail: cont?.date.email ?? '', deconectat: !!deconectat, pune, citireNoua, urmeazaContul, goleste };
+  return { ciorna, scris, contAreLoc, contEmail: cont?.date.email ?? '', deconectat: !!golite?.length, pune, citireNoua, urmeazaContul, goleste };
 };

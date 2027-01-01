@@ -49,4 +49,47 @@ describe('datele din cont, cu cod pe email', () => {
     expect(screen.getByText('Te-am deconectat, scrie din nou datele.')).toBeTruthy();
     expect(document.querySelector('input[name="account"][value="create"]')).toHaveProperty('checked', true);
   });
+
+  /** Citirile contului stau până sunt lăsate să răspundă, în ordinea cerută de test. */
+  function citiriTinute() {
+    const citiri: ((picata?: boolean) => void)[] = [];
+    server.use(rpcHandler('member_portal', async ({ request }) => {
+      const om = request.headers.get('Authorization')!.replace('Bearer ', '') as Om;
+      const picata = await new Promise<boolean | undefined>((raspunde) => citiri.push(raspunde));
+      if (picata) return HttpResponse.error();
+      const [first_name, last_name] = CONTURI[om];
+      return HttpResponse.json({ user_id:om, first_name, last_name, email:`${om}@example.com`, goal:'', events:[] });
+    }));
+    const raspunde = async (i: number, picata?: boolean) => {
+      citiri[i](picata);
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+    };
+    return { citiri, raspunde };
+  }
+
+  it('o citire mai nouă care pică nu aruncă una veche care a reușit', async () => {
+    const { citiri, raspunde } = citiriTinute();
+    conecteaza('ana');
+    render(<Formular />);
+    await waitFor(() => expect(citiri).toHaveLength(1));
+    act(() => conecteaza('ana'));
+    await waitFor(() => expect(citiri).toHaveLength(2));
+
+    await raspunde(1, true);
+    await raspunde(0);
+    expect(identitate()).toEqual(['Ana', 'Veche', 'ana@example.com']);
+  });
+
+  it('citirea contului de dinainte, sosită târziu, nu-l aduce înapoi', async () => {
+    const { citiri, raspunde } = citiriTinute();
+    conecteaza('ana');
+    render(<Formular />);
+    await waitFor(() => expect(citiri).toHaveLength(1));
+    act(() => conecteaza('bogdan'));
+    await waitFor(() => expect(citiri).toHaveLength(2));
+
+    await raspunde(1, true);
+    await raspunde(0);
+    expect(identitate()).toEqual(['', '', '']);
+  });
 });

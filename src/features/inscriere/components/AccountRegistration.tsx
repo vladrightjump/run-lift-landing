@@ -32,7 +32,7 @@ function AccountOptIn({ reg: { ciorna, scrie, contAreLoc, citireNoua, urmeazaCon
       // Cine are deja un loc completează acum pentru altcineva, deci datele lui nu se arată.
       const areLoc = account.events?.some((e) => e.current !== false && e.status !== 'withdrawn') ?? false;
       raspunde({ id:member, areLoc, date:dinCont(account) });
-    }).catch(() => { if (active) raspunde(); });
+    }).catch(() => {});
     return () => { active = false; };
   },[member,citireNoua]);
   if (member && contAreLoc) return <p className={styles.choice}>Ai deja o înscriere la acest eveniment, o vezi în <a href="/cont">contul tău</a>. Aici poți înscrie pe altcineva.</p>;
@@ -50,8 +50,9 @@ function EmailCodeChoice({ reg: { ciorna, scrie, contEmail, citireNoua, urmeazaC
   const cuCont = useCampNecontrolat('checked', ales === 'create');
   const faraCont = useCampNecontrolat('checked', ales === 'guest');
   useEffect(() => {
-    // Doar ultima citire contează: între timp altă filă poate schimba omul conectat.
+    // Doar ultima aflare a sesiunii contează: între timp altă filă poate schimba omul conectat.
     let rand = 0;
+    let montat = true;
     async function start() {
       const alMeu = ++rand;
       let id: string | null = null;
@@ -67,14 +68,14 @@ function EmailCodeChoice({ reg: { ciorna, scrie, contEmail, citireNoua, urmeazaC
       if (!id) return;
       const raspunde = citireNoua();
       const member = await readMember(id).catch(() => undefined);
-      if (alMeu !== rand) return;
-      raspunde(member && { id, areLoc:false, date:dinCont(member) });
+      // O citire pornită între timp poate pica, deci ordinea o judecă ciorna, nu `rand`.
+      if (montat && member) raspunde({ id, areLoc:false, date:dinCont(member) });
     }
     const citeste = () => void start().catch(() => {});
     const dinAltaFila = (e: StorageEvent) => { if (!e.key || e.key === CHEIE_SESIUNE) citeste(); };
     window.addEventListener('storage', dinAltaFila);
     citeste();
-    return () => { rand++; window.removeEventListener('storage', dinAltaFila); };
+    return () => { rand++; montat = false; window.removeEventListener('storage', dinAltaFila); };
   },[citireNoua,urmeazaContul]);
   return contEmail ? <p className={styles.choice}>Înscrierile cu {contEmail} apar în <a href="/cont">contul tău</a>.</p>
     : <fieldset className={styles.choice}>
