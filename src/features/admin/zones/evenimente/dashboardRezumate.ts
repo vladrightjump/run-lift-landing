@@ -85,8 +85,16 @@ const STARE_TEXT: Record<StareCelula, string> = {
  * `admin_events` e un jurnal de audit și primește și tipuri pe care feed-ul nu
  * le arată (`admin_delete`, `config_publish` — lucruri făcute chiar de cel care
  * se uită la feed). Aici rămân doar cele întâmplate FĂRĂ el: cineva a renunțat,
- * cineva a fost promovat automat, s-a deschis o ediție.
+ * cineva a fost promovat automat, a ieșit din așteptare fiindcă avea loc ori s-a
+ * întors după o corectură de email, s-a deschis o ediție.
  */
-const TIPURI_ACTIVITATE = ['renuntare', 'auto_promote', 'editie_noua'];
+const TIPURI_ACTIVITATE = [
+  'renuntare',
+  'auto_promote',
+  'scos_din_asteptare',
+  'readus_in_asteptare',
+  'nereadus_in_asteptare',
+  'editie_noua',
+];
 
 export const activitateVizibila = (e: AdminEvent): boolean => TIPURI_ACTIVITATE.includes(e.tip);

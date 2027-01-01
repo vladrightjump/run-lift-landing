@@ -246,6 +246,10 @@ describe('ce poate chema cheia publică (rolul anon)', () => {
     'giveaway_curent',
     'giveaway_stare',
     'giveaway_entries_guard',
+    // Numai trigger-ele de pe `registrations`: scot din așteptare pe cine primește sau cedează un loc.
+    'registrations_scoate_din_asteptare',
+    // Trigger pe cele două liste: scrierile în ele merg pe rând.
+    'liste_pe_rand',
   ];
 
   it('inventarul e complet — o funcție nouă nu poate trece neobservată', async () => {

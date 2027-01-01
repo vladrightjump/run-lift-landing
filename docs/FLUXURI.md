@@ -249,7 +249,7 @@ sequenceDiagram
   CF-->>F: ok
   F->>F: validare câmpuri (înlocuiește WITH CHECK din RLS)
   F->>DB: INSERT cu service key (fără `editie`)
-  Note right of DB: triggere BEFORE INSERT:<br/>forteaza_editia_curenta<br/>registrations_guard → registration_closed / event_full / duplicate_email*<br/>event_waitlist_cap → duplicate_email* / waitlist_full<br/>index unic (email, ediție) → 409<br/>* de la migrarea loc_deja_luat (aplicată la 1 ianuarie 2027), vezi MIGRATIONS.md
+  Note right of DB: triggere BEFORE INSERT:<br/>forteaza_editia_curenta<br/>registrations_guard → registration_closed / event_full / duplicate_email*<br/>event_waitlist_cap → duplicate_email* / waitlist_full<br/>index unic (email, ediție) → 409<br/>* de la migrarea loc_deja_luat (aplicată la 1 ianuarie 2027), vezi MIGRATIONS.md. De la o_singura_lista (neaplicată), pe o listă plină cine e deja pe ea primește 409, nu waitlist_full
   DB-->>F: rezultat
   F-->>B: status + corp PostgREST propagate neschimbate
   F--)E: registration → {mode: confirm, id}<br/>launch → {mode: info, email}<br/>(fără await, best-effort)
@@ -364,11 +364,14 @@ flowchart TD
   end
 
   subgraph Loc["Când se eliberează un loc"]
-    DEL["deleted_at setat<br/>(admin șterge / /renunt)"] --> AP["trigger auto_promote_from_waitlist"]
+    DEL["deleted_at setat<br/>(admin șterge / /renunt)"] --> OUT["rândul lui de pe listă, dacă are, e scos<br/>(migrarea o_singura_lista, neaplicată)"]
+    OUT --> AP["trigger auto_promote_from_waitlist"]
     AP --> AP2{"sub capacitate și<br/>cineva pe listă?"}
     AP2 -- da --> AP3["mută primul (FIFO) în registrations<br/>+ admin_events auto_promote"]
     AP3 --> PR["send-email mode=promoted<br/>(șablon bulk_waitlist_promovare)"]
     AP3 --> AL1["alertă operator: promovare"]
+    NOU["cineva primește un loc<br/>(site / admin)"] --> OUT2["rândul lui de pe listă e scos<br/>+ admin_events scos_din_asteptare<br/>(aceeași migrare)"]
+    COR["admin corectează emailul<br/>unei înscrieri"] --> BACK["rândul scos de editarea greșită se întoarce<br/>dacă lista nu e plină și doar așteaptă (nu promovează)<br/>+ admin_events readus / nereadus"]
   end
 
   subgraph Alerte["Alerte către operator — escaladeaza()"]
@@ -379,6 +382,15 @@ flowchart TD
     AL["send-email mode=alert<br/>(o singură dată per ediție+tip+cheie)"]
   end
 ```
+
+Două limite, odată cu migrarea `o_singura_lista` (neaplicată):
+
+- **Locul liber care așteaptă.** Un rând întors după o corectură de email nu promovează pe nimeni.
+  O cedare urcă un singur om, deci locul în plus rămâne până la „Promovează” ori până îl ia o
+  înscriere de pe site, care trece înaintea listei.
+- **Două schimbări de adresă pe aceeași înscriere** arată ca o corectură: rândul vechi de pe listă se
+  întoarce, deși poate e același om. La fel cu o greșeală de scriere corectată, urmată de încă o
+  schimbare de adresă.
 
 - Orarul reminderelor se editează din admin (4.8 → Remindere). Publicarea scrie orarul în
   `app_config.reminder_schedule`, pe care îl citește cron-ul.
@@ -464,7 +476,8 @@ flowchart TB
 
 - Datele (înscrieri, așteptare, jurnal email, activitate) se reîmprospătează periodic:
   `useAdminPolling.ts`. La prima încărcare a activității nu se afișează toast-uri; apoi fiecare
-  `auto_promote` nou aduce un toast.
+  `auto_promote` sau `scos_din_asteptare` nou aduce un toast (nu și o ieșire prin cedarea locului,
+  ca să nu acopere „Anulează” sau anunțul celui care a urcat).
 - **Ediție de arhivă** = orice ediție selectată care nu e cea curentă. Butoanele de scriere se
   ascund, iar serverul refuză oricum (`edition_archived`).
 - Grupurile și taburile: `src/features/admin/navigatie/adminNavigatie.ts`. Nodurile liniei de timp:

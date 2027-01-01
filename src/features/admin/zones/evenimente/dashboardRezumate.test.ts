@@ -76,7 +76,14 @@ describe('motivUndoEsuat — de ce n-a mers reversarea', () => {
 describe('activitateVizibila — ce intră în feed', () => {
   const ev = (tip: string): AdminEvent => ({ tip }) as AdminEvent;
 
-  it.each(['renuntare', 'auto_promote', 'editie_noua'])(
+  it.each([
+    'renuntare',
+    'auto_promote',
+    'scos_din_asteptare',
+    'readus_in_asteptare',
+    'nereadus_in_asteptare',
+    'editie_noua',
+  ])(
     'lasă „%s" să treacă — s-a întâmplat fără organizator',
     (tip) => {
       expect(activitateVizibila(ev(tip))).toBe(true);
