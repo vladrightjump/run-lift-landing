@@ -14,8 +14,8 @@
  *    rulează testele e2e și unde `/_vercel/insights/*` nu există. Scriptul ar
  *    da 404 la fiecare rulare, adică fix motivul pentru care blocurile de
  *    `<script>` au fost scoase din `index.html` în august. Iar parametrul (în
- *    loc de `__VERCEL_ENV__` citit direct) e ca la `redirectCanonic`:
- *    `__VERCEL_ENV__` e un `define` din `vite.config.ts`, iar `vitest.config.ts`
+ *    loc de `BUILD_VERCEL_ENV` citit direct) e ca la `redirectCanonic`:
+ *    `BUILD_VERCEL_ENV` e un `define` din `vite.config.ts`, iar `vitest.config.ts`
  *    e un config separat, fără `define` — un modul care l-ar citi direct ar
  *    arunca `ReferenceError` în testele unitare.
  *

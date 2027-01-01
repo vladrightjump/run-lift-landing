@@ -205,7 +205,7 @@ test.describe('Landing — lista de participanți (din public_stats)', () => {
 /**
  * Poarta de mediu a numărătorii de trafic.
  *
- * `pornesteAnalitice` cere scriptul DOAR când `__VERCEL_ENV__` e 'production'.
+ * `pornesteAnalitice` cere scriptul DOAR când `BUILD_VERCEL_ENV` e 'production'.
  * Aici ștampila e 'development', deci nu trebuie să plece nimic — și contează că
  * rulează pe `dist/`, fiindcă `import.meta.env.PROD` e adevărat exact acolo.
  * Dacă cineva mută poarta pe el, testul pică, în loc să pice producția cu 404 la
@@ -213,7 +213,7 @@ test.describe('Landing — lista de participanți (din public_stats)', () => {
  * august).
  *
  * TEETH DOAR SUB `E2E_PREVIEW=1` — adică sub `npm run verify` și sub CI. Pe
- * dev server (`npm run dev`, ținta implicită) `__VERCEL_ENV__` e 'development'
+ * dev server (`npm run dev`, ținta implicită) `BUILD_VERCEL_ENV` e 'development'
  * orice s-ar întâmpla, deci testul trece vacuu. Verificat prin construirea
  * dist-ului cu `VERCEL_ENV=production`: sub preview pică exact pe cererea
  * `/_vercel/insights/script.js`, pe dev server trece oricum.
