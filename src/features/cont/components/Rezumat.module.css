@@ -1,0 +1,4 @@
+/* Două coloane și pe telefon: litera scade cât să încapă și numele unei luni. */
+.cifre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); margin: var(--space-16) 0 var(--space-20); padding: 0; list-style: none; }
+.cifre strong { display: block; color: var(--color-text); font: var(--display-weight) clamp(var(--fs-5xl), 7vw, var(--fs-8xl))/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.cifre span { display: block; color: var(--color-text-soft); font-size: var(--fs-md); line-height: 1.35; }

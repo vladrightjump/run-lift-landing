@@ -92,6 +92,33 @@ describe('coada botului: preluare și încheiere', () => {
     expect(await stare(id)).toEqual({ status: 'pending', result: null });
   });
 
+  // `processed_at` se mută în trecut, ca o rescriere să se vadă oricât de apropiate ar fi apelurile.
+  const invecheste = (id: string) => db.query(
+    "update public.bot_actions set processed_at = now() - interval '1 hour' where id = $1", [id]);
+  const rand = async (id: string) => (await db.query<{ status: string; result: string | null; processed_at: string }>(
+    'select status, result, processed_at::text from public.bot_actions where id = $1', [id])).rows[0];
+
+  it('o încheiere repetată nu rescrie o comandă încheiată', async () => {
+    const id = await pune('send_message');
+    await preia();
+    await incheie(id, true);
+    await invecheste(id);
+    const inainte = await rand(id);
+    expect(inainte).toMatchObject({ status: 'done', result: 'message sent' });
+    await incheie(id, false);
+    expect(await rand(id)).toEqual(inainte);
+  });
+
+  it('o încheiere întârziată nu face „done" dintr-o comandă „neconfirmat"', async () => {
+    const id = await pune('send_message', "now() - interval '6 minutes'");
+    await preia();
+    await invecheste(id);
+    const inainte = await rand(id);
+    expect(inainte).toMatchObject({ status: 'failed', result: 'neconfirmat' });
+    await incheie(id, true);
+    expect(await rand(id)).toEqual(inainte);
+  });
+
   it('adminul vede comanda preluată tot în așteptare și nu o pune a doua oară', async () => {
     const id = await pune('send_poll');
     await preia();

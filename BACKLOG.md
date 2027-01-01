@@ -50,8 +50,7 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Curățenie gym-app** — după închiderea completă, `public.is_gym_staff()` rămâne apelabilă de
       conturile autentificate (fără efect), iar tabelul `gym_staff` nu mai are rol. De retras
       într-o migrare.
-- [ ] **Teste pentru bot care lipsesc** — modul săptămânal al verificării webhook-ului și garda
-      `status = 'pending'` din `bot_finish_action`.
+- [ ] **Teste pentru bot care lipsesc** — garda `status = 'pending'` din `bot_finish_action`.
 
 ## Conversie (înainte de eveniment)
 - [ ] **FAQ scurt pe pagină** (durată, nivel, preț, vreme, spectatori, parcare) — acordeon, ~30 min.
@@ -109,6 +108,12 @@ Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/featur
 - [ ] **Istoricul mai vechi de 800 de zile** — adminul primește doar ultimele 800 de zile de antrenamente
       (`admin_sala_date`), contul le primește pe toate. Când grupul trece de ele, cifrele din profil rămân în urmă.
 - [ ] **O imagine de distribuit** pentru o realizare, făcută la cererea omului.
+
+## Rezumatul pe perioadă, ce a rămas
+Livrat: cardul iulie–decembrie 2026 și imaginea lui (vezi `docs/features/panou-membru.md`).
+- [ ] **Ediția ianuarie–decembrie 2027**, cu recorduri, dacă vor exista. Realizările pe total au nevoie de altă
+      regulă: acum se numără doar antrenamentele perioadei.
+- [ ] **„Cu cine ai venit cel mai des”**, dacă se găsește o regulă pentru egalități. Cere o migrare și prezențele altora.
 
 ## Obiectivele, ce a rămas
 Livrat: lista din cont, răspunsul organizatorilor și „L-am atins” (vezi `docs/features/panou-membru.md`).

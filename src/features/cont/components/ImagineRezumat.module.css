@@ -1,0 +1,5 @@
+/* Ce rămâne din ecran după titlu, indiciu și butoane, ca ele să nu iasă din el. */
+.cadru { position: relative; display: grid; place-items: center; justify-self: center; height: min(100dvh - 17rem, 38rem); aspect-ratio: 9 / 16; overflow: hidden; border-radius: var(--radius-lg); background: var(--color-text); color: var(--color-surface); font-size: var(--fs-md); text-align: center; }
+.cadru img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.indiciu { text-align: center; }
+.butoane { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10); }
