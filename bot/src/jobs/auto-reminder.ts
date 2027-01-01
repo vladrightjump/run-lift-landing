@@ -96,56 +96,42 @@ async function readDay(day: string) {
   return { order, error: null, session };
 }
 
-// The tick's reads of today that are failing now, one after another.
-let failing: { since: number; last: number } | null = null;
-// Ticks that did not run in between (scheduler switched off) end the run.
+// The tick's reads of today that are failing now, one after another: when the first
+// and the last of them began, and the number of the last. Reads that hang answer
+// out of order, so none of the three ever moves towards the other end.
+let failing: { since: number; last: number; order: number } | null = null;
+// A pause in the tick's reads (scheduler switched off) ends the run.
 const SAME_RUN_MS = 3 * 60_000;
-
-// The minutes of a day at which the tick could not read the training and knew of
-// no reminder to try. The next good read tells whether one was due then.
-let unseen = { day: "", minutes: new Set<string>() };
-
-// The minute at which a reminder was skipped for that reason, answered once.
-export function skippedReminder(
-  day: string,
-  hhmm: string,
-  unread: boolean,
-  today: TodaySession | null,
-  reminded: ReadonlySet<string>,
-): string | null {
-  if (day < unseen.day) return null; // a late tick of the day before
-  if (day > unseen.day) unseen = { day, minutes: new Set() };
-  if (unread) {
-    if (!reminderDue(today, hhmm, reminded)) unseen.minutes.add(hhmm);
-    return null;
-  }
-  const skipped = [...unseen.minutes].find((minute) => minute !== hhmm && reminderDue(today, minute, reminded));
-  // Answered for all of them: a training moved later on is not this read's fault.
-  unseen.minutes.clear();
-  return skipped ?? null;
-}
+let lastBegunAt = 0;
+const failingMinutes = () => failing ? Math.floor(failing.last / 60_000) - Math.floor(failing.since / 60_000) : 0;
 
 // Today's training, for the scheduler's reminder and summary checks (KTD12).
 // A failed read is not "no training": `session` is what was last read for that
 // day, or undefined when nothing was. `unreadMinutes` says for how long the reads
-// have been failing, by the minutes of the ticks (`at`).
+// have been failing.
 export async function todaysSession(
   day: string = todayInTz(),
-  at: number = Date.now(),
 ): Promise<{ session: TodaySession | null | undefined; unread: boolean; unreadMinutes: number }> {
   const started = performance.now();
+  // Timed by when each read begins: not by when it answers, nor by the minute of
+  // a tick that waited before it.
+  const at = Date.now();
+  if (at - lastBegunAt > SAME_RUN_MS) failing = null;
+  lastBegunAt = at;
   const read = await readDay(day);
   if (!read.error) {
-    failing = null;
-    return { session: read.session, unread: false, unreadMinutes: 0 };
+    // An older read that answers late says nothing about the ones that failed after it.
+    if (failing && read.order > failing.order) failing = null;
+    return { session: read.session, unread: false, unreadMinutes: failingMinutes() };
   }
   botFailure("schedule.today_session", "supabase", started, read.error, "failed", { sessionDate: day });
-  let unreadMinutes = 0;
   // A read that began before one that worked does not start a run.
   if (!lastToday || read.order > lastToday.order) {
-    if (!failing || at - failing.last > SAME_RUN_MS) failing = { since: at, last: at };
-    failing.last = at;
-    unreadMinutes = Math.floor(at / 60_000) - Math.floor(failing.since / 60_000);
+    failing = {
+      since: Math.min(failing?.since ?? at, at),
+      last: Math.max(failing?.last ?? at, at),
+      order: Math.max(failing?.order ?? 0, read.order),
+    };
   }
-  return { session: lastToday?.day === day ? lastToday.session : undefined, unread: true, unreadMinutes };
+  return { session: lastToday?.day === day ? lastToday.session : undefined, unread: true, unreadMinutes: failingMinutes() };
 }

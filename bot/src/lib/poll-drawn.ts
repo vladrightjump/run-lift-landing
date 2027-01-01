@@ -22,8 +22,8 @@ const polls = new Map<number, PollState>();
 const stateOf = (messageId: number): PollState => polls.get(messageId) ?? { failed: 0, notBefore: 0, refusals: 0 };
 let edits = 0;
 
-// Taken when the votes are read: a higher number has newer votes, so an older
-// edit accepted late settles nothing newer.
+// Taken before an edit's first read, the training's included: an edit with a higher
+// number read everything after it, so an older one accepted later is redrawn.
 export const nextPollEdit = (): number => ++edits;
 
 export function pollAccepted(messageId: number, edit: number, cancelled: boolean): void {

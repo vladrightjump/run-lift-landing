@@ -28,6 +28,8 @@ let sessionsDown = false;
 let voters = ["Ana"];
 // Următoarea citire a voturilor pentru sondaj rămâne în aer; răspunde cu voturile de atunci.
 let holdTally: Promise<void> | null = null;
+// La fel pentru citirea antrenamentului pentru sondaj.
+let holdSession: Promise<void> | null = null;
 
 globalThis.fetch = async (input, init) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
@@ -53,6 +55,13 @@ globalThis.fetch = async (input, init) => {
       return Response.json([]);
     }
     if (sessionsDown) return Response.json({ message: "down" }, { status: 500 });
+    if (holdSession && url.includes("poll_wording")) {
+      const gate = holdSession;
+      const seen = [{ ...row }];
+      holdSession = null;
+      await gate;
+      return Response.json(seen);
+    }
     return Response.json(url.includes("poll_stale=eq.true") && !row.poll_stale ? [] : [row]);
   }
   if (path === "members") return Response.json([{ id: "m1", bot_dm_enabled: false }]);
@@ -72,7 +81,7 @@ globalThis.fetch = async (input, init) => {
 
 let message = 50;
 beforeEach(() => {
-  Object.assign(row, { status: "scheduled", starts_at: "06:30:00", poll_message_id: ++message, poll_stale: false });
+  Object.assign(row, { status: "scheduled", starts_at: "06:30:00", location: "Parc", poll_message_id: ++message, poll_stale: false });
   edits.length = 0;
   afterVoteSaved = () => {};
   refusal = null;
@@ -80,6 +89,7 @@ beforeEach(() => {
   sessionsDown = false;
   voters = ["Ana"];
   holdTally = null;
+  holdSession = null;
 });
 
 const vote = () => handleUpdate({
@@ -258,5 +268,26 @@ for (const [name, newer] of [["refuzată", 500], ["primită", 0]] as const) {
     assert.doesNotMatch(edits.at(-1)!.text, /Barbu/);
     await redrawStalePolls();
     assert.match(edits.at(-1)!.text, /Barbu/);
+  });
+}
+
+for (const [path, edit, change, shown] of [
+  ["un vot", () => vote(), { starts_at: "07:15:00" }, /07:15/],
+  ["o redesenare", () => redraw(), { location: "Stadion" }, /Stadion/],
+] as const) {
+  test(`${path} care a citit antrenamentul înainte de mutare nu lasă ora sau locul vechi în sondaj`, async () => {
+    let release!: () => void;
+    holdSession = new Promise((resolve) => { release = resolve; });
+    const old = edit();
+    await sleep(30);
+    Object.assign(row, change);
+    await redraw();
+    release();
+    await old;
+    assert.doesNotMatch(edits.at(-1)!.text, shown);
+    await redrawStalePolls();
+    assert.match(edits.at(-1)!.text, shown);
+    await redrawStalePolls();
+    assert.equal(edits.length, 3);
   });
 }

@@ -185,12 +185,13 @@ const nameOf = (a: AttRow) => a.member?.full_name ?? "necunoscut";
 
 // The poll of a session, as it should look now (KTD9, KTD10): its own time and
 // place, the wording it went out with, its votes, and ANULAT when cancelled.
+// `read` is the edit's number (lib/poll-drawn.ts), taken before `session` was read.
 export async function renderSessionPoll(
   supabase: Supabase,
   session: SessionRow,
+  read: number,
   signal?: AbortSignal,
 ): Promise<ReturnType<typeof renderPoll> & { read: number }> {
-  const read = nextPollEdit(); // the moment these votes are read
   const att = await attendanceOf(supabase, session.id, signal);
   const view = renderPoll({
     sessionId: session.id,
@@ -323,7 +324,7 @@ export function realPorts(): Ports {
         redrawRead(date, read);
         return null; // no poll in the group: nothing to redraw
       }
-      const view = await renderSessionPoll(supabase, s).catch((err) => {
+      const view = await renderSessionPoll(supabase, s, read).catch((err) => {
         oweRedraw(date, read);
         throw err;
       });

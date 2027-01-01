@@ -25,6 +25,10 @@ let inactivityRuns = 0;
 let tick: () => Promise<void>;
 // Următoarea citire a prezenței rămâne în aer până îi dăm drumul; `false` o face să eșueze.
 let hold: Promise<boolean> | null = null;
+// La fel pentru citirea antrenamentului zilei, pentru toate ticurile cât e pusă.
+let holdDay: Promise<boolean> | null = null;
+// Următorul tic așteaptă setările, deci își citește ziua mai târziu.
+let holdConfig: Promise<void> | null = null;
 
 const fakeFetch: typeof fetch = async (input, init) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
@@ -40,6 +44,14 @@ const fakeFetch: typeof fetch = async (input, init) => {
     const gate = hold;
     hold = null;
     if (!await gate) return Response.json({ message: "down" }, { status: 500 });
+  }
+  if (holdConfig && path === "bot_config") {
+    const gate = holdConfig;
+    holdConfig = null;
+    await gate;
+  }
+  if (holdDay && url.includes("select=id,starts_at,status")) {
+    if (!await holdDay) return Response.json({ message: "down" }, { status: 500 });
   }
   if (down.has(path) || (url.includes("select=id,starts_at,status") && dayReadsDown-- > 0)) return Response.json({ message: "down" }, { status: 500 });
   if (path === "bot_config") {
@@ -79,6 +91,8 @@ beforeEach(() => {
   down.clear();
   dayReadsDown = 0;
   hold = null;
+  holdDay = null;
+  holdConfig = null;
   sent.length = 0;
   inactivityRuns = 0;
 });
@@ -348,5 +362,143 @@ test("o citire reușită încheie șirul: eșecuri de dinainte și de după nu s
   await minutes("2027-02-25", "10", 3, 3);
   down.add("training_sessions");
   await minutes("2027-02-25", "10", 4, 6);
+  assert.deepEqual(alerts(DAY_UNREAD), []);
+});
+
+// Ticul de la acel minut rămâne cu citirea zilei în aer; întoarce cum o închei.
+async function hungTick(day: string, time: string) {
+  let release!: (worked: boolean) => void;
+  holdDay = new Promise((resolve) => { release = resolve; });
+  mock.timers.setTime(at(day, time));
+  const ticking = tick();
+  await sleep(60);
+  holdDay = null;
+  return async (worked: boolean) => {
+    release(worked);
+    await ticking;
+    await sleep(60);
+  };
+}
+
+test("un tic mai vechi a cărui citire eșuează târziu nu întârzie alerta", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  await startAt("2027-03-01", "10:00:00");
+  const release = await hungTick("2027-03-01", "10:01:00");
+  down.add("training_sessions");
+  await minutes("2027-03-01", "10", 2, 5);
+  await release(false);
+  await minutes("2027-03-01", "10", 6, 6);
+  assert.equal(alerts(DAY_UNREAD).length, 1);
+});
+
+test("citiri agățate câteva minute nu arată ca o pauză a ticurilor", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  await startAt("2027-03-02", "10:00:00");
+  down.add("training_sessions");
+  await minutes("2027-03-02", "10", 1, 1);
+  const hung = [];
+  for (const m of [2, 3, 4, 5]) hung.push(await hungTick("2027-03-02", `10:0${m}:00`));
+  await minutes("2027-03-02", "10", 6, 6);
+  assert.equal(alerts(DAY_UNREAD).length, 1);
+  for (const release of hung) await release(false);
+  await minutes("2027-03-02", "10", 7, 8);
+  assert.equal(alerts(DAY_UNREAD).length, 1);
+});
+
+test("o citire mai veche care reușește târziu nu ia numărătoarea de la capăt", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  await startAt("2027-03-03", "10:00:00");
+  const release = await hungTick("2027-03-03", "10:01:00");
+  down.add("training_sessions");
+  await minutes("2027-03-03", "10", 2, 4);
+  down.clear();
+  await release(true);
+  down.add("training_sessions");
+  await minutes("2027-03-03", "10", 5, 7);
+  assert.equal(alerts(DAY_UNREAD).length, 1);
+});
+
+test("o citire de dinaintea penei care eșuează după miezul nopții nu aduce a doua alertă", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  const release = await hungTick("2027-03-04", "23:48:00");
+  await startAt("2027-03-04", "23:49:00");
+  down.add("training_sessions");
+  await minutes("2027-03-04", "23", 50, 59);
+  await release(false);
+  await minutes("2027-03-05", "00", 0, 3);
+  assert.equal(alerts(DAY_UNREAD).length, 1);
+});
+
+// Rezumatul pleacă lunea la 06:00; în celelalte zile antrenamentul e un extra.
+const MONDAY_SUMMARY = { ...ON, summary_days: [1], summary_time: "06:00" };
+const SUMMARY_SKIPPED = /Raportul de dimineață n-a plecat — antrenamentul de azi nu s-a putut citi la 06:00/;
+const summaries = () => alerts(/^📋/);
+
+test("raportul pentru un extra, cu ziua necitită în minutul lui după pornire: organizatorii află o dată", async () => {
+  config = MONDAY_SUMMARY;
+  trainings.set("2027-03-09", "18:00:00");
+  dayReadsDown = 1;
+  await startAt("2027-03-09", "06:00:00");
+  assert.deepEqual(sent, []);
+  await startAt("2027-03-09", "06:01:00");
+  await startAt("2027-03-09", "06:02:00");
+  assert.equal(alerts(SUMMARY_SKIPPED).length, 1);
+  assert.equal(sent.length, 1);
+});
+
+test("extra adăugat după ultima citire reușită, necitit în minutul raportului: organizatorii află o dată", async () => {
+  config = MONDAY_SUMMARY;
+  await startAt("2027-03-10", "05:00:00");
+  trainings.set("2027-03-10", "18:00:00");
+  down.add("training_sessions");
+  await startAt("2027-03-10", "06:00:00");
+  down.clear();
+  await startAt("2027-03-10", "06:01:00");
+  await startAt("2027-03-10", "06:02:00");
+  assert.equal(alerts(SUMMARY_SKIPPED).length, 1);
+  assert.equal(sent.length, 1);
+});
+
+test("o citire eșuată când niciun raport nu e de trimis nu spune nimic", async () => {
+  config = MONDAY_SUMMARY;
+  dayReadsDown = 1;
+  await startAt("2027-03-11", "06:00:00"); // fără antrenament
+  await startAt("2027-03-11", "06:01:00");
+  trainings.set("2027-03-12", "18:00:00");
+  dayReadsDown = 1;
+  await startAt("2027-03-12", "05:59:00"); // nu e minutul raportului
+  await startAt("2027-03-12", "06:01:00");
+  assert.deepEqual(sent, []);
+});
+
+test("un raport care a plecat totuși nu e anunțat ca sărit", async () => {
+  config = MONDAY_SUMMARY;
+  trainings.set("2027-03-15", "18:00:00");
+  dayReadsDown = 1; // ticul nu citește ziua, raportul da
+  await startAt("2027-03-15", "06:00:00");
+  await startAt("2027-03-15", "06:01:00");
+  trainings.set("2027-03-16", "18:00:00");
+  await startAt("2027-03-16", "05:00:00");
+  dayReadsDown = 1; // extra deja știut
+  await startAt("2027-03-16", "06:00:00");
+  await startAt("2027-03-16", "06:01:00");
+  assert.equal(summaries().length, 2);
+  assert.deepEqual(alerts(SUMMARY_SKIPPED), []);
+});
+
+test("un tic care a așteptat minute înaintea citirii nu lungește pana", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  await startAt("2027-03-17", "09:59:00");
+  let release!: () => void;
+  holdConfig = new Promise((resolve) => { release = resolve; });
+  mock.timers.setTime(at("2027-03-17", "10:00:00"));
+  const waiting = tick();
+  await sleep(60);
+  await minutes("2027-03-17", "10", 1, 9);
+  down.add("training_sessions");
+  mock.timers.setTime(at("2027-03-17", "10:10:00"));
+  release();
+  await waiting;
+  await minutes("2027-03-17", "10", 10, 11);
   assert.deepEqual(alerts(DAY_UNREAD), []);
 });

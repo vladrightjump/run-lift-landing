@@ -24,9 +24,9 @@ import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
 import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, shiftLocalDate, ymdInTz } from "./lib/tz.js";
 import { lastReadConfig, readBotConfig } from "./lib/config.js";
 import { hhmm as hhmmOf } from "./lib/sessions.js";
-import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims, tooLate } from "./lib/schedule.js";
+import { inactivityDue, isDue, localScheduleClaims, missedMinutes, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims, tooLate } from "./lib/schedule.js";
 import { alertAdmins } from "./lib/notify.js";
-import { autoReminder, skippedReminder, todaysSession } from "./jobs/auto-reminder.js";
+import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
 import { createAdminClient } from "./lib/supabase.js";
 import { createBotMonitor, monitorStatusRoute } from "./lib/monitor-status.js";
@@ -103,6 +103,8 @@ app.listen(PORT, (error) => {
 //   feedback-invites — processes confirmed invitations from admin independently
 const claimScheduledRun = localScheduleClaims();
 const claimTenMinutes = tenMinuteClaims(Date.now());
+const skippedReminder = missedMinutes();
+const skippedSummary = missedMinutes();
 const scheduleBirthdayGreetings = createBirthdayScheduler();
 const scheduleGroupPosts = createGroupPostScheduler();
 const processFeedbackInvites = createFeedbackInviteWorker();
@@ -239,7 +241,7 @@ if (schedulerEnabled()) cron.schedule(
       // summary, not the global schedule (R22, R23). Neither of them goes out
       // if that training started while the tick was waiting.
       const todayStarted = performance.now();
-      const todayRead = await todaysSession(tickDay, tickAt).catch((err) => {
+      const todayRead = await todaysSession(tickDay).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
         return { session: undefined, unread: true, unreadMinutes: 0 };
       });
@@ -256,9 +258,16 @@ if (schedulerEnabled()) cron.schedule(
           .then((given) => { if (!given) { unreadTodayAlertedOn = null; unreadOutageAlerted = false; } });
       }
       const today = todayRead.session ?? null;
-      const skipped = skippedReminder(tickDay, tickMinute, todayRead.unread, today, remindedSessions);
-      if (skipped && saved?.autoReminderEnabled) {
-        void alertAdmins(`⚠️ Reminderul automat n-a plecat — antrenamentul de azi nu s-a putut citi la ${skipped}.`);
+      // A reminder or summary that was due while the day could not be read is told
+      // at the first good read.
+      const missed: [string, string | null][] = [
+        ["Reminderul automat", skippedReminder(tickDay, tickMinute, todayRead.unread,
+          (minute) => !!saved?.autoReminderEnabled && reminderDue(today, minute, remindedSessions))],
+        ["Raportul de dimineață", skippedSummary(tickDay, tickMinute, todayRead.unread,
+          (minute) => !!saved && summaryDue(saved, weekday, minute, today))],
+      ];
+      for (const [job, minute] of missed) {
+        if (minute) void alertAdmins(`⚠️ ${job} n-a plecat — antrenamentul de azi nu s-a putut citi la ${minute}.`);
       }
 
       const trainingStartsAt = today?.status === "scheduled"
