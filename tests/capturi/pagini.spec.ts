@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { TITLU_REZUMAT } from '../../src/features/cont/lib/rezumat';
 import { deriveEditionDates } from '../../src/shared/lib/config';
 import { EDITIA_DE_TEST } from '../support/builders/editiaDeTest';
 import { publicGiveaway, publicReel, publicStats, publicTrialConfig } from '../support/builders/public';
@@ -13,6 +14,8 @@ const MINUT = 60_000;
 const INAINTE_DE_LANSARE = LAUNCH_DATE.getTime() - 90 * MINUT;
 const INSCRIERI_DESCHISE = LEADERBOARD_DATE.getTime() - 90 * MINUT;
 const INSCRIERI_INCHISE = Math.min(REGISTRATION_DEADLINE.getTime() + 10 * MINUT, EVENT_DATE.getTime() - MINUT);
+/** Cât rezumatul stă în Acum. */
+const IN_IANUARIE = Date.parse('2027-01-10T09:00:00Z');
 const TOKEN = '123e4567-e89b-42d3-a456-426614174000';
 const { slots } = EDITIA_DE_TEST;
 
@@ -181,6 +184,15 @@ const CADRE: Cadru[] = [
   {
     nume: 'cont-realizari', url: '/cont', cont: true, raspunsuri: cuRealizari, pregateste: fila('Progres'),
     gata: (p) => p.getByRole('tab', { name: 'Progres', selected: true }),
+  },
+  {
+    nume: 'cont-rezumat', url: '/cont', cont: true, moment: IN_IANUARIE, raspunsuri: cuRealizari,
+    gata: (p) => p.getByRole('region', { name: TITLU_REZUMAT }).getByRole('button', { name: 'Fă o imagine' }),
+  },
+  {
+    nume: 'cont-rezumat-imagine', url: '/cont', cont: true, moment: IN_IANUARIE, fereastra: true, raspunsuri: cuRealizari,
+    pregateste: (p) => p.getByRole('button', { name: 'Fă o imagine' }).click(),
+    gata: (p) => p.getByRole('dialog').getByRole('img'),
   },
   {
     nume: 'cont-formulare', url: '/cont', cont: true, raspunsuri: contActiv,

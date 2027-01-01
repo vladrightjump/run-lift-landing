@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Page } from '@playwright/test';
 import { http, HttpResponse } from 'msw';
 import { SUPABASE } from '../../src/shared/lib/backend';
 import { rpcHandler } from '../support/handlers';
-import { member, session } from '../support/builders/member';
-import { expect, test } from '../support/playwright';
+import { antrenamenteRegulate, member, panou, session } from '../support/builders/member';
+import { expect, test, type NetworkFixture } from '../support/playwright';
 
 test('cont nou, cerere, revenire și deconectare',async ({page,network})=>{
   let profile = {...member,first_name:'',last_name:''};
@@ -55,4 +58,61 @@ test('organizatorul activează online separat de grup',async ({page,network})=>{
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await expect(page.getByText('Evenimente · În grup · Fără online')).toBeVisible();
+});
+
+/** Contul unui om cu peste 10 antrenamente, în ianuarie, cu imaginea rezumatului deschisă. */
+const deschideImaginea = async (page:Page,network:NetworkFixture)=>{
+  network.use(rpcHandler('member_portal',async ({request})=>{
+    const {p_action} = await request.json() as {p_action:string};
+    return HttpResponse.json(p_action.startsWith('dash')
+      ? panou({linked:true,trainings:antrenamenteRegulate}) : {...member,group_status:'approved',schedule_access:true});
+  }));
+  await page.clock.setFixedTime('2027-01-10T09:00:00Z');
+  await page.addInitScript((sesiune)=>localStorage.setItem('runlift-member',JSON.stringify(sesiune)),{...session,expires_at:Date.parse('2027-01-11T09:00:00Z')/1000});
+  await page.setViewportSize({width:375,height:667});
+  await page.goto('/cont');
+  await page.getByRole('region',{name:'Iulie–decembrie 2026'}).getByRole('button',{name:'Fă o imagine'}).click();
+  const imagine = page.getByRole('dialog').getByRole('img');
+  await expect.poll(()=>imagine.evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([1080,1920]);
+};
+
+test('imaginea rezumatului e un PNG vertical și pleacă din telefon la apăsare',async ({page,network})=>{
+  await page.addInitScript(()=>{
+    const trimise: File[] = [];
+    Object.assign(window,{trimise});
+    Object.defineProperties(Navigator.prototype,{
+      canShare:{configurable:true,value:()=>true},
+      share:{configurable:true,value:async ({files}:ShareData)=>{ trimise.push(...files!); }},
+    });
+  });
+  await deschideImaginea(page,network);
+  const trimise = ()=>page.evaluate(async ()=>Promise.all((window as unknown as {trimise:File[]}).trimise.map(async (f)=>{
+    const {width,height} = await createImageBitmap(f);
+    return {semnatura:[...new Uint8Array(await f.slice(1,4).arrayBuffer())],width,height};
+  })));
+  expect(await trimise()).toEqual([]);
+  for(const name of ['Trimite','Închide']) await expect(page.getByRole('button',{name})).toBeInViewport({ratio:1});
+  await page.getByRole('button',{name:'Trimite'}).click();
+  expect(await trimise()).toEqual([{semnatura:[...Buffer.from('PNG')],width:1080,height:1920}]);
+});
+
+test('politica de securitate din producție lasă imaginea rezumatului',async ({page,network})=>{
+  test.skip(!process.env.E2E_PREVIEW,'Serverul de dezvoltare pune scripturi în pagină, pe care politica le oprește');
+  const {headers} = JSON.parse(readFileSync(resolve(import.meta.dirname,'../../vercel.json'),'utf8')) as {headers:{headers:{key:string;value:string}[]}[]};
+  // Serverul local nu trimite antetul, iar pe http cererile n-au cum să treacă pe https.
+  const politica = headers.flatMap((h)=>h.headers).find((h)=>h.key==='Content-Security-Policy')!.value.replace('; upgrade-insecure-requests','');
+  await page.route('**/cont',async (ruta)=>{
+    const raspuns = await ruta.fetch();
+    await ruta.fulfill({response:raspuns,headers:{...raspuns.headers(),'content-security-policy':politica}});
+  });
+  await page.addInitScript(()=>{
+    const incalcari: string[] = [];
+    Object.assign(window,{incalcari});
+    document.addEventListener('securitypolicyviolation',(e)=>incalcari.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  const pagina = page.waitForResponse('**/cont');
+  await deschideImaginea(page,network);
+  expect((await pagina).headers()['content-security-policy']).toBe(politica);
+  expect(politica).not.toContain('upgrade-insecure-requests');
+  expect(await page.evaluate(()=>(window as unknown as {incalcari:string[]}).incalcari)).toEqual([]);
 });

@@ -369,6 +369,20 @@ describe('cele două formulare refuză la fel', () => {
   it.each([
     ['secțiunea', RegistrationSection],
     ['formularul', RegistrationForm],
+  ])('%s: o cifră ștearsă din dată lasă restul în câmp', (_nume, Suprafata) => {
+    randeaza(<Real Suprafata={Suprafata} />);
+    const text = data() as HTMLInputElement;
+    fireEvent.change(text, { target: { value: '15.05.1994' } });
+    fireEvent.change(text, { target: { value: '15.05.199' } });
+    expect(text.value).toBe('15.05.199');
+    expect(camp('dataNasterii').value).toBe('');
+    fireEvent.change(text, { target: { value: '15.05.1995' } });
+    expect(camp('dataNasterii').value).toBe('1995-05-15');
+  });
+
+  it.each([
+    ['secțiunea', RegistrationSection],
+    ['formularul', RegistrationForm],
   ])('%s: telefon și email greșite, sub 14 ani', (_nume, Suprafata) => {
     const comenzi = formResponse();
     randeaza(<Real Suprafata={Suprafata} />);

@@ -109,6 +109,12 @@ Livrat: `/cont`, postarea din grup, emailul adăugat ulterior (vezi `docs/featur
       (`admin_sala_date`), contul le primește pe toate. Când grupul trece de ele, cifrele din profil rămân în urmă.
 - [ ] **O imagine de distribuit** pentru o realizare, făcută la cererea omului.
 
+## Rezumatul pe perioadă, ce a rămas
+Livrat: cardul iulie–decembrie 2026 și imaginea lui (vezi `docs/features/panou-membru.md`).
+- [ ] **Ediția ianuarie–decembrie 2027**, cu recorduri, dacă vor exista. Realizările pe total au nevoie de altă
+      regulă: acum se numără doar antrenamentele perioadei.
+- [ ] **„Cu cine ai venit cel mai des”**, dacă se găsește o regulă pentru egalități. Cere o migrare și prezențele altora.
+
 ## Obiectivele, ce a rămas
 Livrat: lista din cont, răspunsul organizatorilor și „L-am atins” (vezi `docs/features/panou-membru.md`).
 - [ ] **Întrebare lunară de la bot**: „cum merge cu obiectivul?”.

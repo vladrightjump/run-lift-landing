@@ -1,4 +1,4 @@
-import { cuDe, dinCalendar } from './formatare';
+import { cuDe, numeLuna } from './formatare';
 import { peLuni, progres, saptamanile, type Zi } from './prezente';
 import { cheiaRegulii, type Fel, type Regula, type Reguli } from './reguliRealizari';
 import { mutaLuni, mutaZile } from './zile';
@@ -30,8 +30,6 @@ export interface Realizare {
 /** `data` e ziua în care a fost obținută, iar `regula` cheia regulii care a dat-o. */
 export type Obtinuta = Realizare & { data: string; regula: string };
 
-const numeLuna = dinCalendar({ month: 'long' });
-
 /** Textele scrise singure. `{luna}` și `{an}` se înlocuiesc la fel ca în cele ale organizatorului. */
 const AUTOMAT: Record<Fel, (prag: number) => { nume: string; urare: string }> = {
   total: (n) => n === 1 ? { nume: 'Primul antrenament', urare: 'Ai venit la primul tău antrenament.' }
@@ -58,7 +56,7 @@ export function insignaRegulii(regula: Regula, zi: string, cate = regula.prag): 
 }
 
 /** Ziua în care seria de săptămâni a ajuns prima dată la fiecare lungime. */
-function zileleSeriei(zile: Zi[]): Map<number, string> {
+export function zileleSeriei(zile: Zi[]): Map<number, string> {
   const prima = new Map<number, string>();
   let lungime = 0;
   for (const { venit } of saptamanile(zile)) {
