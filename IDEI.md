@@ -8,17 +8,22 @@ Sursă: rulare de ideație din 6 septembrie 2026 — 41 de idei brute din șase 
 în 15 candidate, filtrate de un verificator care a citit codul, rămase 7. Documentul complet,
 cu diagrame: [`docs/ideation/2026-09-06-produs-si-admin-ideation.html`](docs/ideation/2026-09-06-produs-si-admin-ideation.html).
 
-Ultima actualizare: 6 septembrie 2026.
+Ultima actualizare: 1 ianuarie 2027.
 
 ---
 
 ## 1. Reminderele care chiar pleacă
 
-- [ ] **Pornește ceasul.** `maybe_send_reminder()` e construit complet și corect — idempotent pe
-      (ediție, avans), cu fereastră de declanșare `[scadență, scadență + 2h]`, alimentat dintr-un
-      `reminder_schedule` editabil din admin. Nu i-a lipsit niciodată decât ceasul.
-      **Decizia de luat:** instalezi `pg_cron` în proiectul Supabase, sau muți declanșatorul pe
-      Vercel Cron (Vercel e deja ținta de deploy), sau pe o acțiune GitHub.
+- [x] **Pornește ceasul.** Ceasul e `pg_cron`, jobul `runlift_reminder`, care cheamă
+      `maybe_send_reminder()` din 15 în 15 minute
+      (`supabase/sql/supabase-cron-reminder-ARM.sql`). Văzut live pe 18 sept. 2026
+      (`docs/FLUXURI.md`) și pe 25 dec. 2026 (`MIGRATIONS.md`); Vlad a confirmat pe 1 ianuarie 2027
+      că reminderul automat funcționează.
+      **Decizia:** la 6 sept. 2026 era deschisă (`pg_cron`, Vercel Cron sau o acțiune GitHub); azi e
+      luată: `pg_cron`, în proiectul Supabase.
+      La 6 sept. 2026 funcția era deja construită — idempotentă pe (ediție, avans), cu fereastră de
+      declanșare `[scadență, scadență + 2h]`, alimentată dintr-un `reminder_schedule` editabil din
+      admin — și îi lipsea doar ceasul.
 - [ ] **Nu mai afirma „programat”** pentru ce nu rulează. Starea afișată să se deducă din jurnalul
       de livrare, nu din intenție.
 - [ ] **Întrebarea binară la 72 de ore: „vin” / „nu mai vin”.** Cel mai valoros conținut de pus pe
@@ -28,17 +33,25 @@ Ultima actualizare: 6 septembrie 2026.
 - [ ] Aceeași mașinărie livrează apoi și emailul de după eveniment și reînscrierea prioritară,
       fără infrastructură nouă.
 
-**Temei (verificat):** `MIGRATIONS.md`, notă datată 4 sept. 2026 — pg_cron `installed_version: null`,
-„*maybe_send_reminder() n-a rulat niciodată*”, nicio cheie `once_reminder_*` scrisă vreodată în
-`app_config`. În paralel, `GrupRemindere.tsx` afișează „N active · următorul în X zile”.
+**Temei (verificat):** la 6 sept. 2026, `MIGRATIONS.md`, notă datată 4 sept. 2026 — pg_cron
+`installed_version: null`, „*maybe_send_reminder() n-a rulat niciodată*”, nicio cheie
+`once_reminder_*` scrisă vreodată în `app_config`. În paralel, `GrupRemindere.tsx` afișa
+„N active · următorul în X zile”. Azi `pg_cron` e instalat și jobul `runlift_reminder` e activ
+(vezi mai sus).
 
-**De ce contează:** nu e o funcționalitate lipsă, e una pe care o crezi pornită și care nu e.
-Interfața afirmă activ o stare falsă. Toate reminderele trimise până acum au fost difuzări manuale.
+**De ce contează:** la 6 sept. 2026 nu era o funcționalitate lipsă, era una pe care o credeai
+pornită și nu era. Interfața afirma activ o stare falsă, iar toate reminderele trimise până atunci
+fuseseră difuzări manuale. Azi reminderul automat funcționează, iar din 16 sept. 2026 un reminder a
+cărui fereastră a trecut fără urmă în jurnal apare ca „neplecat”, nu ca „programat”
+(`MIGRATIONS.md`).
 
-**Compromis:** `pg_cron` se instalează într-un proiect Supabase **partajat** cu gym-app și cu botul
-de Telegram — nu e o decizie izolată. Vercel Cron evită asta, dar mută logica de scadență în afara
-bazei, unde garanțiile de idempotență sunt deja scrise în SQL. Și dacă pornești ceasul fără să
-scoți întâi difuzarea manuală, primul risc real e ca oamenii să primească reminderul de două ori.
+**Compromis:** `pg_cron` stă într-un proiect Supabase **partajat** cu botul de Telegram — nu e o
+decizie izolată (la 6 sept. 2026 proiectul era partajat și cu gym-app, oprit din 25 dec. 2026).
+Vercel Cron ar fi evitat asta, dar muta logica de scadență în afara bazei, unde garanțiile de
+idempotență sunt deja scrise în SQL. La 6 sept. primul risc real al pornirii ceasului era reminderul
+primit de două ori, dacă difuzarea manuală rămânea. Ea a fost scoasă pentru remindere pe
+16 sept. 2026 (`docs/FLUXURI.md`: „Butonul manual lângă cron-ul armat ar fi dus la reminder dublu”)
+— nu se pune la loc cât timp cron-ul e armat.
 
 ---
 
@@ -237,5 +250,6 @@ Verificarea a găsit `BACKLOG.md` depășit în câteva locuri. De aliniat când
 - „Adaugă în calendar (.ics / Google)” e **livrat**: `lib/calendar.ts` generează `.ics` și e legat în
   `ActiuniSucces` — doar că nu pentru lista de așteptare (vezi idea 3).
 - „Share după înscriere” e **livrat** în același `ActiuniSucces`, cu aceeași limitare.
-- „Reminder automat (cron programat) în loc de broadcast manual” e mai rău decât „de făcut”:
-  programul există și e afișat ca activ, dar ceasul nu există (vezi idea 1).
+- „Reminder automat (cron programat) în loc de broadcast manual” e **rezolvat**: jobul
+  `runlift_reminder` rulează (vezi idea 1). La 6 sept. 2026 era mai rău decât „de făcut” — programul
+  exista și era afișat ca activ, dar ceasul nu exista.
