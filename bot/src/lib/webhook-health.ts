@@ -4,6 +4,7 @@ import { ymdInTz } from "./tz.js";
 const QUEUE_LIMIT = 20;
 const WEEKLY_ERROR_MS = 3 * 86_400_000;
 const FREQUENT_ERROR_MS = 15 * 60_000;
+const CLEAN_CHECKS_TO_REARM = 3;
 
 export function expectedWebhookUrl(): string | null {
   const base = process.env.PUBLIC_URL;
@@ -31,21 +32,28 @@ function webhookProblems(info: WebhookInfo, expectedUrl: string | null, now: num
   return probs;
 }
 
-// Runs every 10 minutes and alerts at most once per local day. A failed read
-// is left to the weekly check.
+// Runs every 10 minutes. A lasting problem alerts once per local day; after
+// three clean checks in a row the next one alerts again, the same day too. A
+// failed read changes nothing and is left to the weekly check.
 export function createFrequentWebhookCheck(deps: {
   expectedUrl: string | null;
   read: () => Promise<{ ok: boolean; result?: WebhookInfo }>;
   alert: (text: string) => Promise<void>;
 }) {
   let alertedOn: string | null = null;
+  let cleanInARow = 0;
   return async (now: number): Promise<void> => {
-    const day = ymdInTz(new Date(now));
-    if (alertedOn === day) return;
     const info = await deps.read();
     if (!info.ok || !info.result) return;
     const probs = webhookProblems(info.result, deps.expectedUrl, now, true);
-    if (!probs.length) return;
+    if (!probs.length) {
+      cleanInARow += 1;
+      if (cleanInARow >= CLEAN_CHECKS_TO_REARM) alertedOn = null;
+      return;
+    }
+    cleanInARow = 0;
+    const day = ymdInTz(new Date(now));
+    if (alertedOn === day) return;
     alertedOn = day;
     await deps.alert(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
   };
