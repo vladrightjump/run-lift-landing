@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
@@ -38,7 +38,6 @@ const CLOSE_AFTER_SUCCESS_MS = 3000;
 
 export const RegistrationOverlay = ({ reg, stats, onClose }: Props) => {
   const { EVENT_META } = useEditionStrings();
-  const boxRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const closeFromHistory = useEffectEvent(onClose);
 
@@ -109,22 +108,28 @@ export const RegistrationOverlay = ({ reg, stats, onClose }: Props) => {
       role="dialog"
       aria-modal="true"
       aria-label="Înscriere"
-      onMouseDown={(e) => {
-        if (!boxRef.current?.contains(e.target as Node)) onClose();
-      }}
       className={styles.fundal}
     >
-      <div ref={boxRef} className={styles.cutie}>
-        <div className={styles.antet}>
-          <div className={styles.titluri}>
-            <span className={styles.titlu}>Înscrie-te</span>
-            <span className={styles.detalii}>{EVENT_META}</span>
+      {/* Apăsarea pe fundal se ascultă pe foaie, nu pe elementul care se derulează: bara de derulare
+          e a lui, iar o apăsare pe ea ar închide fereastra. */}
+      <div
+        className={styles.foaie}
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className={styles.cutie}>
+          <div className={styles.antet}>
+            <div className={styles.titluri}>
+              <span className={styles.titlu}>Înscrie-te</span>
+              <span className={styles.detalii}>{EVENT_META}</span>
+            </div>
+            <Button variant="ghost" className={styles.inchide} data-css="e3-ghost" aria-label="Închide" onClick={onClose}>
+              ✕
+            </Button>
           </div>
-          <Button variant="ghost" className={styles.inchide} data-css="e3-ghost" aria-label="Închide" onClick={onClose}>
-            ✕
-          </Button>
+          <RegistrationForm reg={reg} stats={stats} autoFocus />
         </div>
-        <RegistrationForm reg={reg} stats={stats} autoFocus />
       </div>
     </div>
   );
