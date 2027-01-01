@@ -371,7 +371,7 @@ flowchart TD
     AP3 --> PR["send-email mode=promoted<br/>(șablon bulk_waitlist_promovare)"]
     AP3 --> AL1["alertă operator: promovare"]
     NOU["cineva primește un loc<br/>(site / admin)"] --> OUT2["rândul lui de pe listă e scos<br/>+ admin_events scos_din_asteptare<br/>(aceeași migrare)"]
-    COR["admin corectează emailul<br/>unei înscrieri"] --> BACK["rândul scos de ea se întoarce la locul lui<br/>dacă lista nu e plină<br/>+ admin_events readus / nereadus"]
+    COR["admin corectează emailul<br/>unei înscrieri"] --> BACK["rândul scos de editarea greșită se întoarce<br/>dacă lista nu e plină, iar cu loc liber urcă următorul<br/>+ admin_events readus / nereadus"]
   end
 
   subgraph Alerte["Alerte către operator — escaladeaza()"]

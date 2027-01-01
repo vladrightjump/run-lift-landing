@@ -22,12 +22,21 @@ beforeEach(() => reseteaza(db, { locuri: 5 }));
 
 type Tabel = 'registrations' | 'event_waitlist';
 
-/** Scrierea pe care o face `submit-form`: cheia de service, fără `editie`. */
+let scrise = 0;
+
+/**
+ * Scrierea pe care o face `submit-form`: cheia de service, fără `editie`. Ora e dată de
+ * aici, crescătoare și în trecut: două scrieri la rând pot primi același `now()`, iar
+ * ordinea listei (și cine urcă primul) ar ieși la întâmplare.
+ */
 const scrie = async (tabel: Tabel, email: string): Promise<void> => {
+  scrise += 1;
   await caRol(db, 'service_role', () =>
-    db.query(`insert into runlift.${tabel} (nume, telefon, email, acord) values ('Ana Popescu', '069000000', $1, true)`, [
-      email,
-    ])
+    db.query(
+      `insert into runlift.${tabel} (nume, telefon, email, acord, created_at)
+       values ('Ana Popescu', '069000000', $1, true, timestamptz '2020-01-01 00:00+00' + make_interval(secs => $2))`,
+      [email, scrise]
+    )
   );
 };
 
@@ -35,6 +44,9 @@ const admin = (apel: string, ...parametri: unknown[]) =>
   caRol(db, 'anon', () => db.query(`select runlift.${apel}`, [ADMIN_TOKEN, ...parametri]));
 
 const adauga = (email: string) => admin(`admin_add_registration($1, 'Ana Popescu', '069000000', $2)`, email);
+
+/** „+ Adaugă” peste capacitate. */
+const adauga_peste = (email: string) => admin(`admin_add_registration($1, 'Ana Popescu', '069000000', $2, true)`, email);
 
 /** Rândul viu sau șters al unui om, după email. */
 const idul = async (tabel: Tabel, email: string): Promise<string> =>
@@ -97,7 +109,6 @@ describe('cine primește un loc iese din așteptare, iar jurnalul o spune', () =
         nume: 'Ana Popescu',
         email: 'ana@x.ro',
         editie: 7,
-        inscriere: await idul('registrations', 'ana@x.ro'),
         cedat: false,
       },
     ]);
@@ -155,8 +166,9 @@ describe('un email corectat în admin nu e o cedare de loc', () => {
   const emailul = (id: string, email: string) =>
     admin(`admin_update_registration($1, $2, 'Ion Rusu', '069000000', $3)`, id, email);
 
-  /** Ana și Maria așteaptă, în ordinea asta; Ion are loc. */
+  /** Ana și Maria așteaptă, în ordinea asta; Ion are ultimul loc. */
   const cuIonInscris = async (): Promise<string> => {
+    await locuri(1);
     await scrie('event_waitlist', 'ana@x.ro');
     await scrie('event_waitlist', 'maria@x.ro');
     await scrie('registrations', 'ion@x.ro');
@@ -208,19 +220,110 @@ describe('un email corectat în admin nu e o cedare de loc', () => {
     expect((await intoarceri()).map((e) => e.tip)).toEqual(['nereadus_in_asteptare']);
   });
 
-  it('cine are între timp loc nu se întoarce', async () => {
-    const ion = await cuIonInscris();
-    await emailul(ion, 'ana@x.ro');
+  // Ieșirea de întors e numai cea făcută de editarea care a pus adresa pe o înscriere.
+  const schimba = async (de: string, la: string) => {
+    const r = await db.query<{ id: string }>(
+      `select id from runlift.registrations where email = $1 and deleted_at is null`,
+      [de]
+    );
+    await emailul(r.rows[0].id, la);
+  };
 
-    await db.transaction(async (tx) => {
-      await tx.query(`select runlift.admin_update_registration($1, $2, 'Ion Rusu', '069000000', 'ion@x.ro')`, [
-        ADMIN_TOKEN,
-        ion,
-      ]);
-      await tx.query(`select runlift.admin_add_registration($1, 'Ana Popescu', '069000000', 'ana@x.ro')`, [ADMIN_TOKEN]);
-    });
+  it.each([
+    ['înscris de pe site', () => scrie('registrations', 'ana@x.ro')],
+    ['adăugat din admin', () => adauga('ana@x.ro')],
+    [
+      'promovat din admin',
+      async () => void (await admin('admin_promote_waitlist($1, $2)', await idul('event_waitlist', 'ana@x.ro'))),
+    ],
+    [
+      'readus din admin',
+      async () => {
+        await db.exec(`set session_replication_role = replica`);
+        await db.query(
+          `insert into runlift.registrations (nume, telefon, email, acord, editie, deleted_at)
+           values ('Ana Popescu', '069000000', 'ana@x.ro', true, 7, now())`
+        );
+        await db.exec(`set session_replication_role = origin`);
+        await admin('admin_undelete_registration($1, $2)', await idul('registrations', 'ana@x.ro'));
+      },
+    ],
+  ])('cine și-a primit locul (%s) și își schimbă apoi adresa nu se întoarce', async (_cum, primeste) => {
+    await scrie('event_waitlist', 'ana@x.ro');
+    await scrie('event_waitlist', 'maria@x.ro');
+
+    await primeste();
+    await schimba('ana@x.ro', 'ana@nou.ro');
 
     expect(await vii('event_waitlist')).toEqual(['maria@x.ro']);
+    expect(await intoarceri()).toEqual([]);
+  });
+
+  it('adresa scrisă greșit în ambele liste și corectată pe înscriere nu aduce o a doua Ana', async () => {
+    await scrie('event_waitlist', 'anna@x.ro');
+    await scrie('registrations', 'anna@x.ro');
+
+    await schimba('anna@x.ro', 'ana@x.ro');
+
+    expect(await liste()).toEqual({ participanti: ['ana@x.ro'], asteptare: [] });
+    expect(await intoarceri()).toEqual([]);
+  });
+
+  it('cine a avut între timp loc cu adresa aceea nu se întoarce', async () => {
+    const ion = await cuIonInscris();
+    await emailul(ion, 'ana@x.ro');
+    await locuri(0); // ca ștergerea să nu urce pe nimeni
+    await admin('admin_delete_registration($1, $2)', ion);
+    await adauga_peste('ana@x.ro');
+    await schimba('ana@x.ro', 'ana@nou.ro');
+    await admin('admin_undelete_registration($1, $2, true)', ion);
+
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await vii('event_waitlist')).toEqual(['maria@x.ro']);
+    expect(await intoarceri()).toEqual([]);
+  });
+
+  it('„Anulează” după ștergerea înscrierii greșite, apoi corectura, o întoarce', async () => {
+    const ion = await cuIonInscris();
+    await emailul(ion, 'ana@x.ro');
+    await locuri(0);
+    await admin('admin_delete_registration($1, $2)', ion);
+    await admin('admin_undelete_registration($1, $2, true)', ion);
+
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await vii('event_waitlist')).toEqual(['ana@x.ro', 'maria@x.ro']);
+  });
+
+  it('întoarsă cu un loc liber, urcă următorul de pe listă, ca după o cedare', async () => {
+    await locuri(2);
+    await scrie('registrations', 'ion@x.ro');
+    await scrie('registrations', 'vlad@x.ro');
+    await scrie('event_waitlist', 'ana@x.ro');
+    const ion = await idul('registrations', 'ion@x.ro');
+    await emailul(ion, 'ana@x.ro');
+    // lista e goală cât Ana e scoasă: locul lui Vlad rămâne liber
+    await admin('admin_delete_registration($1, $2)', await idul('registrations', 'vlad@x.ro'));
+
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await liste()).toEqual({ participanti: ['ion@x.ro', 'ana@x.ro'], asteptare: [] });
+    expect((await db.query(`select 1 from runlift.admin_events where tip = 'auto_promote'`)).rows).toHaveLength(1);
+  });
+
+  it('întoarsă pe un eveniment plin, rămâne pe listă', async () => {
+    await locuri(1);
+    await scrie('event_waitlist', 'ana@x.ro');
+    await locuri(2);
+    await scrie('registrations', 'ion@x.ro');
+    await scrie('registrations', 'vlad@x.ro');
+    const ion = await idul('registrations', 'ion@x.ro');
+
+    await emailul(ion, 'ana@x.ro');
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await vii('event_waitlist')).toEqual(['ana@x.ro']);
   });
 
   it('un rând pe care l-a șters organizatorul nu se întoarce', async () => {
@@ -248,6 +351,7 @@ describe('un email corectat în admin nu e o cedare de loc', () => {
   it('nici unul scos de altă înscriere', async () => {
     const ion = await cuIonInscris();
     await emailul(ion, 'ana@x.ro');
+    await locuri(2);
     await scrie('registrations', 'vlad@x.ro');
     const altul = await idul('registrations', 'vlad@x.ro');
     await locuri(0); // ca ștergerea să nu urce pe nimeni
@@ -268,6 +372,8 @@ describe('scrierile în cele două liste țin un lacăt comun', () => {
   const lacate = async (scriere: string, parametri: unknown[] = []) =>
     db.transaction(async (tx) => {
       await tx.query(scriere, parametri);
+      // Trigger-ul amânat la commit scrie și el în așteptare: rulează acum, ca lacătul lui să se vadă.
+      await tx.query('set constraints all immediate');
       const r = await tx.query<{ mode: string }>(`select mode from pg_locks where locktype = 'advisory'`);
       return r.rows.map((x) => x.mode);
     });

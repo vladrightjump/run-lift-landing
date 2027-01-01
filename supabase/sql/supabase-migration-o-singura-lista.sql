@@ -6,8 +6,10 @@
 -- l-ar fi reînscris. Rândul de pe listă se șterge logic, iar jurnalul primește
 -- `scos_din_asteptare`, pe care adminul îl arată la „Activitate recentă”.
 --
--- O corectură de email în admin nu e o cedare: rândul scos de acea înscriere se
--- întoarce, la rândul lui vechi, dacă omul n-are între timp loc și lista nu e plină.
+-- O corectură de email în admin nu e o cedare. Rândul scos fiindcă editarea a pus
+-- adresa lui pe o înscriere se întoarce când adresa e schimbată din nou, la rândul
+-- lui vechi, dacă lista nu e plină; cu un loc liber, urcă următorul, ca după o
+-- cedare. Nu se întoarce dacă omul și-a primit între timp locul cu adresa aceea.
 --
 -- `admin_undelete_waitlist` nu readuce pe cine are loc, iar pe o listă plină cine
 -- e deja pe ea află asta, nu `waitlist_full`.
@@ -63,14 +65,26 @@ create or replace function runlift.registrations_scoate_din_asteptare()
  set search_path to 'runlift'
 as $function$
 declare
-  v_w   runlift.event_waitlist;
-  v_tip text;
+  v_w         runlift.event_waitlist;
+  v_tip       text;
+  v_corectura boolean := false;
 begin
-  -- O editare care nu schimbă nici adresa, nici starea locului nu mută pe nimeni.
   if tg_op = 'UPDATE' then
+    -- O editare care nu schimbă nici adresa, nici starea locului nu mută pe nimeni.
     if (old.deleted_at is null) = (new.deleted_at is null) and lower(old.email) = lower(new.email) then
       return null;
     end if;
+    -- Adresa schimbată pe un loc care rămâne: singura ieșire care se poate dovedi greșită.
+    v_corectura := old.deleted_at is null and new.deleted_at is null;
+  end if;
+
+  -- Omul și-a primit locul cu adresa asta (înscriere, adăugare, readucere, promovare):
+  -- o editare mai veche a altei înscrieri nu-l mai întoarce. Readucerea aceleiași
+  -- înscrieri nu se numără, ca „Anulează” și apoi corectura să meargă.
+  if not v_corectura and new.deleted_at is null then
+    update admin_events set detaliu = detaliu - 'inscriere'
+     where tip = 'scos_din_asteptare' and detaliu->>'inscriere' <> new.id::text
+       and detaliu->>'editie' = new.editie::text and detaliu->>'email' = lower(trim(new.email));
   end if;
 
   update event_waitlist set deleted_at = now()
@@ -81,16 +95,13 @@ begin
     insert into admin_events (tip, detaliu)
     values ('scos_din_asteptare', jsonb_build_object(
       'id', v_w.id, 'nume', v_w.nume, 'email', lower(trim(v_w.email)), 'editie', v_w.editie,
-      -- `inscriere`: cine l-a scos, ca o corectură de email să-l poată întoarce.
       -- `cedat`: ieșirea vine dintr-un loc cedat, deci adminul n-o mai anunță separat.
-      'inscriere', new.id, 'cedat', new.deleted_at is not null));
+      'cedat', new.deleted_at is not null)
+      -- `inscriere`: editarea cărei înscrieri l-a scos, ca s-o poată întoarce tot ea.
+      || case when v_corectura then jsonb_build_object('inscriere', new.id) else '{}'::jsonb end);
   end if;
 
-  if tg_op <> 'UPDATE' then return null; end if;
-  -- Numai o corectură de email pe un loc rămas: la cedare, ieșirea rămâne.
-  if old.deleted_at is not null or new.deleted_at is not null or lower(old.email) = lower(new.email) then
-    return null;
-  end if;
+  if not v_corectura then return null; end if;
 
   -- Rândul scos de înscrierea asta, cât e încă șters de atunci (aceeași tranzacție, deci
   -- aceeași oră): unul șters apoi de organizator nu se mai întoarce.
@@ -101,19 +112,12 @@ begin
      and w.editie = new.editie and lower(w.email) = lower(old.email);
   if not found then return null; end if;
 
-  if exists (
-    select 1 from registrations
-     where editie = v_w.editie and lower(email) = lower(v_w.email) and deleted_at is null
-  ) or exists (
-    select 1 from event_waitlist
-     where editie = v_w.editie and lower(email) = lower(v_w.email) and deleted_at is null
-  ) then
-    return null;
-  end if;
-
   if (select count(*) from event_waitlist
        where editie = v_w.editie and deleted_at is null) < waitlist_cap() then
+    -- Semnul pentru `event_waitlist_intoarcere_trg`: promovare numai la întoarcerea asta.
+    perform set_config('runlift.intoarcere', '1', true);
     update event_waitlist set deleted_at = null where id = v_w.id;
+    perform set_config('runlift.intoarcere', '', true);
     v_tip := 'readus_in_asteptare';
   else
     v_tip := 'nereadus_in_asteptare';
@@ -144,6 +148,15 @@ create trigger registrations_asteptare_renuntare_trg
   after update of deleted_at on runlift.registrations
   for each row when (old.deleted_at is null and new.deleted_at is not null)
   execute function runlift.registrations_scoate_din_asteptare();
+
+-- Rândul întors, cu un loc rămas liber cât a fost scos: urcă următorul de pe listă,
+-- cu aceeași funcție ca după o cedare. Readucerea din admin rămâne fără promovare.
+drop trigger if exists event_waitlist_intoarcere_trg on runlift.event_waitlist;
+create trigger event_waitlist_intoarcere_trg
+  after update of deleted_at on runlift.event_waitlist
+  for each row when (old.deleted_at is not null and new.deleted_at is null
+                     and current_setting('runlift.intoarcere', true) = '1')
+  execute function runlift.auto_promote_from_waitlist();
 
 create or replace function runlift.admin_undelete_waitlist(p_token uuid, p_id uuid, p_force boolean DEFAULT false)
  RETURNS void
