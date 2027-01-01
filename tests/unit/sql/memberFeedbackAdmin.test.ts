@@ -6,7 +6,7 @@ const GROUP_REQUEST = '6a393499-7fc7-4210-a570-17f5016ccee3';
 const PRIVATE_REQUEST = 'e22696d0-25cc-4abb-890b-06c8c0e7d840';
 
 let db: BazaTest;
-beforeAll(async () => { db = await porneste(); });
+beforeAll(async () => { db = await porneste(); }, 60_000);
 beforeEach(async () => { await reseteaza(db); });
 afterAll(async () => { await db?.close(); });
 
