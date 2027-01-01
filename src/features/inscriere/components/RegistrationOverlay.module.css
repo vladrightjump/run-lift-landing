@@ -1,9 +1,6 @@
 /* Fereastra de înscriere peste landing: o foaie cu fondul paginii, iar pe ea cutiile formularului. */
-.fundal {
-  position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; align-items: flex-start;
-  overflow-y: auto; padding: clamp(var(--space-10), 4vw, var(--space-40)); background: var(--color-scrim);
-  animation: apare var(--dur) ease-out;
-}
+.fundal { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: var(--color-scrim); animation: apare var(--dur) ease-out; }
+.foaie { display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; min-height: 100%; padding: clamp(var(--space-10), 4vw, var(--space-40)); }
 .cutie { display: grid; box-sizing: border-box; width: 100%; max-width: 580px; padding: var(--space-10); border-radius: calc(var(--radius-2xl) + var(--space-10)); background: var(--color-bg); box-shadow: var(--shadow-overlay); animation: urca var(--dur-slow) var(--ease-out); }
 .antet { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-10) var(--space-6) var(--space-16) clamp(var(--space-10), 3vw, var(--space-20)); }
 .titluri { display: grid; gap: var(--space-4); }

@@ -7,9 +7,11 @@
 .gata { font-size: var(--fs-4xl); font-weight: 600; }
 @media (max-width: 1100px) { .anunta { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .anunta form { grid-template-columns: minmax(0, 1fr); } .button { width: 100%; } }
-/* Titlul e centrat față de formular: propoziția stă sub el fără să-l înalțe, altfel titlul ar coborî. */
+/* Titlul e centrat față de formular, iar propoziția de sub el nu trebuie să-l coboare: primii ei 48px intră în
+   spațiul de jos al cardului fără să înalțe formularul. La text mărit, ce trece de ei înalță cardul. */
 @media (min-width: 1101px) {
   .anunta:has(form) { padding-block-end: var(--space-64); }
-  .anunta form { position: relative; }
-  .anunta form > p:last-child { position: absolute; top: 100%; inset-inline: 0; }
+  .anunta form { row-gap: 0; }
+  .anunta form > p { margin-block-start: var(--space-14); }
+  .anunta form > p:last-child { align-self: start; margin-block: 0 calc(-1 * var(--space-48)); }
 }
