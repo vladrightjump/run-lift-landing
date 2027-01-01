@@ -140,7 +140,10 @@ Livrat: postarea, „Vin / Nu pot” și înscrierea legată de cont (vezi `docs
       `runlift.site_pages` e gol, iar `admin_read_site_page` și `admin_write_site_page` nu mai au cine să le
       cheme. O migrare nouă le poate șterge și poate scoate `pages`, `pages_v2` și `legacy_pages` din
       `public_homepage()`, după ce nu mai sunt taburi deschise pe versiunea veche a site-ului.
-- [ ] **Reminder automat** (cron programat) în loc de broadcast manual.
+- [x] **Reminder automat** (cron programat) în loc de broadcast manual — funcția
+      `runlift.maybe_send_reminder()` (`supabase/sql/supabase-migration-reminder-orar-robust.sql`), chemată
+      de cron-ul din `supabase/sql/supabase-cron-reminder-ARM.sql`. Vlad a confirmat pe 1 ianuarie 2027 că
+      funcționează.
 - [x] **Vercel Analytics** — pornit din `src/shared/lib/analytics.ts` (pachetul `@vercel/analytics`), nu
       din `index.html`: blocurile comentate de acolo au fost șterse, iar un test le ține șterse.
       Mai rămâne **o singură acțiune de operator**: activarea din dashboard-ul Vercel
