@@ -42,10 +42,13 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 - cine primește un loc (înscris de pe site, adăugat sau readus din admin, promovat, ori cu emailul corectat în admin) iese din așteptare la aceeași ediție;
 - cine cedează locul (link de renunțare sau ștergere din admin) iese și el, înainte ca promovarea automată să aleagă următorul. Rândurile deja dublate nu-l mai reînscriu;
+- o corectură de email în admin nu e o cedare: rândul pe care l-a scos chiar acea înscriere se întoarce, la rândul lui vechi (`readus_in_asteptare`), dacă omul n-are între timp loc și organizatorul nu l-a șters. Dacă lista e plină rămâne scos, iar jurnalul o spune (`nereadus_in_asteptare`);
 - `admin_undelete_waitlist` refuză cu `duplicate_email` pe cine are loc, și cu `p_force`. Adminul arată fraza de azi („Adresa lui … a fost re-înscrisă între timp…”);
 - pe o listă plină, cine e deja pe ea primește 409 cu numele indexului, deci site-ul spune „Ești deja pe lista de așteptare cu acest email.”. Cât evenimentul nu e publicat rămâne `waitlist_full`.
 
-Adaugă funcția `registrations_scoate_din_asteptare` (fără drept de execuție pentru nimeni) și două trigger-e pe `registrations`; recreează `admin_undelete_waitlist` și `event_waitlist_cap`. Rândul de pe listă se șterge logic (`deleted_at`), iar jurnalul primește `scos_din_asteptare`, cu `nume`, `email` și `editie`, deci ștergerea la termen îl anonimizează ca pe celelalte. Migrarea nu schimbă și nu șterge niciun rând.
+**Un singur lacăt** (`pg_advisory_xact_lock` pe `runlift.liste`), luat pe instrucțiune, deci înaintea oricărui rând, și ținut până la commit: înscrierea în `registrations` îl ia partajat, orice altă scriere în cele două liste exclusiv. Fără el, înscrierea și promovarea automată se blocau una pe alta (174 din 300 de curse pe Postgres 17 local), iar două scrieri simultane cu același email, una pe fiecare listă, lăsau omul în amândouă. Înscrierile nu se așteaptă între ele; o înscriere așteaptă doar cât ține o ștergere, o editare sau o scriere în așteptare.
+
+Adaugă funcțiile `registrations_scoate_din_asteptare` și `liste_pe_rand` (fără drept de execuție pentru nimeni), două trigger-e de rând pe `registrations` și câte un trigger de instrucțiune pe `registrations` și `event_waitlist`; recreează `admin_undelete_waitlist` și `event_waitlist_cap`. Rândul de pe listă se șterge logic (`deleted_at`), iar jurnalul primește `scos_din_asteptare`, cu `nume`, `email` și `editie`, deci ștergerea la termen îl anonimizează ca pe celelalte. Migrarea nu schimbă și nu șterge niciun rând.
 
 **Ce se vede în plus:** pe o listă plină, cine scrie emailul altcuiva aude că e deja pe listă. Cât mai e loc pe listă, aude asta și azi.
 
@@ -56,11 +59,11 @@ Adaugă funcția `registrations_scoate_din_asteptare` (fără drept de execuție
 - **site nou, migrare neaplicată:** totul rămâne ca azi;
 - **migrare aplicată, site vechi:** regulile lucrează, dar „Activitate recentă” nu arată `scos_din_asteptare`.
 
-**Verificare după aplicare:** `md5` devine `9ec293a929c901e701628c6bb9dd4e5e` (`admin_undelete_waitlist`), `f132963eded57dc0608baaecb77c45c1` (`event_waitlist_cap`) și `db1ebc7045225b7741000114e61efda4` (`registrations_scoate_din_asteptare`). Drepturile celor două funcții recreate rămân; a treia are numai `postgres`. Interogarea de mai jos întoarce două rânduri: `registrations_asteptare_loc_trg` (amânat) și `registrations_asteptare_renuntare_trg`.
+**Verificare după aplicare:** `md5` devine `0fc43c63b1862a2fa9912b24940fa73a` (`admin_undelete_waitlist`), `f132963eded57dc0608baaecb77c45c1` (`event_waitlist_cap`), `2186785fe273b451847122826b1555a9` (`registrations_scoate_din_asteptare`) și `1757f8ca033004191d93b177adf742c1` (`liste_pe_rand`). Drepturile celor două funcții recreate rămân; celelalte două au numai `postgres`. Interogarea de mai jos întoarce patru rânduri: `event_waitlist_pe_rand_trg`, `registrations_asteptare_loc_trg` (singurul amânat), `registrations_asteptare_renuntare_trg` și `registrations_pe_rand_trg`.
 
 ```sql
 select tgname, tgenabled, tgdeferrable, tginitdeferred from pg_trigger
- where tgrelid = 'runlift.registrations'::regclass and tgname like 'registrations_asteptare%' order by 1;
+ where tgname like 'registrations_asteptare%' or tgname like '%\_pe_rand_trg' order by 1;
 ```
 
 **Oamenii dublați azi** (la eveniment și pe lista lui) se numără, nu se schimbă:
@@ -76,7 +79,7 @@ select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as 
 
 **La rularea din nou a altei migrări:** `undo-waitlist` și `loc-deja-luat` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
-**Întoarcere:** `drop trigger registrations_asteptare_loc_trg on runlift.registrations;`, `drop trigger registrations_asteptare_renuntare_trg on runlift.registrations;`, `drop function runlift.registrations_scoate_din_asteptare();`, apoi `create or replace` pentru `admin_undelete_waitlist` cu corpul din `supabase/schema/runlift.sql` și pentru `event_waitlist_cap` cu blocul din `supabase-migration-loc-deja-luat.sql`. Rândurile deja scoase din așteptare rămân scoase; se găsesc în jurnal, cu `tip = 'scos_din_asteptare'`.
+**Întoarcere:** `drop trigger registrations_asteptare_loc_trg on runlift.registrations;`, `drop trigger registrations_asteptare_renuntare_trg on runlift.registrations;`, `drop function runlift.registrations_scoate_din_asteptare();`, `drop trigger registrations_pe_rand_trg on runlift.registrations;`, `drop trigger event_waitlist_pe_rand_trg on runlift.event_waitlist;`, `drop function runlift.liste_pe_rand();`, apoi `create or replace` pentru `admin_undelete_waitlist` cu corpul din `supabase/schema/runlift.sql` și pentru `event_waitlist_cap` cu blocul din `supabase-migration-loc-deja-luat.sql`. Rândurile deja scoase din așteptare și neîntoarse rămân scoase; se găsesc în jurnal, cu `tip = 'scos_din_asteptare'`.
 
 ## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (APLICATĂ)
 

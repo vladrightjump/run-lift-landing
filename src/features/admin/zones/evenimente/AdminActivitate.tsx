@@ -6,6 +6,13 @@ import { AdminFeedSkeleton } from './AdminSkeleton';
 import { activitateVizibila } from './dashboardRezumate';
 import { ziLunaOra } from '../../../../shared/lib/formatare';
 
+/** Ce s-a întâmplat cu rândul cuiva de pe lista de așteptare, fără să ceară nimeni. */
+const ASTEPTARE: Partial<Record<string, string>> = {
+  scos_din_asteptare: 'scos din așteptare, fiindcă avea și loc',
+  readus_in_asteptare: 'e din nou pe lista de așteptare, la rândul lui vechi',
+  nereadus_in_asteptare: 'nu s-a întors pe lista de așteptare, fiindcă e plină',
+};
+
 /**
  * „Activitate recentă" — ce s-a întâmplat în backoffice FĂRĂ organizator.
  *
@@ -24,8 +31,9 @@ export const AdminActivitate = ({ events }: { events: AdminEvent[] | null }) => 
         </h2>
         <span className={shared1['admin-wait-note']} data-css="admin-wait-note">
           Renunțări din linkul de email, promovări automate din lista de așteptare (când se
-          eliberează un loc, se umple singur), ieșiri din așteptare pentru cine avea și loc și
-          deschiderea edițiilor noi. Feed-ul e comun tuturor edițiilor.
+          eliberează un loc, se umple singur), ieșiri din așteptare pentru cine avea și loc
+          (și întoarceri, la un email corectat) și deschiderea edițiilor noi. Feed-ul e comun
+          tuturor edițiilor.
         </span>
       </div>
       <div className={styles['admin-activity']} data-css="admin-activity">
@@ -66,12 +74,12 @@ export const AdminActivitate = ({ events }: { events: AdminEvent[] | null }) => 
               );
             }
 
-            if (e.tip === 'scos_din_asteptare') {
+            if (ASTEPTARE[e.tip]) {
               return (
                 <div key={e.id} className={shared1['admin-activity-item']} data-css="admin-activity-item">
                   <span className={shared1['admin-activity-dot']} data-css="admin-activity-dot" />
                   <span className={styles['admin-activity-text']} data-css="admin-activity-text">
-                    <strong>{nume}</strong> scos din așteptare, fiindcă avea și loc
+                    <strong>{nume}</strong> {ASTEPTARE[e.tip]}
                     {email && <span className={styles['admin-activity-email']} data-css="admin-activity-email"> · {email}</span>}
                   </span>
                   <span className={styles['admin-activity-time']} data-css="admin-activity-time">{ziLunaOra(e.created_at)}</span>

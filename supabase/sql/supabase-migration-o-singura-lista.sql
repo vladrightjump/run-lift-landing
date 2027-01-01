@@ -6,8 +6,16 @@
 -- l-ar fi reînscris. Rândul de pe listă se șterge logic, iar jurnalul primește
 -- `scos_din_asteptare`, pe care adminul îl arată la „Activitate recentă”.
 --
+-- O corectură de email în admin nu e o cedare: rândul scos de acea înscriere se
+-- întoarce, la rândul lui vechi, dacă omul n-are între timp loc și lista nu e plină.
+--
 -- `admin_undelete_waitlist` nu readuce pe cine are loc, iar pe o listă plină cine
 -- e deja pe ea află asta, nu `waitlist_full`.
+--
+-- Un singur lacăt, luat înaintea oricărui rând și ținut până la commit: înscrierea
+-- îl ia partajat, orice altă scriere în cele două liste exclusiv. Altfel înscrierea
+-- și promovarea automată se blochează una pe alta, iar două scrieri simultane cu
+-- același email, una pe fiecare listă, nu se văd. Înscrierile nu se așteaptă între ele.
 --
 -- Recreează `admin_undelete_waitlist` și `event_waitlist_cap` (peste
 -- `supabase-migration-loc-deja-luat.sql`): înainte de aplicare, compară corpurile
@@ -15,13 +23,48 @@
 -- rula de mai multe ori. Verificarea și întoarcerea: `MIGRATIONS.md`.
 begin;
 
+-- Pe instrucțiune, nu pe rând: la un UPDATE, rândul se blochează înaintea
+-- trigger-elor de rând, iar ordinea „lacăt, apoi rânduri” s-ar strica.
+create or replace function runlift.liste_pe_rand()
+ returns trigger
+ language plpgsql
+ set search_path to ''
+as $function$
+begin
+  -- Scrisul dintr-un alt trigger de pe liste (promovare, scoatere, întoarcere) merge
+  -- sub lacătul celui care l-a pornit. Cerut aici din nou, două înscrieri ar vrea să
+  -- treacă deodată de la partajat la exclusiv și s-ar bloca.
+  if pg_trigger_depth() > 1 then return null; end if;
+  if tg_table_name = 'registrations' and tg_op = 'INSERT' then
+    perform pg_advisory_xact_lock_shared(hashtextextended('runlift.liste', 0));
+  else
+    perform pg_advisory_xact_lock(hashtextextended('runlift.liste', 0));
+  end if;
+  return null;
+end;
+$function$;
+
+revoke all on function runlift.liste_pe_rand() from public, anon, authenticated, service_role;
+
+drop trigger if exists registrations_pe_rand_trg on runlift.registrations;
+create trigger registrations_pe_rand_trg
+  before insert or update on runlift.registrations
+  for each statement execute function runlift.liste_pe_rand();
+
+drop trigger if exists event_waitlist_pe_rand_trg on runlift.event_waitlist;
+create trigger event_waitlist_pe_rand_trg
+  before insert or update on runlift.event_waitlist
+  for each statement execute function runlift.liste_pe_rand();
+
 create or replace function runlift.registrations_scoate_din_asteptare()
  returns trigger
  language plpgsql
  security definer
  set search_path to 'runlift'
 as $function$
-declare v_w runlift.event_waitlist;
+declare
+  v_w   runlift.event_waitlist;
+  v_tip text;
 begin
   -- O editare care nu schimbă nici adresa, nici starea locului nu mută pe nimeni.
   if tg_op = 'UPDATE' then
@@ -37,8 +80,47 @@ begin
   if v_w.id is not null then
     insert into admin_events (tip, detaliu)
     values ('scos_din_asteptare', jsonb_build_object(
-      'id', v_w.id, 'nume', v_w.nume, 'email', lower(trim(v_w.email)), 'editie', v_w.editie));
+      'id', v_w.id, 'nume', v_w.nume, 'email', lower(trim(v_w.email)), 'editie', v_w.editie,
+      -- `inscriere`: cine l-a scos, ca o corectură de email să-l poată întoarce.
+      -- `cedat`: ieșirea vine dintr-un loc cedat, deci adminul n-o mai anunță separat.
+      'inscriere', new.id, 'cedat', new.deleted_at is not null));
   end if;
+
+  if tg_op <> 'UPDATE' then return null; end if;
+  -- Numai o corectură de email pe un loc rămas: la cedare, ieșirea rămâne.
+  if old.deleted_at is not null or new.deleted_at is not null or lower(old.email) = lower(new.email) then
+    return null;
+  end if;
+
+  -- Rândul scos de înscrierea asta, cât e încă șters de atunci (aceeași tranzacție, deci
+  -- aceeași oră): unul șters apoi de organizator nu se mai întoarce.
+  select w.* into v_w
+    from admin_events e
+    join event_waitlist w on w.id = (e.detaliu->>'id')::uuid and w.deleted_at = e.created_at
+   where e.tip = 'scos_din_asteptare' and e.detaliu->>'inscriere' = new.id::text
+     and w.editie = new.editie and lower(w.email) = lower(old.email);
+  if not found then return null; end if;
+
+  if exists (
+    select 1 from registrations
+     where editie = v_w.editie and lower(email) = lower(v_w.email) and deleted_at is null
+  ) or exists (
+    select 1 from event_waitlist
+     where editie = v_w.editie and lower(email) = lower(v_w.email) and deleted_at is null
+  ) then
+    return null;
+  end if;
+
+  if (select count(*) from event_waitlist
+       where editie = v_w.editie and deleted_at is null) < waitlist_cap() then
+    update event_waitlist set deleted_at = null where id = v_w.id;
+    v_tip := 'readus_in_asteptare';
+  else
+    v_tip := 'nereadus_in_asteptare';
+  end if;
+  insert into admin_events (tip, detaliu)
+  values (v_tip, jsonb_build_object(
+    'id', v_w.id, 'nume', v_w.nume, 'email', lower(trim(v_w.email)), 'editie', v_w.editie));
   return null;
 end;
 $function$;
@@ -72,6 +154,9 @@ AS $function$
 declare v_ed smallint; v_nume text; v_email text; v_count int;
 begin
   if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
+  -- Lacătul scrierilor din cele două liste, luat aici: verificarea locului vine înaintea
+  -- primei scrieri, deci altfel n-ar vedea o înscriere aflată pe drum.
+  perform pg_advisory_xact_lock(hashtextextended('runlift.liste', 0));
   select editie, nume, email into v_ed, v_nume, v_email
     from event_waitlist where id = p_id and deleted_at is not null;
   if v_ed is null then raise exception 'not_found'; end if;

@@ -92,7 +92,14 @@ describe('cine primește un loc iese din așteptare, iar jurnalul o spune', () =
 
     expect(await liste()).toEqual(NUMAI_LA_PARTICIPANTI);
     expect(await scosi()).toEqual([
-      { id: await idul('event_waitlist', 'ana@x.ro'), nume: 'Ana Popescu', email: 'ana@x.ro', editie: 7 },
+      {
+        id: await idul('event_waitlist', 'ana@x.ro'),
+        nume: 'Ana Popescu',
+        email: 'ana@x.ro',
+        editie: 7,
+        inscriere: await idul('registrations', 'ana@x.ro'),
+        cedat: false,
+      },
     ]);
   });
 
@@ -141,6 +148,174 @@ describe('cine primește un loc iese din așteptare, iar jurnalul o spune', () =
     );
 
     expect(await vii('event_waitlist')).toEqual(['ana@x.ro']);
+  });
+});
+
+describe('un email corectat în admin nu e o cedare de loc', () => {
+  const emailul = (id: string, email: string) =>
+    admin(`admin_update_registration($1, $2, 'Ion Rusu', '069000000', $3)`, id, email);
+
+  /** Ana și Maria așteaptă, în ordinea asta; Ion are loc. */
+  const cuIonInscris = async (): Promise<string> => {
+    await scrie('event_waitlist', 'ana@x.ro');
+    await scrie('event_waitlist', 'maria@x.ro');
+    await scrie('registrations', 'ion@x.ro');
+    return idul('registrations', 'ion@x.ro');
+  };
+
+  const intoarceri = async (): Promise<{ tip: string; detaliu: Record<string, unknown> }[]> =>
+    (
+      await db.query<{ tip: string; detaliu: Record<string, unknown> }>(
+        `select tip, detaliu from runlift.admin_events where tip in ('readus_in_asteptare', 'nereadus_in_asteptare')`
+      )
+    ).rows;
+
+  it('cine a ieșit din greșeală se întoarce la rândul lui vechi, iar jurnalul o spune', async () => {
+    const ion = await cuIonInscris();
+
+    await emailul(ion, 'ana@x.ro');
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await liste()).toEqual({ participanti: ['ion@x.ro'], asteptare: ['ana@x.ro', 'maria@x.ro'] });
+    expect(await intoarceri()).toEqual([
+      {
+        tip: 'readus_in_asteptare',
+        detaliu: { id: await idul('event_waitlist', 'ana@x.ro'), nume: 'Ana Popescu', email: 'ana@x.ro', editie: 7 },
+      },
+    ]);
+  });
+
+  it('două greșeli la rând: fiecare om se întoarce când adresa lui se eliberează', async () => {
+    const ion = await cuIonInscris();
+
+    await emailul(ion, 'ana@x.ro');
+    await emailul(ion, 'maria@x.ro');
+    expect(await vii('event_waitlist')).toEqual(['ana@x.ro']);
+
+    await emailul(ion, 'ion@x.ro');
+    expect(await vii('event_waitlist')).toEqual(['ana@x.ro', 'maria@x.ro']);
+  });
+
+  it('pe lista plină nu se mai întoarce, iar jurnalul o spune', async () => {
+    const ion = await cuIonInscris();
+    await plafonListei(2);
+    await emailul(ion, 'ana@x.ro');
+    await scrie('event_waitlist', 'nou@x.ro');
+
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await vii('event_waitlist')).toEqual(['maria@x.ro', 'nou@x.ro']);
+    expect((await intoarceri()).map((e) => e.tip)).toEqual(['nereadus_in_asteptare']);
+  });
+
+  it('cine are între timp loc nu se întoarce', async () => {
+    const ion = await cuIonInscris();
+    await emailul(ion, 'ana@x.ro');
+
+    await db.transaction(async (tx) => {
+      await tx.query(`select runlift.admin_update_registration($1, $2, 'Ion Rusu', '069000000', 'ion@x.ro')`, [
+        ADMIN_TOKEN,
+        ion,
+      ]);
+      await tx.query(`select runlift.admin_add_registration($1, 'Ana Popescu', '069000000', 'ana@x.ro')`, [ADMIN_TOKEN]);
+    });
+
+    expect(await vii('event_waitlist')).toEqual(['maria@x.ro']);
+  });
+
+  it('un rând pe care l-a șters organizatorul nu se întoarce', async () => {
+    const ion = await cuIonInscris();
+    await admin('admin_delete_waitlist($1, $2)', await idul('event_waitlist', 'ana@x.ro'));
+
+    await emailul(ion, 'ana@x.ro');
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await vii('event_waitlist')).toEqual(['maria@x.ro']);
+  });
+
+  it('nici unul șters după ce se întorsese', async () => {
+    const ion = await cuIonInscris();
+    await emailul(ion, 'ana@x.ro');
+    await emailul(ion, 'ion@x.ro');
+    await admin('admin_delete_waitlist($1, $2)', await idul('event_waitlist', 'ana@x.ro'));
+
+    await emailul(ion, 'ana@x.ro');
+    await emailul(ion, 'ion@x.ro');
+
+    expect(await vii('event_waitlist')).toEqual(['maria@x.ro']);
+  });
+
+  it('nici unul scos de altă înscriere', async () => {
+    const ion = await cuIonInscris();
+    await emailul(ion, 'ana@x.ro');
+    await scrie('registrations', 'vlad@x.ro');
+    const altul = await idul('registrations', 'vlad@x.ro');
+    await locuri(0); // ca ștergerea să nu urce pe nimeni
+    await admin('admin_delete_registration($1, $2)', ion);
+
+    await emailul(altul, 'ana@x.ro');
+    await emailul(altul, 'vlad@x.ro');
+
+    expect(await vii('event_waitlist')).toEqual(['maria@x.ro']);
+  });
+});
+
+/**
+ * PGlite are o singură conexiune, deci cursa însăși nu se vede aici; se vede că
+ * orice scriere în cele două liste ține același lacăt până la commit.
+ */
+describe('scrierile în cele două liste țin un lacăt comun', () => {
+  const lacate = async (scriere: string, parametri: unknown[] = []) =>
+    db.transaction(async (tx) => {
+      await tx.query(scriere, parametri);
+      const r = await tx.query<{ mode: string }>(`select mode from pg_locks where locktype = 'advisory'`);
+      return r.rows.map((x) => x.mode);
+    });
+  const inscriere = (tabel: Tabel) =>
+    `insert into runlift.${tabel} (nume, telefon, email, acord) values ('Ana Popescu', '069000000', 'ana@x.ro', true)`;
+
+  // Partajat: înscrierile nu se așteaptă între ele, nici când au ce scoate din așteptare.
+  it('o înscriere îl ia partajat și rămâne așa', async () => {
+    await scrie('event_waitlist', 'ana@x.ro');
+
+    expect(await lacate(inscriere('registrations'))).toEqual(['ShareLock']);
+  });
+
+  it('o scriere în așteptare îl ia exclusiv', async () => {
+    expect(await lacate(inscriere('event_waitlist'))).toEqual(['ExclusiveLock']);
+  });
+
+  it('o ștergere din admin, cu promovarea ei', async () => {
+    await scrie('registrations', 'ana@x.ro');
+
+    expect(
+      await lacate(`select runlift.admin_delete_registration($1, $2)`, [
+        ADMIN_TOKEN,
+        await idul('registrations', 'ana@x.ro'),
+      ])
+    ).toEqual(['ExclusiveLock']);
+  });
+
+  // Verificarea locului vine înaintea primei scrieri, deci funcția îl ia singură.
+  it('readucerea din așteptare îl ia înainte să caute locul', async () => {
+    const r = await db.query<{ def: string }>(
+      `select pg_get_functiondef('runlift.admin_undelete_waitlist(uuid, uuid, boolean)'::regprocedure) as def`
+    );
+    const lacat = r.rows[0].def.indexOf('pg_advisory_xact_lock');
+
+    expect(lacat).toBeGreaterThan(-1);
+    expect(lacat).toBeLessThan(r.rows[0].def.indexOf('from registrations'));
+  });
+
+  it('lacătul se ia pe instrucțiune, deci înaintea oricărui rând', async () => {
+    const r = await db.query<{ tabel: string; peRand: number; inainte: number }>(
+      `select tgrelid::regclass::text as tabel, (tgtype & 1) as "peRand", (tgtype & 2) as inainte
+         from pg_trigger where tgname like '%pe_rand_trg' order by 1`
+    );
+    expect(r.rows).toEqual([
+      { tabel: 'runlift.event_waitlist', peRand: 0, inainte: 2 },
+      { tabel: 'runlift.registrations', peRand: 0, inainte: 2 },
+    ]);
   });
 });
 
