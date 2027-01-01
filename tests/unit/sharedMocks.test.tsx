@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
 import { AdminDashboard } from '../../src/features/admin/pages/AdminDashboard';
 import { RadacinaAdmin } from '../../src/features/admin';
 import { createHandlers } from '../support/handlers';
@@ -7,6 +7,12 @@ import { participant } from '../support/builders/registrations';
 import { configRow } from '../support/builders/config';
 import { server } from '../support/vitest.setup';
 import { adminPreviewData } from '../support/builders/preview';
+
+// Primul test randează la rece tot backoffice-ul, după două cereri înlănțuite.
+// Singur durează 0,1s, dar cu toată suita în paralel trece de implicitul de 1s
+// al lui `findBy`. Limita de aici rămâne sub `testTimeout`, deci un ecran care nu
+// se încarcă pică tot cu mesajul lui, nu cu un timeout de test.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
