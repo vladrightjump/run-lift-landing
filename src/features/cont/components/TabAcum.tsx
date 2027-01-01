@@ -1,6 +1,7 @@
 import type { Portal } from '../../../shared/lib/member';
 import type { Panou } from '../data/usePanou';
 import type { Progres } from '../../../shared/lib/prezente';
+import type { Rezumat as Sumar } from '../lib/rezumat';
 import { CardProgres } from './CardProgres';
 import { CineVine } from './CineVine';
 import { DupaAntrenament } from './DupaAntrenament';
@@ -10,6 +11,7 @@ import { ListaAntrenamente } from './ListaAntrenamente';
 import { Mesaje } from './Mesaje';
 import { ObiectiveleMele } from './ObiectiveleMele';
 import { PrimulAntrenament } from './PrimulAntrenament';
+import { Rezumat } from './Rezumat';
 import { StareaPanoului } from './StareaPanoului';
 import type { Tab } from './Taburi';
 import { UrmatorulAntrenament } from './UrmatorulAntrenament';
@@ -17,8 +19,8 @@ import { Button } from '../../../shared/ui/Button';
 import kit from './Kit.module.css';
 import styles from './TabAcum.module.css';
 
-export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
-  member: Portal; sursa: Panou; acum: number; cifre?: Progres; alege: (tab: Tab) => void; cereGrup: () => void;
+export function TabAcum({ member, sursa, acum, cifre, sumar, alege, cereGrup }: {
+  member: Portal; sursa: Panou; acum: number; cifre?: Progres; sumar?: Sumar; alege: (tab: Tab) => void; cereGrup: () => void;
 }) {
   const { panou } = sursa;
   const inGrup = member.group_status === 'approved' || member.schedule_access || panou?.left_group;
@@ -28,6 +30,7 @@ export function TabAcum({ member, sursa, acum, cifre, alege, cereGrup }: {
   const dupa = zile.filter((z) => z !== urmator).slice(0, 3);
   return <div className={`${kit.grila} ${styles.grila}`}>
     <div className={kit.coloana}>
+      {sumar && <Rezumat sumar={sumar} prenume={member.first_name} />}
       {!inGrup && <PrimulAntrenament member={member} cereGrup={cereGrup} />}
       {inGrup && (panou ? <UrmatorulAntrenament sursa={sursa} acum={acum} /> : <StareaPanoului sursa={sursa} />)}
       {panou?.feedback && <DupaAntrenament sursa={sursa} feedback={panou.feedback} />}

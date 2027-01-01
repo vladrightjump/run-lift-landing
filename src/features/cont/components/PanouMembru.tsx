@@ -7,6 +7,7 @@ import { aziLaChisinau } from '../../../shared/lib/formatare';
 import { progres } from '../../../shared/lib/prezente';
 import { realizari } from '../../../shared/lib/realizari';
 import { useReguliRealizari } from '../../../shared/lib/reguliRealizari';
+import { inAcum, rezumat } from '../lib/rezumat';
 import { Antet } from './Antet';
 import { Felicitare } from './Felicitare';
 import { Taburi, tabId, type Tab } from './Taburi';
@@ -35,6 +36,7 @@ export function PanouMembru({ member, update, join, logout }: {
   const cifre = useMemo(() => panou?.linked ? progres(panou.trainings, azi) : undefined, [panou, azi]);
   const { reguli } = useReguliRealizari();
   const reusite = useMemo(() => panou?.linked && reguli?.active ? realizari(panou.trainings, azi, reguli) : undefined, [panou, azi, reguli]);
+  const sumar = useMemo(() => panou?.linked ? rezumat(panou.trainings, reguli) : undefined, [panou, reguli]);
 
   const alege = (nou: Tab) => {
     setTab(nou);
@@ -56,8 +58,8 @@ export function PanouMembru({ member, update, join, logout }: {
     {reusite && <Felicitare key={member.user_id} cont={member.user_id} prenume={member.first_name} obtinute={reusite.obtinute} azi={azi}
       vezi={() => { alege('progres'); focus(ID_REALIZARI); }} inchisa={() => focus(tabId(activ))} />}
     <Taburi activ={activ} alege={alege} necitite={panou?.conversation?.filter((m) => m.new).length ?? 0} panouri={{
-      acum: <TabAcum {...comun} alege={alege} cereGrup={() => editeaza(true)} />,
-      progres: <TabProgres {...comun} reusite={reusite} azi={azi} />,
+      acum: <TabAcum {...comun} sumar={inAcum(azi) ? sumar : undefined} alege={alege} cereGrup={() => editeaza(true)} />,
+      progres: <TabProgres {...comun} sumar={inAcum(azi) ? undefined : sumar} reusite={reusite} azi={azi} />,
       sanatate: sanatate.acces && <TabSanatate sursa={sanatate} acum={acum} azi={azi} urmatoarele={panou?.upcoming ?? []} />,
       grup: <TabGrup {...comun} cereGrup={() => editeaza(true)} />,
       cont: <TabCont member={member} sursa={sursa} update={update} cere={cere} setCere={setCere} prenume={prenume} logout={logout} />,
