@@ -27,14 +27,15 @@ export function isDue(
 
 // A started tick can reach its decision hours later, behind a request that
 // hangs. A fixed-time job that late is dropped, and so is one about a training
-// that has started meanwhile. Returns why, or null while the job may still go.
+// that started while the tick was waiting; one already under way when the tick
+// began stops nothing. Returns why, or null while the job may still go.
 const LATEST_DECISION_MS = 10 * 60_000;
 export function tooLate(
   tickAt: number,
   now: number,
   trainingStartsAt: number | null = null,
 ): "late" | "training_started" | null {
-  if (trainingStartsAt !== null && now >= trainingStartsAt) return "training_started";
+  if (trainingStartsAt !== null && trainingStartsAt > tickAt && trainingStartsAt <= now) return "training_started";
   return now - tickAt > LATEST_DECISION_MS ? "late" : null;
 }
 

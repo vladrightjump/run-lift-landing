@@ -239,14 +239,15 @@ test("setări necitite de un tic lent: nu rulează orarul de rezervă", async ()
 test("un tic de la 23:59 care trece de miezul nopții lucrează pentru ziua lui", async () => {
   config = {
     ...OFF, poll_days: ALL_WEEK, poll_time: "23:59",
-    summary_days: ALL_WEEK, summary_time: "23:59",
+    summary_days: ALL_WEEK, summary_time: "23:59", auto_reminder_enabled: true,
   };
+  trainings.set("2027-02-03", "01:59:00");
   const slow = await slowTick(at("2027-02-03", "23:59:00"));
   await slow.arrive(at("2027-02-04", "00:00:30"));
   await sleep(60);
   assert.deepEqual(pollDates, ["2027-02-04"]);
-  assert.match(sent.find((m) => m.text.startsWith("📋"))?.text ?? "", /📋 .*3 feb.* niciun antrenament/);
-  assert.deepEqual(await ranMessages(), { poll: 1, summary: 1, reminder: 0 });
+  assert.match(sent.find((m) => m.text.startsWith("📋"))?.text ?? "", /Prezențe — 3 feb/);
+  assert.deepEqual(await ranMessages(), { poll: 1, summary: 1, reminder: 1 });
 });
 
 test("un job luat de ticul de la 00:00 nu-l oprește pe cel întârziat de la 23:59", async () => {
@@ -368,20 +369,44 @@ test("un antrenament care începe în cele 10 minute: rezumatul pleacă doar în
   }
 });
 
-test("reminderul nu pleacă după începutul antrenamentului", async () => {
+test("reminderul unui antrenament de dinaintea orei 02:00 pleacă, ca înainte", async () => {
   // Antrenament la 00:30: „cu două ore înainte” cade la 22:30 în aceeași zi, după el.
   config = { ...OFF, auto_reminder_enabled: true };
   trainings.set("2027-03-11", "00:30:00");
   await startAt(at("2027-03-11", "22:30:00"));
-  assert.deepEqual(await skipped(), { alerts: ["⚠️ Am sărit reminderul automat — antrenamentul a început deja."], logged: 1 });
+  assert.deepEqual(await skipped(), { alerts: [], logged: 0 });
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 1 });
+});
+
+// Început deja la pornirea ticului, antrenamentul nu oprește rezumatul; rămâne
+// doar limita de 10 minute.
+test("un antrenament început înaintea ticului nu oprește rezumatul", async () => {
+  // La 07:00 fix, la timp; antrenament chiar în minutul ticului; duminică, extra
+  // în afara zilelor de rezumat, cu un tic de 9 minute.
+  for (const [day, training, days, arrival] of [
+    ["2027-03-12", "06:30:00", ALL_WEEK, "07:00:00"],
+    ["2027-03-13", "07:00:00", ALL_WEEK, "07:00:00"],
+    ["2027-03-14", "06:30:00", [1], "07:09:00"],
+  ] as const) {
+    config = { ...OFF, summary_days: [...days], summary_time: "07:00" };
+    trainings.set(day, training);
+    const slow = await slowTick(at(day, "07:00:00"));
+    await slow.arrive(at(day, arrival));
+    assert.deepEqual(await skipped(), { alerts: [], logged: 0 });
+    assert.deepEqual(await ranMessages(), { poll: 0, summary: 1, reminder: 0 });
+  }
+  config = { ...OFF, summary_days: ALL_WEEK, summary_time: "07:30" };
+  const slow = await slowTick(at("2027-03-14", "07:30:00"));
+  await slow.arrive(at("2027-03-14", "07:41:00"));
+  assert.deepEqual((await skipped()).alerts, ["⚠️ Am sărit raportul de dimineață — au trecut peste 10 minute de la ora lui."]);
   assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
 });
 
-test("ajuns după miezul nopții, ticul de la 23:59 judecă antrenamentul zilei lui", async () => {
-  config = { ...OFF, summary_days: ALL_WEEK, summary_time: "23:59" };
-  trainings.set("2027-03-12", "18:00:00");
-  const slow = await slowTick(at("2027-03-12", "23:59:00"));
-  await slow.arrive(at("2027-03-13", "00:00:30"));
+test("ajuns după miezul nopții, ticul de la 23:58 judecă antrenamentul zilei lui", async () => {
+  config = { ...OFF, summary_days: ALL_WEEK, summary_time: "23:58" };
+  trainings.set("2027-03-14", "23:59:00");
+  const slow = await slowTick(at("2027-03-14", "23:58:00"));
+  await slow.arrive(at("2027-03-15", "00:00:30"));
   assert.deepEqual((await skipped()).alerts, ["⚠️ Am sărit raportul de dimineață — antrenamentul a început deja."]);
   assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
 });

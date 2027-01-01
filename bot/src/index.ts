@@ -187,7 +187,7 @@ if (schedulerEnabled()) cron.schedule(
       const fixed = saved?.enabled ? saved : null;
       if (!saved && !unreadSettingsAlerted) {
         unreadSettingsAlerted = true;
-        void alertAdmins("⚠️ Nu pot citi setările botului de la pornire. Sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă până nu le citesc.")
+        void alertAdmins("⚠️ Nu pot citi setările botului de la pornire. Cât nu le citesc, sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă; un job al cărui minut trece între timp nu se mai trimite în ziua aceea.")
           .then((given) => { if (!given) unreadSettingsAlerted = false; });
       }
 
@@ -230,7 +230,7 @@ if (schedulerEnabled()) cron.schedule(
 
       // Today's training: a moved or extra one drives the reminder and the
       // summary, not the global schedule (R22, R23). Neither of them goes out
-      // once that training has started.
+      // if that training started while the tick was waiting.
       const todayStarted = performance.now();
       const today = await todaysSession(tickDay).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
