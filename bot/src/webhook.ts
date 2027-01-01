@@ -28,6 +28,7 @@ import {
   setMyCommands,
 } from "./lib/telegram.js";
 import { editGroupPoll, realPorts, renderSessionPoll } from "./jobs/day-ops.js";
+import { pollNotAccepted } from "./lib/poll-drawn.js";
 import {
   ORGANIZER_COMMANDS,
   defaultDeps,
@@ -458,6 +459,8 @@ async function refreshPollMessage(
     });
   } catch (error) {
     botFailure(operation, dependency, started, error, "failed", { updateId });
+    // A failed edit is already remembered; a failed read leaves the vote unshown too.
+    if (operation !== "vote.refresh_edit") pollNotAccepted(messageId);
   }
 }
 

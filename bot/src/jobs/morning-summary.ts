@@ -65,6 +65,7 @@ export async function morningSummary(today: string = todayInTz()): Promise<{ ok:
     const lines: string[] = [];
     const startTime = (session.starts_at as string).slice(0, 5);
     lines.push(`📋 Prezențe — ${fmtDate(today)} (${startTime}, ${session.location})`);
+    if (session.status === "cancelled") lines.push("🚫 Antrenamentul de azi e ANULAT.");
     lines.push("");
 
     lines.push(`✅ Vin (${yes.length}):`);

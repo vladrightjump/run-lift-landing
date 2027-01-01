@@ -75,6 +75,7 @@ test("nicio citire reușită: joburile nu trimit nimic, iar organizatorii află 
   assert.equal(alerts.length, 2);
   assert.match(alerts[1], /^⚠️ Nu pot citi setările botului de la pornire/);
   assert.match(alerts[1], /al cărui minut trece între timp nu se mai trimite în ziua aceea/);
+  assert.match(alerts[1], /verificarea de inactivitate, alerta de liniște/);
 });
 
 test("nici sondajul cerut de organizatori nu pleacă cu setările de rezervă", async () => {

@@ -21,6 +21,7 @@ import {
 import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
 import { sendPoll } from "./send-poll.js";
 import { botFailure, failureRef } from "../lib/log.js";
+import { nextPollEdit, pollAccepted, pollNotAccepted } from "../lib/poll-drawn.js";
 
 type WriteEffect = Extract<Effect, { kind: "write" }>;
 
@@ -200,31 +201,27 @@ export async function renderSessionPoll(
   });
 }
 
-// What this process last put in each group poll, by message: ANULAT or open. A
-// cancel and a reactivation that erase each other queue nothing, yet a vote
-// between them may have redrawn the poll; stale-polls compares it with the day.
-const drawnCancelled = new Map<number, boolean>();
-
-export function pollShowsOtherState(messageId: number, cancelled: boolean): boolean {
-  return drawnCancelled.has(messageId) && drawnCancelled.get(messageId) !== cancelled;
-}
-
+// Edits a group poll and remembers what Telegram answered (lib/poll-drawn.ts).
 export async function editGroupPoll(
   chatId: number | string,
   messageId: number,
   view: ReturnType<typeof renderPoll>,
   signal?: AbortSignal,
 ) {
+  const edit = nextPollEdit();
+  let reply: Awaited<ReturnType<typeof editMessageText>>;
   try {
-    return await editMessageText(chatId, messageId, view.text, {
+    reply = await editMessageText(chatId, messageId, view.text, {
       parse_mode: "HTML",
       reply_markup: { inline_keyboard: withTrainingLink(view.keyboard) },
     }, signal);
-  } finally {
-    // Also after a failed or timed out edit, which may still have landed; and
-    // after it, so the one that ends last is the one remembered.
-    drawnCancelled.set(messageId, view.keyboard.length === 0);
+  } catch (error) {
+    pollNotAccepted(messageId, edit);
+    throw error;
   }
+  if (reply.ok || isUnchangedEdit(reply)) pollAccepted(messageId, edit, view.keyboard.length === 0);
+  else pollNotAccepted(messageId, edit, reply);
+  return reply;
 }
 
 async function loadState(

@@ -52,15 +52,24 @@ Rezumatul și reminderul se sar și când antrenamentul a început cât aștepta
 
 Când setările nu pot fi citite, cele patru, verificarea de inactivitate și alerta de liniște merg
 după ultimele citite de la pornire, comutatorul general inclus. Dacă nu s-a citit nimic de la
-pornire, ele nu pleacă, iar organizatorii primesc o singură alertă; nici sondajul cerut de un
-organizator nu pleacă atunci. Un job din cele patru al cărui minut trece între timp nu se mai
-trimite în ziua aceea. Valorile de rezervă din `lib/config.ts` rămân numai pentru cardul din
+pornire, ele nu pleacă (cu ele așteaptă și urările, rezumatul lunar, donațiile, mesajele private
+de antrenament, evenimentul și feedbackul), iar organizatorii primesc o singură alertă; nici
+sondajul cerut de un organizator nu pleacă atunci. Un job din cele patru al cărui minut trece între
+timp nu se mai trimite în ziua aceea. Valorile de rezervă din `lib/config.ts` rămân numai pentru cardul din
 Telegram, cât nu s-a citit nimic.
 
 Când baza nu poate fi citită, botul nu presupune nimic despre zi. Rezumatul nu pleacă și
 organizatorii află că n-a putut fi citit; reminderul (automat sau cerut din admin) nu trimite nimic
-în grup. Dacă antrenamentul de azi nu s-a citit deloc, organizatorii află o dată pe zi; altfel ticul
-folosește ultima citire a zilei.
+în grup. Ticul folosește ultima citire a zilei, dacă există. Când citirile antrenamentului de azi
+eșuează de 5 minute la rând, organizatorii află, o dată pe zi; una sau câteva cereri pierdute nu
+trimit nimic.
+
+Reminderul automat hotărăște pe citirea lui, făcută atunci, că e momentul: un antrenament mutat cât
+ticul nu-l putea citi nu primește reminderul la ora veche și îl primește o dată la cea nouă.
+
+Botul ține minte ce arată un sondaj din grup numai când Telegram a primit editarea. Una refuzată sau
+rămasă fără răspuns se reia la ticurile următoare, după `retry_after` când Telegram îl cere; un refuz
+care s-ar repeta (mesaj șters, bot scos din grup) se lasă după trei încercări.
 
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul

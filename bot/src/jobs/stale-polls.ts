@@ -1,11 +1,13 @@
 // Answers given on the website mark the poll in the group as stale; each tick
-// redraws those polls, and those drawn as ANULAT or open while their day is now
-// the other way. The mark is cleared first, so an answer that lands during the
-// redraw marks it again; a failed redraw puts the mark back.
+// redraws those polls, those drawn as ANULAT or open while their day is now the
+// other way, and those whose edit failed (lib/poll-drawn.ts). The mark is cleared
+// first, so an answer that lands during the redraw marks it again; a failed redraw
+// puts the mark back.
 import { botFailure } from '../lib/log.js';
 import { createAdminClient } from '../lib/supabase.js';
 import { todayInTz } from '../lib/tz.js';
-import { pollShowsOtherState, realPorts } from './day-ops.js';
+import { pollDue } from '../lib/poll-drawn.js';
+import { realPorts } from './day-ops.js';
 
 export interface StalePollPorts {
   stale(): Promise<string[]>;
@@ -43,7 +45,7 @@ const stalePollPorts = (): StalePollPorts => {
       if (error?.code === '42703') return [];
       if (error) throw error;
       return (data ?? [])
-        .filter((row) => row.poll_stale || pollShowsOtherState(row.poll_message_id as number, row.status === 'cancelled'))
+        .filter((row) => pollDue(row.poll_message_id as number, row.status === 'cancelled', !!row.poll_stale))
         .map((row) => row.session_date as string);
     },
     async mark(date, stale) {

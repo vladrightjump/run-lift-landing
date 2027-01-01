@@ -79,6 +79,12 @@ for (const table of TABLES) {
   });
 }
 
+test("rezumatul unei zile anulate spune că antrenamentul e anulat", async () => {
+  status = "cancelled";
+  await morningSummary("2027-02-02");
+  assert.match(sent[0].text, /ANULAT/);
+});
+
 test("reminderul din coadă pentru un antrenament anulat între timp nu pleacă, iar comanda spune de ce", async () => {
   status = "cancelled";
   queue = [{ id: "a1", action: "send_reminder", status: "pending", payload: null }];
@@ -89,11 +95,11 @@ test("reminderul din coadă pentru un antrenament anulat între timp nu pleacă,
 });
 
 test("antrenamentul zilei: o citire eșuată se scrie în jurnal și nu înseamnă că azi nu e antrenament", async () => {
-  const read = await todaysSession("2027-02-02");
+  const read = (await todaysSession("2027-02-02")).session;
   assert.equal(read?.id, "s1");
   down.add("training_sessions");
-  assert.deepEqual(await todaysSession("2027-02-02"), read);
-  assert.equal(await todaysSession("2027-02-03"), undefined);
+  assert.deepEqual((await todaysSession("2027-02-02")).session, read);
+  assert.equal((await todaysSession("2027-02-03")).session, undefined);
   assert.ok(logged.some((line) => line.includes("schedule.today_session")));
   assert.ok(logged.every((line) => !line.includes("detaliu ascuns")));
 });

@@ -115,6 +115,10 @@ let inactivityAlertedOn: string | null = null;
 let unreadSettingsAlerted = false;
 // The day the organizers heard that its training can't be read.
 let unreadTodayAlertedOn: string | null = null;
+// How long the reads fail before they hear it: a lost request or a short break
+// passes by itself, and five minutes is still early for a reminder that goes two
+// hours before the training.
+const UNREAD_DAY_MINUTES = 5;
 
 // Whether a claimed fixed-time job still runs. A dropped one leaves a log line
 // and tells the organizers which job it was.
@@ -188,7 +192,7 @@ if (schedulerEnabled()) cron.schedule(
       // and the organizers hear it once (any minute may be one of theirs).
       if (!saved && !unreadSettingsAlerted) {
         unreadSettingsAlerted = true;
-        void alertAdmins("⚠️ Nu pot citi setările botului de la pornire. Cât nu le citesc, sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă; un job al cărui minut trece între timp nu se mai trimite în ziua aceea.")
+        void alertAdmins("⚠️ Nu pot citi setările botului de la pornire. Cât nu le citesc, sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă; un job dintre acestea al cărui minut trece între timp nu se mai trimite în ziua aceea. La fel așteaptă verificarea de inactivitate, alerta de liniște, urările de ziua de naștere, rezumatul lunar, reminderele pentru donații, mesajele private de antrenament, anunțul evenimentului și întrebările de feedback.")
           .then((given) => { if (!given) unreadSettingsAlerted = false; });
       }
 
@@ -233,21 +237,20 @@ if (schedulerEnabled()) cron.schedule(
       // summary, not the global schedule (R22, R23). Neither of them goes out
       // if that training started while the tick was waiting.
       const todayStarted = performance.now();
-      const todayRead = await todaysSession(tickDay).catch((err) => {
+      const todayRead = await todaysSession(tickDay, tickAt).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
-        return undefined;
+        return { session: undefined, unreadMinutes: 0 };
       });
-      // Never read for this day: nobody knows whether there is a training or when.
       if (
-        todayRead === undefined &&
+        todayRead.unreadMinutes >= UNREAD_DAY_MINUTES &&
         (saved?.autoReminderEnabled || saved?.summaryDays.length) &&
         unreadTodayAlertedOn !== tickDay
       ) {
         unreadTodayAlertedOn = tickDay;
-        void alertAdmins("⚠️ Nu pot citi antrenamentul de azi. Cât nu-l citesc, reminderul automat și raportul pentru un antrenament extra nu pleacă; cel a cărui oră trece între timp nu se mai trimite.")
+        void alertAdmins("⚠️ Nu pot citi antrenamentul de azi de câteva minute. Cât nu-l citesc, reminderul automat și raportul de dimineață nu pot pleca; cele a căror oră trece între timp nu se mai trimit.")
           .then((given) => { if (!given) unreadTodayAlertedOn = null; });
       }
-      const today = todayRead ?? null;
+      const today = todayRead.session ?? null;
 
       const trainingStartsAt = today?.status === "scheduled"
         ? localMinuteInstant(tickDay, hhmmOf(today.startsAt))
@@ -300,9 +303,8 @@ if (schedulerEnabled()) cron.schedule(
         claim("autorem") &&
         stillInTime("schedule.reminder", "reminderul automat", tickAt, trainingStartsAt)
       ) {
-        remindedSessions.add(today!.id);
         const reminderStarted = performance.now();
-        void autoReminder(saved.reminderThreshold, tickDay)
+        void autoReminder(saved.reminderThreshold, tickDay, { hhmm: tickMinute, reminded: remindedSessions })
           .then((r) => {
             if (r.unread) void alertAdmins(`⚠️ Reminderul automat n-a plecat — ${r.detail}.`);
           })
