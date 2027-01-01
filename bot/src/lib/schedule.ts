@@ -1,4 +1,5 @@
 import { hhmm as hhmmOf, trainingDays } from "./sessions.js";
+import { shiftLocalDate } from "./tz.js";
 
 // Pure scheduling predicate, kept separate so it can be unit-tested without a
 // timer or DB. Returns true when a job configured for `days` at `time` is due
@@ -24,19 +25,35 @@ export function isDue(
   return Array.isArray(days) && days.includes(weekday) && hhmm === time;
 }
 
+// A started tick can reach its decision hours later, behind a request that
+// hangs. A fixed-time job that late is dropped, and so is one about a training
+// that started while the tick was waiting; one already under way when the tick
+// began stops nothing. Returns why, or null while the job may still go.
+const LATEST_DECISION_MS = 10 * 60_000;
+export function tooLate(
+  tickAt: number,
+  now: number,
+  trainingStartsAt: number | null = null,
+): "late" | "training_started" | null {
+  if (trainingStartsAt !== null && trainingStartsAt > tickAt && trainingStartsAt <= now) return "training_started";
+  return now - tickAt > LATEST_DECISION_MS ? "late" : null;
+}
+
 // A local minute can occur twice when clocks go back. Continue the minute
 // ticks, but run each time-based action only once for that local date and time.
+// The day before the newest one stays open: a slow tick from 23:59 may claim
+// after the 00:00 tick has.
 export function localScheduleClaims() {
-  let day = "";
+  let oldest = "";
   const claims = new Set<string>();
   return (date: string, hhmm: string, action: string): boolean => {
-    if (date < day) return false;
-    if (date !== day) {
-      day = date;
-      claims.clear();
+    const dayBefore = shiftLocalDate(date, -1);
+    if (dayBefore > oldest) {
+      oldest = dayBefore;
+      for (const old of claims) if (old < oldest) claims.delete(old);
     }
-    const key = `${hhmm}:${action}`;
-    if (claims.has(key)) return false;
+    const key = `${date} ${hhmm} ${action}`;
+    if (date < oldest || claims.has(key)) return false;
     claims.add(key);
     return true;
   };

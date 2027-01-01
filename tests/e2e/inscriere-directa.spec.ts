@@ -246,6 +246,29 @@ test.describe('overlay-ul de pe landing', () => {
     expect(new URL(page.url()).pathname).toBe('/');
   });
 
+  test('după închidere, formularul din pagină își ține focusul și trimite o dată', async ({ page, network }) => {
+    await fixClock(page);
+    mockStats(network, 0);
+    const plicuri: Plic[] = [];
+    network.use(submitFormResponse({ onRequest: (p) => { plicuri.push(p); } }));
+
+    await page.goto('/?preview=landing');
+    await page.getByRole('link', { name: /înscrie-te/i }).first().click();
+    const overlay = page.getByRole('dialog', { name: /înscriere/i });
+    await expect(overlay).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(overlay).toHaveCount(0);
+
+    await submitBtn(page).click();
+    await expect(page.getByPlaceholder('Popescu')).toBeFocused();
+
+    await fillValid(page);
+    await submitBtn(page).click();
+    await expect(page.getByText(/te-ai înregistrat/i)).toBeVisible();
+    expect(plicuri).toHaveLength(1);
+    expect(plicuri[0].data.dataNasterii).toBe('1994-05-15');
+  });
+
   test('înscriere din overlay: confirmare, fără banner (ești deja pe landing)', async ({ page, network }) => {
     await fixClock(page);
     mockStats(network, 0);

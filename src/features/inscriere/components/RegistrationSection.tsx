@@ -1,4 +1,5 @@
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
+import { useRef } from 'react';
 import shared3 from '../../../shared/ui/PublicSurface.module.css';
 import shared1 from '../../../shared/ui/PublicLayout.module.css';
 import styles from './RegistrationSection.module.css';
@@ -41,12 +42,13 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
   const { EVENT_SUMMARY_LINE, SUCCESS_SEE_YOU } = useEditionStrings();
   const {
     waitlistMode, waitlistLeft, slots, isSoldOut, isWaitlistFull, showForm, closedReason,
-    phase, errors, confirmName, submittedAsWaitlist, formRef, clearErrorFor, resetForm,
+    phase, errors, confirmName, submittedAsWaitlist, clearErrorFor, resetForm,
   } = reg;
 
   // Contorul urcă spre valoarea reală în loc să sară de la „–". `null` cât
   // timp statisticile n-au sosit, ca marcajul de gol să rămână.
   const remainingShown = useCountUp(stats ? slots.remaining : null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <section id="inscriere" className={shared1['e3-sec'] + ' ' + styles['e3-reg']} data-css={"e3-sec e3-reg"}>
@@ -123,7 +125,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
             </CutieLocuri>
 
             {showForm && (
-              <FormularInscriere reg={reg} className={styles['e3-reg-form']} dataCss="e3-reg-form">
+              <FormularInscriere reg={reg} formRef={formRef} className={styles['e3-reg-form']} dataCss="e3-reg-form">
                 <div className={styles['e3-reg-fields']} data-css={"e3-reg-fields"}>
                   <CampInscriere reg={reg} nume="nume" />
                   <CampInscriere reg={reg} nume="prenume" />

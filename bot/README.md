@@ -40,6 +40,22 @@ din admin → „Botul de Telegram" — și:
   la organizatori și răspunsurile la membri ([docs/features/dupa-antrenament.md](../docs/features/dupa-antrenament.md));
 - golește coada de comenzi (`public.bot_actions`) venite din admin.
 
+Sondajul, rezumatul, reminderul și verificarea de luni judecă ora după minutul în care a pornit
+ticul: un tic lent le rulează totuși, o dată și pentru ziua lui, deci pot pleca după minutul lor.
+Dacă în minutul acela nu pornește niciun tic (`node-cron` îl sare când întârzie cu 2 secunde sau mai
+mult), nu se recuperează.
+
+Un job din cele patru ajuns la decizie la mai mult de 10 minute după pornirea ticului se sare.
+Rezumatul și reminderul se sar și când antrenamentul a început cât aștepta ticul; un antrenament
+început dinainte de pornirea lui nu le oprește. Fiecare job sărit lasă o linie în jurnal
+(`scheduled_job_skipped`) și o alertă organizatorilor.
+
+Când setările nu pot fi citite, cele patru merg după ultimele citite de la pornire, comutatorul general
+inclus. Dacă nu s-a citit nimic de la pornire, nu pleacă nimic, iar organizatorii primesc o singură
+alertă; nici sondajul cerut de un organizator nu pleacă atunci. Un job al cărui minut trece între
+timp nu se mai trimite în ziua aceea. Restul ticului folosește valorile de rezervă din
+`lib/config.ts` după orice citire eșuată; cardul din Telegram, doar cât nu s-a citit nimic.
+
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul
 anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea.

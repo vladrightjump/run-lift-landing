@@ -3,7 +3,7 @@ import { prepareTrainingLink, trainingMessages } from './jobs/training-dms.js';
 import { donationReminders } from './jobs/donation-reminders.js';
 import { processTrialMessages } from './jobs/trial-messages.js';
 import "dotenv/config";
-import { botFailure, failureRef, unreportedFailure } from "./lib/log.js";
+import { botEvent, botFailure, failureRef, unreportedFailure } from "./lib/log.js";
 import { syncMemberships } from "./lib/membership.js";
 import express from "express";
 import cron from "node-cron";
@@ -21,9 +21,10 @@ import { eventInGroup } from "./event-post.js";
 import { memberMessages } from "./member-messages.js";
 import { trainingFeedback } from "./training-feedback.js";
 import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
-import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, ymdInTz } from "./lib/tz.js";
-import { readBotConfig } from "./lib/config.js";
-import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims } from "./lib/schedule.js";
+import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, shiftLocalDate, ymdInTz } from "./lib/tz.js";
+import { lastReadConfig, readBotConfig } from "./lib/config.js";
+import { hhmm as hhmmOf } from "./lib/sessions.js";
+import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims, tooLate } from "./lib/schedule.js";
 import { alertAdmins } from "./lib/notify.js";
 import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
@@ -111,6 +112,18 @@ const remindedSessions = new Set<string>();
 let lastInactivityRun: string | null = null;
 let inactivityRetryAt = 0;
 let inactivityAlertedOn: string | null = null;
+let unreadSettingsAlerted = false;
+
+// Whether a claimed fixed-time job still runs. A dropped one leaves a log line
+// and tells the organizers which job it was.
+function stillInTime(operation: string, job: string, tickAt: number, trainingStartsAt: number | null = null): boolean {
+  const why = tooLate(tickAt, Date.now(), trainingStartsAt);
+  if (!why) return true;
+  botEvent("warn", "scheduled_job_skipped", { operation, outcome: "skipped", reason: why });
+  const reason = why === "late" ? "au trecut peste 10 minute de la ora lui" : "antrenamentul a început deja";
+  void alertAdmins(`⚠️ Am sărit ${job} — ${reason}.`);
+  return false;
+}
 const checkWebhookOften = createFrequentWebhookCheck({
   expectedUrl: expectedWebhookUrl(),
   read: getWebhookInfo,
@@ -161,8 +174,22 @@ if (schedulerEnabled()) cron.schedule(
 
       const localNow = new Date();
       const localToday = ymdInTz(localNow);
-      const { weekday, hhmm } = localWeekdayAndTime(GYM_TZ, localNow);
-      const claim = (action: string) => claimScheduledRun(localToday, hhmm, action);
+      const { hhmm } = localWeekdayAndTime(GYM_TZ, localNow);
+      // The jobs with a fixed time (poll, summary, reminder, Monday check) go by
+      // the minute and day the tick started in, so the waits above skip none.
+      const tickDay = ymdInTz(new Date(tickAt));
+      const { weekday, hhmm: tickMinute } = localWeekdayAndTime(GYM_TZ, new Date(tickAt));
+      const claim = (action: string) => claimScheduledRun(tickDay, tickMinute, action);
+      // Those four never go by DEFAULT_CONFIG: after a failed read, the last
+      // settings read decide, master switch included. With none since the start
+      // they wait, and the organizers hear it once (any minute may be one of theirs).
+      const saved = lastReadConfig();
+      const fixed = saved?.enabled ? saved : null;
+      if (!saved && !unreadSettingsAlerted) {
+        unreadSettingsAlerted = true;
+        void alertAdmins("⚠️ Nu pot citi setările botului de la pornire. Cât nu le citesc, sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă; un job al cărui minut trece între timp nu se mai trimite în ziua aceea.")
+          .then((given) => { if (!given) unreadSettingsAlerted = false; });
+      }
 
       // Donation reminders and birthday posts require a known master-switch state.
       if (read.updatedAt !== null) {
@@ -183,12 +210,14 @@ if (schedulerEnabled()) cron.schedule(
       }
 
       if (
-        isDue(cfg.pollDays, cfg.pollTime, weekday, hhmm) &&
-        localMinuteInstant(localToday, hhmm) === Math.floor(localNow.getTime() / 60_000) * 60_000 &&
-        claim("poll")
+        fixed &&
+        isDue(fixed.pollDays, fixed.pollTime, weekday, tickMinute) &&
+        localMinuteInstant(tickDay, tickMinute) === Math.floor(tickAt / 60_000) * 60_000 &&
+        claim("poll") &&
+        stillInTime("schedule.poll", "sondajul automat", tickAt)
       ) {
         const pollStarted = performance.now();
-        void sendPoll()
+        void sendPoll({ date: shiftLocalDate(tickDay, 1) })
           .then((r) => {
             if (!r.ok)
               void alertAdmins(`⚠️ Sondajul automat cere verificare — ${r.detail ?? "?"}`);
@@ -200,16 +229,26 @@ if (schedulerEnabled()) cron.schedule(
       }
 
       // Today's training: a moved or extra one drives the reminder and the
-      // summary, not the global schedule (R22, R23).
+      // summary, not the global schedule (R22, R23). Neither of them goes out
+      // if that training started while the tick was waiting.
       const todayStarted = performance.now();
-      const today = await todaysSession().catch((err) => {
+      const today = await todaysSession(tickDay).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
         return null;
       });
 
-      if (summaryDue(cfg, weekday, hhmm, today) && claim("summary")) {
+      const trainingStartsAt = today?.status === "scheduled"
+        ? localMinuteInstant(tickDay, hhmmOf(today.startsAt))
+        : null;
+
+      if (
+        fixed &&
+        summaryDue(fixed, weekday, tickMinute, today) &&
+        claim("summary") &&
+        stillInTime("schedule.summary", "raportul de dimineață", tickAt, trainingStartsAt)
+      ) {
         const summaryStarted = performance.now();
-        void morningSummary()
+        void morningSummary(tickDay)
           .then((r) => {
             if (!r.ok)
               void alertAdmins(`⚠️ Raportul de dimineață n-a plecat — ${r.detail ?? "?"}`);
@@ -244,13 +283,14 @@ if (schedulerEnabled()) cron.schedule(
       // Auto-reminder 2h before today's training, if confirmations are still
       // below the configured threshold.
       if (
-        cfg.autoReminderEnabled &&
-        reminderDue(today, hhmm, remindedSessions) &&
-        claim("autorem")
+        fixed?.autoReminderEnabled &&
+        reminderDue(today, tickMinute, remindedSessions) &&
+        claim("autorem") &&
+        stillInTime("schedule.reminder", "reminderul automat", tickAt, trainingStartsAt)
       ) {
         remindedSessions.add(today!.id);
         const reminderStarted = performance.now();
-        void autoReminder(cfg.reminderThreshold).catch((err) =>
+        void autoReminder(fixed.reminderThreshold, tickDay).catch((err) =>
           unreportedFailure("reminder.run_scheduled", reminderStarted, err),
         );
       }
@@ -267,9 +307,11 @@ if (schedulerEnabled()) cron.schedule(
 
       // Weekly webhook self-check — Monday 09:05. Alerts only on problems.
       if (
+        fixed &&
         weekday === 1 &&
-        hhmm === "09:05" &&
-        claim("webhookcheck")
+        tickMinute === "09:05" &&
+        claim("webhookcheck") &&
+        stillInTime("schedule.webhook_weekly", "verificarea de luni a webhook-ului", tickAt)
       ) {
         const checkStarted = performance.now();
         void checkWebhookWeekly().catch((err) => unreportedFailure("webhook.check", checkStarted, err));

@@ -81,9 +81,8 @@ const Harnasament = ({ s, now }: { s: PublicStats | null; now: number }) => {
   useEffect(() => {
     captura.reg = r;
   });
-  const { formRef, handleSubmit } = r;
   return (
-    <form ref={formRef} onSubmit={handleSubmit}>
+    <form onSubmit={r.handleSubmit}>
       <input name="nume" defaultValue="Popescu" />
       <input name="prenume" defaultValue="Ana" />
       <input name="telefon" defaultValue="+37360123456" />

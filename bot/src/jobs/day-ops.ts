@@ -8,7 +8,7 @@
 import { withTrainingLink } from './training-dms.js';
 import { createAdminClient } from "../lib/supabase.js";
 import { editMessageText, isUnchangedEdit, sendMessage } from "../lib/telegram.js";
-import { getBotConfig } from "../lib/config.js";
+import { DEFAULT_CONFIG, getBotConfig } from "../lib/config.js";
 import { localWeekdayAndTime, todayInTz } from "../lib/tz.js";
 import { renderPoll, wordingFromCopy } from "../lib/poll-text.js";
 import {
@@ -204,7 +204,10 @@ async function loadState(
   supabase: Supabase,
   date: string | null,
 ): Promise<{ snapshot: Snapshot; people: People }> {
-  const cfg = await getBotConfig();
+  // With nothing read since the start the card still opens: rows win over the
+  // settings, an extra shows its time and place before "Confirmă", and the
+  // poll refuses on its own (send-poll).
+  const cfg = (await getBotConfig()) ?? DEFAULT_CONFIG;
   const today = todayInTz();
   // A failed read throws: an empty snapshot would look like "no poll in the
   // group" and quietly skip a notice.
