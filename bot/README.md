@@ -61,15 +61,20 @@ Telegram, cât nu s-a citit nimic.
 Când baza nu poate fi citită, botul nu presupune nimic despre zi. Rezumatul nu pleacă și
 organizatorii află că n-a putut fi citit; reminderul (automat sau cerut din admin) nu trimite nimic
 în grup. Ticul folosește ultima citire a zilei, dacă există. Când citirile antrenamentului de azi
-eșuează de 5 minute la rând, organizatorii află, o dată pe zi; una sau câteva cereri pierdute nu
-trimit nimic.
+eșuează de 5 minute la rând, organizatorii află, o dată pe zi, iar o pană care trece peste miezul
+nopții e o singură alertă; una sau câteva cereri pierdute nu trimit nimic. Dacă un reminder era de
+trimis într-un minut în care ziua nu s-a putut citi, organizatorii află la prima citire reușită.
 
 Reminderul automat hotărăște pe citirea lui, făcută atunci, că e momentul: un antrenament mutat cât
-ticul nu-l putea citi nu primește reminderul la ora veche și îl primește o dată la cea nouă.
+ticul nu-l putea citi nu primește reminderul la ora veche și îl primește o dată la cea nouă. Mai
+verifică o dată după citirea voturilor, pe cea mai nouă citire a zilei, așa că două rulări
+suprapuse trimit un singur reminder.
 
 Botul ține minte ce arată un sondaj din grup numai când Telegram a primit editarea. Una refuzată sau
-rămasă fără răspuns se reia la ticurile următoare, după `retry_after` când Telegram îl cere; un refuz
-care s-ar repeta (mesaj șters, bot scos din grup) se lasă după trei încercări.
+rămasă fără răspuns se reia la ticurile următoare, după `retry_after` când Telegram îl cere; după
+trei refuzuri care s-ar repeta (mesaj șters, bot scos din grup) se mai încearcă din jumătate în
+jumătate de oră. Se reia și o redesenare ale cărei citiri au eșuat. O editare cu voturi mai vechi,
+primită de Telegram după una cu voturi mai noi, se corectează la ticul următor.
 
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul

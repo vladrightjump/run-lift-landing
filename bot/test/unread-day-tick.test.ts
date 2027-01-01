@@ -23,6 +23,8 @@ const trainings = new Map<string, string>();
 const sent: { chat: string; text: string }[] = [];
 let inactivityRuns = 0;
 let tick: () => Promise<void>;
+// Următoarea citire a prezenței rămâne în aer până îi dăm drumul; `false` o face să eșueze.
+let hold: Promise<boolean> | null = null;
 
 const fakeFetch: typeof fetch = async (input, init) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
@@ -34,6 +36,11 @@ const fakeFetch: typeof fetch = async (input, init) => {
     return Response.json({ ok: true, result: { message_id: 1, url: "", pending_update_count: 0 } });
   }
   const path = new URL(url).pathname.split("/").at(-1)!;
+  if (path === "attendance" && hold) {
+    const gate = hold;
+    hold = null;
+    if (!await gate) return Response.json({ message: "down" }, { status: 500 });
+  }
   if (down.has(path) || (url.includes("select=id,starts_at,status") && dayReadsDown-- > 0)) return Response.json({ message: "down" }, { status: 500 });
   if (path === "bot_config") {
     return Response.json(new Headers(init?.headers).get("accept")?.includes("object") ? config : [config]);
@@ -71,6 +78,7 @@ before(async () => {
 beforeEach(() => {
   down.clear();
   dayReadsDown = 0;
+  hold = null;
   sent.length = 0;
   inactivityRuns = 0;
 });
@@ -233,5 +241,112 @@ test("o singură citire eșuată după pornire sau la miezul nopții nu trimite 
   await startAt("2027-02-16", "00:05:00");
   down.add("training_sessions");
   await startAt("2027-02-16", "00:09:00"); // o citire reușită rupe șirul
+  assert.deepEqual(alerts(DAY_UNREAD), []);
+});
+
+// Reminderul de la 16:00 rămâne cu prezența în aer, iar antrenamentul se mută cu 5 minute.
+async function hungThenMoved(day: string) {
+  config = { ...ON, auto_reminder_enabled: true };
+  trainings.set(day, "18:00:00");
+  await startAt(day, "09:00:00");
+  let release!: (worked: boolean) => void;
+  hold = new Promise((resolve) => { release = resolve; });
+  await startAt(day, "16:00:00");
+  trainings.set(day, "18:05:00");
+  return async (worked: boolean) => {
+    release(worked);
+    await sleep(60);
+  };
+}
+
+test("citire agățată și antrenament mutat cu câteva minute: un singur reminder, cu ora nouă", async () => {
+  const release = await hungThenMoved("2027-02-17");
+  await startAt("2027-02-17", "16:05:00");
+  await release(true);
+  assert.equal(toGroup().length, 1);
+  assert.equal(inGroup(/azi la 18:05/).length, 1);
+});
+
+test("citirea agățată se întoarce înaintea orei noi: nimic cu ora veche", async () => {
+  const release = await hungThenMoved("2027-02-18");
+  await startAt("2027-02-18", "16:01:00");
+  await release(true);
+  assert.deepEqual(toGroup(), []);
+  await startAt("2027-02-18", "16:05:00");
+  assert.equal(toGroup().length, 1);
+  assert.equal(inGroup(/azi la 18:05/).length, 1);
+});
+
+test("citirea agățată eșuează după ce reminderul a plecat: nimeni nu aude că n-a plecat", async () => {
+  const release = await hungThenMoved("2027-02-19");
+  await startAt("2027-02-19", "16:05:00");
+  await release(false);
+  assert.equal(toGroup().length, 1);
+  assert.deepEqual(alerts(/Reminderul automat n-a plecat/), []);
+});
+
+const SKIPPED = /Reminderul automat n-a plecat — antrenamentul de azi nu s-a putut citi la/;
+
+test("ziua necitită chiar la ora reminderului, după pornire: organizatorii află o dată", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  trainings.set("2027-02-20", "18:00:00");
+  dayReadsDown = 1;
+  await startAt("2027-02-20", "16:00:00");
+  await startAt("2027-02-20", "16:01:00");
+  await startAt("2027-02-20", "16:02:00");
+  assert.deepEqual(toGroup(), []);
+  assert.equal(alerts(SKIPPED).length, 1);
+  assert.match(alerts(SKIPPED)[0].text, /16:00/);
+});
+
+test("antrenament mutat, necitit în minutul orei noi: organizatorii află o dată", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  trainings.set("2027-02-21", "18:00:00");
+  await startAt("2027-02-21", "09:00:00");
+  trainings.set("2027-02-21", "19:00:00");
+  dayReadsDown = 1;
+  await startAt("2027-02-21", "17:00:00");
+  await startAt("2027-02-21", "17:01:00");
+  await startAt("2027-02-21", "17:02:00");
+  assert.deepEqual(toGroup(), []);
+  assert.equal(alerts(SKIPPED).length, 1);
+});
+
+test("o citire eșuată când niciun reminder nu e de trimis nu spune nimic", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  trainings.set("2027-02-22", "18:00:00");
+  dayReadsDown = 1;
+  await startAt("2027-02-22", "12:00:00");
+  await startAt("2027-02-22", "12:01:00");
+  assert.deepEqual(sent, []);
+});
+
+test("o mutare de după citirea reușită nu dă vina pe o citire eșuată mai devreme", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  trainings.set("2027-02-22", "18:00:00");
+  dayReadsDown = 1;
+  await startAt("2027-02-22", "15:00:00");
+  await startAt("2027-02-22", "15:01:00");
+  trainings.set("2027-02-22", "17:00:00");
+  await startAt("2027-02-22", "15:30:00");
+  assert.deepEqual(alerts(SKIPPED), []);
+});
+
+test("o pană peste miezul nopții e o singură alertă", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  down.add("training_sessions");
+  await minutes("2027-02-23", "23", 50, 59);
+  await minutes("2027-02-24", "00", 0, 10);
+  assert.equal(alerts(DAY_UNREAD).length, 1);
+});
+
+test("o citire reușită încheie șirul: eșecuri de dinainte și de după nu se adună", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  down.add("training_sessions");
+  await minutes("2027-02-25", "10", 0, 2);
+  down.clear();
+  await minutes("2027-02-25", "10", 3, 3);
+  down.add("training_sessions");
+  await minutes("2027-02-25", "10", 4, 6);
   assert.deepEqual(alerts(DAY_UNREAD), []);
 });

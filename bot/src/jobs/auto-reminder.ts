@@ -23,7 +23,9 @@ export async function autoReminder(
   const started = performance.now();
   const unread = (error: unknown) => {
     const ref = failureRef("reminder.read", "supabase", started, error, { sessionDate: day });
-    return { ok: false, unread: true, detail: `citirea bazei a eșuat (cod ${ref})` };
+    // Another run may have sent it while this read was out: then nothing is missing.
+    const known = lastToday?.day === day ? lastToday.session : null;
+    return { ok: false, unread: !(known && due?.reminded.has(known.id)), detail: `citirea bazei a eșuat (cod ${ref})` };
   };
   const read = await readDay(day);
   if (read.error) return unread(read.error);
@@ -41,6 +43,11 @@ export async function autoReminder(
     supabase.from("telegram_training_members").select("id, full_name").eq("status", "active"),
   ]);
   if (attError || actError) return unread(attError ?? actError);
+  // Checked and marked in one go, no await in between: an overlapping run may have
+  // sent it meanwhile, and a newer read may have moved or cancelled the training.
+  const newest = lastToday?.day === day ? lastToday.session : sess;
+  if (newest?.id !== sess.id || newest.status !== "scheduled") return { ok: true, detail: "no session today" };
+  if (due && !reminderDue(newest, due.hhmm, due.reminded)) return { ok: true, detail: "not due" };
   due?.reminded.add(sess.id);
   const rows = att ?? [];
   const yes = rows.filter((a) => a.response === "yes").length;
@@ -48,7 +55,7 @@ export async function autoReminder(
 
   const voted = new Set(rows.map((a) => a.member_id));
   const missing = (act ?? []).filter((m) => !voted.has(m.id));
-  const start = sess.startsAt.slice(0, 5);
+  const start = newest.startsAt.slice(0, 5);
   const names = missing.map((m) => m.full_name).join(", ");
   const tail = missing.length
     ? ` Încă n-au răspuns: ${names}.`
@@ -94,6 +101,30 @@ let failing: { since: number; last: number } | null = null;
 // Ticks that did not run in between (scheduler switched off) end the run.
 const SAME_RUN_MS = 3 * 60_000;
 
+// The minutes of a day at which the tick could not read the training and knew of
+// no reminder to try. The next good read tells whether one was due then.
+let unseen = { day: "", minutes: new Set<string>() };
+
+// The minute at which a reminder was skipped for that reason, answered once.
+export function skippedReminder(
+  day: string,
+  hhmm: string,
+  unread: boolean,
+  today: TodaySession | null,
+  reminded: ReadonlySet<string>,
+): string | null {
+  if (day < unseen.day) return null; // a late tick of the day before
+  if (day > unseen.day) unseen = { day, minutes: new Set() };
+  if (unread) {
+    if (!reminderDue(today, hhmm, reminded)) unseen.minutes.add(hhmm);
+    return null;
+  }
+  const skipped = [...unseen.minutes].find((minute) => minute !== hhmm && reminderDue(today, minute, reminded));
+  // Answered for all of them: a training moved later on is not this read's fault.
+  unseen.minutes.clear();
+  return skipped ?? null;
+}
+
 // Today's training, for the scheduler's reminder and summary checks (KTD12).
 // A failed read is not "no training": `session` is what was last read for that
 // day, or undefined when nothing was. `unreadMinutes` says for how long the reads
@@ -101,12 +132,12 @@ const SAME_RUN_MS = 3 * 60_000;
 export async function todaysSession(
   day: string = todayInTz(),
   at: number = Date.now(),
-): Promise<{ session: TodaySession | null | undefined; unreadMinutes: number }> {
+): Promise<{ session: TodaySession | null | undefined; unread: boolean; unreadMinutes: number }> {
   const started = performance.now();
   const read = await readDay(day);
   if (!read.error) {
     failing = null;
-    return { session: read.session, unreadMinutes: 0 };
+    return { session: read.session, unread: false, unreadMinutes: 0 };
   }
   botFailure("schedule.today_session", "supabase", started, read.error, "failed", { sessionDate: day });
   let unreadMinutes = 0;
@@ -116,5 +147,5 @@ export async function todaysSession(
     failing.last = at;
     unreadMinutes = Math.floor(at / 60_000) - Math.floor(failing.since / 60_000);
   }
-  return { session: lastToday?.day === day ? lastToday.session : undefined, unreadMinutes };
+  return { session: lastToday?.day === day ? lastToday.session : undefined, unread: true, unreadMinutes };
 }

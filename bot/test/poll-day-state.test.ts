@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { realPorts, runQueuedNotice } from "../src/jobs/day-ops.js";
 import { redrawStalePolls } from "../src/jobs/stale-polls.js";
 import { tomorrowInTz } from "../src/lib/tz.js";
 import { handleUpdate } from "../src/webhook.js";
@@ -22,6 +24,10 @@ let afterVoteSaved = () => {};
 // Ce răspunde Telegram la editări; gol = le primește.
 let refusal: { error_code: number; description: string; parameters?: { retry_after: number } } | "timeout" | null = null;
 let tallyDown = false;
+let sessionsDown = false;
+let voters = ["Ana"];
+// Următoarea citire a voturilor pentru sondaj rămâne în aer; răspunde cu voturile de atunci.
+let holdTally: Promise<void> | null = null;
 
 globalThis.fetch = async (input, init) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
@@ -46,24 +52,34 @@ globalThis.fetch = async (input, init) => {
       Object.assign(row, body);
       return Response.json([]);
     }
+    if (sessionsDown) return Response.json({ message: "down" }, { status: 500 });
     return Response.json(url.includes("poll_stale=eq.true") && !row.poll_stale ? [] : [row]);
   }
   if (path === "members") return Response.json([{ id: "m1", bot_dm_enabled: false }]);
   if (path === "attendance" && init?.method === "POST") afterVoteSaved();
   if (path === "attendance" && (init?.method ?? "GET") === "GET") {
     if (tallyDown && url.includes("member:members")) return Response.json({ message: "down" }, { status: 500 });
-    return Response.json([{ member_id: "m1", response: "yes", member: { full_name: "Ana" } }]);
+    const rows = voters.map((name, i) => ({ member_id: `m${i + 1}`, response: "yes", member: { full_name: name } }));
+    const gate = url.includes("member:members") ? holdTally : null;
+    if (gate) {
+      holdTally = null;
+      await gate;
+    }
+    return Response.json(rows);
   }
   return Response.json([]);
 };
 
 let message = 50;
 beforeEach(() => {
-  Object.assign(row, { status: "scheduled", poll_message_id: ++message, poll_stale: false });
+  Object.assign(row, { status: "scheduled", starts_at: "06:30:00", poll_message_id: ++message, poll_stale: false });
   edits.length = 0;
   afterVoteSaved = () => {};
   refusal = null;
   tallyDown = false;
+  sessionsDown = false;
+  voters = ["Ana"];
+  holdTally = null;
 });
 
 const vote = () => handleUpdate({
@@ -166,10 +182,81 @@ test("retry_after e respectat: nicio editare mai devreme", async () => {
   assertOpen();
 });
 
-test("un refuz care s-ar repeta se lasă după trei încercări, și pentru un răspuns de pe site", async () => {
-  refusal = { error_code: 400, description: "Bad Request: message to edit not found" };
+test("după trei refuzuri sondajul se mai încearcă din jumătate în jumătate de oră", async () => {
+  refusal = { error_code: 403, description: "Forbidden: bot was kicked from the supergroup chat" };
   await vote();
   Object.assign(row, { poll_stale: true });
   for (let i = 0; i < 10; i++) await redrawStalePolls();
   assert.equal(edits.length, 3);
+  const start = Date.now();
+  let minute = 0;
+  const clock = mock.method(Date, "now", () => start + minute * 60_000);
+  const at = async (m: number) => {
+    minute = m;
+    await redrawStalePolls();
+    await redrawStalePolls();
+    return edits.length;
+  };
+  assert.equal(await at(29), 3);
+  assert.equal(await at(31), 4);
+  refusal = null; // botul e iar în grup
+  assert.equal(await at(62), 5);
+  clock.mock.restore();
+  assertOpen();
 });
+
+const redraw = () => realPorts().redrawPoll(row.session_date);
+
+for (const [name, fail] of [
+  ["zilei", async () => { sessionsDown = true; assert.ok(await redraw()); }],
+  ["voturilor", async () => { tallyDown = true; await assert.rejects(redraw()); }],
+] as const) {
+  test(`redesenarea cu citirea ${name} eșuată se face la un tic următor, fără niciun vot înainte`, async () => {
+    row.status = "cancelled";
+    await fail();
+    assert.deepEqual(edits, []);
+    sessionsDown = tallyDown = false;
+    await redrawStalePolls();
+    assertCancelled();
+    await redrawStalePolls();
+    assert.equal(edits.length, 1);
+  });
+}
+
+test("o mutare cu redesenarea necitită ajunge în sondaj", async () => {
+  row.starts_at = "07:15:00";
+  sessionsDown = true;
+  await redraw();
+  sessionsDown = false;
+  await redrawStalePolls();
+  assert.match(edits.at(-1)!.text, /07:15/);
+});
+
+test("anularea din admin cu starea necitită ajunge în sondaj", async () => {
+  row.status = "cancelled";
+  sessionsDown = true;
+  const result = await runQueuedNotice({ action: "cancel_session", payload: { data: row.session_date } }, realPorts());
+  assert.equal(result.ok, false);
+  sessionsDown = false;
+  await redrawStalePolls();
+  assertCancelled();
+});
+
+for (const [name, newer] of [["refuzată", 500], ["primită", 0]] as const) {
+  test(`o editare cu voturi vechi, primită după una ${name} cu voturi noi, nu rămâne în sondaj`, async () => {
+    let release!: () => void;
+    holdTally = new Promise((resolve) => { release = resolve; });
+    row.poll_stale = true;
+    const site = redrawStalePolls();
+    await sleep(30);
+    voters = ["Ana", "Barbu"];
+    if (newer) refusal = { error_code: newer, description: "Internal Server Error" };
+    await vote();
+    refusal = null;
+    release();
+    await site;
+    assert.doesNotMatch(edits.at(-1)!.text, /Barbu/);
+    await redrawStalePolls();
+    assert.match(edits.at(-1)!.text, /Barbu/);
+  });
+}

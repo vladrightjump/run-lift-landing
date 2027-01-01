@@ -26,7 +26,7 @@ import { lastReadConfig, readBotConfig } from "./lib/config.js";
 import { hhmm as hhmmOf } from "./lib/sessions.js";
 import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims, tooLate } from "./lib/schedule.js";
 import { alertAdmins } from "./lib/notify.js";
-import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
+import { autoReminder, skippedReminder, todaysSession } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
 import { createAdminClient } from "./lib/supabase.js";
 import { createBotMonitor, monitorStatusRoute } from "./lib/monitor-status.js";
@@ -115,6 +115,8 @@ let inactivityAlertedOn: string | null = null;
 let unreadSettingsAlerted = false;
 // The day the organizers heard that its training can't be read.
 let unreadTodayAlertedOn: string | null = null;
+// Whether they heard about the reads failing now: one outage over midnight is one alert.
+let unreadOutageAlerted = false;
 // How long the reads fail before they hear it: a lost request or a short break
 // passes by itself, and five minutes is still early for a reminder that goes two
 // hours before the training.
@@ -239,18 +241,25 @@ if (schedulerEnabled()) cron.schedule(
       const todayStarted = performance.now();
       const todayRead = await todaysSession(tickDay, tickAt).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
-        return { session: undefined, unreadMinutes: 0 };
+        return { session: undefined, unread: true, unreadMinutes: 0 };
       });
+      if (!todayRead.unreadMinutes) unreadOutageAlerted = false;
       if (
         todayRead.unreadMinutes >= UNREAD_DAY_MINUTES &&
+        !unreadOutageAlerted &&
         (saved?.autoReminderEnabled || saved?.summaryDays.length) &&
         unreadTodayAlertedOn !== tickDay
       ) {
         unreadTodayAlertedOn = tickDay;
+        unreadOutageAlerted = true;
         void alertAdmins("⚠️ Nu pot citi antrenamentul de azi de câteva minute. Cât nu-l citesc, reminderul automat și raportul de dimineață nu pot pleca; cele a căror oră trece între timp nu se mai trimit.")
-          .then((given) => { if (!given) unreadTodayAlertedOn = null; });
+          .then((given) => { if (!given) { unreadTodayAlertedOn = null; unreadOutageAlerted = false; } });
       }
       const today = todayRead.session ?? null;
+      const skipped = skippedReminder(tickDay, tickMinute, todayRead.unread, today, remindedSessions);
+      if (skipped && saved?.autoReminderEnabled) {
+        void alertAdmins(`⚠️ Reminderul automat n-a plecat — antrenamentul de azi nu s-a putut citi la ${skipped}.`);
+      }
 
       const trainingStartsAt = today?.status === "scheduled"
         ? localMinuteInstant(tickDay, hhmmOf(today.startsAt))
