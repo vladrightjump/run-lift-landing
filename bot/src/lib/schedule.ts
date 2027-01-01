@@ -1,4 +1,5 @@
 import { hhmm as hhmmOf, trainingDays } from "./sessions.js";
+import { shiftLocalDate } from "./tz.js";
 
 // Pure scheduling predicate, kept separate so it can be unit-tested without a
 // timer or DB. Returns true when a job configured for `days` at `time` is due
@@ -26,17 +27,19 @@ export function isDue(
 
 // A local minute can occur twice when clocks go back. Continue the minute
 // ticks, but run each time-based action only once for that local date and time.
+// The day before the newest one stays open: a slow tick from 23:59 may claim
+// after the 00:00 tick has.
 export function localScheduleClaims() {
-  let day = "";
+  let oldest = "";
   const claims = new Set<string>();
   return (date: string, hhmm: string, action: string): boolean => {
-    if (date < day) return false;
-    if (date !== day) {
-      day = date;
-      claims.clear();
+    const dayBefore = shiftLocalDate(date, -1);
+    if (dayBefore > oldest) {
+      oldest = dayBefore;
+      for (const old of claims) if (old < oldest) claims.delete(old);
     }
-    const key = `${hhmm}:${action}`;
-    if (claims.has(key)) return false;
+    const key = `${date} ${hhmm} ${action}`;
+    if (date < oldest || claims.has(key)) return false;
     claims.add(key);
     return true;
   };

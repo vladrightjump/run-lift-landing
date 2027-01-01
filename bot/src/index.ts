@@ -21,7 +21,7 @@ import { eventInGroup } from "./event-post.js";
 import { memberMessages } from "./member-messages.js";
 import { trainingFeedback } from "./training-feedback.js";
 import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
-import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, ymdInTz } from "./lib/tz.js";
+import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, shiftLocalDate, ymdInTz } from "./lib/tz.js";
 import { readBotConfig } from "./lib/config.js";
 import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims } from "./lib/schedule.js";
 import { alertAdmins } from "./lib/notify.js";
@@ -161,8 +161,12 @@ if (schedulerEnabled()) cron.schedule(
 
       const localNow = new Date();
       const localToday = ymdInTz(localNow);
-      const { weekday, hhmm } = localWeekdayAndTime(GYM_TZ, localNow);
-      const claim = (action: string) => claimScheduledRun(localToday, hhmm, action);
+      const { hhmm } = localWeekdayAndTime(GYM_TZ, localNow);
+      // The jobs with a fixed time (poll, summary, reminder, Monday check) go by
+      // the minute and day the tick started in, so the waits above skip none.
+      const tickDay = ymdInTz(new Date(tickAt));
+      const { weekday, hhmm: tickMinute } = localWeekdayAndTime(GYM_TZ, new Date(tickAt));
+      const claim = (action: string) => claimScheduledRun(tickDay, tickMinute, action);
 
       // Donation reminders and birthday posts require a known master-switch state.
       if (read.updatedAt !== null) {
@@ -183,12 +187,12 @@ if (schedulerEnabled()) cron.schedule(
       }
 
       if (
-        isDue(cfg.pollDays, cfg.pollTime, weekday, hhmm) &&
-        localMinuteInstant(localToday, hhmm) === Math.floor(localNow.getTime() / 60_000) * 60_000 &&
+        isDue(cfg.pollDays, cfg.pollTime, weekday, tickMinute) &&
+        localMinuteInstant(tickDay, tickMinute) === Math.floor(tickAt / 60_000) * 60_000 &&
         claim("poll")
       ) {
         const pollStarted = performance.now();
-        void sendPoll()
+        void sendPoll({ date: shiftLocalDate(tickDay, 1) })
           .then((r) => {
             if (!r.ok)
               void alertAdmins(`⚠️ Sondajul automat cere verificare — ${r.detail ?? "?"}`);
@@ -202,14 +206,14 @@ if (schedulerEnabled()) cron.schedule(
       // Today's training: a moved or extra one drives the reminder and the
       // summary, not the global schedule (R22, R23).
       const todayStarted = performance.now();
-      const today = await todaysSession().catch((err) => {
+      const today = await todaysSession(tickDay).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
         return null;
       });
 
-      if (summaryDue(cfg, weekday, hhmm, today) && claim("summary")) {
+      if (summaryDue(cfg, weekday, tickMinute, today) && claim("summary")) {
         const summaryStarted = performance.now();
-        void morningSummary()
+        void morningSummary(tickDay)
           .then((r) => {
             if (!r.ok)
               void alertAdmins(`⚠️ Raportul de dimineață n-a plecat — ${r.detail ?? "?"}`);
@@ -245,12 +249,12 @@ if (schedulerEnabled()) cron.schedule(
       // below the configured threshold.
       if (
         cfg.autoReminderEnabled &&
-        reminderDue(today, hhmm, remindedSessions) &&
+        reminderDue(today, tickMinute, remindedSessions) &&
         claim("autorem")
       ) {
         remindedSessions.add(today!.id);
         const reminderStarted = performance.now();
-        void autoReminder(cfg.reminderThreshold).catch((err) =>
+        void autoReminder(cfg.reminderThreshold, tickDay).catch((err) =>
           unreportedFailure("reminder.run_scheduled", reminderStarted, err),
         );
       }
@@ -268,7 +272,7 @@ if (schedulerEnabled()) cron.schedule(
       // Weekly webhook self-check — Monday 09:05. Alerts only on problems.
       if (
         weekday === 1 &&
-        hhmm === "09:05" &&
+        tickMinute === "09:05" &&
         claim("webhookcheck")
       ) {
         const checkStarted = performance.now();

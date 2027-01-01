@@ -40,6 +40,11 @@ din admin → „Botul de Telegram" — și:
   la organizatori și răspunsurile la membri ([docs/features/dupa-antrenament.md](../docs/features/dupa-antrenament.md));
 - golește coada de comenzi (`public.bot_actions`) venite din admin.
 
+Sondajul, rezumatul, reminderul și verificarea de luni judecă ora după minutul în care a pornit
+ticul: un tic lent le rulează totuși, o dată și pentru ziua lui, deci pot pleca după minutul lor.
+Dacă în minutul acela nu pornește niciun tic (`node-cron` îl sare când întârzie cu 2 secunde sau mai
+mult), nu se recuperează.
+
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul
 anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea.

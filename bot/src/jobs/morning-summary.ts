@@ -13,8 +13,9 @@ interface AttendanceRow {
 }
 
 // DMs each admin a summary of today's session: who's coming (🆓 = first
-// training), who declined, and which active members haven't answered.
-export async function morningSummary(): Promise<{ ok: boolean; detail?: string }> {
+// training), who declined, and which active members haven't answered. The
+// scheduler names the day, so a late run keeps the one it was due on.
+export async function morningSummary(today: string = todayInTz()): Promise<{ ok: boolean; detail?: string }> {
   const adminIds = organizerIds();
   if (adminIds.length === 0) {
     console.error("[morning-summary] Missing TELEGRAM_ADMIN_CHAT_IDS");
@@ -22,8 +23,6 @@ export async function morningSummary(): Promise<{ ok: boolean; detail?: string }
   }
 
   const supabase = createAdminClient();
-  const today = todayInTz();
-
   const { data: session } = await supabase
     .from("training_sessions")
     .select("id, session_date, starts_at, location, status")

@@ -7,6 +7,7 @@ import { todayInTz } from "../lib/tz.js";
 // No-ops when there's no scheduled session today or enough people confirmed.
 export async function autoReminder(
   threshold: number,
+  day: string = todayInTz(),
 ): Promise<{ ok: boolean; detail?: string }> {
   const groupChatId = process.env.TELEGRAM_GROUP_CHAT_ID;
   if (!groupChatId) return { ok: false, detail: "config" };
@@ -15,7 +16,7 @@ export async function autoReminder(
   const { data: sess } = await supabase
     .from("training_sessions")
     .select("id, starts_at, status")
-    .eq("session_date", todayInTz())
+    .eq("session_date", day)
     .maybeSingle();
   if (!sess || sess.status !== "scheduled") {
     return { ok: true, detail: "no session today" };
@@ -50,7 +51,7 @@ export async function autoReminder(
 }
 
 // Today's training, for the scheduler's reminder and summary checks (KTD12).
-export async function todaysSession(): Promise<{
+export async function todaysSession(day: string = todayInTz()): Promise<{
   id: string;
   startsAt: string;
   status: string;
@@ -58,7 +59,7 @@ export async function todaysSession(): Promise<{
   const { data } = await createAdminClient()
     .from("training_sessions")
     .select("id, starts_at, status")
-    .eq("session_date", todayInTz())
+    .eq("session_date", day)
     .maybeSingle();
   return data
     ? { id: data.id as string, startsAt: String(data.starts_at), status: String(data.status) }
