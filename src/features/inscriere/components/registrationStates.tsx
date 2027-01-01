@@ -27,8 +27,8 @@ import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
 /* ---------- Texte pe care le spun ambele suprafețe, identic ---------- */
 
 export const TEXT_INCARCARE = 'Se trimite înscrierea…';
-export const TEXT_EROARE_TITLU = 'Ceva n-a mers';
-export const TEXT_EROARE_MESAJ =
+const TEXT_EROARE_TITLU = 'Ceva n-a mers';
+const TEXT_EROARE_MESAJ =
   'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
 export const TEXT_SUCCES_ASTEPTARE =
   'Toate locurile sunt ocupate momentan. Te contactăm pe email sau telefon imediat ce se eliberează un loc, în ordinea înscrierii.';
@@ -168,9 +168,22 @@ export const ButonReset = ({ peListaDeAsteptare, onClick, className }: {
   </Button>
 );
 
-/** „Încearcă din nou" — curăță erorile și readuce formularul. */
-export const ButonReincearca = ({ onClick, className }: { onClick: () => void; className?: string }) => (
-  <Button size="small" className={className} data-css="e3-retry" onClick={onClick}>Încearcă din nou</Button>
+/**
+ * Panoul unei trimiteri nereușite; butonul curăță erorile și readuce formularul.
+ * Un email deja luat spune asta pe ecranul care rămâne, nu doar în toast, și
+ * nu cere aceeași trimitere încă o dată.
+ */
+export const PanouEsec = ({ refuzEmail, onRevino, compact, className }: {
+  refuzEmail?: string;
+  onRevino: () => void;
+  compact?: boolean;
+  className?: string;
+}) => (
+  <PanouStare stare="esuat" compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuzEmail ?? TEXT_EROARE_MESAJ}>
+    <Button size="small" className={className} data-css="e3-retry" onClick={onRevino}>
+      {refuzEmail ? 'Schimbă emailul' : 'Încearcă din nou'}
+    </Button>
+  </PanouStare>
 );
 
 /** Linkul spre Instagram de pe ecranul „închis". */

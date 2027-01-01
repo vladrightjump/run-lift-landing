@@ -9,19 +9,17 @@ import type { useRegistration } from '../hooks/useRegistration';
 import { markJustSignedUp } from '../lib/justSignedUp';
 import { useSuccessRedirect } from '../hooks/useSuccessRedirect';
 import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
-import { CampDataNasterii, CampInscriere, FormularInscriere, peSuprafata, reiaFormularul } from './FormularInscriere';
+import { CampDataNasterii, CampInscriere, FormularInscriere, peSuprafata, useRevenireLaFormular } from './FormularInscriere';
 import {
   ActiuniSucces,
   BaraLocuri,
   BifaAcord,
-  ButonReincearca,
   ButonReset,
   ButonTrimite,
   CutieLocuri,
   LinkContact,
+  PanouEsec,
   PanouStare,
-  TEXT_EROARE_MESAJ,
-  TEXT_EROARE_TITLU,
   TEXT_INCARCARE,
   TEXT_SUCCES_ASTEPTARE,
   textInchis,
@@ -65,6 +63,7 @@ export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSl
   useEffect(() => {
     if (autoFocus && showForm) firstFieldRef.current?.focus({ preventScroll: true });
   }, [autoFocus, showForm]);
+  const { campEmail, reiaFormularul } = useRevenireLaFormular(reg);
 
   // Flagul pentru bannerul verde de pe landing — pus o singură dată, la succes.
   useEffect(() => {
@@ -101,7 +100,7 @@ export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSl
           <CampInscriere reg={reg} nume="nume" campRef={firstFieldRef} />
           <CampInscriere reg={reg} nume="prenume" />
           <CampInscriere reg={reg} nume="telefon" inputMode="tel" />
-          <CampInscriere reg={reg} nume="email" inputMode="email" />
+          <CampInscriere reg={reg} nume="email" inputMode="email" campRef={campEmail} />
 
           <CampDataNasterii reg={reg} hint="Minim 14 ani în ziua evenimentului." />
 
@@ -163,9 +162,7 @@ export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSl
       )}
 
       {phase === 'error' && (
-        <PanouStare stare="esuat" compact titlu={TEXT_EROARE_TITLU} mesaj={TEXT_EROARE_MESAJ}>
-          <ButonReincearca onClick={() => reiaFormularul(reg)} />
-        </PanouStare>
+        <PanouEsec compact refuzEmail={reg.refuzEmail} onRevino={reiaFormularul} />
       )}
     </div>
   );
