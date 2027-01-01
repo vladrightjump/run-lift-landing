@@ -5,6 +5,7 @@ import { INSTAGRAM_URL, INSTAGRAM_HANDLE } from '../../../shared/lib/config';
 import { useEditionStrings, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useLaunchForm } from '../../inscriere';
+import { LinkPolitica } from '../../confidentialitate';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
 import { Bara } from '../../../shared/ui/Bara';
@@ -315,6 +316,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                   <Button type="submit" fullWidth className={styles['cs-submit']} data-css={"cs-submit"} disabled={state === 'loading'}>
                     {state === 'loading' ? 'Se trimite…' : 'Anunță-mă'}
                   </Button>
+                  <LinkPolitica />
                 </form>
               </>
             )}

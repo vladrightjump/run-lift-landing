@@ -23,7 +23,7 @@ import { trainingFeedback } from "./training-feedback.js";
 import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
 import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, ymdInTz } from "./lib/tz.js";
 import { readBotConfig } from "./lib/config.js";
-import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue } from "./lib/schedule.js";
+import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims } from "./lib/schedule.js";
 import { alertAdmins } from "./lib/notify.js";
 import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
@@ -101,6 +101,7 @@ app.listen(PORT, (error) => {
 //                      (reminderDue), at most once per training
 //   feedback-invites — processes confirmed invitations from admin independently
 const claimScheduledRun = localScheduleClaims();
+const claimTenMinutes = tenMinuteClaims(Date.now());
 const scheduleBirthdayGreetings = createBirthdayScheduler();
 const scheduleGroupPosts = createGroupPostScheduler();
 const processFeedbackInvites = createFeedbackInviteWorker();
@@ -128,6 +129,7 @@ if (schedulerEnabled()) cron.schedule(
   "* * * * *",
   async () => {
     const tickStarted = performance.now();
+    const tickAt = Date.now();
     try {
       const feedbackStarted = performance.now();
       void processFeedbackInvites(process.env.TELEGRAM_GROUP_CHAT_ID)
@@ -152,6 +154,7 @@ if (schedulerEnabled()) cron.schedule(
       const read = await readBotConfig();
       const cfg = read.config;
       if (!cfg.enabled) {
+        claimTenMinutes(tickAt); // switched back on, the checks wait for the next slot
         if (monitorToken) void monitor.recordTick(read, configReadAt);
         return;
       }
@@ -253,7 +256,7 @@ if (schedulerEnabled()) cron.schedule(
       }
 
       // Every 10 minutes: Telegram's delivery state and the silence after the poll.
-      if (hhmm.endsWith("0")) {
+      if (claimTenMinutes(tickAt)) {
         const deliveryStarted = performance.now();
         void checkWebhookOften(Date.now())
           .catch((err) => unreportedFailure("webhook.check_frequent", deliveryStarted, err));

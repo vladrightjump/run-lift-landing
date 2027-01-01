@@ -1,0 +1,8 @@
+/* Rândul are cel puțin 44px și tot el e ținta de atins, fără să calce peste butonul de deasupra. */
+.politica {
+  position: relative; grid-column: 1 / -1; justify-self: center;
+  margin: calc(-1 * var(--space-10)) 0; padding-block: var(--space-12);
+  font-size: var(--fs-md); line-height: 1.5; color: var(--color-muted); text-align: center; text-wrap: balance;
+}
+.politica a { color: var(--color-text); text-decoration: underline var(--link-line); text-underline-offset: 0.3em; }
+.politica a::after { content: ''; position: absolute; inset: 0; }

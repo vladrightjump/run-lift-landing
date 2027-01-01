@@ -4,6 +4,8 @@ import { ymdInTz } from "./tz.js";
 const QUEUE_LIMIT = 20;
 const WEEKLY_ERROR_MS = 3 * 86_400_000;
 const FREQUENT_ERROR_MS = 15 * 60_000;
+const CLEAN_CHECKS_TO_REARM = 3;
+const CLEAN_CHECK_SLOT_MS = 10 * 60_000;
 
 export function expectedWebhookUrl(): string | null {
   const base = process.env.PUBLIC_URL;
@@ -31,23 +33,40 @@ function webhookProblems(info: WebhookInfo, expectedUrl: string | null, now: num
   return probs;
 }
 
-// Runs every 10 minutes and alerts at most once per local day. A failed read
-// is left to the weekly check.
+// Runs every 10 minutes. A lasting problem alerts once per local day; after
+// three clean checks in a row the next one alerts again, the same day too. An
+// alert that reached nobody is sent again by the next check that finds a
+// problem. A failed read changes nothing and is left to the weekly check. So does
+// an old error with updates still waiting: Telegram may not have retried yet. A
+// slow tick can run its check just before the next one's, so each 10 minutes of
+// the clock counts one clean check.
 export function createFrequentWebhookCheck(deps: {
   expectedUrl: string | null;
   read: () => Promise<{ ok: boolean; result?: WebhookInfo }>;
-  alert: (text: string) => Promise<void>;
+  alert: (text: string) => Promise<boolean>;
 }) {
   let alertedOn: string | null = null;
+  let cleanInARow = 0;
+  let cleanSlot: number | null = null;
   return async (now: number): Promise<void> => {
-    const day = ymdInTz(new Date(now));
-    if (alertedOn === day) return;
     const info = await deps.read();
     if (!info.ok || !info.result) return;
     const probs = webhookProblems(info.result, deps.expectedUrl, now, true);
-    if (!probs.length) return;
+    if (!probs.length) {
+      const slot = Math.floor(now / CLEAN_CHECK_SLOT_MS);
+      const stillWaiting = info.result.last_error_date && (info.result.pending_update_count ?? 0) > 0;
+      if (stillWaiting || slot === cleanSlot) return;
+      cleanSlot = slot;
+      cleanInARow += 1;
+      if (cleanInARow >= CLEAN_CHECKS_TO_REARM) alertedOn = null;
+      return;
+    }
+    cleanInARow = 0;
+    const day = ymdInTz(new Date(now));
+    if (alertedOn === day) return;
+    // Marked before the send, so a check that runs meanwhile stays quiet.
     alertedOn = day;
-    await deps.alert(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
+    if (!await deps.alert(`⚠️ Webhook Telegram: ${probs.join("; ")}`)) alertedOn = null;
   };
 }
 
@@ -55,12 +74,13 @@ export function createFrequentWebhookCheck(deps: {
 export function createWeeklyWebhookCheck(deps: {
   expectedUrl: string | null;
   read: () => Promise<{ ok: boolean; result?: WebhookInfo }>;
-  alert: (text: string) => Promise<void>;
+  alert: (text: string) => Promise<unknown>;
 }) {
   return async (): Promise<void> => {
     const info = await deps.read();
     if (!info.ok || !info.result) {
-      return deps.alert("⚠️ Verificare webhook: nu am putut citi starea de la Telegram.");
+      await deps.alert("⚠️ Verificare webhook: nu am putut citi starea de la Telegram.");
+      return;
     }
     const probs = webhookProblems(info.result, deps.expectedUrl, Date.now(), false);
     if (probs.length) {
