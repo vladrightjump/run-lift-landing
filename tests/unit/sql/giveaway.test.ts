@@ -396,13 +396,24 @@ describe('funcțiile adminului', () => {
     await giveaway('toamna', 'deschis');
     await inscrie({ nume: 'Ana Popescu', instagram: 'ana.run', acord_contact: true });
     await inscrie({ nume: 'Ion Rusu' });
+    // Momentele se scriu aici: ceasul PGlite merge din milisecundă în milisecundă, iar la egalitate
+    // lista se ordonează după un id aleator. Ion, înscris al doilea, primește momentul mai vechi,
+    // ca ordinea cerută să nu poată veni din ordinea inserării sau din nume.
+    await db.query(
+      `update runlift.giveaway_entries
+          set created_at = case nume when 'Ion Rusu' then timestamptz '2026-01-01 10:00+00'
+                                     else timestamptz '2026-01-01 10:01+00' end`
+    );
 
     const d = await date();
     expect(d.giveaway).toMatchObject({ slug: 'toamna', stare: 'deschis', castigator: null });
     expect(d.participari).toHaveLength(2);
-    expect(d.participari[0]).toMatchObject({ nume: 'Ana Popescu', instagram: 'ana.run', acord_contact: true });
-    expect(d.participari[1].acord_contact).toBe(false);
-    expect(Number.isNaN(Date.parse(d.participari[0].created_at))).toBe(false);
+    expect(d.participari[0]).toMatchObject({ nume: 'Ion Rusu', acord_contact: false });
+    expect(d.participari[1]).toMatchObject({ nume: 'Ana Popescu', instagram: 'ana.run', acord_contact: true });
+    expect(d.participari.map((p) => Date.parse(p.created_at))).toEqual([
+      Date.parse('2026-01-01T10:00:00Z'),
+      Date.parse('2026-01-01T10:01:00Z'),
+    ]);
   });
 
   it('fără niciun giveaway întoarce giveaway null', async () => {
