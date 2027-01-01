@@ -25,6 +25,19 @@ export function isDue(
   return Array.isArray(days) && days.includes(weekday) && hhmm === time;
 }
 
+// A started tick can reach its decision hours later, behind a request that
+// hangs. A fixed-time job that late is dropped, and so is one about a training
+// that has started meanwhile. Returns why, or null while the job may still go.
+const LATEST_DECISION_MS = 10 * 60_000;
+export function tooLate(
+  tickAt: number,
+  now: number,
+  trainingStartsAt: number | null = null,
+): "late" | "training_started" | null {
+  if (trainingStartsAt !== null && now >= trainingStartsAt) return "training_started";
+  return now - tickAt > LATEST_DECISION_MS ? "late" : null;
+}
+
 // A local minute can occur twice when clocks go back. Continue the minute
 // ticks, but run each time-based action only once for that local date and time.
 // The day before the newest one stays open: a slow tick from 23:59 may claim

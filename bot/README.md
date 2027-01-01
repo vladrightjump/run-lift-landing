@@ -45,6 +45,15 @@ ticul: un tic lent le rulează totuși, o dată și pentru ziua lui, deci pot pl
 Dacă în minutul acela nu pornește niciun tic (`node-cron` îl sare când întârzie cu 2 secunde sau mai
 mult), nu se recuperează.
 
+Un job din cele patru ajuns la decizie la mai mult de 10 minute după pornirea ticului se sare;
+rezumatul și reminderul se sar și după ce antrenamentul a început, indiferent de oră. Fiecare job
+sărit lasă o linie în jurnal (`scheduled_job_skipped`) și o alertă organizatorilor.
+
+Când setările nu pot fi citite, cele patru merg după ultimele citite de la pornire, comutatorul general
+inclus. Dacă nu s-a citit nimic de la pornire, nu pleacă nimic, iar organizatorii primesc o singură
+alertă; nici sondajul cerut de un organizator nu pleacă atunci. Restul ticului și cardul din Telegram
+folosesc în continuare valorile de rezervă din `lib/config.ts` cât nu s-a citit nimic.
+
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul
 anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea.

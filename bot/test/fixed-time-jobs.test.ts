@@ -24,8 +24,11 @@ const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6];
 // Antrenamentele din baza simulată: ziua → ora de început.
 const trainings = new Map<string, string>();
 
-// O citire de setări pusă aici ține ticul pe loc până când testul îi dă drumul.
-const holds: { reached: () => void; gate: Promise<"ok" | "fail"> }[] = [];
+// O citire pusă aici ține ticul pe loc până când testul îi dă drumul.
+const holds: { path: string; reached: () => void; gate: Promise<"ok" | "fail"> }[] = [];
+// Cât e adevărat, orice citire a setărilor eșuează.
+let configDown = false;
+const warnings: string[] = [];
 
 const sent: { chat: string; text: string; poll: boolean }[] = [];
 let pollDates: string[] = [];
@@ -43,13 +46,17 @@ const fakeFetch: typeof fetch = async (input, init) => {
     return Response.json({ ok: true, result: { message_id: 1, url: "", pending_update_count: 0 } });
   }
   const single = new Headers(init?.headers).get("accept")?.includes("object");
+  // Răspunsul poartă setările de la momentul cererii, nu de la cel al sosirii.
+  const asked = config;
+  const held = holds.findIndex((h) => url.includes(h.path));
+  if (held >= 0) {
+    const [hold] = holds.splice(held, 1);
+    hold.reached();
+    if (await hold.gate === "fail") return Response.json({ message: "down" }, { status: 500 });
+  }
   if (url.includes("/bot_config")) {
-    const hold = holds.shift();
-    if (hold) {
-      hold.reached();
-      if (await hold.gate === "fail") return Response.json({ message: "down" }, { status: 500 });
-    }
-    return Response.json(single ? config : [config]);
+    if (configDown) return Response.json({ message: "down" }, { status: 500 });
+    return Response.json(single ? asked : [asked]);
   }
   if (url.includes("/training_sessions")) {
     if (init?.method === "POST") return Response.json({ id: "t-nou" });
@@ -73,7 +80,8 @@ before(async () => {
     SUPABASE_URL: "http://supabase.invalid", SUPABASE_SERVICE_ROLE_KEY: "test-fara-cheie",
     TELEGRAM_BOT_TOKEN: "fake-token", TELEGRAM_ADMIN_CHAT_IDS: "17", TELEGRAM_GROUP_CHAT_ID: GROUP,
   });
-  for (const method of ["log", "warn", "error"] as const) mock.method(console, method, () => {});
+  for (const method of ["log", "error"] as const) mock.method(console, method, () => {});
+  mock.method(console, "warn", (line: string) => { warnings.push(String(line)); });
   globalThis.fetch = fakeFetch;
   mock.method(express.application, "listen", () => {});
   mock.method(cron, "schedule", (_expression: string, work: () => Promise<void>) => { tick = work; });
@@ -83,6 +91,8 @@ before(async () => {
 
 // Un test picat nu-și lasă trimiterile celui următor.
 beforeEach(() => {
+  configDown = false;
+  warnings.length = 0;
   sent.length = 0;
   pollDates = [];
   webhookReads = 0;
@@ -101,11 +111,11 @@ const startAt = (instant: number) => {
 
 // Pornește un tic care rămâne la citirea setărilor; `arrive` îl lasă să ajungă la
 // decizie la ora dată.
-async function slowTick(startedAt: number) {
+async function slowTick(startedAt: number, path = "/bot_config") {
   let reached = () => {};
   let open: (outcome: "ok" | "fail") => void = () => {};
   const waiting = new Promise<void>((resolve) => { reached = resolve; });
-  holds.push({ reached, gate: new Promise((resolve) => { open = resolve; }) });
+  holds.push({ path, reached, gate: new Promise((resolve) => { open = resolve; }) });
   const work = startAt(startedAt);
   await waiting;
   return {
@@ -215,12 +225,13 @@ test("cu comutatorul oprit ticul lent nu trimite nimic, nici mai târziu", async
   assert.deepEqual(await ran(), NONE);
 });
 
-test("setări necitite de un tic lent: rulează orarul de rezervă al minutului lui", async () => {
-  // DEFAULT_CONFIG: sondaj lunea și miercurea la 20:00.
+test("setări necitite de un tic lent: nu rulează orarul de rezervă", async () => {
+  // DEFAULT_CONFIG are sondaj lunea la 20:00; ultimele setări citite nu-l au.
   config = OFF;
+  await startAt(at("2027-02-01", "19:59:00"));
   const slow = await slowTick(at("2027-02-01", "20:00:00"));
   await slow.arrive(at("2027-02-01", "20:01:05"), "fail");
-  assert.deepEqual(await ranMessages(), { poll: 1, summary: 0, reminder: 0 });
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
 });
 
 // ── Miezul nopții ────────────────────────────────────────────────────────────
@@ -228,15 +239,14 @@ test("setări necitite de un tic lent: rulează orarul de rezervă al minutului 
 test("un tic de la 23:59 care trece de miezul nopții lucrează pentru ziua lui", async () => {
   config = {
     ...OFF, poll_days: ALL_WEEK, poll_time: "23:59",
-    summary_days: ALL_WEEK, summary_time: "23:59", auto_reminder_enabled: true,
+    summary_days: ALL_WEEK, summary_time: "23:59",
   };
-  trainings.set("2027-02-03", "01:59:00");
   const slow = await slowTick(at("2027-02-03", "23:59:00"));
   await slow.arrive(at("2027-02-04", "00:00:30"));
   await sleep(60);
   assert.deepEqual(pollDates, ["2027-02-04"]);
-  assert.match(sent.find((m) => m.text.startsWith("📋"))?.text ?? "", /Prezențe — 3 feb/);
-  assert.deepEqual(await ranMessages(), { poll: 1, summary: 1, reminder: 1 });
+  assert.match(sent.find((m) => m.text.startsWith("📋"))?.text ?? "", /📋 .*3 feb.* niciun antrenament/);
+  assert.deepEqual(await ranMessages(), { poll: 1, summary: 1, reminder: 0 });
 });
 
 test("un job luat de ticul de la 00:00 nu-l oprește pe cel întârziat de la 23:59", async () => {
@@ -246,6 +256,151 @@ test("un job luat de ticul de la 00:00 nu-l oprește pe cel întârziat de la 23
   assert.deepEqual(await ranMessages(), { poll: 1, summary: 0, reminder: 0 });
   await slow.arrive(at("2027-02-06", "00:00:30"));
   assert.deepEqual(await ranMessages(), { poll: 0, summary: 1, reminder: 0 });
+});
+
+// ── Setările necitite: ultimele citite, nu cele de rezervă ───────────────────
+
+async function failedTick(day: string, time: string) {
+  configDown = true;
+  await startAt(at(day, time));
+}
+
+test("comutatorul oprit rămâne oprit când citirea eșuează, la timp sau lent", async () => {
+  config = {
+    ...OFF, enabled: false, poll_days: ALL_WEEK, poll_time: "20:00",
+    summary_days: ALL_WEEK, summary_time: "06:00", auto_reminder_enabled: true,
+  };
+  await startAt(at("2027-02-08", "05:00:00"));
+  await failedTick("2027-02-08", "09:04:00");
+  await ran();
+  await failedTick("2027-02-08", "09:05:00"); // luni: verificarea webhook-ului
+  assert.deepEqual(await ran(), NONE);
+  await failedTick("2027-02-09", "06:00:00"); // marți: rezumatul de rezervă
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
+  configDown = false;
+  const slow = await slowTick(at("2027-02-10", "20:00:00")); // miercuri: sondajul de rezervă
+  await slow.arrive(at("2027-02-10", "20:01:05"), "fail");
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
+});
+
+test("pornit: o citire eșuată ține orarul, ora și locul salvate, nu pe cele de rezervă", async () => {
+  config = {
+    ...OFF, poll_days: [4], poll_time: "11:40", summary_days: [4], summary_time: "11:40",
+    auto_reminder_enabled: true, training_time: "18:15:00", location: "Stadion",
+  } as typeof OFF;
+  trainings.set("2027-02-11", "13:40:00");
+  await startAt(at("2027-02-11", "11:00:00"));
+  await ran();
+  await failedTick("2027-02-11", "11:40:00");
+  await sleep(60);
+  assert.match(sent.find((m) => m.poll)?.text ?? "", /18:15[\s\S]*Stadion|Stadion[\s\S]*18:15/);
+  assert.deepEqual(await ranMessages(), { poll: 1, summary: 1, reminder: 1 });
+  // Cardul organizatorilor și un antrenament extra pornesc de la aceleași setări.
+  const { realPorts } = await import("../src/jobs/day-ops.js");
+  const { snapshot } = await realPorts().state(null);
+  assert.deepEqual([snapshot.trainingTime, snapshot.location], ["18:15", "Stadion"]);
+  await failedTick("2027-02-15", "09:04:00");
+  await ran();
+  await failedTick("2027-02-15", "09:05:00");
+  assert.deepEqual(await ran(), { ...NONE, webhook: 1 });
+  await failedTick("2027-02-15", "20:00:00"); // sondajul de rezervă
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
+});
+
+test("o citire mai veche, ajunsă târziu, nu înlocuiește setările citite după ea", async () => {
+  config = { ...OFF, poll_days: ALL_WEEK, poll_time: "11:00" };
+  const old = await slowTick(at("2027-02-16", "10:00:00"));
+  config = { ...config, enabled: false };
+  await startAt(at("2027-02-16", "10:01:00"));
+  await old.arrive(at("2027-02-16", "10:01:30"));
+  await ran();
+  await failedTick("2027-02-16", "11:00:00");
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
+});
+
+// ── Limita de întârziere ─────────────────────────────────────────────────────
+
+// Alertele de job sărit și liniile lor din jurnal, de la ultima numărare.
+async function skipped() {
+  await sleep(60);
+  const alerts = sent.filter((m) => m.text.startsWith("⚠️ Am sărit")).map((m) => m.text);
+  const logged = warnings.filter((line) => line.includes("scheduled_job_skipped")).length;
+  warnings.length = 0;
+  return { alerts, logged };
+}
+
+const LATE = [
+  { ...JOBS[0], days: ["2027-02-17", "2027-02-18"], label: "sondajul automat" },
+  { ...JOBS[1], days: ["2027-02-19", "2027-02-20"], label: "raportul de dimineață" },
+  { ...JOBS[2], days: ["2027-02-23", "2027-02-24"], label: "reminderul automat" },
+  { ...JOBS[3], days: ["2027-03-01", "2027-03-08"], label: "verificarea de luni a webhook-ului" },
+];
+
+for (const job of LATE) {
+  for (const [i, minutes] of [9, 11].entries()) {
+    const day = job.days[i];
+    const late = minutes > 10;
+    test(`la ${minutes} minute după pornire, ${job.name} ${late ? "se sare, cu alertă" : "încă rulează"}`, async () => {
+      config = { ...OFF, ...job.due };
+      if (job.runs.reminder) trainings.set(day, "11:05:00");
+      await startAt(at(day, "09:04:00"));
+      await ran();
+      const slow = await slowTick(at(day, "09:05:00"));
+      await slow.arrive(at(day, `09:${5 + minutes}:00`));
+      assert.deepEqual(await skipped(), late
+        ? { alerts: [`⚠️ Am sărit ${job.label} — au trecut peste 10 minute de la ora lui.`], logged: 1 }
+        : { alerts: [], logged: 0 });
+      assert.deepEqual(await ran(), late ? NONE : { ...NONE, ...job.runs });
+    });
+  }
+}
+
+test("un antrenament care începe în cele 10 minute: rezumatul pleacă doar înaintea lui", async () => {
+  for (const [day, arrival, sends] of [["2027-03-09", "06:04:00", 1], ["2027-03-10", "06:06:00", 0]] as const) {
+    config = { ...OFF, summary_days: ALL_WEEK, summary_time: "06:00" };
+    trainings.set(day, "06:05:00");
+    const slow = await slowTick(at(day, "06:00:00"));
+    await slow.arrive(at(day, arrival));
+    assert.deepEqual(await skipped(), sends
+      ? { alerts: [], logged: 0 }
+      : { alerts: ["⚠️ Am sărit raportul de dimineață — antrenamentul a început deja."], logged: 1 });
+    assert.deepEqual(await ranMessages(), { poll: 0, summary: sends, reminder: 0 });
+  }
+});
+
+test("reminderul nu pleacă după începutul antrenamentului", async () => {
+  // Antrenament la 00:30: „cu două ore înainte” cade la 22:30 în aceeași zi, după el.
+  config = { ...OFF, auto_reminder_enabled: true };
+  trainings.set("2027-03-11", "00:30:00");
+  await startAt(at("2027-03-11", "22:30:00"));
+  assert.deepEqual(await skipped(), { alerts: ["⚠️ Am sărit reminderul automat — antrenamentul a început deja."], logged: 1 });
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
+});
+
+test("ajuns după miezul nopții, ticul de la 23:59 judecă antrenamentul zilei lui", async () => {
+  config = { ...OFF, summary_days: ALL_WEEK, summary_time: "23:59" };
+  trainings.set("2027-03-12", "18:00:00");
+  const slow = await slowTick(at("2027-03-12", "23:59:00"));
+  await slow.arrive(at("2027-03-13", "00:00:30"));
+  assert.deepEqual((await skipped()).alerts, ["⚠️ Am sărit raportul de dimineață — antrenamentul a început deja."]);
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
+});
+
+test("și citirea antrenamentului agățată trece limita: sondajul plecat rămâne, restul se sare", async () => {
+  await mondayWithAll("2027-03-15");
+  const slow = await slowTick(at("2027-03-15", "09:05:00"), "select=id,starts_at,status");
+  await slow.arrive(at("2027-03-15", "12:05:00"));
+  assert.equal((await skipped()).alerts.length, 3);
+  assert.deepEqual(await ran(), { ...NONE, poll: 1 });
+});
+
+test("jobul rulat de un tic la timp nu e anunțat ca sărit de cel întârziat", async () => {
+  await mondayWithAll("2027-03-22");
+  const slow = await slowTick(at("2027-03-22", "09:05:00"));
+  await startAt(at("2027-03-22", "09:05:30"));
+  await slow.arrive(at("2027-03-22", "12:00:00"));
+  assert.deepEqual(await skipped(), { alerts: [], logged: 0 });
+  assert.deepEqual(await ran(), ALL);
 });
 
 // ── Ora de vară și de iarnă ──────────────────────────────────────────────────
@@ -265,6 +420,13 @@ test("toamna, minutul repetat rulează fiecare job o singură dată", async () =
   await slow.arrive(at("2027-10-31", "03:31:05", "+03:00"));
   await startAt(at("2027-10-31", "03:30:00"));
   assert.deepEqual(await ranMessages(), { poll: 1, summary: 1, reminder: 0 });
+});
+
+test("toamna, sondajul nu pleacă la a doua trecere nici când prima n-a rulat", async () => {
+  // Ca după o repornire între cele două 03:45: nu există nicio revendicare.
+  config = { ...OFF, poll_days: ALL_WEEK, poll_time: "03:45" };
+  await startAt(at("2027-10-31", "03:45:00"));
+  assert.deepEqual(await ranMessages(), { poll: 0, summary: 0, reminder: 0 });
 });
 
 // ── Repornirea ───────────────────────────────────────────────────────────────

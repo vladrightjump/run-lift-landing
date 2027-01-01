@@ -60,12 +60,28 @@ export interface BotConfigRead {
   updatedAt: number | null;
 }
 
-export async function getBotConfig(): Promise<BotConfig> {
-  return (await readBotConfig()).config;
+// The settings of the latest read that worked since the bot started. Latest by
+// when it began, so an older read that answers late does not bring back what was
+// changed meanwhile.
+let lastRead: { order: number; config: BotConfig } | null = null;
+let readsBegun = 0;
+
+// null: no read has worked yet, so the fixed-time jobs and the poll send
+// nothing rather than go by DEFAULT_CONFIG.
+export function lastReadConfig(): BotConfig | null {
+  return lastRead?.config ?? null;
 }
 
+// A fresh read; when it fails, the last one that worked.
+export async function getBotConfig(): Promise<BotConfig | null> {
+  await readBotConfig();
+  return lastReadConfig();
+}
+
+// When the read fails it answers with DEFAULT_CONFIG and `updatedAt: null`.
 export async function readBotConfig(): Promise<BotConfigRead> {
   const started = performance.now();
+  const order = ++readsBegun;
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase
@@ -97,6 +113,7 @@ export async function readBotConfig(): Promise<BotConfigRead> {
       pollYesLabel: textOrNull(data.poll_yes_label),
       pollNoLabel: textOrNull(data.poll_no_label),
     };
+    if (!lastRead || order > lastRead.order) lastRead = { order, config };
     return { config, updatedAt: Number.isFinite(updatedAt) ? updatedAt : null };
   } catch (error) {
     botFailure("scheduler.read_config", "supabase", started, error);
