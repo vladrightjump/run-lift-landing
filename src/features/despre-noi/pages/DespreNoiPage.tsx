@@ -11,6 +11,7 @@ import { Pagina } from '../../../shared/ui/Pagina';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import { TrialTraining, usePublicTrialStare } from '../../trial';
 import { useLaunchForm } from '../../inscriere';
+import { LinkPolitica } from '../../confidentialitate';
 import { useScrollReveal } from '../../../shared/lib/useScrollReveal';
 import { useSpotlight } from '../../../shared/lib/useSpotlight';
 import { useMagnetic } from '../../../shared/lib/useMagnetic';
@@ -400,6 +401,7 @@ export const DespreNoi = () => {
                 <Button type="submit" fullWidth className={shared5['e3-shine']} data-css="dn-submit e3-shine" disabled={state === 'loading'}>
                   {state === 'loading' ? 'Se trimite…' : 'Ține-mă la curent'}
                 </Button>
+                <LinkPolitica />
               </form>
             )}
           </div>

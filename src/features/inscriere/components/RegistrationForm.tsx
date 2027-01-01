@@ -3,6 +3,7 @@ import styles from './RegistrationForm.module.css';
 import { useEffect, useRef } from 'react';
 import { useEventConfig, useEditionStrings } from '../../../shared/lib/useEventConfig';
 import { Button } from '../../../shared/ui/Button';
+import { LinkPolitica } from '../../confidentialitate';
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { markJustSignedUp } from '../lib/justSignedUp';
@@ -107,6 +108,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
           <BifaAcord eroare={errors.acord} onClear={() => clearErrorFor('acord')} />
 
           <ButonTrimite peListaDeAsteptare={waitlistMode} />
+          <LinkPolitica />
           <p className={styles.nota}>
             Primești confirmarea pe email imediat. {EVENT_SUMMARY_LINE}
           </p>

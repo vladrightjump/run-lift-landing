@@ -4,6 +4,7 @@ import { momentComplet } from '../../../shared/lib/formatare';
 import { Button } from '../../../shared/ui/Button';
 import { Checkbox, Field, FormError } from '../../../shared/ui/Field';
 import { FormResult } from '../../../shared/ui/FormResult';
+import { LinkPolitica } from '../../confidentialitate';
 import { useGiveawayForm } from '../hooks/useGiveawayForm';
 
 type Props = {
@@ -133,6 +134,7 @@ export const GiveawayForm = ({ sfarsit, onInchis, bifaRegulament, onRegulament }
       <Button type="submit" fullWidth data-css="gw-submit" disabled={state === 'loading'}>
         {state === 'loading' ? 'Se trimite…' : 'Intră în giveaway'}
       </Button>
+      <LinkPolitica />
     </form>
   );
 };
