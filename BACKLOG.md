@@ -50,8 +50,7 @@ Ultima actualizare: 4 august 2026.
 - [ ] **Curățenie gym-app** — după închiderea completă, `public.is_gym_staff()` rămâne apelabilă de
       conturile autentificate (fără efect), iar tabelul `gym_staff` nu mai are rol. De retras
       într-o migrare.
-- [ ] **Teste pentru bot care lipsesc** — modul săptămânal al verificării webhook-ului și garda
-      `status = 'pending'` din `bot_finish_action`.
+- [ ] **Teste pentru bot care lipsesc** — garda `status = 'pending'` din `bot_finish_action`.
 
 ## Conversie (înainte de eveniment)
 - [ ] **FAQ scurt pe pagină** (durată, nivel, preț, vreme, spectatori, parcare) — acordeon, ~30 min.

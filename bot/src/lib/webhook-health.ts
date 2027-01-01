@@ -13,7 +13,7 @@ export function expectedWebhookUrl(): string | null {
 // Problems by category only: Telegram's own error text stays out of the alert.
 // The frequent check looks only at what stops delivery now: a wrong URL, or a
 // fresh delivery error while updates wait.
-export function webhookProblems(info: WebhookInfo, expectedUrl: string | null, now: number, frequent: boolean): string[] {
+function webhookProblems(info: WebhookInfo, expectedUrl: string | null, now: number, frequent: boolean): string[] {
   const probs: string[] = [];
   if (expectedUrl && info.url !== expectedUrl) {
     probs.push(info.url ? "URL greșit" : "URL lipsă");
@@ -48,5 +48,25 @@ export function createFrequentWebhookCheck(deps: {
     if (!probs.length) return;
     alertedOn = day;
     await deps.alert(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
+  };
+}
+
+// Runs on Mondays: also counts the queue and delivery errors from the last days.
+export function createWeeklyWebhookCheck(deps: {
+  expectedUrl: string | null;
+  read: () => Promise<{ ok: boolean; result?: WebhookInfo }>;
+  alert: (text: string) => Promise<void>;
+}) {
+  return async (): Promise<void> => {
+    const info = await deps.read();
+    if (!info.ok || !info.result) {
+      return deps.alert("⚠️ Verificare webhook: nu am putut citi starea de la Telegram.");
+    }
+    const probs = webhookProblems(info.result, deps.expectedUrl, Date.now(), false);
+    if (probs.length) {
+      await deps.alert(`⚠️ Webhook Telegram: ${probs.join("; ")}`);
+    } else {
+      console.log("[webhook-check] OK");
+    }
   };
 }
