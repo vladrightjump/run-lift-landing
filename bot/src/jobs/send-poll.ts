@@ -37,6 +37,38 @@ function rememberDelivery(date: string, sessionId: string, confirmed: boolean): 
   for (const day of pollDeliveries.keys()) if (day < today) pollDeliveries.delete(day);
 }
 
+// ── Polls the database has no id for ────────────────────────────────────────
+// The admin's SQL queues a cancel or reactivation notice only for a day with a
+// saved id. Until then the group hears of either from the bot, or not at all.
+
+interface Unlisted {
+  sessionId: string;
+  confirmed: boolean; // Telegram said it arrived, so there is a poll to point to
+  toldCancelled: boolean; // what the group last read about the day
+  savedCancelled?: boolean; // what the day was when the id got saved, still untold
+}
+
+const unlisted = new Map<string, Unlisted>(); // by day
+
+function noteUnlisted(date: string, sessionId: string, confirmed: boolean): void {
+  const before = unlisted.get(date);
+  const same = before?.sessionId === sessionId ? before : undefined;
+  unlisted.set(date, { sessionId, confirmed: confirmed || !!same?.confirmed, toldCancelled: !!same?.toldCancelled });
+}
+
+export const unlistedPoll = (date: string): Unlisted | undefined => unlisted.get(date);
+export const forgetUnlisted = (date: string): void => { unlisted.delete(date); };
+export function unlistedDays(): string[] {
+  for (const day of unlisted.keys()) if (day < todayInTz()) unlisted.delete(day);
+  return [...unlisted.keys()];
+}
+// Whether the day's poll may be in the group, or get there, with no saved id.
+export const pollPending = (date: string): boolean => underWay.has(date) || unlisted.has(date);
+export const sendUnderWay = (date: string): boolean => underWay.has(date);
+export async function sendSettled(date: string): Promise<void> {
+  for (let send = underWay.get(date); send; send = underWay.get(date)) await send.catch(() => {});
+}
+
 // ── The id the database does not have yet ───────────────────────────────────
 
 interface Posted {
@@ -50,8 +82,24 @@ interface Posted {
 
 // Polls in the group whose id could not be saved, by session: the ticks save it.
 const unsaved = new Map<string, Posted>();
+export const savePending = (sessionId: string): boolean => unsaved.has(sessionId);
 // After this many failed retries (about as many minutes) the organizers hear it.
 const RETRIES_BEFORE_ALERT = 5;
+
+// The day of a saved poll whose write answered no row: PostgREST filters the
+// written row by `or=` again, and a write whose answer was lost matches nothing
+// the next time. Undefined when there is nothing for the bot to tell: the row is
+// not this poll's, or the SQL has queued a notice and the queue gives it.
+async function dayAfterWrite(poll: Posted): Promise<string | undefined> {
+  const db = createAdminClient();
+  const saved = await db.from("training_sessions").select("status, poll_message_id").eq("id", poll.sessionId).maybeSingle();
+  if (saved.error) throw saved.error;
+  if (saved.data?.poll_message_id !== poll.messageId) return undefined;
+  const queued = await db.from("bot_actions").select("id")
+    .eq("status", "pending").in("action", ["cancel_session", "reactivate_session"]).eq("payload->>data", poll.date);
+  if (queued.error) throw queued.error;
+  return queued.data?.length ? undefined : saved.data.status as string;
+}
 
 // A retry writes only over an older id (Telegram counts them up): a slow one never
 // takes the place of a newer poll's.
@@ -62,10 +110,20 @@ async function saveMessageId(poll: Posted, retry = false): Promise<boolean> {
       .from("training_sessions")
       .update({ poll_message_id: poll.messageId, poll_wording: poll.wording })
       .eq("id", poll.sessionId);
-    const { error } = await (retry ? update.or(`poll_message_id.is.null,poll_message_id.lt.${poll.messageId}`) : update);
+    // The status comes back with the write: a change made before it queued no
+    // notice, one made after it does. No row back from a retry says nothing: the
+    // day is read.
+    const { data, error } = await (retry ? update.or(`poll_message_id.is.null,poll_message_id.lt.${poll.messageId}`) : update)
+      .select("status, poll_message_id");
     if (error) throw error;
+    const entry = unlisted.get(poll.date);
+    if (entry?.sessionId === poll.sessionId) {
+      const status = data?.[0]?.status ?? (retry ? await dayAfterWrite(poll) : undefined);
+      if (status === undefined || (status === "cancelled") === entry.toldCancelled) unlisted.delete(poll.date);
+      else entry.savedCancelled = status === "cancelled";
+    }
     // Only now is the older poll a copy; until here a cancel still edits it.
-    if (poll.replaces) pollReplaced(poll.replaces, poll.date);
+    if (poll.replaces) pollReplaced(poll.replaces);
     botEvent("info", "poll_posted", { operation: "poll.publish", outcome: "confirmed" }, { sessionDate: poll.date });
     return true;
   } catch (error) {
@@ -230,10 +288,12 @@ async function publishPoll(sessionDate: string, asked: number, opts: PollRequest
   if (!sent?.result) {
     if (sent?.ok) botFailure("poll.send_message", "telegram", started, null, "unconfirmed", context);
     rememberDelivery(sessionDate, sessionId, false);
+    if (!existing?.poll_message_id) noteUnlisted(sessionDate, sessionId, false);
     return { ok: false, detail: UNCONFIRMED };
   }
 
   rememberDelivery(sessionDate, sessionId, true);
+  if (!existing?.poll_message_id) noteUnlisted(sessionDate, sessionId, true);
   const messageId = sent.result.message_id;
   pollPosted(messageId, shownDay({ status: "scheduled", starts_at: time, location }));
   const posted: Posted = { date: sessionDate, sessionId, messageId, wording, replaces: existing?.poll_message_id ?? undefined, retries: 0 };

@@ -371,11 +371,12 @@ test("Telegram nu răspunde deloc: nimic salvat, cel programat nu reîncearcă, 
 test("id-ul nesalvat se scrie singur la un tic, iar ziua schimbată ajunge în sondaj", async () => {
   saveDown = true;
   assert.equal((await sendPoll()).ok, true);
+  const poll = message; // anunțul de anulare primește și el un număr de mesaj
   assert.equal(row!.poll_message_id, null);
   row!.status = "cancelled";
   saveDown = false;
   await ticks();
-  assert.equal(row!.poll_message_id, message);
+  assert.equal(row!.poll_message_id, poll);
   assert.match(edits.at(-1)!.text, /ANULAT/);
   assert.deepEqual(alerts, []);
 });

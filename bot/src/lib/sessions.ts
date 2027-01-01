@@ -13,6 +13,7 @@ export interface SessionRow {
   status: "scheduled" | "done" | "cancelled";
   poll_message_id: number | null;
   poll_wording: unknown;
+  poll_pending?: boolean; // not a column: the bot knows of a poll with no saved id
 }
 
 // What the logic needs to know about "now" and the schedule.
@@ -32,6 +33,7 @@ export interface Target {
   location: string;
   status: "scheduled" | "cancelled";
   pollSent: boolean;
+  pollPending?: boolean;
 }
 
 // How far ahead the card and Extra look.
@@ -62,6 +64,7 @@ function fromRow(r: SessionRow): Target {
     location: r.location,
     status: r.status === "cancelled" ? "cancelled" : "scheduled",
     pollSent: r.poll_message_id != null,
+    ...(r.poll_pending ? { pollPending: true } : {}),
   };
 }
 

@@ -119,12 +119,13 @@ test("o copie redesenată ANULAT de un vot își păstrează butoanele", async (
 test("copia pe care id-ul ajunge mai târziu devine sondajul zilei și își pierde butoanele cât e anulat", async () => {
   saveDown = true;
   await sendPoll();
+  const poll = message; // anunțul de anulare primește și el un număr de mesaj
   row.status = "cancelled";
   await tap(message);
   saveDown = false;
   await ticks();
-  assert.equal(row.poll_message_id, message);
-  assert.deepEqual(shown.get(message)!.buttons, []);
+  assert.equal(row.poll_message_id, poll);
+  assert.deepEqual(shown.get(poll)!.buttons, []);
 });
 
 test("repetare cu id nesalvat, anulare pe cel vechi, id-ul scris apoi de tic: la reactivare și cel vechi are butoane", async () => {
