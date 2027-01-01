@@ -24,8 +24,8 @@ export const AdminActivitate = ({ events }: { events: AdminEvent[] | null }) => 
         </h2>
         <span className={shared1['admin-wait-note']} data-css="admin-wait-note">
           Renunțări din linkul de email, promovări automate din lista de așteptare (când se
-          eliberează un loc, se umple singur) și deschiderea edițiilor noi. Feed-ul e comun
-          tuturor edițiilor.
+          eliberează un loc, se umple singur), ieșiri din așteptare pentru cine avea și loc și
+          deschiderea edițiilor noi. Feed-ul e comun tuturor edițiilor.
         </span>
       </div>
       <div className={styles['admin-activity']} data-css="admin-activity">
@@ -59,6 +59,19 @@ export const AdminActivitate = ({ events }: { events: AdminEvent[] | null }) => 
                   <span className={shared1['admin-activity-dot']} data-css="admin-activity-dot" />
                   <span className={styles['admin-activity-text']} data-css="admin-activity-text">
                     <strong>{nume}</strong> a renunțat la loc, din linkul din email
+                    {email && <span className={styles['admin-activity-email']} data-css="admin-activity-email"> · {email}</span>}
+                  </span>
+                  <span className={styles['admin-activity-time']} data-css="admin-activity-time">{ziLunaOra(e.created_at)}</span>
+                </div>
+              );
+            }
+
+            if (e.tip === 'scos_din_asteptare') {
+              return (
+                <div key={e.id} className={shared1['admin-activity-item']} data-css="admin-activity-item">
+                  <span className={shared1['admin-activity-dot']} data-css="admin-activity-dot" />
+                  <span className={styles['admin-activity-text']} data-css="admin-activity-text">
+                    <strong>{nume}</strong> scos din așteptare, fiindcă avea și loc
                     {email && <span className={styles['admin-activity-email']} data-css="admin-activity-email"> · {email}</span>}
                   </span>
                   <span className={styles['admin-activity-time']} data-css="admin-activity-time">{ziLunaOra(e.created_at)}</span>

@@ -36,6 +36,48 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
+## Un om într-o singură listă: participanți sau așteptare — 1 ianuarie 2027 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-o-singura-lista](supabase/sql/supabase-migration-o-singura-lista.sql). Locul are întâietate peste tot:
+
+- cine primește un loc (înscris de pe site, adăugat sau readus din admin, promovat, ori cu emailul corectat în admin) iese din așteptare la aceeași ediție;
+- cine cedează locul (link de renunțare sau ștergere din admin) iese și el, înainte ca promovarea automată să aleagă următorul. Rândurile deja dublate nu-l mai reînscriu;
+- `admin_undelete_waitlist` refuză cu `duplicate_email` pe cine are loc, și cu `p_force`. Adminul arată fraza de azi („Adresa lui … a fost re-înscrisă între timp…”);
+- pe o listă plină, cine e deja pe ea primește 409 cu numele indexului, deci site-ul spune „Ești deja pe lista de așteptare cu acest email.”. Cât evenimentul nu e publicat rămâne `waitlist_full`.
+
+Adaugă funcția `registrations_scoate_din_asteptare` (fără drept de execuție pentru nimeni) și două trigger-e pe `registrations`; recreează `admin_undelete_waitlist` și `event_waitlist_cap`. Rândul de pe listă se șterge logic (`deleted_at`), iar jurnalul primește `scos_din_asteptare`, cu `nume`, `email` și `editie`, deci ștergerea la termen îl anonimizează ca pe celelalte. Migrarea nu schimbă și nu șterge niciun rând.
+
+**Ce se vede în plus:** pe o listă plină, cine scrie emailul altcuiva aude că e deja pe listă. Cât mai e loc pe listă, aude asta și azi.
+
+**Înainte:** `md5(pg_get_functiondef(…))` e `1aac752f05988d3390298b35ff4b6bc7` (`runlift.admin_undelete_waitlist(uuid, uuid, boolean)`, din instantaneu) și `1cc89926b8d57869b52bb1d6397220e5` (`runlift.event_waitlist_cap()`, după `loc_deja_luat`). Dacă live diferă, nu aplica: compară întâi corpurile.
+
+**Aplicare:** MCP `apply_migration` cu numele `o_singura_lista` și conținutul fișierului, fără `begin`/`commit`. Cere `loc_deja_luat`, aplicată. Funcțiile Edge și botul nu se schimbă. Oricare ordine între merge și aplicare e sigură:
+
+- **site nou, migrare neaplicată:** totul rămâne ca azi;
+- **migrare aplicată, site vechi:** regulile lucrează, dar „Activitate recentă” nu arată `scos_din_asteptare`.
+
+**Verificare după aplicare:** `md5` devine `9ec293a929c901e701628c6bb9dd4e5e` (`admin_undelete_waitlist`), `f132963eded57dc0608baaecb77c45c1` (`event_waitlist_cap`) și `db1ebc7045225b7741000114e61efda4` (`registrations_scoate_din_asteptare`). Drepturile celor două funcții recreate rămân; a treia are numai `postgres`. Interogarea de mai jos întoarce două rânduri: `registrations_asteptare_loc_trg` (amânat) și `registrations_asteptare_renuntare_trg`.
+
+```sql
+select tgname, tgenabled, tgdeferrable, tginitdeferred from pg_trigger
+ where tgrelid = 'runlift.registrations'::regclass and tgname like 'registrations_asteptare%' order by 1;
+```
+
+**Oamenii dublați azi** (la eveniment și pe lista lui) se numără, nu se schimbă:
+
+```sql
+select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as oameni
+  from runlift.event_waitlist w
+ where w.deleted_at is null
+   and exists (select 1 from runlift.registrations r
+                where r.editie = w.editie and r.deleted_at is null and lower(r.email) = lower(w.email))
+ group by w.editie order by w.editie;
+```
+
+**La rularea din nou a altei migrări:** `undo-waitlist` și `loc-deja-luat` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+
+**Întoarcere:** `drop trigger registrations_asteptare_loc_trg on runlift.registrations;`, `drop trigger registrations_asteptare_renuntare_trg on runlift.registrations;`, `drop function runlift.registrations_scoate_din_asteptare();`, apoi `create or replace` pentru `admin_undelete_waitlist` cu corpul din `supabase/schema/runlift.sql` și pentru `event_waitlist_cap` cu blocul din `supabase-migration-loc-deja-luat.sql`. Rândurile deja scoase din așteptare rămân scoase; se găsesc în jurnal, cu `tip = 'scos_din_asteptare'`.
+
 ## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (APLICATĂ)
 
 Aplicată în producție pe 1 ianuarie 2027. După aplicare, `md5(pg_get_functiondef(…))` e `38aa53666e7182ba2f8491cb9468b4c3` (`registrations_guard`) și `1cc89926b8d57869b52bb1d6397220e5` (`event_waitlist_cap`), iar drepturile sunt neschimbate. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.

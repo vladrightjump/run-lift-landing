@@ -43,9 +43,13 @@ export const useDashboardData = (editie: number | null, curenta: number, tab: Ec
       return;
     }
     for (const e of events.date) {
-      if (e.tip === 'auto_promote' && !seenEvents.current.has(e.id)) {
+      if (!seenEvents.current.has(e.id)) {
         const nume = typeof e.detaliu?.nume === 'string' ? e.detaliu.nume : 'Cineva';
-        showToast({ kind: 'success', msg: `${nume} a fost promovat automat din așteptare.` });
+        if (e.tip === 'auto_promote') {
+          showToast({ kind: 'success', msg: `${nume} a fost promovat automat din așteptare.` });
+        } else if (e.tip === 'scos_din_asteptare') {
+          showToast({ kind: 'success', msg: `${nume} avea și loc, deci a ieșit din lista de așteptare.` });
+        }
       }
       seenEvents.current.add(e.id);
     }

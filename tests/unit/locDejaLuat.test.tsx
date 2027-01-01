@@ -176,6 +176,29 @@ describe('ultimul loc, răspuns pierdut, trimis din nou', () => {
   });
 });
 
+describe('lista de așteptare plină, iar omul e deja pe ea', () => {
+  it.each([
+    ['numărătoarea din pagină e veche: înscriere, apoi mutare pe listă', 0, ['registration', 'waitlist']],
+    ['pagina știe că e plin: direct pe listă', 1, ['waitlist']],
+  ])('citește că e pe listă, nu că s-a umplut; %s', async (_cum, ocupate, cereri) => {
+    await db.query(
+      `insert into runlift.event_waitlist (nume, telefon, email, acord) values ('Ana Popescu', '060123456', 'ana@example.com', true)`
+    );
+    await db.query(
+      `insert into runlift.registrations (nume, telefon, email, acord) values ('Ion Rusu', '060123456', 'ion@example.com', true)`
+    );
+    await db.query(`insert into runlift.app_config values ('waitlist_capacity', '1')`);
+    randeaza(ocupate);
+
+    await trimiteSiAsteapta();
+
+    expect.soft(await cate('event_waitlist')).toBe(1);
+    expect.soft(moduri).toEqual(cereri);
+    expect.soft(showToast).toHaveBeenLastCalledWith('error', 'Ești deja pe lista de așteptare cu acest email.');
+    expect(captura.reg?.phase).toBe('error');
+  });
+});
+
 /* ---------- Ce rămâne pe ecran, pe suprafețele adevărate ---------- */
 
 const DUBLAT = 'Există deja o înscriere cu acest email.';

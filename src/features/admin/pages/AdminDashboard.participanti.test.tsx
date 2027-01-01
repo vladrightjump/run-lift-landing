@@ -189,3 +189,27 @@ describe('Participanți — ce rămâne când schimbi ecranul', () => {
     expect(valoarea('Nume')).toBe('Ion Cre');
   });
 });
+
+describe('Participanți — cine avea loc iese din așteptare', () => {
+  it('după adăugare, organizatorul vede cine a ieșit și de ce', async () => {
+    await randeaza();
+    api.current!.listAdminEvents.mockResolvedValue([
+      {
+        id: 'e1',
+        created_at: '2026-10-13T09:00:00Z',
+        tip: 'scos_din_asteptare',
+        detaliu: { nume: 'Ion Creangă', email: 'ion@exemplu.ro', editie: 7 },
+      },
+    ]);
+    apasa('+ Adaugă');
+    completeaza();
+    apasa('Salvează');
+
+    expect(
+      await screen.findByText('Ion Creangă avea și loc, deci a ieșit din lista de așteptare.')
+    ).toBeDefined();
+    const rand = document.querySelector('[data-css~="admin-activity-item"]') as HTMLElement;
+    expect(rand.textContent).toContain('Ion Creangă scos din așteptare, fiindcă avea și loc · ion@exemplu.ro');
+    expect(rand.textContent).not.toContain('promovat');
+  });
+});
