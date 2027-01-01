@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode, Ref, RefObject } from 'react';
 import type { FieldName } from '../../../shared/lib/validation';
 import type { useRegistration } from '../hooks/useRegistration';
 import { BirthDateField } from './BirthDateField';
@@ -13,10 +13,17 @@ import styles from './registrationStates.module.css';
 
 type Reg = ReturnType<typeof useRegistration>;
 
-type PropsFormular = { reg: Reg; className: string; dataCss?: string; children: ReactNode };
+type PropsFormular = {
+  reg: Reg;
+  /** Al suprafeței, nu al hookului: pagina și fereastra au fiecare formularul ei. */
+  formRef: RefObject<HTMLFormElement | null>;
+  className: string;
+  dataCss?: string;
+  children: ReactNode;
+};
 
-export const FormularInscriere = ({ reg, className, dataCss, children }: PropsFormular) => {
-  const { formRef, handleSubmit, clearErrorFor, hpProps } = reg;
+export const FormularInscriere = ({ reg, formRef, className, dataCss, children }: PropsFormular) => {
+  const { handleSubmit, clearErrorFor, hpProps } = reg;
   return (
     <form
       ref={formRef}

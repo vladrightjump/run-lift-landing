@@ -50,7 +50,6 @@ const regDeBaza = (): Reg =>
     birth: { d: '', m: '', y: '' },
     setBirth: vi.fn(),
     birthISO: '',
-    formRef: { current: null },
     slots: { occupied: 7, remaining: SNAPSHOT_CONFIG.slots.total - 7 },
     isSoldOut: false,
     isWaitlistFull: false,

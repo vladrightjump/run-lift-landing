@@ -84,7 +84,6 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [birth, setBirth] = useState({ d: '', m: '', y: '' });
   const birthISO = birth.d && birth.m && birth.y ? `${birth.y}-${pad2(birth.m)}-${pad2(birth.d)}` : '';
 
-  const formRef = useRef<HTMLFormElement>(null);
   const submittingRef = useRef(false);
   const antiBot = useAntiBot();
   const timersRef = useRef<number[]>([]);
@@ -148,7 +147,9 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     if (submittingRef.current) return;
 
     const asWaitlist = isSoldOut && !isWaitlistFull;
-    const fd = new window.FormData(e.currentTarget);
+    // Formularul care a trimis: landing-ul ține două pe același hook (pagină și fereastră).
+    const form = e.currentTarget;
+    const fd = new window.FormData(form);
     const data: FormData = {
       nume: String(fd.get('nume') ?? '').trim(),
       prenume: String(fd.get('prenume') ?? '').trim(),
@@ -169,7 +170,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       }
       showToast('error', errorMessage(errs));
       const bad = firstErrorField(errs);
-      if (bad) formRef.current?.querySelector<HTMLInputElement>(`[name="${bad}"]`)?.focus();
+      if (bad) form.querySelector<HTMLInputElement>(`[name="${bad}"]`)?.focus();
       return;
     }
 
@@ -310,9 +311,9 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     }
   };
 
+  // Se cheamă din confirmare, cât formularul e demontat: el revine gol la montare.
   const resetForm = () => {
     setActivation(undefined);
-    formRef.current?.reset();
     setBirth({ d: '', m: '', y: '' });
     setErrors({});
     setPhase('form');
@@ -334,7 +335,6 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     birth,
     setBirth,
     birthISO,
-    formRef,
     slots,
     isSoldOut,
     isWaitlistFull,
