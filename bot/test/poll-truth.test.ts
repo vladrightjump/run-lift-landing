@@ -1,0 +1,673 @@
+import assert from "node:assert/strict";
+import { beforeEach, mock, test } from "node:test";
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { processCommands } from "../src/jobs/process-commands.js";
+import { saveUnsavedPolls, sendPoll } from "../src/jobs/send-poll.js";
+import { redrawStalePolls } from "../src/jobs/stale-polls.js";
+import { realPorts } from "../src/jobs/day-ops.js";
+import { handleControlCallback, handleOrganizerText, type ControlDeps } from "../src/control.js";
+import { DraftStore } from "../src/lib/drafts.js";
+import { tomorrowInTz } from "../src/lib/tz.js";
+
+// Ce citește organizatorul despre sondaj e ce s-a întâmplat: închiderea comenzii
+// care a căzut, copia veche rămasă ANULAT, al doilea „Confirmă” și anularea din
+// admin cât sondajul e pe drum.
+Object.assign(process.env, {
+  SUPABASE_URL: "http://supabase.invalid", SUPABASE_SERVICE_ROLE_KEY: "test-fara-cheie",
+  TELEGRAM_BOT_TOKEN: "fake-token", TELEGRAM_ADMIN_CHAT_IDS: "17", TELEGRAM_GROUP_CHAT_ID: "-100",
+});
+for (const method of ["log", "warn", "error"] as const) mock.method(console, method, () => {});
+
+type Row = {
+  id: string; session_date: string; starts_at: string; location: string;
+  status: string; poll_message_id: number | null; poll_stale: boolean; poll_wording: unknown;
+};
+// Un rând din coada `bot_actions`, cu preluarea lui.
+type Action = {
+  id: string; action: string; status: string; result: string | null; claimedAt: number | null;
+  created_at: string; payload: Record<string, unknown> | null;
+};
+let row: Row;
+let rows = 0;
+let commands = 0;
+let message = 500;
+let polls = 0;
+let actions: Action[] = [];
+let saveDown = false;
+let closeFails = 0;
+let loseSaveAnswer = false; // scrierea reușește, răspunsul ei nu ajunge
+let sessionReadFails = 0;
+let beforeStatusWrite: null | (() => Promise<void>) = null;
+const notices: string[] = [];
+const alerts: string[] = [];
+const journal: { action: string; status: string; result: string }[] = [];
+let noticeDown = false;
+let readDownAfterWrite = false;
+let readDown = false;
+// Ce arată fiecare mesaj din grup.
+const shown = new Map<number, string>();
+// Telegram primește cererea și răspunde abia când e lăsat.
+let holdSend: Promise<void> | null = null;
+let holdEdit: { message: number; until: Promise<void> } | null = null;
+let sendReply: number | null = null; // codul cu care răspunde la trimitere, în loc de ok
+
+const FIVE_MINUTES = 5 * 60_000;
+
+// `bot_claim_actions`, ca în SQL: întâi închide preluările vechi, apoi preia.
+function claim(limit: number) {
+  const expired = actions.filter((a) => a.status === "pending" && a.claimedAt !== null && Date.now() - a.claimedAt > FIVE_MINUTES);
+  for (const a of expired) Object.assign(a, { status: "failed", result: "neconfirmat" });
+  const fresh = actions.filter((a) => a.status === "pending" && a.claimedAt === null).slice(0, limit);
+  for (const a of fresh) a.claimedAt = Date.now();
+  return [...expired, ...fresh].map((a) => ({ ...a }));
+}
+
+// Ce întoarce PostgREST după un `update`: filtrele simple nu se mai aplică pe
+// rândul scris, dar un `or=` se aplică din nou (`addLogicTrees` în Plan.hs).
+function stillMatches(url: string, written: Row): boolean {
+  const or = new URL(url).searchParams.get("or");
+  if (!or) return true;
+  return or.slice(1, -1).split(",").some((term) => {
+    const [column, op, value] = term.split(".");
+    const now = written[column as keyof Row] as number | null;
+    return op === "is" ? now === null : now !== null && now < Number(value);
+  });
+}
+
+globalThis.fetch = async (input, init) => {
+  const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
+  const body = init?.body ? JSON.parse(String(init.body)) : null;
+  if (url.includes("api.telegram.org")) {
+    if (url.endsWith("/editMessageText")) {
+      if (holdEdit?.message === body.message_id) {
+        const { until } = holdEdit!;
+        holdEdit = null;
+        await until;
+      }
+      shown.set(body.message_id, body.text);
+    }
+    if (url.endsWith("/sendMessage")) {
+      if (String(body.chat_id) !== "-100") alerts.push(body.text);
+      else if (!body.reply_markup) {
+        if (noticeDown) return Response.json({ ok: false, error_code: 403, description: "bot was kicked" }, { status: 403 });
+        notices.push(body.text);
+      }
+      else {
+        polls += 1;
+        const id = ++message;
+        const code = sendReply;
+        await holdSend;
+        if (code) return Response.json({ ok: false, error_code: code }, { status: code });
+        shown.set(id, body.text);
+        return Response.json({ ok: true, result: { message_id: id } });
+      }
+    }
+    return Response.json({ ok: true, result: { message_id: 1 } });
+  }
+  const path = new URL(url).pathname.split("/").at(-1)!;
+  if (path === "bot_config") {
+    const config = { updated_at: "2026-12-01T00:00:00Z", training_time: "06:30", location: "Parc" };
+    return Response.json(new Headers(init?.headers).get("accept")?.includes("object") ? config : [config]);
+  }
+  if (path === "training_sessions") {
+    if (init?.method === "PATCH") {
+      if ("poll_message_id" in body) {
+        if (saveDown) return Response.json({ message: "down" }, { status: 503 });
+        if (!url.includes(`id=eq.${row.id}`)) return Response.json([]); // id-ul altui antrenament
+      }
+      if ("status" in body && beforeStatusWrite) {
+        const before = beforeStatusWrite;
+        beforeStatusWrite = null;
+        await before();
+      }
+      const filter = new URL(url).searchParams.get("or");
+      if (filter && row.poll_message_id && row.poll_message_id >= body.poll_message_id) return Response.json([]);
+      Object.assign(row, body);
+      if (readDownAfterWrite && "status" in body) readDown = true;
+      if (loseSaveAnswer && "poll_message_id" in body) {
+        loseSaveAnswer = false;
+        return Response.json({ message: "lost" }, { status: 500 });
+      }
+      // `update … returning`: ziua așa cum era când s-a scris.
+      return Response.json(url.includes("select=status") && stillMatches(url, row) ? [{ status: row.status }] : []);
+    }
+    if (readDown) return Response.json({ message: "down" }, { status: 400 });
+    if (sessionReadFails > 0 && url.includes("select=status,poll_message_id&")) {
+      sessionReadFails -= 1;
+      return Response.json({ message: "down" }, { status: 400 });
+    }
+    if (url.includes("poll_message_id=not.is.null") && !row.poll_message_id) return Response.json([]);
+    return Response.json([{ ...row }]);
+  }
+  if (path === "bot_claim_actions") return Response.json(claim(body.p_limit));
+  if (path === "bot_finish_action") {
+    if (closeFails > 0) {
+      closeFails -= 1;
+      return Response.json({ message: "down" }, { status: 503 });
+    }
+    const a = actions.find((x) => x.id === body.p_action && x.status === "pending" && x.claimedAt !== null);
+    if (a) Object.assign(a, { status: body.p_ok ? "done" : "failed", result: body.p_result });
+    return Response.json(null);
+  }
+  if (path === "bot_actions" && (init?.method ?? "GET") === "GET") {
+    const query = new URL(url).searchParams;
+    return Response.json(actions.filter((a) =>
+      query.get("status") === `eq.${a.status}` && query.get("action")?.includes(a.action)
+      && query.get("payload->>data") === `eq.${a.payload?.data}`));
+  }
+  if (path === "bot_actions" && init?.method === "POST") {
+    journal.push(body);
+    return Response.json(null, { status: 201 });
+  }
+  if (path === "bot_actions" && init?.method === "PATCH") {
+    const a = actions.find((x) => url.includes(`id=eq.${x.id}`));
+    if (a) Object.assign(a, { status: body.status, result: body.result });
+    return Response.json([]);
+  }
+  return Response.json([]);
+};
+
+beforeEach(() => {
+  row = {
+    id: `s-${++rows}`, session_date: tomorrowInTz(), starts_at: "06:30:00", location: "Parc",
+    status: "scheduled", poll_message_id: null, poll_stale: false, poll_wording: null,
+  };
+  polls = 0;
+  actions = [];
+  saveDown = false;
+  closeFails = 0;
+  loseSaveAnswer = false;
+  sessionReadFails = 0;
+  beforeStatusWrite = null;
+  holdSend = null;
+  holdEdit = null;
+  sendReply = null;
+  notices.length = 0;
+  alerts.length = 0;
+  journal.length = 0;
+  noticeDown = false;
+  readDownAfterWrite = false;
+  readDown = false;
+  shown.clear();
+});
+
+const queue = (action = "send_poll", over: Partial<Action> = {}) => {
+  const a: Action = {
+    id: `a-${++commands}`, action, status: "pending", result: null, claimedAt: null,
+    created_at: new Date().toISOString(), payload: action === "send_poll" ? null : { data: row.session_date },
+    ...over,
+  };
+  actions.push(a);
+  return a;
+};
+const tick = () => processCommands().catch(() => {});
+// Preluările trec de 5 minute.
+const age = () => { for (const a of actions) if (a.claimedAt !== null) a.claimedAt -= FIVE_MINUTES + 1000; };
+// Adminul oferă „Reîncearcă” la o comandă eșuată și pune în coadă una nouă, fără avertisment.
+async function retryFromAdmin() {
+  if (!actions.some((a) => a.status === "failed")) return;
+  await pause(5);
+  queue();
+  await tick();
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const turns = async () => { for (let i = 0; i < 300; i++) await nextTurn(); };
+const ticks = async () => { for (let i = 0; i < 3; i++) await redrawStalePolls(); };
+function held() {
+  let release!: () => void;
+  const until = new Promise<void>((resolve) => { release = resolve; });
+  return { until, release };
+}
+
+// ── 1. Închiderea comenzii care a căzut o dată ──────────────────────────────
+
+test("închiderea cade o dată: ticul următor închide comanda, fără al doilea sondaj", async () => {
+  closeFails = 1;
+  const command = queue();
+  await tick();
+  assert.equal(command.status, "pending");
+  await tick();
+  assert.deepEqual([command.status, command.result], ["done", "poll sent"]);
+  age();
+  await tick();
+  await retryFromAdmin();
+  assert.equal(polls, 1);
+});
+
+test("închiderea cade, botul repornește, id-ul e salvat: comanda nu rămâne de reîncercat", async () => {
+  // Ce a lăsat în urmă procesul dinainte: sondajul salvat și comanda preluată.
+  row.poll_message_id = 40;
+  const command = queue("send_poll", { claimedAt: Date.now() - FIVE_MINUTES - 1000 });
+  await tick();
+  assert.equal(command.status, "done");
+  assert.match(command.result!, /sondajul e în grup/);
+  await retryFromAdmin();
+  assert.equal(polls, 0);
+  assert.deepEqual(alerts, []);
+  // Repetarea aleasă după avertismentul „e deja în grup” pleacă.
+  queue();
+  await tick();
+  assert.equal(polls, 1);
+});
+
+test("comanda rămasă neconfirmată fără sondaj salvat: „Reîncearcă” rămâne, organizatorii aud", async () => {
+  const command = queue("send_poll", { claimedAt: Date.now() - FIVE_MINUTES - 1000 });
+  await tick();
+  assert.equal(command.status, "failed");
+  await turns();
+  assert.equal(alerts.filter((text) => /send_poll/.test(text)).length, 1);
+});
+
+// ── 2. Sondajul vechi, după repetare, anulare și un răspuns încet ───────────
+
+test("repetare, anulare și editare încet de răspuns: sondajul vechi revine deschis", async () => {
+  await sendPoll();
+  const older = message;
+  await pause(5);
+  const send = held();
+  holdSend = send.until;
+  const repeating = sendPoll({ force: true });
+  await pause(20);
+  row.status = "cancelled";
+  const edit = held();
+  holdEdit = { message: older, until: edit.until };
+  const redrawing = realPorts().redrawPoll(row.session_date);
+  await pause(20);
+  send.release();
+  await repeating;
+  edit.release();
+  await redrawing;
+  assert.match(shown.get(older)!, /ANULAT/);
+  await ticks();
+  row.status = "scheduled";
+  await ticks();
+  assert.doesNotMatch(shown.get(older)!, /ANULAT/);
+  assert.doesNotMatch(shown.get(message)!, /ANULAT/);
+});
+
+// ── 3. Al doilea „Confirmă” ─────────────────────────────────────────────────
+
+async function confirmSondaj() {
+  const drafts = new DraftStore();
+  const heard: string[] = [];
+  const deps: ControlDeps = {
+    ports: realPorts(), organizers: [17], drafts,
+    tg: {
+      send: async (_chat, text) => { heard.push(text); return 1; },
+      edit: async (_chat, _id, text) => { heard.push(text); },
+      answer: async (_id, text) => { if (text) heard.push(text); },
+    },
+  };
+  const tap = (data: string) =>
+    handleControlCallback({ id: "c", fromId: 17, fromName: "Vlad", chatId: 17, chatType: "private", messageId: 5, data }, deps);
+  await tap(`c:sond:${row.session_date}`);
+  const token = [...(drafts as unknown as { byToken: Map<string, unknown> }).byToken.keys()].at(-1)!;
+  return { heard, confirm: () => tap(`c:ok:${token}`) };
+}
+
+test("al doilea „Confirmă” cât sondajul e pe drum: „E pe drum.”, iar după răspuns „E deja făcut.”", async () => {
+  const organizer = await confirmSondaj();
+  const send = held();
+  holdSend = send.until;
+  const first = organizer.confirm();
+  await pause(30);
+  await organizer.confirm();
+  assert.equal(organizer.heard.at(-1), "E pe drum.");
+  send.release();
+  await first;
+  await organizer.confirm();
+  assert.equal(organizer.heard.at(-1), "E deja făcut.");
+  assert.equal(polls, 1);
+});
+
+test("două „Confirmă” deodată: al doilea aude „E pe drum.”", async () => {
+  const organizer = await confirmSondaj();
+  const send = held();
+  holdSend = send.until;
+  const both = [organizer.confirm(), organizer.confirm()];
+  await pause(30);
+  assert.equal(organizer.heard.at(-1), "E pe drum.");
+  send.release();
+  await Promise.all(both);
+  assert.equal(polls, 1);
+});
+
+// ── 4. Anularea și reactivarea cât sondajul n-are id salvat ─────────────────
+
+// `admin_sala_seteaza_antrenament`: comanda intră în coadă numai dacă ziua are un
+// id de sondaj salvat (`if v_schimbat and v_sondaj is not null`).
+function admin(status: "cancelled" | "scheduled") {
+  row.status = status;
+  if (row.poll_message_id) queue(status === "cancelled" ? "cancel_session" : "reactivate_session");
+}
+// Un tic al botului: coada, apoi sondajele din grup.
+const botTick = async () => {
+  await tick();
+  await redrawStalePolls();
+  await pause(5);
+};
+const said = (pattern: RegExp) => notices.filter((text) => pattern.test(text));
+const cancels = () => said(/Anulat:/);
+const returns = () => said(/Reactivat:/);
+// Sondajul plecat, cu Telegram care n-a răspuns încă.
+async function onItsWay() {
+  const send = held();
+  holdSend = send.until;
+  const sending = sendPoll();
+  await pause(20);
+  return { arrive: async () => { send.release(); await sending; holdSend = null; } };
+}
+// Sondajul în grup, cu id-ul pe care baza nu-l primește.
+async function unsavedInGroup() {
+  saveDown = true;
+  await sendPoll();
+}
+
+test("anulare din admin cât sondajul e pe drum: anunțul pleacă o dată, când sondajul ajunge", async () => {
+  const poll = await onItsWay();
+  admin("cancelled");
+  await botTick();
+  assert.equal(cancels().length, 0, "nu se știe încă dacă sondajul ajunge");
+  await poll.arrive();
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+  assert.match(shown.get(message)!, /ANULAT/);
+  assert.deepEqual(journal.map((j) => [j.action, j.status, j.result]), [["cancel_session", "done", "anunțat"]]);
+});
+
+test("id nesalvat: anularea din admin se anunță o dată, iar reactivarea o retrage o dată", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+  admin("scheduled");
+  await botTick();
+  await botTick();
+  assert.equal(returns().length, 1);
+  assert.match(returns()[0], /06:30[\s\S]*Sondajul de mai sus e din nou deschis/);
+  saveDown = false;
+  await botTick();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 1]);
+});
+
+test("anunțată cu id nesalvat, reactivată chiar când id-ul se scrie: tot se retrage o dată", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await botTick();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 1]);
+});
+
+test("sondaj neconfirmat: anularea se anunță, iar retragerea spune ziua, ora și locul, fără „sondajul de mai sus”", async () => {
+  const send = held();
+  holdSend = send.until;
+  sendReply = 502;
+  const sending = sendPoll();
+  await pause(20);
+  admin("cancelled");
+  send.release();
+  await sending;
+  await botTick();
+  assert.equal(cancels().length, 1);
+  admin("scheduled");
+  await botTick();
+  await botTick();
+  assert.equal(returns().length, 1);
+  assert.match(returns()[0], /06:30[\s\S]*Parc[\s\S]*antrenamentul are loc/i);
+  assert.doesNotMatch(returns()[0], /Sondajul/);
+});
+
+test("anunțul care nu pleacă: o singură încercare, în jurnal ca eșuat, iar organizatorii aud", async () => {
+  await unsavedInGroup();
+  noticeDown = true;
+  admin("cancelled");
+  await botTick();
+  noticeDown = false;
+  await botTick();
+  assert.equal(cancels().length, 0);
+  assert.deepEqual(journal.map((j) => [j.action, j.status]), [["cancel_session", "failed"]]);
+  assert.equal(alerts.filter((text) => /cancel_session/.test(text)).length, 1);
+});
+
+test("anulată și reactivată înainte de tic, cu id nesalvat: nimic de spus", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  admin("scheduled");
+  await botTick();
+  assert.deepEqual(notices, []);
+});
+
+test("sondaj refuzat de Telegram, apoi anulare: nimic de anunțat", async () => {
+  sendReply = 400;
+  await sendPoll();
+  admin("cancelled");
+  await botTick();
+  assert.deepEqual(notices, []);
+});
+
+test("anulat pe drum, id salvat, reactivat înainte de tic: nu vine un „Anulat” după „Reactivat”", async () => {
+  const poll = await onItsWay();
+  admin("cancelled");
+  await poll.arrive();
+  admin("scheduled"); // baza are id-ul: comanda intră în coadă
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 0);
+  assert.equal(returns().length, 1);
+});
+
+// ── 4b. Aceleași două din Telegram ──────────────────────────────────────────
+
+async function organizerChat() {
+  const drafts = new DraftStore();
+  const heard: string[] = [];
+  const deps: ControlDeps = {
+    ports: realPorts(), organizers: [17], drafts,
+    tg: {
+      send: async (_chat, text) => { heard.push(text); return 1; },
+      edit: async (_chat, _id, text) => { heard.push(text); },
+      answer: async (_id, text) => { if (text) heard.push(text); },
+    },
+  };
+  const ask = (text: string) => handleOrganizerText({ chatId: 17, chatType: "private", fromId: 17, fromName: "Vlad", text }, deps);
+  const confirm = () => {
+    const token = [...(drafts as unknown as { byToken: Map<string, unknown> }).byToken.keys()].at(-1)!;
+    return handleControlCallback({ id: "c", fromId: 17, fromName: "Vlad", chatId: 17, chatType: "private", messageId: 5, data: `c:ok:${token}` }, deps);
+  };
+  return { heard, ask, confirm };
+}
+
+test("/anuleaza cât sondajul e pe drum: anunțul pleacă o dată, cu motivul, când sondajul ajunge", async () => {
+  const poll = await onItsWay();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine ploaie");
+  assert.match(vlad.heard.at(-1)!, /anunțul pleacă dacă sondajul a ajuns/);
+  const confirming = vlad.confirm();
+  await pause(20);
+  await botTick(); // ticul nu i-o ia înainte
+  assert.equal(cancels().length, 0);
+  await poll.arrive();
+  await confirming;
+  await botTick();
+  assert.equal(cancels().length, 1);
+  assert.match(cancels()[0], /Motiv: ploaie/);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+test("/anuleaza, apoi /reactiveaza, cu id nesalvat: câte un anunț, și niciunul în plus la tic", async () => {
+  await unsavedInGroup();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine");
+  await vlad.confirm();
+  await botTick();
+  await vlad.ask("/reactiveaza mâine");
+  assert.match(vlad.heard.at(-1)!, /anunțul pleacă dacă sondajul a ajuns/);
+  await vlad.confirm();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 1]);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+test("/anuleaza peste un sondaj pe drum pe care Telegram îl refuză: nimic în grup, și nu spune că a anunțat", async () => {
+  sendReply = 400;
+  const poll = await onItsWay();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine");
+  const confirming = vlad.confirm();
+  await pause(20);
+  await poll.arrive();
+  await confirming;
+  assert.deepEqual(notices, []);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /anunțat/);
+});
+
+test("/anuleaza, iar citirea de după scriere cade: organizatorul primește răspuns, iar ticul anunță", async () => {
+  await unsavedInGroup();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine");
+  readDownAfterWrite = true;
+  await vlad.confirm();
+  assert.match(vlad.heard.at(-1)!, /Gata/);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /anunțat/);
+  readDownAfterWrite = readDown = false;
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+});
+
+test("anulare cu un sondaj deja salvat, cât o repetare e pe drum: anunțul nu așteaptă, cel vechi devine ANULAT", async () => {
+  await sendPoll();
+  const older = message;
+  await pause(5);
+  const send = held();
+  holdSend = send.until;
+  const repeating = sendPoll({ force: true });
+  await pause(20);
+  admin("cancelled");
+  const draining = tick();
+  await pause(30);
+  const early = cancels().length;
+  send.release();
+  await Promise.all([repeating, draining]);
+  assert.equal(early, 1);
+  assert.match(shown.get(older)!, /ANULAT/);
+  await ticks();
+  assert.match(shown.get(message)!, /ANULAT/);
+  assert.equal(cancels().length, 1);
+});
+
+// ── Salvarea id-ului al cărei răspuns nu spune nimic ────────────────────────
+
+test("prima salvare cade, adminul anulează, reîncercarea scrie: grupul aude o dată", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  saveDown = false;
+  await botTick();
+  await botTick();
+  assert.equal(row.poll_message_id, message);
+  assert.equal(cancels().length, 1);
+});
+
+test("anulare anunțată, reactivare, iar reîncercarea salvării reușește: „Reactivat” vine o dată", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await botTick();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 1]);
+});
+
+async function lostAnswer(cancelled: boolean) {
+  const poll = await onItsWay();
+  if (cancelled) admin("cancelled");
+  loseSaveAnswer = true;
+  await poll.arrive();
+}
+
+test("răspunsul salvării se pierde, anulat cât era pe drum: grupul aude o dată", async () => {
+  await lostAnswer(true);
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+});
+
+test("răspunsul salvării se pierde și prima recitire cade: anunțul vine la ticul următor", async () => {
+  await lostAnswer(true);
+  sessionReadFails = 1;
+  await botTick();
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+});
+
+test("răspunsul salvării se pierde, apoi anulare: comanda din coadă anunță, botul nu mai spune o dată", async () => {
+  await lostAnswer(false);
+  admin("cancelled"); // baza are id-ul: comanda intră în coadă
+  await redrawStalePolls(); // reîncercarea o găsește încă nepreluată
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+});
+
+test("anunțată cu id nesalvat, reactivată, id salvat, anulată iar: fără al doilea „Anulat”", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await saveUnsavedPolls();
+  admin("cancelled");
+  await botTick();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 0]);
+  assert.match(shown.get(message)!, /ANULAT/);
+});
+
+test("la fel din Telegram: /anuleaza nu mai trimite al doilea „Anulat”", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await saveUnsavedPolls();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine");
+  await vlad.confirm();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 0]);
+});
+
+// ── /anuleaza cât id-ul se salvează ─────────────────────────────────────────
+
+async function cancelWhileSaving(then: () => void = () => {}) {
+  const poll = await onItsWay();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine ploaie");
+  beforeStatusWrite = async () => { await poll.arrive(); then(); };
+  await vlad.confirm();
+  return vlad;
+}
+
+test("/anuleaza, iar id-ul se salvează între citire și scriere: grupul aude o dată", async () => {
+  const vlad = await cancelWhileSaving();
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+  assert.match(cancels()[0], /Motiv: ploaie/);
+  assert.match(shown.get(message)!, /ANULAT/);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+test("la fel, dar citirea de după scriere cade: organizatorul citește că anunțul n-a plecat", async () => {
+  const vlad = await cancelWhileSaving(() => { readDownAfterWrite = true; });
+  assert.deepEqual(notices, []);
+  assert.match(vlad.heard.at(-1)!, /anunțul \(cod /);
+});
