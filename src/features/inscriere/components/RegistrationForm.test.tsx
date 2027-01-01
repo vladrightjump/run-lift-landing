@@ -50,7 +50,7 @@ const regDeBaza = (): Reg =>
     ciorna: {},
     scrie: vi.fn(),
     scris: {},
-    puneContul: vi.fn(),
+    citireNoua: vi.fn(() => vi.fn()),
     urmeazaContul: vi.fn(),
     slots: { occupied: 7, remaining: SNAPSHOT_CONFIG.slots.total - 7 },
     isSoldOut: false,

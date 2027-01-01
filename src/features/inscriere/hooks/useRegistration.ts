@@ -1,7 +1,7 @@
 import { googleMembers, profilesEnabled } from '../../../shared/lib/memberAccess';
 import { memberLogin } from '../../../shared/lib/memberLogin';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { isBackendConfigured } from '../../../shared/lib/config';
 import { useEventConfig, useEditionDates } from '../../../shared/lib/useEventConfig';
@@ -9,8 +9,8 @@ import { submitRegistration, submitWaitlist, isDuplicateError, isWaitlistFullErr
 import { isTimeoutError, isAbortError, isNetworkOrCspError, SubmitHttpError } from '../../../shared/lib/errors';
 import type { AntiBot, PublicStats } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { useAntiBot, antiBotErrorMessage, ANTIBOT_MESSAGES } from '../lib/antiBot';
-import { isTurnstileError } from '../../../shared/lib/turnstile';
+import { useAntiBot, ANTIBOT_MESSAGES } from '../lib/antiBot';
+import { isTurnstileError, TurnstileError } from '../../../shared/lib/turnstile';
 import {
   validate,
   errorMessage,
@@ -21,7 +21,7 @@ import {
 import type { FieldName, FieldErrors, FormData } from '../../../shared/lib/validation';
 import { rememberMySignup } from '../lib/mySignups';
 import type { ToastKind } from '../../../shared/lib/useToast';
-import { useCiorna, type Ciorna } from './useCiorna';
+import { TEXT_DECONECTAT, useCiorna, type Ciorna } from './useCiorna';
 
 type Phase = 'form' | 'loading' | 'success' | 'error';
 
@@ -32,31 +32,53 @@ const MIN_LOADING_MS = 700;
 const SIM_LOADING_MS = 1800;
 const delay = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
-/** Refuzurile care rămân adevărate oricât ai retrimite aceleași date. */
 const TEXT_EMAIL_DUBLAT = 'Există deja o înscriere cu acest email.';
 const TEXT_DEJA_PE_LISTA = 'Ești deja pe lista de așteptare cu acest email.';
+const TEXT_INSCRIERI_INCHISE = 'Înscrierile s-au închis.';
+export const TEXT_FARA_LEGATURA =
+  'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
 
 /**
- * Mesajul pentru un submit eșuat. Stă aici, nu inline în `catch`, fiindcă sunt
+ * O trimitere refuzată, nu una care n-a ajuns: textul ei stă și pe ecranul care rămâne,
+ * iar `fel` spune ce se poate face de acolo.
+ */
+export type Refuz = { mesaj: string; fel: 'email' | 'inchis' | 'antibot' };
+type Esec = Refuz | { mesaj: string; fel?: undefined };
+
+/** Verificarea oprită în browser. Fără internet sau fără răspuns la timp nu e vina unui blocant. */
+const esecVerificare = (err: unknown): Esec => {
+  const cauza = err instanceof TurnstileError ? err.cauza : 'provocare';
+  if (!navigator.onLine || cauza === 'fara-raspuns') return { mesaj: TEXT_FARA_LEGATURA };
+  return { mesaj: cauza === 'refuzat' ? ANTIBOT_MESSAGES.captchaNeincarcat : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' };
+};
+
+/** Dovezi refuzate de server. Capcana completată rămâne așa până la reîncărcare; restul se reia cu alt token. */
+const esecRespins = (hp: string): Esec =>
+  ({ mesaj: hp.trim() ? ANTIBOT_MESSAGES.captcha : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' });
+
+/**
+ * Ce se spune pentru un submit eșuat. Stă aici, nu inline în `catch`, fiindcă sunt
  * DOUĂ căi care pot pica din aceleași motive — înscrierea normală și comutarea
  * automată pe lista de așteptare — iar când clasificarea era duplicată, a doua a
  * rămas în urmă și dădea „Înscrierea nu a putut fi trimisă" pentru un captcha
  * blocat.
  */
-const mesajPentru = (err: unknown): string =>
+const esecPentru = (err: unknown, hp: string): Esec =>
   isTimeoutError(err)
-    ? 'Serverul răspunde greu. Încearcă din nou.'
+    ? { mesaj: 'Serverul răspunde greu. Încearcă din nou.' }
     : isAlreadyOnWaitlistError(err)
-    ? TEXT_DEJA_PE_LISTA
+    ? { mesaj: TEXT_DEJA_PE_LISTA, fel: 'email' }
     : isDuplicateError(err)
-    ? TEXT_EMAIL_DUBLAT
+    ? { mesaj: TEXT_EMAIL_DUBLAT, fel: 'email' }
+    : isRegistrationClosedError(err)
+    ? { mesaj: TEXT_INSCRIERI_INCHISE, fel: 'inchis' }
     : isTurnstileError(err)
-    ? antiBotErrorMessage(err)
+    ? esecVerificare(err)
     : isBotRejectedError(err)
-    ? ANTIBOT_MESSAGES.captcha
+    ? esecRespins(hp)
     : isNetworkOrCspError(err)
-    ? 'Conexiune blocată sau indisponibilă. Reîncearcă.'
-    : 'Înscrierea nu a putut fi trimisă.';
+    ? { mesaj: 'Conexiune blocată sau indisponibilă. Reîncearcă.' }
+    : { mesaj: 'Înscrierea nu a putut fi trimisă.' };
 
 type Params = {
   stats: PublicStats | null;
@@ -74,9 +96,10 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const submitWaitlistMutation = useMutation({ mutationFn: (args: Parameters<typeof submitWaitlist>) => submitWaitlist(...args), networkMode: 'always' });
 
   const client = useQueryClient();
+  /** Se încheie când se încheie cererea, și dacă pică. */
   const refreshStats = () => {
     void client.cancelQueries({ queryKey: ['public', 'stats'] });
-    void client.invalidateQueries({ queryKey: ['public', 'stats'] });
+    return client.invalidateQueries({ queryKey: ['public', 'stats'] });
   };
   const config = useEventConfig();
   const { EVENT_END_DATE, REGISTRATION_DEADLINE } = useEditionDates();
@@ -84,6 +107,11 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [errors, setErrors] = useState<FieldErrors>({});
   /** Formularul pentru care sunt `errors`: semnele roșii apar doar în el. */
   const [trimisDin, setTrimisDin] = useState<Suprafata>();
+  /**
+   * Formularul în care panoul care răspunde la o apăsare trimisă trebuie adus în vedere, o singură
+   * dată. Altfel o reîmprospătare a locurilor ar muta pagina de sub cine citește.
+   */
+  const [deAdus, setDeAdus] = useState<{ din?: Suprafata; cerereIncheiata?: boolean }>();
   const [dateErrMsg, setDateErrMsg] = useState('Introdu data nașterii.');
   const [activation, setActivation] = useState<{email:string; first:string; last:string; sent:Promise<boolean>}>();
   /** Înscrierea a fost legată de contul conectat, deci se vede în el. */
@@ -91,10 +119,10 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [confirmName, setConfirmName] = useState('atlet');
   const [submittedAsWaitlist, setSubmittedAsWaitlist] = useState(false);
   const [wlFull, setWlFull] = useState(false);
-  /** Setat când eșecul de pe ecran e un email deja luat, nu o trimitere care n-a ajuns. */
-  const [refuzEmail, setRefuzEmail] = useState<string>();
+  /** Setat când eșecul de pe ecran e un refuz, nu o trimitere care n-a ajuns. */
+  const [refuz, setRefuz] = useState<Refuz>();
   const [sessionSignups, setSessionSignups] = useState(0);
-  const { ciorna, scris, contAreLoc, contEmail, pune, puneContul, urmeazaContul, goleste } = useCiorna();
+  const { ciorna, scris, contAreLoc, contEmail, deconectat, pune, citireNoua, urmeazaContul, goleste } = useCiorna();
 
   const submittingRef = useRef(false);
   const antiBot = useAntiBot();
@@ -102,8 +130,15 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (stats) setSessionSignups(0);
+    if (!stats) return;
+    setSessionSignups(0);
   }, [stats]);
+
+  // Fraza stă și deasupra câmpurilor, dar de unde e omul în pagină poate să nu se vadă.
+  const anuntaDeconectarea = useEffectEvent(() => showToast('error', TEXT_DECONECTAT));
+  useEffect(() => {
+    if (deconectat) anuntaDeconectarea();
+  }, [deconectat]);
 
   useEffect(() => {
     return () => {
@@ -145,10 +180,14 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       : isSoldOut && isWaitlistFull
       ? 'full'
       : null;
+  // Cererea s-a încheiat fără să aducă panoul „plin”: semnul nu mai așteaptă. Când panoul e pe
+  // ecran, îl consumă el, deci unul venit chiar cu răspunsul apucă să fie adus.
+  if (deAdus?.cerereIncheiata && closedReason !== 'full') setDeAdus(undefined);
 
   /** Ce se scrie într-un formular: intră în ciornă și șterge semnul roșu al câmpului. */
   const scrie = <K extends keyof Ciorna>(name: K, valoare: Ciorna[K]) => {
     pune(name, valoare);
+    setDeAdus(undefined);
     setErrors((prev) => {
       if (name === 'account' || !prev[name as FieldName]) return prev;
       const next = { ...prev };
@@ -248,11 +287,23 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       showToast('success', wasWaitlist ? 'Ai fost adăugat pe lista de așteptare!' : 'Înscrierea a fost trimisă!');
     };
 
-    const finishError = (msg: string) => {
-      setRefuzEmail(msg === TEXT_EMAIL_DUBLAT || msg === TEXT_DEJA_PE_LISTA ? msg : undefined);
+    /** Lista s-a umplut chiar acum. Panoul „plin” poate veni abia cu statisticile cerute aici, deci semnul ține cât cererea lor. */
+    const listaPlina = (mesaj: string) => {
+      const semn = { din };
+      setDeAdus(semn);
+      setWlFull(true);
+      void refreshStats().then(() => setDeAdus((acum) => (acum === semn ? { din, cerereIncheiata: true } : acum)));
+      setPhase('form');
+      submittingRef.current = false;
+      showToast('error', mesaj);
+    };
+
+    const finishError = (esec: Esec) => {
+      setDeAdus({ din });
+      setRefuz(esec.fel ? esec : undefined);
       setPhase('error');
       submittingRef.current = false;
-      showToast('error', msg);
+      showToast('error', esec.mesaj);
     };
 
     if (!isBackendConfigured()) {
@@ -264,7 +315,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       } else {
         scheduleTimer(async () => {
           await enforceMin();
-          finishError('Înscrierea nu poate fi trimisă momentan.');
+          finishError({ mesaj: 'Înscrierea nu poate fi trimisă momentan.' });
         }, 300);
       }
       return;
@@ -282,7 +333,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     } catch (err) {
       await enforceMin();
       logClientError('antibot:registration', err);
-      finishError(antiBotErrorMessage(err));
+      finishError(esecVerificare(err));
       return;
     }
 
@@ -296,17 +347,13 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (isAbortError(err)) return;
       await enforceMin();
       if (asWaitlist && isWaitlistFullError(err)) {
-        setWlFull(true);
-        if (isBackendConfigured()) refreshStats();
-        setPhase('form');
-        submittingRef.current = false;
-        showToast('error', 'Lista de așteptare tocmai s-a umplut.');
+        listaPlina('Lista de așteptare tocmai s-a umplut.');
         return;
       }
-      // Serverul a închis înscrierile (deadline trecut, verificat server-side) —
-      // clientul putea avea ceasul în urmă. Mesaj clar, fără retry.
-      if (!asWaitlist && isRegistrationClosedError(err)) {
-        finishError('Înscrierile s-au închis.');
+      // Serverul a închis înscrierile (termen trecut sau eveniment nepublicat) —
+      // clientul putea avea ceasul în urmă. Nu e o eroare de raportat.
+      if (isRegistrationClosedError(err)) {
+        finishError(esecPentru(err, proofs.hp));
         return;
       }
       // Locurile s-au ocupat între timp (numărătoarea din client era stale): serverul
@@ -320,11 +367,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
         } catch (wlErr) {
           if (isAbortError(wlErr)) return;
           if (isWaitlistFullError(wlErr)) {
-            setWlFull(true);
-            if (isBackendConfigured()) refreshStats();
-            setPhase('form');
-            submittingRef.current = false;
-            showToast('error', 'Locurile și lista de așteptare s-au ocupat.');
+            listaPlina('Locurile și lista de așteptare s-au ocupat.');
             return;
           }
           logClientError('waitlist', wlErr, {
@@ -334,14 +377,14 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
           // token NOU (cel dintâi s-a consumat), deci poate pica din exact
           // aceleași motive anti-bot — iar un mesaj generic ar trimite omul să
           // reîncerce la nesfârșit în loc să-i spună să oprească blocantul.
-          finishError(mesajPentru(wlErr));
+          finishError(esecPentru(wlErr, proofs.hp));
           return;
         }
       }
       logClientError(asWaitlist ? 'waitlist' : 'registration', err, {
         status: err instanceof SubmitHttpError ? err.status : undefined,
       });
-      finishError(mesajPentru(err));
+      finishError(esecPentru(err, proofs.hp));
     }
   };
 
@@ -361,18 +404,21 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     errors,
     setErrors,
     trimisDin,
+    deAdus,
+    adus: () => setDeAdus(undefined),
     dateErrMsg,
     activation,
     inAccount,
     confirmName,
     submittedAsWaitlist,
-    refuzEmail,
+    refuz,
     ciorna,
     scris,
     scrie,
     contAreLoc,
     contEmail,
-    puneContul,
+    deconectat,
+    citireNoua,
     urmeazaContul,
     slots,
     isSoldOut,

@@ -1,6 +1,6 @@
 import shared3 from '../../../shared/ui/PublicControls.module.css';
 import styles from './registrationStates.module.css';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, type CSSProperties, type ReactNode } from 'react';
 import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { downloadEventIcs, shareSignup } from '../../../shared/lib/calendar';
 import type { EventConfig } from '../../../shared/content/eventConfig';
@@ -8,6 +8,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Checkbox } from '../../../shared/ui/Field';
 import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
+import { TEXT_FARA_LEGATURA, type Refuz } from '../hooks/useRegistration';
 
 /**
  * Bucățile pe care le randează AMÂNDOUĂ suprafețele de înscriere: secțiunea 03
@@ -28,8 +29,6 @@ import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
 
 export const TEXT_INCARCARE = 'Se trimite înscrierea…';
 const TEXT_EROARE_TITLU = 'Ceva n-a mers';
-const TEXT_EROARE_MESAJ =
-  'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
 export const TEXT_SUCCES_ASTEPTARE =
   'Toate locurile sunt ocupate momentan. Te contactăm pe email sau telefon imediat ce se eliberează un loc, în ordinea înscrierii.';
 const TEXT_ACORD =
@@ -121,17 +120,30 @@ const PANOU: Record<Stare, { clasa?: string; css: string; semn?: ReactNode }> = 
 };
 
 /** Semnul, titlul și explicația unei stări; acțiunile ei vin ca `children`. */
-export const PanouStare = ({ stare, titlu, mesaj, compact = false, children }: {
+export const PanouStare = ({ stare, titlu, mesaj, compact = false, inVedere = false, onAdus, children }: {
   stare: Stare;
   titlu: ReactNode;
   mesaj?: ReactNode;
   /** Mai strâns, pe pagina `/inscriere` și în fereastra ei. */
   compact?: boolean;
+  /** Răspunsul la o apăsare, în formularul care a trimis; celălalt nu mișcă pagina. */
+  inVedere?: boolean;
+  /** Anunță că a fost adus, ca o apariție de mai târziu să nu mai mute pagina. */
+  onAdus?: () => void;
   children?: ReactNode;
 }) => {
   const { clasa, css, semn } = PANOU[stare];
+  const panou = useRef<HTMLDivElement>(null);
+  const adus = useEffectEvent(() => onAdus?.());
+  // Formularul era mai înalt decât panoul: de unde s-a apăsat, motivul poate rămâne deasupra ecranului.
+  useEffect(() => {
+    if (!inVedere) return;
+    panou.current?.scrollIntoView?.({ block: 'center' });
+    adus();
+  }, [inVedere]);
   return (
     <Card
+      ref={panou}
       highlighted={stare === 'reusit'}
       className={[styles.panou, compact && styles.compact, clasa].filter(Boolean).join(' ')}
       data-css={`e3-reg-panel${compact ? ' e3-reg-panel-compact' : ''}${css}`}
@@ -168,29 +180,35 @@ export const ButonReset = ({ peListaDeAsteptare, onClick, className }: {
   </Button>
 );
 
+/** Linkul spre Instagram de pe ecranul „închis". */
+export const LinkContact = ({ size, className }: { size?: 'small'; className?: string }) => (
+  <Button href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" size={size} className={className} data-css="e3-cta">
+    {TEXT_CONTACT}
+  </Button>
+);
+
 /**
  * Panoul unei trimiteri nereușite; butonul curăță erorile și readuce formularul.
- * Un email deja luat spune asta pe ecranul care rămâne, nu doar în toast, și
- * nu cere aceeași trimitere încă o dată.
+ * Un refuz spune motivul lui pe ecranul care rămâne, nu doar în toast, și nu cere
+ * aceeași trimitere dacă ar fi refuzată la fel.
  */
-export const PanouEsec = ({ refuzEmail, onRevino, compact, className }: {
-  refuzEmail?: string;
+export const PanouEsec = ({ refuz, onRevino, inVedere, onAdus, compact, className }: {
+  refuz?: Refuz;
   onRevino: () => void;
+  inVedere: boolean;
+  onAdus: () => void;
   compact?: boolean;
   className?: string;
 }) => (
-  <PanouStare stare="esuat" compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuzEmail ?? TEXT_EROARE_MESAJ}>
-    <Button size="small" className={className} data-css="e3-retry" onClick={onRevino}>
-      {refuzEmail ? 'Schimbă emailul' : 'Încearcă din nou'}
-    </Button>
+  <PanouStare stare="esuat" inVedere={inVedere} onAdus={onAdus} compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuz?.mesaj ?? TEXT_FARA_LEGATURA}>
+    {refuz?.fel === 'inchis' ? (
+      <LinkContact size="small" className={className} />
+    ) : (
+      <Button size="small" className={className} data-css="e3-retry" onClick={onRevino}>
+        {refuz?.fel === 'email' ? 'Schimbă emailul' : 'Încearcă din nou'}
+      </Button>
+    )}
   </PanouStare>
-);
-
-/** Linkul spre Instagram de pe ecranul „închis". */
-export const LinkContact = ({ size }: { size?: 'small' }) => (
-  <Button href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" size={size} data-css="e3-cta">
-    {TEXT_CONTACT}
-  </Button>
 );
 
 /** Bara de segmente care arată cât s-a ocupat din ediție. */

@@ -155,13 +155,14 @@ it('contul nou preia obiectivul spus botului, dar nu îl rescrie mai târziu', a
 
 it('feedbackul se salvează o singură dată și fără nicio legătură cu omul', async () => {
   const { token, user_id } = await intra();
-  const feedback = { id: crypto.randomUUID(), feeling: 1, topics: ['run', 'social'], comment: '  ' };
+  // Un id cu 501 în el, adică ID-ul de Telegram al Anei: coloana `id` e a cererii, nu spune cine e omul.
+  const feedback = { id: '00000000-0501-4000-8000-000000000501', feeling: 1, topics: ['run', 'social'], comment: '  ' };
   expect(await cont(token, 'dash_feedback', feedback)).toMatchObject({ user_id, linked: true });
   await cont(token, 'dash_feedback', feedback);
   const { rows } = await db.query<Record<string, unknown>>('select * from public.telegram_feedback');
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ id: feedback.id, feeling: 1, topics: ['run', 'social'], comment: null });
-  expect(JSON.stringify(rows[0])).not.toMatch(new RegExp(`${user_id}|${ANA}`));
+  expect(JSON.stringify({ ...rows[0], id: undefined })).not.toMatch(new RegExp(`${user_id}|${ANA}`));
   await expect(cont(token, 'dash_feedback', { ...feedback, id: crypto.randomUUID(), topics: [] })).rejects.toThrow();
   await db.exec(`update public.telegram_group_memberships set state='left' where telegram_user_id=${ANA}`);
   await expect(cont(token, 'dash_feedback', { ...feedback, id: crypto.randomUUID() })).rejects.toThrow('group_required');

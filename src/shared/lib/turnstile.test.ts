@@ -150,6 +150,6 @@ describe('isTurnstileError', () => {
     const mod = await importCu('0x4AAA-test');
     expect(mod.isTurnstileError(new Error('network'))).toBe(false);
     expect(mod.isTurnstileError(null)).toBe(false);
-    expect(mod.isTurnstileError(new mod.TurnstileError('x'))).toBe(true);
+    expect(mod.isTurnstileError(new mod.TurnstileError('x', 'provocare'))).toBe(true);
   });
 });
