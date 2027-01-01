@@ -36,7 +36,9 @@ export function PanouMembru({ member, update, join, logout }: {
   const cifre = useMemo(() => panou?.linked ? progres(panou.trainings, azi) : undefined, [panou, azi]);
   const { reguli } = useReguliRealizari();
   const reusite = useMemo(() => panou?.linked && reguli?.active ? realizari(panou.trainings, azi, reguli) : undefined, [panou, azi, reguli]);
-  const sumar = useMemo(() => panou?.linked ? rezumat(panou.trainings, reguli) : undefined, [panou, reguli]);
+  // Lista de antrenamente rămâne aceeași între două citiri, deci imaginea deschisă nu se redesenează.
+  const zile = panou?.linked ? panou.trainings : undefined;
+  const sumar = useMemo(() => zile && rezumat(zile, reguli), [zile, reguli]);
 
   const alege = (nou: Tab) => {
     setTab(nou);

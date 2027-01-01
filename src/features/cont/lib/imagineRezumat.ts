@@ -1,11 +1,10 @@
-import { EDITION } from '../../../shared/content/edition';
-import { TITLU_REZUMAT, type Cifra } from './rezumat';
+import { HOST_CANONIC } from '../../../shared/lib/canonicalHost';
+import { FISIER_REZUMAT, TITLU_REZUMAT, type Cifra } from './rezumat';
 
 const L = 1080;
 const H = 1920;
 const MARGINE = 96;
 const LATIME = L - 2 * MARGINE;
-/** Unde începe explicația de lângă o cifră din listă. */
 const COLOANA = 540;
 /** Instagram acoperă sus și jos câte 250 px, deci rândurile se opresc la 1670. */
 const RANDURI = { deLa: 1108, panaLa: 1570 };
@@ -24,11 +23,10 @@ export async function deseneazaRezumat({ cifre, prenume }: { cifre: Cifra[]; pre
   const tema = getComputedStyle(document.documentElement);
   const jeton = (nume: string) => tema.getPropertyValue(nume).trim();
   const [cerneala, alb, portocaliu, litera] = ['--color-text', '--color-surface', '--color-accent', '--font-display'].map(jeton);
-  const adresa = EDITION.urls.site.replace('https://', '');
 
   const font = (marime: number, grosime = 650) => `${grosime} ${marime}px ${litera}`;
   // Cu textul exact: fontul vine pe bucăți, iar „ă”, „ș” și „ț” sunt în alta decât restul.
-  const text = [prenume, TITLU_REZUMAT, adresa, ...cifre.flatMap((c) => [c.valoare, c.text])].join(' ');
+  const text = [prenume, TITLU_REZUMAT, HOST_CANONIC, ...cifre.flatMap((c) => [c.valoare, c.text])].join(' ');
   // Fără font, imaginea iese cu cel de rezervă.
   await Promise.all([650, 500].map((grosime) => document.fonts.load(font(100, grosime), text))).catch(() => {});
 
@@ -80,9 +78,9 @@ export async function deseneazaRezumat({ cifre, prenume }: { cifre: Cifra[]; pre
     randuri.forEach((rand, n) => scrie(rand, COLOANA, mijloc + 14 + (n - (randuri.length - 1) / 2) * 50, 40, L - MARGINE - COLOANA, 500));
   });
   ctx.fillStyle = portocaliu;
-  scrie(adresa, MARGINE, 1660, 52, LATIME);
+  scrie(HOST_CANONIC, MARGINE, 1660, 52, LATIME);
 
   const blob = await new Promise<Blob | null>((gata) => { canvas.toBlob(gata, 'image/png'); });
   if (!blob) throw new Error('Imaginea nu s-a putut codifica.');
-  return { adresa: canvas.toDataURL('image/png'), fisier: new File([blob], 'run-lift-iulie-decembrie-2026.png', { type: 'image/png' }) };
+  return { adresa: canvas.toDataURL('image/png'), fisier: new File([blob], FISIER_REZUMAT, { type: 'image/png' }) };
 }
