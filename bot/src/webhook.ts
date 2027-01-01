@@ -279,7 +279,12 @@ async function handleCallbackQuery(
     return false;
   }
   if (!voteAccepted(sess?.status ?? null)) {
-    await answerCallbackQuery(cb.id, "Antrenamentul e anulat.");
+    // The tapped poll may be one no tick knows about (sent, but no answer came
+    // back): the tap shows it as ANULAT.
+    await Promise.all([
+      answerCallbackQuery(cb.id, "Antrenamentul e anulat."),
+      cb.message && refreshPollMessage(supabase, cb.message.chat.id, cb.message.message_id, sessionId, updateId),
+    ]);
     return true;
   }
 
@@ -450,7 +455,8 @@ async function refreshPollMessage(
       if (!data) return;
       operation = "vote.refresh_tally";
       started = performance.now();
-      const view = await renderSessionPoll(supabase, data as SessionRow, read, signal);
+      const session = data as SessionRow;
+      const view = await renderSessionPoll(supabase, session, read, signal, session.poll_message_id !== messageId);
       signal.throwIfAborted();
       operation = "vote.refresh_edit";
       dependency = "telegram";

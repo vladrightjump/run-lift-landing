@@ -167,6 +167,7 @@ async function confirm(ctx: Ctx, token: string, answer: (t?: string) => Promise<
   if (!action) return;
 
   // Decide again on fresh state: the other organizer may have acted meanwhile.
+  const asked = Date.now();
   const { snapshot, people } = await ctx.deps.ports.state(action.date);
   const d = decide(action, snapshot, people);
   if (!d.ok || d.preview !== l.draft.preview) {
@@ -179,7 +180,7 @@ async function confirm(ctx: Ctx, token: string, answer: (t?: string) => Promise<
     await show(ctx, "E deja făcut.", [[btn("Cardul", `c:card:${d.date}`)]]);
     return;
   }
-  const r = await execute(d, ctx.deps.ports, { source: "telegram", organizer: ctx.organizer });
+  const r = await execute(d, ctx.deps.ports, { source: "telegram", organizer: ctx.organizer, asked });
   const text = r.ok
     ? `✅ Gata. ${d.done}`
     : `⚠️ S-a făcut doar o parte.\n${r.failures.join("\n")}`;

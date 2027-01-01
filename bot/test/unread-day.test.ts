@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { autoReminder, todaysSession } from "../src/jobs/auto-reminder.js";
+import { autoReminder } from "../src/jobs/auto-reminder.js";
 import { morningSummary } from "../src/jobs/morning-summary.js";
 import { processCommands } from "../src/jobs/process-commands.js";
+import { todaysSession } from "../src/lib/last-read.js";
 import { tomorrowInTz } from "../src/lib/tz.js";
 
 // O citire care eșuează nu devine „niciun antrenament" sau „0 confirmați".

@@ -211,7 +211,12 @@ câmpurile. Setările se schimbă doar de aici.
 ### Acum
 
 - **Trimite sondajul acum** — pentru antrenamentul de mâine, cu confirmare. Dacă sondajul de mâine e
-  deja în grup, confirmarea te avertizează: botul postează unul **nou**, iar cel vechi rămâne.
+  deja în grup, confirmarea te avertizează: botul postează unul **nou**, iar cel vechi rămâne. Dacă
+  sondajul e tocmai pe drum sau a ajuns în grup după ce l-ai cerut, nu pleacă al doilea. Cât
+  Telegram nu răspunde, comanda rămâne în așteptare (cel mult vreun minut). „Livrare neconfirmată"
+  înseamnă că botul nu știe dacă a ajuns: uită-te în grup înainte de „Reîncearcă". Dacă ziua cerută a
+  trecut sau antrenamentul a început până să preia botul comanda, nu pleacă nici sondajul, nici
+  reminderul, iar comanda spune de ce.
 - **Trimite reminderul acum** — îi pomenește în grup pe membrii activi care n-au răspuns la sondajul
   de mâine, cu confirmare.
 - **Trimite rezumatul acum** — doar la admini, în privat, fără confirmare.

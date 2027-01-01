@@ -1,40 +1,130 @@
 import { withTrainingLink } from './training-dms.js';
 import { createAdminClient } from "../lib/supabase.js";
 import { botEvent, botFailure, observeTelegram } from "../lib/log.js";
+import { alertAdmins } from "../lib/notify.js";
 import { sendMessage } from "../lib/telegram.js";
-import { todayInTz, tomorrowInTz } from "../lib/tz.js";
+import { localMinuteInstant, todayInTz, tomorrowInTz } from "../lib/tz.js";
 import {
   buildPollText,
+  dayLabel,
   effectiveWording,
   pollHeader,
   pollKeyboard,
   pollTitleFor,
+  type PollWording,
 } from "../lib/poll-text.js";
 import { getBotConfig } from "../lib/config.js";
 import { hhmm } from "../lib/sessions.js";
+import { pollPosted, pollReplaced, shownDay } from "../lib/poll-drawn.js";
 
 // A database write can fail after Telegram confirms delivery. Keep evidence
 // for active sessions across all callers (cron, admin queue, organizer chat).
-const pollDeliveries = new Map<string, { sessionId: string; accepted: boolean }>();
-const UNCONFIRMED = "livrare neconfirmată. Verifică grupul înainte de retrimitere";
+// `accepted`: Telegram has confirmed a poll of this session. `at` and
+// `confirmed`: when the latest send ended, and whether it was confirmed.
+const pollDeliveries = new Map<string, { sessionId: string; accepted: boolean; confirmed: boolean; at: number }>();
+// An organizer reads this as it is, instead of the failed step's code.
+export const UNCONFIRMED = "livrare neconfirmată. Verifică grupul înainte de retrimitere";
 
 export function wasPollAccepted(date: string, sessionId?: string): boolean {
   const evidence = pollDeliveries.get(date);
   return evidence?.accepted === true && (sessionId === undefined || evidence.sessionId === sessionId);
 }
 
-function rememberDelivery(date: string, sessionId: string, accepted: boolean): void {
-  if (accepted || !wasPollAccepted(date, sessionId)) pollDeliveries.set(date, { sessionId, accepted });
+function rememberDelivery(date: string, sessionId: string, confirmed: boolean): void {
+  const accepted = confirmed || wasPollAccepted(date, sessionId);
+  pollDeliveries.set(date, { sessionId, accepted, confirmed, at: Date.now() });
   const today = todayInTz();
   for (const day of pollDeliveries.keys()) if (day < today) pollDeliveries.delete(day);
 }
 
+// ── The id the database does not have yet ───────────────────────────────────
+
+interface Posted {
+  date: string;
+  sessionId: string;
+  messageId: number;
+  wording: PollWording; // kept for later redraws
+  replaces?: number; // the id the database had when this one was sent
+  retries: number;
+}
+
+// Polls in the group whose id could not be saved, by session: the ticks save it.
+const unsaved = new Map<string, Posted>();
+// After this many failed retries (about as many minutes) the organizers hear it.
+const RETRIES_BEFORE_ALERT = 5;
+
+// A retry writes only over an older id (Telegram counts them up): a slow one never
+// takes the place of a newer poll's.
+async function saveMessageId(poll: Posted, retry = false): Promise<boolean> {
+  const started = performance.now();
+  try {
+    const update = createAdminClient()
+      .from("training_sessions")
+      .update({ poll_message_id: poll.messageId, poll_wording: poll.wording })
+      .eq("id", poll.sessionId);
+    const { error } = await (retry ? update.or(`poll_message_id.is.null,poll_message_id.lt.${poll.messageId}`) : update);
+    if (error) throw error;
+    // Only now is the older poll a copy; until here a cancel still edits it.
+    if (poll.replaces) pollReplaced(poll.replaces, poll.date);
+    botEvent("info", "poll_posted", { operation: "poll.publish", outcome: "confirmed" }, { sessionDate: poll.date });
+    return true;
+  } catch (error) {
+    botFailure("poll.save_message_id", "supabase", started, error, "posted_metadata_unconfirmed", { sessionDate: poll.date });
+    return false;
+  }
+}
+
+export async function saveUnsavedPolls(): Promise<void> {
+  for (const [sessionId, poll] of unsaved) {
+    if (poll.date < todayInTz()) unsaved.delete(sessionId);
+    // A send under way for that day writes its own id.
+    else if (underWay.has(poll.date)) continue;
+    else if (await saveMessageId(poll, true)) {
+      if (unsaved.get(sessionId) === poll) unsaved.delete(sessionId);
+    } else if (++poll.retries === RETRIES_BEFORE_ALERT) {
+      void alertAdmins(`⚠️ Sondajul de ${dayLabel(poll.date)} e în grup, dar nu-l pot salva în bază. Până reușesc, o schimbare a zilei nu ajunge singură în el.`);
+    }
+  }
+}
+
+// ── One send per day at a time ──────────────────────────────────────────────
+
+type Result = { ok: boolean; detail?: string };
+
+// A slow answer from Telegram still brings the message id, so the send stays open
+// this long. Whoever asks hears what became of it, not a guess made sooner.
+const ANSWER_MS = 60_000;
+
+// By day, the call that is posting its poll.
+const underWay = new Map<string, Promise<Result>>();
+
+interface PollRequest {
+  date?: string;
+  force?: boolean;
+  // When the organizer asked: a poll that reached the group since is the one asked for.
+  asked?: number;
+  // A queued command read late: nothing goes out for a training already started.
+  beforeStartOnly?: boolean;
+}
+
 // Posts tomorrow's attendance poll by default. A forced send intentionally
-// publishes a new poll even if one is already in the group.
-export async function sendPoll(
-  opts: { date?: string; force?: boolean } = {},
-): Promise<{ ok: boolean; detail?: string }> {
-  const sessionDate = opts.date ?? tomorrowInTz();
+// publishes a new poll even if one is already in the group, but never beside one
+// that is still on its way or reached the group after it was asked for.
+export async function sendPoll(opts: PollRequest = {}): Promise<Result> {
+  const date = opts.date ?? tomorrowInTz();
+  const asked = opts.asked ?? Date.now();
+  for (let other = underWay.get(date); other; other = underWay.get(date)) {
+    // A call that sent nothing (a failed read, a refusal) leaves this one to go on.
+    const first = await other.catch((): Result => ({ ok: false }));
+    if (first.detail === "sent") return { ok: true, detail: "already-sent" };
+    if (first.detail === UNCONFIRMED) return first;
+  }
+  const send = publishPoll(date, asked, opts).finally(() => underWay.delete(date));
+  underWay.set(date, send);
+  return send;
+}
+
+async function publishPoll(sessionDate: string, asked: number, opts: PollRequest): Promise<Result> {
   const context = { sessionDate };
   let started = performance.now();
   const groupChatId = process.env.TELEGRAM_GROUP_CHAT_ID;
@@ -59,6 +149,10 @@ export async function sendPoll(
   }
 
   let sessionId = existing?.id as string | undefined;
+  const startsAt = hhmm(String(existing?.starts_at ?? cfg.trainingTime));
+  if (opts.beforeStartOnly && sessionDate === todayInTz() && (localMinuteInstant(sessionDate, startsAt) ?? Infinity) <= Date.now()) {
+    return { ok: false, detail: "antrenamentul de azi a început; sondajul n-a plecat" };
+  }
   if (!sessionId) {
     started = performance.now();
     const { data: inserted, error: insErr } = await supabase
@@ -92,6 +186,14 @@ export async function sendPoll(
     botEvent("info", "poll_skipped", { operation: "poll.publish", outcome: "cancelled" }, context);
     return { ok: true, detail: "cancelled" };
   }
+  const last = pollDeliveries.get(sessionDate);
+  if (last?.sessionId === sessionId && last.at > asked) {
+    return last.confirmed ? { ok: true, detail: "already-sent" } : { ok: false, detail: UNCONFIRMED };
+  }
+  // In the group, only the database has not heard: no second one while the bot tries.
+  if ((unsaved.get(sessionId)?.retries ?? RETRIES_BEFORE_ALERT) < RETRIES_BEFORE_ALERT) {
+    return { ok: true, detail: "already-sent" };
+  }
   if (!opts.force) {
     if (existing?.poll_message_id || wasPollAccepted(sessionDate, sessionId)) {
       return { ok: true, detail: "already-sent" };
@@ -121,27 +223,21 @@ export async function sendPoll(
   const sent = await observeTelegram("poll.send_message", () => sendMessage(groupChatId, text, {
     parse_mode: "HTML",
     reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
-  }), "unconfirmed", undefined, context).catch(() => null);
+  }, AbortSignal.timeout(ANSWER_MS)), "unconfirmed", undefined, context).catch(() => null);
 
-  if (sent && !sent.ok) return { ok: false, detail: "telegram" };
+  // A refusal is final; after a 5xx the poll may be in the group.
+  if (sent && !sent.ok && (sent.error_code ?? 500) < 500) return { ok: false, detail: "telegram" };
   if (!sent?.result) {
-    if (sent) botFailure("poll.send_message", "telegram", started, null, "unconfirmed", context);
+    if (sent?.ok) botFailure("poll.send_message", "telegram", started, null, "unconfirmed", context);
     rememberDelivery(sessionDate, sessionId, false);
     return { ok: false, detail: UNCONFIRMED };
   }
 
   rememberDelivery(sessionDate, sessionId, true);
-  started = performance.now();
-  try {
-    const { error } = await supabase
-      .from("training_sessions")
-      // Keep the wording used by the published poll for later redraws.
-      .update({ poll_message_id: sent.result.message_id, poll_wording: wording })
-      .eq("id", sessionId);
-    if (error) throw error;
-    botEvent("info", "poll_posted", { operation: "poll.publish", outcome: "confirmed" }, context);
-  } catch (error) {
-    botFailure("poll.save_message_id", "supabase", started, error, "posted_metadata_unconfirmed", context);
-  }
+  const messageId = sent.result.message_id;
+  pollPosted(messageId, shownDay({ status: "scheduled", starts_at: time, location }));
+  const posted: Posted = { date: sessionDate, sessionId, messageId, wording, replaces: existing?.poll_message_id ?? undefined, retries: 0 };
+  if (await saveMessageId(posted)) unsaved.delete(sessionId);
+  else unsaved.set(sessionId, posted);
   return { ok: true, detail: "sent" };
 }
