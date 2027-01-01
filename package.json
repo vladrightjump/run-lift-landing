@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "typecheck:tests": "tsc -p tsconfig.tests.json --noEmit",
-    "lint": "oxlint --max-warnings=25",
+    "lint": "oxlint --max-warnings=17",
     "lint:arch": "depcruise --config .dependency-cruiser.cjs src",
     "deadcode": "knip",
     "curatenie": "tsx scripts/curatenie.ts",

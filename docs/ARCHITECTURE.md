@@ -14,7 +14,7 @@ src/
 │   ├── routes.ts                # compunerea rutelor și lista canonică de căi
 │   ├── providers.tsx            # QueryClient-ul aplicației
 │   ├── admin-preview.tsx        # preview cu MSW, exclus din build-ul de producție
-│   └── vite-env.d.ts            # tipurile ambientale Vite și __VERCEL_ENV__
+│   └── vite-env.d.ts            # tipurile ambientale Vite și BUILD_VERCEL_ENV
 ├── features/
 │   ├── antrenament/             # programul săptămânal și programul online
 │   ├── confidentialitate/       # politica de confidențialitate

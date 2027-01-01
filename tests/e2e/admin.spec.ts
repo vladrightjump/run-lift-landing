@@ -246,12 +246,12 @@ test('programul încape pe telefon și păstrează schița la refuzul schimbări
   await page.keyboard.press('Escape');
   await expect(previzualizeaza).toBeFocused();
 
-  page.once('dialog', (dialog) => dialog.dismiss());
+  page.once('dialog', (intrebare) => intrebare.dismiss());
   await file.getByRole('button', { name: 'Feedback' }).click();
   await expect(page).toHaveURL(/#antrenament$/);
   await expect(page.getByRole('textbox', { name: 'Alergare', exact: true })).toHaveValue('6 × 400 m, cu 60 s pauză');
 
-  page.once('dialog', (dialog) => dialog.accept());
+  page.once('dialog', (intrebare) => intrebare.accept());
   await file.getByRole('button', { name: 'Feedback' }).click();
   await expect(page).toHaveURL(/#grup-feedback$/);
 });
