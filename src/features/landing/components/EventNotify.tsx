@@ -3,6 +3,7 @@ import { ArrowRightIcon } from '@phosphor-icons/react/ArrowRight';
 import { Button } from '../../../shared/ui/Button';
 import { Field, FormError } from '../../../shared/ui/Field';
 import { useLaunchForm } from '../../inscriere';
+import { LinkPolitica } from '../../confidentialitate';
 import styles from './EventNotify.module.css';
 
 /** Când nu e niciun eveniment anunțat, omul își lasă emailul și află de următorul. Adresa ajunge în lista de lansare din admin. */
@@ -35,6 +36,7 @@ export function EventNotify() {
           {state === 'loading' ? 'Se trimite…' : <>Anunță-mă <ArrowRightIcon weight="bold" aria-hidden="true" /></>}
         </Button>
         {eroare && <FormError>{eroare}</FormError>}
+        <LinkPolitica />
       </form>}
   </section>;
 }
