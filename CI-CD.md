@@ -216,7 +216,7 @@ secunde, nu după cinci minute.
 
 | Comandă | Ce păzește | Cum e calibrată |
 |---|---|---|
-| `npm run lint` | `oxlint` — greșeli de React și de corectitudine | clichet: `--max-warnings=25` |
+| `npm run lint` | `oxlint` — greșeli de React și de corectitudine | clichet: `--max-warnings=17` |
 | `npm run lint:arch` | granițe de import și structura completă `src/app`, `features`, `shared` | zero toleranță |
 | `npm run deadcode` | `knip` — fișiere, exporturi și dependențe nefolosite, în site și în bot | zero toleranță |
 | `npm run test:coverage` | acoperirea testelor unitare | praguri în `vitest.config.ts` |
@@ -224,7 +224,7 @@ secunde, nu după cinci minute.
 **Lint-ul și acoperirea au praguri de clichet; codul nefolosit și încălcările
 structurii trebuie eliminate.**
 
-### De ce `--max-warnings=25` și nu zero
+### De ce `--max-warnings=17` și nu zero
 
 Când `oxlint` a intrat în repo, a găsit 25 de semnalări preexistente — 14 dintre
 ele reale (`set-state-in-effect`, `refs` citite în timpul randării,
@@ -232,7 +232,7 @@ ele reale (`set-state-in-effect`, `refs` citite în timpul randării,
 vede ruptă azi, dar repararea lor înseamnă schimbări de comportament, iar
 refactor-ul care a adus linterul avea contractul opus.
 
-Deci pragul e numărul de azi: **o încălcare NOUĂ pică pipeline-ul**, cele vechi
+Deci pragul e numărul de azi (17 la 1 ianuarie 2027): **o încălcare NOUĂ pică pipeline-ul**, cele vechi
 sunt tolerate până le repară cineva. Când repari una, coboară numărul. Nu-l urca.
 
 ### Pragurile de acoperire

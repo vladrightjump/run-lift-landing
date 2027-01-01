@@ -228,11 +228,11 @@ De ce arată lucrurile așa, ca să nu se redeschidă degeaba:
   o constrângere unică parțială nu există. Măsurat: un schimb dintr-un singur `update … case` pică
   cu „duplicate key". De asta ambele operații mută întâi rândurile în negativ.
 - **Analiticele sunt tăcute peste tot în afară de producție.** `pornesteAnalitice` (în
-  `src/shared/lib/analytics.ts`) pornește Vercel Web Analytics doar când `__VERCEL_ENV__` e
+  `src/shared/lib/analytics.ts`) pornește Vercel Web Analytics doar când `BUILD_VERCEL_ENV` e
   `'production'`. Nu `import.meta.env.PROD`: acela e adevărat și sub `vite preview`, unde rulează
   testele e2e și unde `/_vercel/insights/*` nu există — scriptul ar da 404 la fiecare rulare,
   fix motivul pentru care blocurile de `<script>` au fost scoase din shell-uri în august. Mediul
-  se primește ca parametru, ca la `redirectCanonic`, fiindcă `__VERCEL_ENV__` e un `define` din
+  se primește ca parametru, ca la `redirectCanonic`, fiindcă `BUILD_VERCEL_ENV` e un `define` din
   `vite.config.ts` și `vitest.config.ts` n-are `define`.
 - **URL-urile se curăță înainte să plece spre Vercel, printr-o listă albă.** `/confirmare`,
   `/unsubscribe` și `/renunt` primesc tokenuri de unică folosință prin query string, iar Vercel

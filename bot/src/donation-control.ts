@@ -28,7 +28,7 @@ async function show(id: number, month: string | null, messageId?: number, change
       await sendMessage(id, 'Lista sau ora s-a schimbat. Verifică din nou cu /donation înainte de confirmare.');
       return;
     }
-    throw new Error('Redeschide /donation și verifică lista.');
+    throw new Error('Redeschide /donation și verifică lista.', { cause: err });
   }
   const info = registerInfo(d);
   const title = 'Donații · ' + monthName(d.month);
