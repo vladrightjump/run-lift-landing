@@ -127,6 +127,26 @@ test("copia pe care id-ul ajunge mai târziu devine sondajul zilei și își pie
   assert.deepEqual(shown.get(message)!.buttons, []);
 });
 
+test("repetare cu id nesalvat, anulare pe cel vechi, id-ul scris apoi de tic: la reactivare și cel vechi are butoane", async () => {
+  await sendPoll();
+  const old = message;
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  saveDown = true;
+  await sendPoll({ force: true });
+  const repeat = message;
+  assert.equal(row.poll_message_id, old);
+  row.status = "cancelled";
+  await realPorts().redrawPoll(row.session_date);
+  assert.match(shown.get(old)!.text, /ANULAT/);
+  saveDown = false;
+  await ticks();
+  assert.equal(row.poll_message_id, repeat);
+  row.status = "scheduled";
+  await ticks();
+  assertOpen(repeat);
+  assertOpen(old);
+});
+
 test("sondajul lăsat ANULAT și înlocuit înainte să fie redesenat revine și el", async () => {
   await sendPoll();
   const older = message;

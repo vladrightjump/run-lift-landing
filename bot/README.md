@@ -82,14 +82,16 @@ momentul cererii, oricât de târziu se citește coada; dacă ziua aceea a trecu
 început, nu pleacă, nu se creează nimic și comanda spune de ce.
 
 Pentru o zi pleacă un singur sondaj odată (`jobs/send-poll.ts`). Cine mai cere unul cât primul e pe
-drum așteaptă până la 10 secunde și află că e în grup sau că încă pleacă. Un sondaj ajuns în grup
-după ce a fost cerut altul nu e urmat de al doilea; o repetare cerută când sondajul era deja în grup
-pleacă, iar cel vechi rămâne. Răspunsul lui Telegram e așteptat 60 de secunde, ca un răspuns întârziat
-să aducă totuși id-ul mesajului; cel care a cerut sondajul, și ticul cu el, așteaptă numai 10. Fără
-niciun răspuns nu există id: sondajul programat nu reîncearcă, o cerere nouă a organizatorului
-pleacă, iar dacă primul ajunsese în grup sunt două. Un id pe care baza nu l-a primit e salvat din nou
-la fiecare tic; după 5 încercări eșuate organizatorii află o dată. Toate se țin minte numai cât
-rulează procesul.
+drum așteaptă ce se alege de el și nu trimite altul dacă a ajuns sau poate să fi ajuns. Un sondaj
+ajuns în grup după ce a fost cerut altul nu e urmat de al doilea; o repetare cerută când sondajul era
+deja în grup pleacă, iar cel vechi rămâne. Răspunsul lui Telegram e așteptat 60 de secunde, cu tot cu
+pauzele cerute de un 429, și abia atunci cel care a cerut sondajul află ce s-a ales. Ticul așteaptă o
+comandă din coadă numai 10 secunde: dacă sondajul tot nu e lămurit, comanda rămâne în așteptare și se
+închide când vine răspunsul, așa că adminul nu oferă „Reîncearcă” pentru un sondaj care poate ajunge.
+Un 5xx sau niciun răspuns înseamnă „livrare neconfirmată”: organizatorul verifică grupul, sondajul
+programat nu reîncearcă, iar o cerere nouă pleacă, deci dacă primul ajunsese în grup sunt două. Un id
+pe care baza nu l-a primit e salvat din nou la fiecare tic, numai peste un id mai vechi; după 5
+încercări eșuate organizatorii află o dată. Toate se țin minte numai cât rulează procesul.
 
 Botul ține minte ce arată un sondaj din grup (ANULAT sau deschis, ora, locul) numai când Telegram a
 primit trimiterea sau editarea. Ticul redesenează sondajul care arată altceva decât ziua, așa că o

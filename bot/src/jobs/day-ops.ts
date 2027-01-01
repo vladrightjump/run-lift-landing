@@ -19,7 +19,7 @@ import {
   type People,
 } from "../lib/day-actions.js";
 import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
-import { POLL_NOTES, sendPoll } from "./send-poll.js";
+import { sendPoll, UNCONFIRMED } from "./send-poll.js";
 import { botFailure, failureRef } from "../lib/log.js";
 import {
   copiesToRestore, copyRestored, copyStruck, nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, redrawRead, shownDay,
@@ -106,7 +106,7 @@ async function runEffects(effects: Effect[], ports: Ports, asked?: number): Prom
 }
 
 const forOrganizer = (f: StepFailure) =>
-  f.detail && POLL_NOTES.has(f.detail) ? f.detail : `${f.step} (cod ${f.ref})`;
+  f.detail === UNCONFIRMED ? f.detail : `${f.step} (cod ${f.ref})`;
 const forJournal = (fs: StepFailure[]) =>
   fs.map((f) => `${f.step}: ${f.detail ?? "eroare"} (cod ${f.ref})`).join("; ");
 

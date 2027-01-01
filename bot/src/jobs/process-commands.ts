@@ -1,5 +1,6 @@
 import { executeKick, KickRefused, kickPorts } from "../lib/kick-member.js";
 import { botFailure, failureRef } from "../lib/log.js";
+import { withinDeadline } from "../lib/deadline.js";
 import { organizerIds } from "../lib/organizers.js";
 import { createAdminClient } from "../lib/supabase.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -102,6 +103,19 @@ async function readQueue(supabase: SupabaseClient): Promise<{ rows: ActionRow[];
 
 const alertFailed = (action: string, ref: string) =>
   alertAdmins(`⚠️ Acțiune eșuată: ${action} (cod ${ref}). Detaliul e în admin.`);
+
+// The tick waits this long for a queued poll.
+const POLL_WAIT_MS = 10_000;
+
+type Outcome = { ok: boolean; result: string };
+
+// A forced poll, even if one was already in the group when it was asked.
+async function queuedPoll(cmd: ActionRow, day: string): Promise<Outcome> {
+  const asked = cmd.created_at ? Date.parse(cmd.created_at) : undefined;
+  const r = await sendPoll({ date: day, force: true, asked, beforeStartOnly: true });
+  if (!r.ok) return { ok: false, result: `failed: ${r.detail ?? "?"}` };
+  return { ok: true, result: r.detail === "already-sent" ? "sondajul e deja în grup; n-am trimis altul" : "poll sent" };
+}
 
 // Drains pending rows from bot_actions and executes them. Called every tick.
 //   kick_member — removes a user from the group (bot must be group admin)
@@ -219,16 +233,24 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     ok = r.ok;
     result = r.ok ? "summary sent" : `failed: ${r.detail ?? "?"}`;
   } else if (cmd.action === "send_poll") {
-    // Force a fresh poll, even if one was already in the group when it was asked.
     const day = askedDay(cmd);
     if (day < todayInTz()) {
       result = `sondajul cerut era pentru ${fmtDate(day)}, zi care a trecut; n-a plecat`;
     } else {
-      const asked = cmd.created_at ? Date.parse(cmd.created_at) : undefined;
-      const r = await sendPoll({ date: day, force: true, asked, beforeStartOnly: true });
-      ok = r.ok;
-      if (!r.ok) result = `failed: ${r.detail ?? "?"}`;
-      else result = r.detail === "already-sent" ? "sondajul e deja în grup; n-am trimis altul" : "poll sent";
+      // A send still under way is not a failure: the row stays open until its
+      // outcome is known, so the admin does not offer to send that poll again.
+      const sending = queuedPoll(cmd, day);
+      const heard = await withinDeadline(POLL_WAIT_MS, () => sending).catch((error) => {
+        if (error?.name !== "TimeoutError") throw error;
+        return null;
+      });
+      if (!heard) {
+        void sending
+          .then((late) => finishCommand(supabase, cmd, claimed, late.ok, late.result, null, started))
+          .catch((error) => botFailure("commands.finish_late", "bot", started, error));
+        return;
+      }
+      ({ ok, result } = heard);
     }
   } else if (cmd.action === "cancel_session" || cmd.action === "reactivate_session") {
     const r = await runQueuedNotice(cmd, realPorts());
@@ -237,7 +259,13 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
   } else {
     result = "unsupported or missing data";
   }
+  await finishCommand(supabase, cmd, claimed, ok, result, ref, started);
+}
 
+async function finishCommand(
+  supabase: SupabaseClient, cmd: ActionRow, claimed: boolean,
+  ok: boolean, result: string, ref: string | null, started: number,
+): Promise<void> {
   const { error: saveError } = claimed
     ? await supabase.rpc("bot_finish_action", { p_action: cmd.id, p_ok: ok, p_result: result })
     : await supabase

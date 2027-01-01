@@ -1,7 +1,6 @@
 import { withTrainingLink } from './training-dms.js';
 import { createAdminClient } from "../lib/supabase.js";
 import { botEvent, botFailure, observeTelegram } from "../lib/log.js";
-import { withinDeadline } from "../lib/deadline.js";
 import { alertAdmins } from "../lib/notify.js";
 import { sendMessage } from "../lib/telegram.js";
 import { localMinuteInstant, todayInTz, tomorrowInTz } from "../lib/tz.js";
@@ -23,10 +22,8 @@ import { pollPosted, pollReplaced, shownDay } from "../lib/poll-drawn.js";
 // `accepted`: Telegram has confirmed a poll of this session. `at` and
 // `confirmed`: when the latest send ended, and whether it was confirmed.
 const pollDeliveries = new Map<string, { sessionId: string; accepted: boolean; confirmed: boolean; at: number }>();
-const UNCONFIRMED = "livrare neconfirmată. Verifică grupul înainte de retrimitere";
-const ON_ITS_WAY = "sondajul e deja pe drum spre grup; verifică grupul";
-// What an organizer reads as it is, instead of the failed step's code.
-export const POLL_NOTES: ReadonlySet<string> = new Set([UNCONFIRMED, ON_ITS_WAY]);
+// An organizer reads this as it is, instead of the failed step's code.
+export const UNCONFIRMED = "livrare neconfirmată. Verifică grupul înainte de retrimitere";
 
 export function wasPollAccepted(date: string, sessionId?: string): boolean {
   const evidence = pollDeliveries.get(date);
@@ -47,6 +44,7 @@ interface Posted {
   sessionId: string;
   messageId: number;
   wording: PollWording; // kept for later redraws
+  replaces?: number; // the id the database had when this one was sent
   retries: number;
 }
 
@@ -55,14 +53,19 @@ const unsaved = new Map<string, Posted>();
 // After this many failed retries (about as many minutes) the organizers hear it.
 const RETRIES_BEFORE_ALERT = 5;
 
-async function saveMessageId(poll: Posted): Promise<boolean> {
+// A retry writes only over an older id (Telegram counts them up): a slow one never
+// takes the place of a newer poll's.
+async function saveMessageId(poll: Posted, retry = false): Promise<boolean> {
   const started = performance.now();
   try {
-    const { error } = await createAdminClient()
+    const update = createAdminClient()
       .from("training_sessions")
       .update({ poll_message_id: poll.messageId, poll_wording: poll.wording })
       .eq("id", poll.sessionId);
+    const { error } = await (retry ? update.or(`poll_message_id.is.null,poll_message_id.lt.${poll.messageId}`) : update);
     if (error) throw error;
+    // Only now is the older poll a copy; until here a cancel still edits it.
+    if (poll.replaces) pollReplaced(poll.replaces, poll.date);
     botEvent("info", "poll_posted", { operation: "poll.publish", outcome: "confirmed" }, { sessionDate: poll.date });
     return true;
   } catch (error) {
@@ -76,7 +79,7 @@ export async function saveUnsavedPolls(): Promise<void> {
     if (poll.date < todayInTz()) unsaved.delete(sessionId);
     // A send under way for that day writes its own id.
     else if (underWay.has(poll.date)) continue;
-    else if (await saveMessageId(poll)) {
+    else if (await saveMessageId(poll, true)) {
       if (unsaved.get(sessionId) === poll) unsaved.delete(sessionId);
     } else if (++poll.retries === RETRIES_BEFORE_ALERT) {
       void alertAdmins(`⚠️ Sondajul de ${dayLabel(poll.date)} e în grup, dar nu-l pot salva în bază. Până reușesc, o schimbare a zilei nu ajunge singură în el.`);
@@ -89,18 +92,11 @@ export async function saveUnsavedPolls(): Promise<void> {
 type Result = { ok: boolean; detail?: string };
 
 // A slow answer from Telegram still brings the message id, so the send stays open
-// this long; whoever asked (a tick waits for a queued command) hears sooner.
+// this long. Whoever asks hears what became of it, not a guess made sooner.
 const ANSWER_MS = 60_000;
-const HEAR_MS = 10_000;
 
 // By day, the call that is posting its poll.
 const underWay = new Map<string, Promise<Result>>();
-
-const hear = (send: Promise<Result>, otherwise: string): Promise<Result> =>
-  withinDeadline(HEAR_MS, () => send).catch((error) => {
-    if (error?.name !== "TimeoutError") throw error;
-    return { ok: false, detail: otherwise };
-  });
 
 interface PollRequest {
   date?: string;
@@ -119,13 +115,13 @@ export async function sendPoll(opts: PollRequest = {}): Promise<Result> {
   const asked = opts.asked ?? Date.now();
   for (let other = underWay.get(date); other; other = underWay.get(date)) {
     // A call that sent nothing (a failed read, a refusal) leaves this one to go on.
-    const first = await hear(other, ON_ITS_WAY).catch((): Result => ({ ok: false }));
+    const first = await other.catch((): Result => ({ ok: false }));
     if (first.detail === "sent") return { ok: true, detail: "already-sent" };
-    if (first.detail === ON_ITS_WAY || first.detail === UNCONFIRMED) return first;
+    if (first.detail === UNCONFIRMED) return first;
   }
   const send = publishPoll(date, asked, opts).finally(() => underWay.delete(date));
   underWay.set(date, send);
-  return hear(send, UNCONFIRMED);
+  return send;
 }
 
 async function publishPoll(sessionDate: string, asked: number, opts: PollRequest): Promise<Result> {
@@ -229,9 +225,10 @@ async function publishPoll(sessionDate: string, asked: number, opts: PollRequest
     reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
   }, AbortSignal.timeout(ANSWER_MS)), "unconfirmed", undefined, context).catch(() => null);
 
-  if (sent && !sent.ok) return { ok: false, detail: "telegram" };
+  // A refusal is final; after a 5xx the poll may be in the group.
+  if (sent && !sent.ok && (sent.error_code ?? 500) < 500) return { ok: false, detail: "telegram" };
   if (!sent?.result) {
-    if (sent) botFailure("poll.send_message", "telegram", started, null, "unconfirmed", context);
+    if (sent?.ok) botFailure("poll.send_message", "telegram", started, null, "unconfirmed", context);
     rememberDelivery(sessionDate, sessionId, false);
     return { ok: false, detail: UNCONFIRMED };
   }
@@ -239,8 +236,7 @@ async function publishPoll(sessionDate: string, asked: number, opts: PollRequest
   rememberDelivery(sessionDate, sessionId, true);
   const messageId = sent.result.message_id;
   pollPosted(messageId, shownDay({ status: "scheduled", starts_at: time, location }));
-  if (existing?.poll_message_id) pollReplaced(existing.poll_message_id, sessionDate);
-  const posted: Posted = { date: sessionDate, sessionId, messageId, wording, retries: 0 };
+  const posted: Posted = { date: sessionDate, sessionId, messageId, wording, replaces: existing?.poll_message_id ?? undefined, retries: 0 };
   if (await saveMessageId(posted)) unsaved.delete(sessionId);
   else unsaved.set(sessionId, posted);
   return { ok: true, detail: "sent" };
