@@ -38,15 +38,20 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (NEAPLICATĂ)
 
-[Migrarea supabase-migration-loc-deja-luat](supabase/sql/supabase-migration-loc-deja-luat.sql) recreează `registrations_guard()` și `event_waitlist_cap()`. La eveniment plin, cine are deja loc primește `duplicate_email` (409) în loc de `event_full`, deci site-ul nu-l mai mută pe lista de așteptare. Pe listă, același refuz și când o cere direct, înaintea lui `waitlist_full`. Nu atinge niciun rând. Restul răspunsurilor rămân.
+[Migrarea supabase-migration-loc-deja-luat](supabase/sql/supabase-migration-loc-deja-luat.sql) recreează `registrations_guard()` și `event_waitlist_cap()`. Cine are deja loc primește `duplicate_email` (409):
 
-**Ce se vede în plus:** la eveniment plin, cine scrie un email aude că are deja o înscriere, cum aude și azi cât mai sunt locuri libere.
+- la înscriere, când evenimentul e plin: în loc de `event_full`, deci site-ul nu-l mai mută pe lista de așteptare. Cu locuri libere îl oprește indexul de unicitate, ca până acum; după termen rămâne `registration_closed`;
+- pe lista de așteptare, cât evenimentul e publicat: la eveniment plin, cu locuri libere și după termen (serverul nu aplică termenul pe listă, doar site-ul ascunde formularul), iar cu lista plină înaintea lui `waitlist_full`.
+
+Cât evenimentul nu e publicat (`public_config()` e null), lista răspunde ca înainte: `registration_closed`, sau `waitlist_full` dacă e plină. Nu atinge niciun rând. Celelalte răspunsuri rămân.
+
+**Ce se vede în plus:** cine scrie emailul altcuiva aude că are deja o înscriere și la eveniment plin, nu doar cât mai sunt locuri libere, ca azi. Printr-o cerere directă pe lista de așteptare, și după termen.
 
 **Înainte:** `md5(pg_get_functiondef(…))` pe instantaneu e `79e653399b60f57725b166e17e75c1a1` (`runlift.registrations_guard()`) și `58ac86938558bd6dcabafb9dd929753a` (`runlift.event_waitlist_cap()`). Dacă live diferă, compară corpurile cu `supabase/schema/runlift.sql` înainte de orice.
 
 **Aplicare:** migrarea, prin MCP `apply_migration` (`loc_deja_luat`), fără `begin`/`commit` din fișier. Site-ul și funcțiile Edge nu se schimbă, deci ordinea față de merge nu contează.
 
-**Verificare după aplicare:** `md5` devine `38aa53666e7182ba2f8491cb9468b4c3` (`registrations_guard`) și `b4ab625a3fe5bd2c36f8e3c2114ce2a1` (`event_waitlist_cap`). Proba, care nu lasă nimic în bază, trebuie să se oprească cu `duplicate_email` (cât există cel puțin o înscriere la ediția curentă):
+**Verificare după aplicare:** `md5` devine `38aa53666e7182ba2f8491cb9468b4c3` (`registrations_guard`) și `1cc89926b8d57869b52bb1d6397220e5` (`event_waitlist_cap`). Proba, care nu lasă nimic în bază, trebuie să se oprească cu `duplicate_email` (cât evenimentul e publicat și există cel puțin o înscriere la ediția curentă):
 
 ```sql
 begin;

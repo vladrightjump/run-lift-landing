@@ -64,8 +64,10 @@ create or replace function runlift.event_waitlist_cap()
  set search_path to 'runlift'
 as $function$
 begin
-  -- Înaintea plafonului: cine are loc află asta și când lista e plină.
-  if exists (
+  -- Înaintea plafonului: cine are loc află asta și când lista e plină. Cât evenimentul
+  -- nu e publicat, întrebarea nu se pune: `waitlist_forteaza_editia`, care vine după,
+  -- răspunde `registration_closed`.
+  if runlift.public_config() is not null and exists (
     select 1 from registrations
      where editie = new.editie and lower(email) = lower(new.email) and deleted_at is null
   ) then

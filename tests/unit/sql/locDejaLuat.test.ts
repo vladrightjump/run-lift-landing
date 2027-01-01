@@ -103,6 +103,15 @@ describe('ceilalți primesc răspunsurile de dinainte', () => {
     expect((await refuz(inscrie('ion@x.ro')))?.message).toBe('registration_closed');
   });
 
+  it('cât evenimentul nu e publicat, `registration_closed` tuturor, și pentru cine are loc', async () => {
+    await inscrie('ana@x.ro');
+    await db.query(`update runlift.event_config set status = 'draft'`);
+    for (const email of ['ana@x.ro', 'ion@x.ro']) {
+      expect((await refuz(inscrie(email)))?.message).toBe('registration_closed');
+      expect((await refuz(peLista(email)))?.message).toBe('registration_closed');
+    }
+  });
+
   it('cine a renunțat la loc nu mai e socotit că îl are', async () => {
     await inscrie('ana@x.ro');
     await db.query('select runlift.decline_spot(token_renunt) from runlift.registrations');

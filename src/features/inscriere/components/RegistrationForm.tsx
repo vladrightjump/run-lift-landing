@@ -14,14 +14,12 @@ import {
   ActiuniSucces,
   BaraLocuri,
   BifaAcord,
-  ButonReincearca,
   ButonReset,
   ButonTrimite,
   CutieLocuri,
   LinkContact,
+  PanouEsec,
   PanouStare,
-  TEXT_EROARE_MESAJ,
-  TEXT_EROARE_TITLU,
   TEXT_INCARCARE,
   TEXT_SUCCES_ASTEPTARE,
   textInchis,
@@ -163,9 +161,7 @@ export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSl
       )}
 
       {phase === 'error' && (
-        <PanouStare stare="esuat" compact titlu={TEXT_EROARE_TITLU} mesaj={TEXT_EROARE_MESAJ}>
-          <ButonReincearca onClick={() => reiaFormularul(reg)} />
-        </PanouStare>
+        <PanouEsec compact emailDublat={reg.emailDublat} onRevino={() => reiaFormularul(reg)} />
       )}
     </div>
   );

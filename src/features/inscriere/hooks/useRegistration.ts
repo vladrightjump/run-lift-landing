@@ -32,6 +32,9 @@ const MIN_LOADING_MS = 700;
 const SIM_LOADING_MS = 1800;
 const delay = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
+/** Refuzul care rămâne adevărat oricât ai retrimite aceleași date. */
+export const TEXT_EMAIL_DUBLAT = 'Există deja o înscriere cu acest email.';
+
 /**
  * Mesajul pentru un submit eșuat. Stă aici, nu inline în `catch`, fiindcă sunt
  * DOUĂ căi care pot pica din aceleași motive — înscrierea normală și comutarea
@@ -43,7 +46,7 @@ const mesajPentru = (err: unknown): string =>
   isTimeoutError(err)
     ? 'Serverul răspunde greu. Încearcă din nou.'
     : isDuplicateError(err)
-    ? 'Există deja o înscriere cu acest email.'
+    ? TEXT_EMAIL_DUBLAT
     : isTurnstileError(err)
     ? antiBotErrorMessage(err)
     : isBotRejectedError(err)
@@ -85,6 +88,8 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [confirmName, setConfirmName] = useState('atlet');
   const [submittedAsWaitlist, setSubmittedAsWaitlist] = useState(false);
   const [wlFull, setWlFull] = useState(false);
+  /** Eșecul de pe ecran e un email deja înscris, nu o trimitere care n-a ajuns. */
+  const [emailDublat, setEmailDublat] = useState(false);
   const [sessionSignups, setSessionSignups] = useState(0);
   const { ciorna, scris, contAreLoc, contEmail, pune, puneContul, urmeazaContul, goleste } = useCiorna();
 
@@ -241,6 +246,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     };
 
     const finishError = (msg: string) => {
+      setEmailDublat(msg === TEXT_EMAIL_DUBLAT);
       setPhase('error');
       submittingRef.current = false;
       showToast('error', msg);
@@ -357,6 +363,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     inAccount,
     confirmName,
     submittedAsWaitlist,
+    emailDublat,
     ciorna,
     scris,
     scrie,

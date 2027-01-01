@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } 
 import { useEffect } from 'react';
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
 import { useRegistration } from '../../src/features/inscriere/hooks/useRegistration';
+import { RegistrationSection } from '../../src/features/inscriere/components/RegistrationSection';
+import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
 import { EventConfigProvider } from '../../src/shared/lib/useEventConfig';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 import { porneste, reseteaza, caRol, type BazaTest } from './sql/db';
@@ -170,5 +172,72 @@ describe('ultimul loc, răspuns pierdut, trimis din nou', () => {
     expect.soft(moduri).toEqual(['waitlist']);
     expect.soft(showToast).toHaveBeenLastCalledWith('error', 'Există deja o înscriere cu acest email.');
     expect.soft(captura.reg?.phase).toBe('error');
+  });
+});
+
+/* ---------- Ce rămâne pe ecran, pe suprafețele adevărate ---------- */
+
+const DUBLAT = 'Există deja o înscriere cu acest email.';
+const FARA_LEGATURA = 'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
+
+const Ecran = ({ Suprafata, ocupate }: { Suprafata: typeof RegistrationSection | typeof RegistrationForm; ocupate: number }) => {
+  const stats = { count: ocupate, participants: [], waitlist: 0 };
+  const r = useRegistration({ stats, now: new Date('2026-09-01T10:00:00Z').getTime(), showToast });
+  return <Suprafata reg={r} stats={stats} />;
+};
+
+const camp = (eticheta: string) => screen.getByLabelText<HTMLInputElement>(eticheta);
+
+const completeazaSiTrimite = (buton: string) => {
+  fireEvent.change(camp('Nume *'), { target: { value: 'Popescu' } });
+  fireEvent.change(camp('Prenume *'), { target: { value: 'Ana' } });
+  fireEvent.change(camp('Telefon *'), { target: { value: '+37360123456' } });
+  fireEvent.change(camp('Email *'), { target: { value: 'ana@example.com' } });
+  fireEvent.change(document.querySelector('[data-camp="dataNasterii"]')!, { target: { value: '20.05.1994' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: /apt din punct de vedere medical/ }));
+  fireEvent.click(screen.getByRole('button', { name: buton }));
+};
+
+const panoulDeEsec = () => screen.findByText('Ceva n-a mers', undefined, { timeout: 5_000 });
+
+describe.each([
+  ['pagina', RegistrationSection],
+  ['fereastra', RegistrationForm],
+])('ce citește cine are deja loc, %s', (_nume, Suprafata) => {
+  it.each([
+    ['la înscriere', 5, 'Trimite înscrierea', 'registration'],
+    ['pe lista de așteptare', 1, 'Intră pe lista de așteptare', 'waitlist'],
+  ])('%s: adevărul rămâne pe ecran și emailul se poate corecta', async (_cand, locuri, buton, mod) => {
+    await reseteaza(db, { locuri });
+    await db.query(
+      `insert into runlift.registrations (nume, telefon, email, acord) values ('Ana Popescu', '060123456', 'ana@example.com', true)`
+    );
+    render(
+      <EventConfigProvider override={{ ...SNAPSHOT_CONFIG, slots: { ...SNAPSHOT_CONFIG.slots, total: locuri } }}>
+        <Ecran Suprafata={Suprafata} ocupate={1} />
+      </EventConfigProvider>
+    );
+
+    completeazaSiTrimite(buton);
+    await panoulDeEsec();
+
+    expect(moduri).toEqual([mod]);
+    expect.soft(screen.queryByText(DUBLAT)).not.toBeNull();
+    expect.soft(screen.queryByText(FARA_LEGATURA)).toBeNull();
+    expect.soft(screen.queryByRole('button', { name: 'Încearcă din nou' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Schimbă emailul' }));
+    expect(camp('Nume *').value).toBe('Popescu');
+    expect(camp('Email *').value).toBe('ana@example.com');
+
+    // O legătură căzută după aceea spune ce spunea și până acum.
+    fireEvent.change(camp('Email *'), { target: { value: 'alta@example.com' } });
+    pierdeRaspunsul = true;
+    fireEvent.click(screen.getByRole('button', { name: buton }));
+    await panoulDeEsec();
+
+    expect(screen.queryByText(FARA_LEGATURA)).not.toBeNull();
+    expect(screen.queryByText(DUBLAT)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeNull();
   });
 });
