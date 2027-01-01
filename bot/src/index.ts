@@ -22,11 +22,12 @@ import { memberMessages } from "./member-messages.js";
 import { trainingFeedback } from "./training-feedback.js";
 import { createFeedbackInviteWorker } from "./jobs/feedback-invites.js";
 import { GYM_TZ, localMinuteInstant, localWeekdayAndTime, shiftLocalDate, ymdInTz } from "./lib/tz.js";
-import { lastReadConfig, readBotConfig } from "./lib/config.js";
+import { readBotConfig } from "./lib/config.js";
+import { claimOutageAlert, claimSettingsAlert, lastReadConfig, missedMinutes, todaysSession } from "./lib/last-read.js";
 import { hhmm as hhmmOf } from "./lib/sessions.js";
-import { inactivityDue, isDue, localScheduleClaims, missedMinutes, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims, tooLate } from "./lib/schedule.js";
+import { inactivityDue, isDue, localScheduleClaims, reminderDue, schedulerEnabled, summaryDue, tenMinuteClaims, tooLate } from "./lib/schedule.js";
 import { alertAdmins } from "./lib/notify.js";
-import { autoReminder, todaysSession } from "./jobs/auto-reminder.js";
+import { autoReminder } from "./jobs/auto-reminder.js";
 import { getWebhookInfo } from "./lib/telegram.js";
 import { createAdminClient } from "./lib/supabase.js";
 import { createBotMonitor, monitorStatusRoute } from "./lib/monitor-status.js";
@@ -114,15 +115,6 @@ const remindedSessions = new Set<string>();
 let lastInactivityRun: string | null = null;
 let inactivityRetryAt = 0;
 let inactivityAlertedOn: string | null = null;
-let unreadSettingsAlerted = false;
-// The day the organizers heard that its training can't be read.
-let unreadTodayAlertedOn: string | null = null;
-// Whether they heard about the reads failing now: one outage over midnight is one alert.
-let unreadOutageAlerted = false;
-// How long the reads fail before they hear it: a lost request or a short break
-// passes by itself, and five minutes is still early for a reminder that goes two
-// hours before the training.
-const UNREAD_DAY_MINUTES = 5;
 
 // Whether a claimed fixed-time job still runs. A dropped one leaves a log line
 // and tells the organizers which job it was.
@@ -133,6 +125,10 @@ function stillInTime(operation: string, job: string, tickAt: number, trainingSta
   const reason = why === "late" ? "au trecut peste 10 minute de la ora lui" : "antrenamentul a început deja";
   void alertAdmins(`⚠️ Am sărit ${job} — ${reason}.`);
   return false;
+}
+// Sends an alert that is claimed once; one that did not go out is given back.
+function tellOnce(takeBack: (() => void) | null, text: string): void {
+  if (takeBack) void alertAdmins(text).then((given) => { if (!given) takeBack(); });
 }
 const checkWebhookOften = createFrequentWebhookCheck({
   expectedUrl: expectedWebhookUrl(),
@@ -194,11 +190,7 @@ if (schedulerEnabled()) cron.schedule(
       const claim = (action: string) => claimScheduledRun(tickDay, tickMinute, action);
       // With no settings read since the start, the jobs that depend on them wait,
       // and the organizers hear it once (any minute may be one of theirs).
-      if (!saved && !unreadSettingsAlerted) {
-        unreadSettingsAlerted = true;
-        void alertAdmins("⚠️ Nu pot citi setările botului de la pornire. Cât nu le citesc, sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă; un job dintre acestea al cărui minut trece între timp nu se mai trimite în ziua aceea. La fel așteaptă verificarea de inactivitate, alerta de liniște, urările de ziua de naștere, rezumatul lunar, reminderele pentru donații, mesajele private de antrenament, anunțul evenimentului și întrebările de feedback.")
-          .then((given) => { if (!given) unreadSettingsAlerted = false; });
-      }
+      tellOnce(claimSettingsAlert(), "⚠️ Nu pot citi setările botului de la pornire. Cât nu le citesc, sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă; un job dintre acestea al cărui minut trece între timp nu se mai trimite în ziua aceea. La fel așteaptă verificarea de inactivitate, alerta de liniște, urările de ziua de naștere, rezumatul lunar, reminderele pentru donații, mesajele private de antrenament, anunțul evenimentului și întrebările de feedback.");
 
       // Donation reminders and birthday posts require a known master-switch state.
       if (read.updatedAt !== null) {
@@ -245,18 +237,9 @@ if (schedulerEnabled()) cron.schedule(
         unreportedFailure("schedule.today_session", todayStarted, err);
         return { session: undefined, unread: true, unreadMinutes: 0 };
       });
-      if (!todayRead.unreadMinutes) unreadOutageAlerted = false;
-      if (
-        todayRead.unreadMinutes >= UNREAD_DAY_MINUTES &&
-        !unreadOutageAlerted &&
-        (saved?.autoReminderEnabled || saved?.summaryDays.length) &&
-        unreadTodayAlertedOn !== tickDay
-      ) {
-        unreadTodayAlertedOn = tickDay;
-        unreadOutageAlerted = true;
-        void alertAdmins("⚠️ Nu pot citi antrenamentul de azi de câteva minute. Cât nu-l citesc, reminderul automat și raportul de dimineață nu pot pleca; cele a căror oră trece între timp nu se mai trimit.")
-          .then((given) => { if (!given) { unreadTodayAlertedOn = null; unreadOutageAlerted = false; } });
-      }
+      const wanted = !!(saved?.autoReminderEnabled || saved?.summaryDays.length);
+      tellOnce(claimOutageAlert(tickDay, todayRead.unreadMinutes, wanted),
+        "⚠️ Nu pot citi antrenamentul de azi de câteva minute. Cât nu-l citesc, reminderul automat și raportul de dimineață nu pot pleca; cele a căror oră trece între timp nu se mai trimit.");
       const today = todayRead.session ?? null;
       // A reminder or summary that was due while the day could not be read is told
       // at the first good read.
