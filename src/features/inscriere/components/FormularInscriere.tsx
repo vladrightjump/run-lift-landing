@@ -1,38 +1,35 @@
-import type { ReactNode, Ref, RefObject } from 'react';
-import type { FieldName } from '../../../shared/lib/validation';
-import type { useRegistration } from '../hooks/useRegistration';
+import type { ReactNode, RefObject } from 'react';
+import type { Suprafata, useRegistration } from '../hooks/useRegistration';
+import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
 import { BirthDateField } from './BirthDateField';
 import { Field } from '../../../shared/ui/Field';
 import styles from './registrationStates.module.css';
 
 /**
  * Partea de formular pe care o au amândouă suprafețele de înscriere: capcana
- * anti-bot, câmpurile cu mesajele lor și ștergerea erorii când omul scrie.
+ * anti-bot și câmpurile cu mesajele lor, legate de ciorna comună.
  * Fiecare suprafață își așază singură câmpurile, în grila ei.
  */
 
 type Reg = ReturnType<typeof useRegistration>;
 
+/** `reg` văzut dintr-o suprafață: erorile apar doar dacă ea a trimis. */
+export const peSuprafata = (reg: Reg, din: Suprafata) =>
+  ({ ...reg, din, errors: reg.trimisDin && reg.trimisDin !== din ? {} : reg.errors });
+
 type PropsFormular = {
-  reg: Reg;
-  /** Al suprafeței, nu al hookului: pagina și fereastra au fiecare formularul ei. */
-  formRef: RefObject<HTMLFormElement | null>;
+  reg: ReturnType<typeof peSuprafata>;
   className: string;
   dataCss?: string;
   children: ReactNode;
 };
 
-export const FormularInscriere = ({ reg, formRef, className, dataCss, children }: PropsFormular) => {
-  const { handleSubmit, clearErrorFor, hpProps } = reg;
+export const FormularInscriere = ({ reg, className, dataCss, children }: PropsFormular) => {
+  const { handleSubmit, hpProps, din } = reg;
   return (
     <form
-      ref={formRef}
       noValidate
-      onSubmit={handleSubmit}
-      onInput={(e) => {
-        const name = (e.target as HTMLElement).getAttribute('name') as FieldName | null;
-        if (name && name !== 'acord') clearErrorFor(name);
-      }}
+      onSubmit={(e) => handleSubmit(e, din)}
       className={`${styles.formular} ${className}`} data-css={dataCss}
     >
       {/* Capcană anti-bot: invizibilă pentru oameni, tentantă pentru scripturile
@@ -79,16 +76,20 @@ type PropsCamp = {
   nume: keyof typeof CAMPURI;
   /** Tastatura de pe telefon; formularul de sine stătător o cere, secțiunea nu. */
   inputMode?: 'tel' | 'email';
-  campRef?: Ref<HTMLInputElement>;
+  campRef?: RefObject<HTMLInputElement | null>;
 };
 
 export const CampInscriere = ({ reg, nume, inputMode, campRef }: PropsCamp) => {
   const { mesaj, ...camp } = CAMPURI[nume];
+  const valoare = reg.ciorna[nume] ?? '';
+  const ref = useCampNecontrolat('value', valoare, reg.scris[nume] !== undefined, campRef);
   return (
     <Field
       {...camp}
-      ref={campRef}
+      ref={ref}
       name={nume}
+      defaultValue={valoare}
+      onChange={(e) => reg.scrie(nume, e.target.value)}
       inputMode={inputMode}
       inputCss="e3-input"
       error={reg.errors[nume] ? mesaj : undefined}
@@ -98,13 +99,8 @@ export const CampInscriere = ({ reg, nume, inputMode, campRef }: PropsCamp) => {
 
 export const CampDataNasterii = ({ reg, hint }: { reg: Reg; hint?: string }) => (
   <BirthDateField
-    value={reg.birthISO}
-    onChange={(iso) => {
-      // Câmpul dă ISO; `useRegistration` ține {d,m,y}.
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-      reg.setBirth(m ? { d: String(Number(m[3])), m: String(Number(m[2])), y: m[1] } : { d: '', m: '', y: '' });
-      reg.clearErrorFor('dataNasterii');
-    }}
+    value={reg.ciorna.dataNasterii ?? ''}
+    onChange={(text) => reg.scrie('dataNasterii', text)}
     error={!!reg.errors.dataNasterii}
     errMsg={reg.dateErrMsg}
     hint={hint}
