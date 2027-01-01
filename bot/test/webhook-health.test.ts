@@ -48,6 +48,102 @@ test("a second problem the same day does not alert again", async () => {
   assert.equal(alerts.length, 1);
 });
 
+const DOWN: WebhookInfo = { url: "https://old.example/telegram/webhook", pending_update_count: 0 };
+const FINE: WebhookInfo = { url: URL, pending_update_count: 0 };
+const FAILED = undefined;
+
+// One check every 10 minutes from `start`; returns the numbers (from 1) of the checks that alerted.
+async function alertingChecks(infos: (WebhookInfo | undefined)[], start = NOW): Promise<number[]> {
+  const alerts: string[] = [];
+  let info: WebhookInfo | undefined;
+  const alerted: number[] = [];
+  const check = createFrequentWebhookCheck({
+    expectedUrl: URL,
+    read: async () => (info ? { ok: true, result: info } : { ok: false }),
+    alert: async (text) => { alerts.push(text); },
+  });
+  for (const [i, next] of infos.entries()) {
+    info = next;
+    const before = alerts.length;
+    await check(start + i * 10 * 60_000);
+    if (alerts.length > before) alerted.push(i + 1);
+  }
+  return alerted;
+}
+
+test("after three clean checks in a row the next problem alerts again the same day", async () => {
+  assert.deepEqual(await alertingChecks([DOWN, FINE, FINE, FINE, DOWN]), [1, 5]);
+});
+
+test("each recovery of three clean checks arms the alert again", async () => {
+  assert.deepEqual(await alertingChecks([DOWN, FINE, FINE, FINE, DOWN, FINE, FINE, FINE, DOWN]), [1, 5, 9]);
+});
+
+test("a delivery error that returns after three clean checks alerts again", async () => {
+  const erroredAt = (check: number): WebhookInfo => ({
+    url: URL, pending_update_count: 4, last_error_message: "Bad Gateway",
+    last_error_date: (NOW + (check - 1) * 10 * 60_000 - 60_000) / 1000,
+  });
+  assert.deepEqual(await alertingChecks([erroredAt(1), FINE, FINE, FINE, erroredAt(5)]), [1, 5]);
+});
+
+test("a problem that returns before three clean checks in a row does not alert again", async () => {
+  assert.deepEqual(await alertingChecks([DOWN, FINE, FINE, DOWN, FINE, FINE, DOWN]), [1]);
+});
+
+test("one lasting outage alerts once per local day", async () => {
+  const beforeMidnight = Date.parse("2026-12-21T23:40:00+02:00");
+  assert.deepEqual(await alertingChecks([DOWN, DOWN, DOWN, DOWN, DOWN], beforeMidnight), [1, 3]);
+});
+
+test("a failed read does not count as a clean check", async () => {
+  assert.deepEqual(await alertingChecks([DOWN, FINE, FINE, FAILED, DOWN]), [1]);
+});
+
+test("a failed read does not count as a problem or break the clean checks in a row", async () => {
+  assert.deepEqual(await alertingChecks([DOWN, FINE, FAILED, FINE, FINE, DOWN]), [1, 6]);
+  assert.deepEqual(await alertingChecks([FAILED, FAILED]), []);
+});
+
+// Updates still wait, but the last delivery error is over 15 minutes old.
+const STALE: WebhookInfo = {
+  url: URL, pending_update_count: 3, last_error_date: minutesAgo(60), last_error_message: "Bad Gateway",
+};
+
+test("one outage with a retry every 60 minutes and updates waiting alerts once that day", async () => {
+  // 6 hours of checks; the error date moves only when Telegram retries.
+  const checks = Array.from({ length: 36 }, (_, i): WebhookInfo => ({
+    ...STALE, last_error_date: (NOW + Math.floor(i / 6) * 60 * 60_000 - 60_000) / 1000,
+  }));
+  assert.deepEqual(await alertingChecks(checks), [1]);
+});
+
+test("an old error with updates waiting counts neither as clean nor as a problem", async () => {
+  assert.deepEqual(await alertingChecks([DOWN, FINE, FINE, STALE, DOWN]), [1]);
+  assert.deepEqual(await alertingChecks([DOWN, FINE, STALE, FINE, FINE, DOWN]), [1, 6]);
+});
+
+test("an old error with nothing waiting counts as clean", async () => {
+  const recovered: WebhookInfo = { ...STALE, pending_update_count: 0 };
+  assert.deepEqual(await alertingChecks([DOWN, recovered, recovered, recovered, DOWN]), [1, 5]);
+});
+
+// Checks at the given seconds after NOW; returns how many alerted.
+async function alertsAt(...checks: [number, WebhookInfo][]): Promise<number> {
+  const { alerts, check } = harness(...checks.map(([, info]) => info));
+  for (const [seconds] of checks) await check(NOW + seconds * 1000);
+  return alerts.length;
+}
+
+test("two clean checks inside the same 10 minutes count once", async () => {
+  // A slow tick lands 5 seconds after the one at minute 20.
+  assert.equal(await alertsAt([0, DOWN], [600, FINE], [1200, FINE], [1205, FINE], [1800, DOWN]), 1);
+});
+
+test("clean checks a little under 10 minutes apart still count one each", async () => {
+  assert.equal(await alertsAt([0, DOWN], [640, FINE], [1202, FINE], [1800, FINE], [2400, DOWN]), 2);
+});
+
 const READ_FAILED = "⚠️ Verificare webhook: nu am putut citi starea de la Telegram.";
 const DAY = 24 * 60;
 // The weekly check reads the real clock, so error ages count back from now.

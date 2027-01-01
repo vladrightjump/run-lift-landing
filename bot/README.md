@@ -294,7 +294,8 @@ apare în câmpul `ref` al liniei `"bot_operation_failed"`, lângă `operation` 
 `error_code`.
 
 **Alertele de livrare.** Botul anunță organizatorii în privat, cel mult o dată pe zi
-pentru fiecare tip:
+pentru fiecare tip. Excepție: verificarea webhook-ului la 10 minute anunță din nou în aceeași zi
+dacă o problemă reapare după trei verificări la rând fără probleme.
 
 | Alertă | Ce verifici |
 | --- | --- |

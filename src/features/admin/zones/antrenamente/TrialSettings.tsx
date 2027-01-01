@@ -32,7 +32,7 @@ export function TrialSettings({ onDirty }: { onDirty?: (dirty: boolean) => void 
   const incomplete = TEXT_FIELDS.some(([key]) => !form[key]?.trim()) || !link || !form.organizer_telegram_id || !Number.isInteger(form.duration_minutes) || form.duration_minutes < 15 || form.duration_minutes > 480;
   const invalidMessages = Object.values(form.message_texts ?? {}).some(text => !text.trim() || text.length > 1500);
   const verified = !!date.config.permissions_verified_at && now - Date.parse(date.config.permissions_verified_at) < 24 * 3600_000;
-  return <section className={`${adminStyles['admin-config-grup']}` + ' ' + styles['admin-probe-settings']} data-css="admin-config-grup admin-probe-settings" aria-labelledby="trial-settings-title">
+  return <section className={`${adminStyles['admin-config-grup']} ${styles['admin-probe-settings']}`} data-css="admin-config-grup admin-probe-settings" aria-labelledby="trial-settings-title">
     <h3 id="trial-settings-title">Antrenamente de probă</h3>
     <p className={adminStyles['admin-config-hint']} data-css="admin-config-hint">Persoana alege din programul botului. După probă confirmi prezența, apoi botul cere acordul pentru continuare și trimite invitația în grup.</p>
     <form className={adminStyles['admin-config-form']} data-css="admin-config-form" onSubmit={e => { e.preventDefault(); const sent = draft; void act(t => saveTrialConfig(t, form), 'Setările probei sunt salvate.').then(ok => { if (ok) setDraft(d => d === sent ? null : d); }); }}>

@@ -18,7 +18,7 @@ import '../shared/styles/controale.css';
 // ca URL-ul greșit să nu rămână în istoric și butonul „înapoi" să nu-l aducă
 // îndărăt. Un `<script>` inline în index.html ar fi mutat mai devreme, dar CSP-ul
 // e `script-src 'self'`, deci n-ar rula.
-const canonic = redirectCanonic({ env: __VERCEL_ENV__, href: window.location.href });
+const canonic = redirectCanonic({ env: BUILD_VERCEL_ENV, href: window.location.href });
 if (canonic) window.location.replace(canonic);
 
 // Prinde violările CSP, erorile globale și promisiunile respinse — indiferent de
@@ -28,7 +28,7 @@ installGlobalMonitoring();
 // Numărătoarea de trafic. Tăcută peste tot în afară de producție — `env` vine
 // de la build, ca la `redirectCanonic` de mai sus. Scriptul se încarcă de pe
 // același origin, deci CSP-ul (`script-src 'self'`) nu are nevoie de nimic nou.
-pornesteAnalitice(__VERCEL_ENV__);
+pornesteAnalitice(BUILD_VERCEL_ENV);
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('Root element #root not found');
