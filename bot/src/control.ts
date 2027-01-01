@@ -188,7 +188,7 @@ async function confirm(ctx: Ctx, token: string, answer: (t?: string) => Promise<
   const r = await execute(d, ctx.deps.ports, { source: "telegram", organizer: ctx.organizer, asked })
     .finally(() => running.delete(token));
   const text = r.ok
-    ? `✅ Gata. ${d.done}`
+    ? `✅ Gata. ${d.done}${r.announced ? " Grupul a fost anunțat." : ""}`
     : `⚠️ S-a făcut doar o parte.\n${r.failures.join("\n")}`;
   await show(ctx, text, [[btn("Cardul", `c:card:${d.date}`)]]);
 }

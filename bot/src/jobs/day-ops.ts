@@ -12,14 +12,18 @@ import { DEFAULT_CONFIG, getBotConfig } from "../lib/config.js";
 import { localWeekdayAndTime, todayInTz } from "../lib/tz.js";
 import { pollKeyboard, renderPoll, wordingFromCopy } from "../lib/poll-text.js";
 import {
+  noticeEffects,
   queuedNotice,
   type AuditAction,
   type Decision,
   type Effect,
   type People,
 } from "../lib/day-actions.js";
-import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
-import { sendPoll, settlePoll, UNCONFIRMED } from "./send-poll.js";
+import { hhmm, sessionOn, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
+import {
+  forgetUnlisted, pollPending, sendPoll, sendSettled, sendUnderWay, UNCONFIRMED, unlistedDays, unlistedPoll,
+} from "./send-poll.js";
+import { alertAdmins } from "../lib/notify.js";
 import { botFailure, failureRef } from "../lib/log.js";
 import {
   copiesToRestore, copyRestored, copyStruck, nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, pollReplaced, redrawRead, shownDay,
@@ -110,12 +114,90 @@ const forOrganizer = (f: StepFailure) =>
 const forJournal = (fs: StepFailure[]) =>
   fs.map((f) => `${f.step}: ${f.detail ?? "eroare"} (cod ${f.ref})`).join("; ");
 
+// ── A poll the database has no id for ───────────────────────────────────────
+
+// Days a confirmed action is on: the tick leaves them to it, with its reason.
+const held = new Set<string>();
+
+// What the group was told, or null when there was nothing to say.
+type Told = { cancelled: boolean; failures: StepFailure[] } | null;
+
+// Tells the group what became of such a day, once for each change: after the
+// send under way, and only for what the group has not read. Both doors use it:
+// a confirmed action of an organizer, and the tick for a change made in /admin.
+async function tellUnlisted(date: string, reason: string | null, ports: Ports): Promise<Told> {
+  await sendSettled(date);
+  const saved = unlistedPoll(date)?.savedCancelled;
+  if (!unlistedPoll(date)) return null;
+  const { snapshot, people } = await ports.state(date);
+  const poll = unlistedPoll(date);
+  // The id saved during the read: the next tick reads a day that is not older.
+  if (!poll || poll.savedCancelled !== saved) return null;
+  const t = sessionOn(snapshot, date);
+  const cancelled = t?.status === "cancelled";
+  // Gone, or another row; a saved poll the admin's SQL answers for; or a day
+  // changed again after the id was saved, which queued its own notice.
+  if (!t?.row || t.row.id !== poll.sessionId || (saved === undefined ? t.pollSent : saved !== cancelled)) {
+    forgetUnlisted(date);
+    return null;
+  }
+  if (cancelled === poll.toldCancelled) return null;
+  poll.toldCancelled = cancelled; // before sending: never twice
+  if (saved !== undefined) forgetUnlisted(date);
+  const effects = noticeEffects(cancelled ? "cancel" : "reactivate", { ...t, pollSent: true }, people, reason, poll.confirmed);
+  return { cancelled, failures: await runEffects(effects, ports) };
+}
+
+// What /admin changed on such a day. A failed read is tried at the next tick; a
+// notice that fails is not sent again, and the organizers hear it.
+export async function tellUnlistedDays(ports: Ports = realPorts()): Promise<void> {
+  for (const date of unlistedDays()) {
+    if (held.has(date) || sendUnderWay(date)) continue;
+    const started = performance.now();
+    try {
+      const told = await tellUnlisted(date, null, ports);
+      if (!told) continue;
+      const action: AuditAction = told.cancelled ? "cancel_session" : "reactivate_session";
+      const failed = told.failures.length > 0;
+      if (failed) await alertAdmins(`⚠️ Acțiune eșuată: ${action} (cod ${told.failures[0].ref}). Detaliul e în admin.`);
+      await ports.audit({
+        action,
+        status: failed ? "failed" : "done",
+        result: failed ? forJournal(told.failures) : "anunțat",
+        payload: { sursa: "admin", data: date },
+      });
+    } catch (err) {
+      botFailure("day_ops.tell_unlisted", "supabase", started, err, "failed", { sessionDate: date });
+    }
+  }
+}
+
 export async function execute(
   d: Extract<Decision, { ok: true }>,
   ports: Ports,
   origin: Origin,
-): Promise<{ ok: boolean; failures: string[] }> {
-  const failures = await runEffects(d.effects, ports, origin.asked);
+): Promise<{ ok: boolean; failures: string[]; announced?: boolean }> {
+  const { action, date } = d.audit;
+  // With no saved poll `decide` has no notice to give; the bot may know better.
+  const unsaved = (action === "cancel_session" || action === "reactivate_session") && !d.effects.some((e) => e.kind === "send");
+  if (unsaved) held.add(date);
+  let failures: StepFailure[];
+  let announced = false;
+  try {
+    failures = await runEffects(d.effects, ports, origin.asked);
+    if (unsaved && !failures.length) {
+      const started = performance.now();
+      // The day is written: a read that fails here leaves the notice to the tick.
+      const told = await tellUnlisted(date, d.audit.detail.motiv ?? null, ports).catch((err) => {
+        botFailure("day_ops.tell_unlisted", "supabase", started, err, "failed", { sessionDate: date });
+        return null;
+      });
+      failures = told?.failures ?? [];
+      announced = !!told && !failures.some((f) => f.step === STEP_NAMES.send);
+    }
+  } finally {
+    if (unsaved) held.delete(date);
+  }
   const auditStarted = performance.now();
   try {
     await ports.audit({
@@ -133,7 +215,7 @@ export async function execute(
     // The journal never decides whether the action happened (KTD3).
     botFailure("day_ops.audit", "supabase", auditStarted, err);
   }
-  return { ok: failures.length === 0, failures: failures.map(forOrganizer) };
+  return { ok: failures.length === 0, failures: failures.map(forOrganizer), ...(announced ? { announced } : {}) };
 }
 
 // A `cancel_session` / `reactivate_session` row queued by /admin.
@@ -146,16 +228,9 @@ export async function runQueuedNotice(
   const reason = typeof row.payload?.motiv === "string" ? row.payload.motiv : null;
   const kind = row.action === "cancel_session" ? "cancel" : "reactivate";
   let state: Awaited<ReturnType<Ports["state"]>>;
-  let inGroup: ((sessionId?: string) => boolean) | undefined;
-  const dayRow = () => state.snapshot.sessions.find((s) => s.session_date === date);
   const started = performance.now();
   try {
     state = await ports.state(date);
-    // No saved poll: one may be on its way, or in the group without its id.
-    if (!dayRow()?.poll_message_id) {
-      inGroup = await settlePoll(date);
-      state = await ports.state(date);
-    }
   } catch (err) {
     // Not "depășită": the row is marked failed and the admins are told.
     const ref = failureRef("day_ops.state", "supabase", started, err, { sessionDate: date });
@@ -163,8 +238,7 @@ export async function runQueuedNotice(
     oweRedraw(date);
     return { ok: false, result: `citirea stării a eșuat (cod ${ref})` };
   }
-  const unsaved = kind === "cancel" && !!inGroup?.(dayRow()?.id);
-  const q = queuedNotice(kind, state.snapshot, state.people, date, reason, unsaved);
+  const q = queuedNotice(kind, state.snapshot, state.people, date, reason);
   const failures = await runEffects(q.effects, ports);
   return failures.length ? { ok: false, result: forJournal(failures) } : { ok: true, result: q.result };
 }
@@ -285,6 +359,7 @@ async function loadState(
   };
 
   const target = targetSession(snapshot, date);
+  if (target?.row && !target.row.poll_message_id && pollPending(target.date)) target.row.poll_pending = true;
   const people: People = { yes: [], no: [], silent: [] };
   if (!target) return { snapshot, people };
 

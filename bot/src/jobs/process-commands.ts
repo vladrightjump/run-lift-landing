@@ -104,8 +104,8 @@ async function readQueue(supabase: SupabaseClient): Promise<{ rows: ActionRow[];
 const alertFailed = (action: string, ref: string) =>
   alertAdmins(`⚠️ Acțiune eșuată: ${action} (cod ${ref}). Detaliul e în admin.`);
 
-// The tick waits this long for a queued poll, or a notice waiting on one.
-const WAIT_MS = 10_000;
+// The tick waits this long for a queued poll.
+const POLL_WAIT_MS = 10_000;
 
 type Outcome = { ok: boolean; result: string };
 
@@ -185,8 +185,6 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
   let result = "";
   let ref: string | null = null;
   const started = performance.now();
-  // A command that may outlast the tick's wait.
-  let slow: Promise<Outcome> | null = null;
 
   if (cmd.action === "kick_member" && cmd.telegram_user_id) {
     try {
@@ -268,28 +266,27 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     if (day < todayInTz()) {
       result = `sondajul cerut era pentru ${fmtDate(day)}, zi care a trecut; n-a plecat`;
     } else {
-      slow = queuedPoll(cmd, day);
+      // A send still under way is not a failure: the row stays open until its
+      // outcome is known, so the admin does not offer to send that poll again.
+      const sending = queuedPoll(cmd, day);
+      const heard = await withinDeadline(POLL_WAIT_MS, () => sending).catch((error) => {
+        if (error?.name !== "TimeoutError") throw error;
+        return null;
+      });
+      if (!heard) {
+        void sending
+          .then((late) => finishCommand(supabase, cmd, claimed, late.ok, late.result, null, started))
+          .catch((error) => botFailure("commands.finish_late", "bot", started, error));
+        return;
+      }
+      ({ ok, result } = heard);
     }
   } else if (cmd.action === "cancel_session" || cmd.action === "reactivate_session") {
-    slow = runQueuedNotice(cmd, realPorts());
+    const r = await runQueuedNotice(cmd, realPorts());
+    ok = r.ok;
+    result = r.result;
   } else {
     result = "unsupported or missing data";
-  }
-  if (slow) {
-    // A send still under way is not a failure: the row stays open until its
-    // outcome is known, so the admin does not offer to send that poll again.
-    const work = slow;
-    const heard = await withinDeadline(WAIT_MS, () => work).catch((error) => {
-      if (error?.name !== "TimeoutError") throw error;
-      return null;
-    });
-    if (!heard) {
-      void work
-        .then((late) => finishCommand(supabase, cmd, claimed, late.ok, late.result, null, started))
-        .catch((error) => botFailure("commands.finish_late", "bot", started, error));
-      return;
-    }
-    ({ ok, result } = heard);
   }
   await finishCommand(supabase, cmd, claimed, ok, result, ref, started);
 }

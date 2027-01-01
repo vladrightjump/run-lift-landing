@@ -2,12 +2,13 @@
 // redraws those polls, those that show another state, hour or place than their
 // day has now, and those whose edit or reads failed (lib/poll-drawn.ts). The mark
 // is cleared first, so an answer that lands during the redraw marks it again; a
-// failed redraw puts the mark back.
+// failed redraw puts the mark back. The same tick tells the group about a day
+// changed in /admin while its poll had no saved id (jobs/day-ops.ts).
 import { botFailure } from '../lib/log.js';
 import { createAdminClient } from '../lib/supabase.js';
 import { todayInTz } from '../lib/tz.js';
 import { copiesToRestore, pollDue, redrawOwed, shownDay } from '../lib/poll-drawn.js';
-import { realPorts } from './day-ops.js';
+import { realPorts, tellUnlistedDays } from './day-ops.js';
 import { saveUnsavedPolls } from './send-poll.js';
 
 export interface StalePollPorts {
@@ -40,6 +41,7 @@ const stalePollPorts = (): StalePollPorts => {
   return {
     async stale() {
       await saveUnsavedPolls();
+      await tellUnlistedDays();
       const { data, error } = await db.from('training_sessions')
         .select('session_date, status, starts_at, location, poll_message_id, poll_stale')
         .gte('session_date', todayInTz());

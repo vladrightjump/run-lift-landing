@@ -111,9 +111,15 @@ următor.
 
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul
-anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea. Cât primul sondaj al zilei e
-pe drum, comanda așteaptă ce se alege de el (ticul, tot numai 10 secunde). O anulare se anunță și
-când sondajul e în grup fără id salvat sau când cel așteptat a rămas neconfirmat. O anulare și o
+anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea. Adminul pune comanda în
+coadă numai pentru un sondaj cu id salvat, așa că, atât cât un sondaj e pe drum, e în grup fără id
+sau a rămas neconfirmat, botul se uită la zi la fiecare tic și anunță singur anularea, apoi și
+reactivarea dacă a anunțat anularea, câte o dată (`jobs/day-ops.ts`); `/anuleaza` și `/reactiveaza`
+trec prin aceeași cale. Pentru un sondaj neconfirmat, reactivarea spune ziua, ora și locul, fără să
+trimită la un mesaj. Un anunț care nu pleacă nu se repetă: rămâne eșuat în jurnal și organizatorii
+află. Un motiv scris în admin nu ajunge în anunțul dat așa.
+
+O anulare și o
 reactivare făcute înainte ca botul să le preia nu lasă nimic în coadă; dacă un vot dintre ele a
 redesenat sondajul, ticul următor îl readuce la starea zilei (`jobs/stale-polls.ts`, ținut minte
 numai cât rulează procesul).
