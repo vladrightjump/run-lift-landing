@@ -149,22 +149,33 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     }
   } else if (cmd.action === "send_reminder") {
     // Gentle group nudge listing active members who haven't voted yet on
-    // tomorrow's session.
-    const { data: sess } = await supabase
+    // tomorrow's session. A failure keeps its reason in the row, where the
+    // admin reads it.
+    const unread = (error: unknown) => {
+      ref = failureRef("commands.send_reminder_read", "supabase", started, error);
+      return `citirea bazei a eșuat (cod ${ref}); reminderul n-a plecat`;
+    };
+    const { data: sess, error: sessError } = await supabase
       .from("training_sessions")
-      .select("id")
+      .select("id, status")
       .eq("session_date", tomorrowInTz())
       .maybeSingle();
-    if (!sess) {
+    if (sessError) {
+      result = unread(sessError);
+    } else if (!sess) {
       result = "no session for tomorrow";
+    } else if (sess.status === "cancelled") {
+      result = "antrenamentul de mâine e anulat; reminderul n-a plecat";
     } else {
-      const [{ data: att }, { data: act }] = await Promise.all([
+      const [{ data: att, error: attError }, { data: act, error: actError }] = await Promise.all([
         supabase.from("attendance").select("member_id").eq("session_id", sess.id),
         supabase.from("telegram_training_members").select("id, full_name").eq("status", "active"),
       ]);
       const voted = new Set((att ?? []).map((a) => a.member_id));
       const missing = (act ?? []).filter((m) => !voted.has(m.id));
-      if (missing.length === 0) {
+      if (attError || actError) {
+        result = unread(attError ?? actError);
+      } else if (missing.length === 0) {
         result = "everyone voted";
         ok = true;
       } else {

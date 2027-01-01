@@ -10,7 +10,7 @@ export interface InlineKeyboardButton {
 
 export type InlineKeyboard = InlineKeyboardButton[][];
 
-interface TelegramResponse<T = unknown> {
+export interface TelegramResponse<T = unknown> {
   ok: boolean;
   result?: T;
   description?: string;

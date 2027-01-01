@@ -21,6 +21,7 @@ import {
 import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
 import { sendPoll } from "./send-poll.js";
 import { botFailure, failureRef } from "../lib/log.js";
+import { nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, redrawRead } from "../lib/poll-drawn.js";
 
 type WriteEffect = Extract<Effect, { kind: "write" }>;
 
@@ -147,6 +148,8 @@ export async function runQueuedNotice(
   } catch (err) {
     // Not "depășită": the row is marked failed and the admins are told.
     const ref = failureRef("day_ops.state", "supabase", started, err, { sessionDate: date });
+    // The day is already written: a later tick shows it on the poll.
+    oweRedraw(date);
     return { ok: false, result: `citirea stării a eșuat (cod ${ref})` };
   }
   const q = queuedNotice(kind, state.snapshot, state.people, date, reason);
@@ -182,13 +185,15 @@ const nameOf = (a: AttRow) => a.member?.full_name ?? "necunoscut";
 
 // The poll of a session, as it should look now (KTD9, KTD10): its own time and
 // place, the wording it went out with, its votes, and ANULAT when cancelled.
+// `read` is the edit's number (lib/poll-drawn.ts), taken before `session` was read.
 export async function renderSessionPoll(
   supabase: Supabase,
   session: SessionRow,
+  read: number,
   signal?: AbortSignal,
-): Promise<ReturnType<typeof renderPoll>> {
+): Promise<ReturnType<typeof renderPoll> & { read: number }> {
   const att = await attendanceOf(supabase, session.id, signal);
-  return renderPoll({
+  const view = renderPoll({
     sessionId: session.id,
     date: session.session_date,
     time: hhmm(session.starts_at),
@@ -198,6 +203,30 @@ export async function renderSessionPoll(
     no: att.filter((a) => a.response === "no").map(nameOf),
     cancelled: session.status === "cancelled",
   });
+  return { ...view, read };
+}
+
+// Edits a group poll and remembers what Telegram answered (lib/poll-drawn.ts).
+export async function editGroupPoll(
+  chatId: number | string,
+  messageId: number,
+  view: Awaited<ReturnType<typeof renderSessionPoll>>,
+  signal?: AbortSignal,
+) {
+  const edit = view.read;
+  let reply: Awaited<ReturnType<typeof editMessageText>>;
+  try {
+    reply = await editMessageText(chatId, messageId, view.text, {
+      parse_mode: "HTML",
+      reply_markup: { inline_keyboard: withTrainingLink(view.keyboard) },
+    }, signal);
+  } catch (error) {
+    pollNotAccepted(messageId, edit);
+    throw error;
+  }
+  if (reply.ok || isUnchangedEdit(reply)) pollAccepted(messageId, edit, view.keyboard.length === 0);
+  else pollNotAccepted(messageId, edit, reply);
+  return reply;
 }
 
 async function loadState(
@@ -280,19 +309,27 @@ export function realPorts(): Ports {
 
     async redrawPoll(date) {
       if (!group) return "lipsește TELEGRAM_GROUP_CHAT_ID";
+      const read = nextPollEdit();
       const { data, error } = await supabase
         .from("training_sessions")
         .select(SESSION_COLUMNS)
         .eq("session_date", date)
         .maybeSingle();
-      if (error) return error.message;
+      if (error) {
+        oweRedraw(date, read);
+        return error.message;
+      }
       const s = data as SessionRow | null;
-      if (!s?.poll_message_id) return null; // no poll in the group: nothing to redraw
-      const { text, keyboard } = await renderSessionPoll(supabase, s);
-      const r = await editMessageText(group, s.poll_message_id, text, {
-        parse_mode: "HTML",
-        reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
+      if (!s?.poll_message_id) {
+        redrawRead(date, read);
+        return null; // no poll in the group: nothing to redraw
+      }
+      const view = await renderSessionPoll(supabase, s, read).catch((err) => {
+        oweRedraw(date, read);
+        throw err;
       });
+      redrawRead(date, read); // from here the edit is remembered by its message
+      const r = await editGroupPoll(group, s.poll_message_id, view);
       if (r.ok || isUnchangedEdit(r)) return null;
       return r.description ?? "editarea a eșuat";
     },

@@ -59,6 +59,25 @@ export function localScheduleClaims() {
   };
 }
 
+// For one job: the minutes of a day at which the tick could not read the training
+// and knew of nothing to run. The next good read tells whether the job was due at
+// one of them, and that minute is answered once.
+export function missedMinutes() {
+  let unseen = { day: "", minutes: new Set<string>() };
+  return (day: string, hhmm: string, unread: boolean, due: (minute: string) => boolean): string | null => {
+    if (day < unseen.day) return null; // a late tick of the day before
+    if (day > unseen.day) unseen = { day, minutes: new Set() };
+    if (unread) {
+      if (!due(hhmm)) unseen.minutes.add(hhmm);
+      return null;
+    }
+    const missed = [...unseen.minutes].find((minute) => minute !== hhmm && due(minute));
+    // Answered for all of them: a training moved later on is not this read's fault.
+    unseen.minutes.clear();
+    return missed ?? null;
+  };
+}
+
 // The two 10-minute checks run once in each 10 minutes of the clock, on the
 // first tick of that slot to reach them, by the time the tick started: a slow or
 // overlapping tick neither skips nor doubles them. The slot the process started
