@@ -8,7 +8,7 @@ import type { useRegistration } from '../hooks/useRegistration';
 import { useCountUp } from '../../../shared/lib/useCountUp';
 import { LinkPolitica } from '../../confidentialitate';
 import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
-import { CampDataNasterii, CampInscriere, FormularInscriere, peSuprafata, reiaFormularul } from './FormularInscriere';
+import { CampDataNasterii, CampInscriere, FormularInscriere, peSuprafata, useRevenireLaFormular } from './FormularInscriere';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import {
   ActiuniSucces,
@@ -46,6 +46,7 @@ export const RegistrationSection = ({ reg: comun, stats, num = '03' }: Props) =>
   // Contorul urcă spre valoarea reală în loc să sară de la „–". `null` cât
   // timp statisticile n-au sosit, ca marcajul de gol să rămână.
   const remainingShown = useCountUp(stats ? slots.remaining : null);
+  const { campEmail, reiaFormularul } = useRevenireLaFormular(reg);
 
   return (
     <section id="inscriere" className={shared1['e3-sec'] + ' ' + styles['e3-reg']} data-css={"e3-sec e3-reg"}>
@@ -129,7 +130,7 @@ export const RegistrationSection = ({ reg: comun, stats, num = '03' }: Props) =>
                   <CampInscriere reg={reg} nume="telefon" />
                 </div>
                 <div className={styles['e3-reg-stack']} data-css={"e3-reg-stack"}>
-                  <CampInscriere reg={reg} nume="email" />
+                  <CampInscriere reg={reg} nume="email" campRef={campEmail} />
                   <CampDataNasterii reg={reg} />
                 </div>
                 <p className={styles['e3-reg-note']} data-css={"e3-reg-note"}>
@@ -169,7 +170,7 @@ export const RegistrationSection = ({ reg: comun, stats, num = '03' }: Props) =>
             )}
 
             {phase === 'error' && (
-              <PanouEsec emailDublat={reg.emailDublat} onRevino={() => reiaFormularul(reg)} className={styles.actiune} />
+              <PanouEsec refuzEmail={reg.refuzEmail} onRevino={reiaFormularul} className={styles.actiune} />
             )}
           </div>
         </div>

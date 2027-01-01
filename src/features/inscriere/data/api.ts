@@ -221,6 +221,13 @@ export const isDuplicateError = (err: unknown): boolean =>
   err instanceof SubmitHttpError && err.status === 409;
 
 /**
+ * 409-ul venit de la unicitatea listei de așteptare: emailul e pe ea. Cine are loc
+ * primește alt 409 (`duplicate_email` sau indexul lui `registrations`).
+ */
+export const isAlreadyOnWaitlistError = (err: unknown): boolean =>
+  err instanceof SubmitHttpError && err.status === 409 && err.message.includes('event_waitlist_email_editie_key');
+
+/**
  * `submit-form` a respins submit-ul ca fiind automat: token Turnstile invalid
  * (403), honeypot completat sau submit prea rapid (400 `bot`/`too_fast`).
  * Merită un mesaj propriu — „mai încearcă o dată" e inutil aici.

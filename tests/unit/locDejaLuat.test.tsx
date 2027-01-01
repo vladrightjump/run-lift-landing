@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { useEffect } from 'react';
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
 import { useRegistration } from '../../src/features/inscriere/hooks/useRegistration';
@@ -180,11 +181,26 @@ describe('ultimul loc, răspuns pierdut, trimis din nou', () => {
 const DUBLAT = 'Există deja o înscriere cu acest email.';
 const FARA_LEGATURA = 'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
 
-const Ecran = ({ Suprafata, ocupate }: { Suprafata: typeof RegistrationSection | typeof RegistrationForm; ocupate: number }) => {
+type Suprafata = typeof RegistrationSection | typeof RegistrationForm;
+
+const Ecran = ({ Suprafata, ocupate }: { Suprafata: Suprafata; ocupate: number }) => {
   const stats = { count: ocupate, participants: [], waitlist: 0 };
   const r = useRegistration({ stats, now: new Date('2026-09-01T10:00:00Z').getTime(), showToast });
-  return <Suprafata reg={r} stats={stats} />;
+  // Fereastra și pagina `/inscriere` montează formularul cu `autoFocus`.
+  return Suprafata === RegistrationForm
+    ? <RegistrationForm reg={r} stats={stats} autoFocus />
+    : <RegistrationSection reg={r} stats={stats} />;
 };
+
+const randeazaEcran = (Suprafata: Suprafata, locuri: number, ocupate: number) =>
+  render(
+    <EventConfigProvider override={{ ...SNAPSHOT_CONFIG, slots: { ...SNAPSHOT_CONFIG.slots, total: locuri } }}>
+      <Ecran Suprafata={Suprafata} ocupate={ocupate} />
+    </EventConfigProvider>
+  );
+
+const scrieRand = (tabel: 'registrations' | 'event_waitlist', email: string) =>
+  db.query(`insert into runlift.${tabel} (nume, telefon, email, acord) values ('Ana Popescu', '060123456', $1, true)`, [email]);
 
 const camp = (eticheta: string) => screen.getByLabelText<HTMLInputElement>(eticheta);
 
@@ -209,14 +225,8 @@ describe.each([
     ['pe lista de așteptare', 1, 'Intră pe lista de așteptare', 'waitlist'],
   ])('%s: adevărul rămâne pe ecran și emailul se poate corecta', async (_cand, locuri, buton, mod) => {
     await reseteaza(db, { locuri });
-    await db.query(
-      `insert into runlift.registrations (nume, telefon, email, acord) values ('Ana Popescu', '060123456', 'ana@example.com', true)`
-    );
-    render(
-      <EventConfigProvider override={{ ...SNAPSHOT_CONFIG, slots: { ...SNAPSHOT_CONFIG.slots, total: locuri } }}>
-        <Ecran Suprafata={Suprafata} ocupate={1} />
-      </EventConfigProvider>
-    );
+    await scrieRand('registrations', 'ana@example.com');
+    randeazaEcran(Suprafata, locuri, 1);
 
     completeazaSiTrimite(buton);
     await panoulDeEsec();
@@ -229,6 +239,7 @@ describe.each([
     fireEvent.click(screen.getByRole('button', { name: 'Schimbă emailul' }));
     expect(camp('Nume *').value).toBe('Popescu');
     expect(camp('Email *').value).toBe('ana@example.com');
+    expect.soft(document.activeElement).toBe(camp('Email *'));
 
     // O legătură căzută după aceea spune ce spunea și până acum.
     fireEvent.change(camp('Email *'), { target: { value: 'alta@example.com' } });
@@ -239,5 +250,86 @@ describe.each([
     expect(screen.queryByText(FARA_LEGATURA)).not.toBeNull();
     expect(screen.queryByText(DUBLAT)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeNull();
+
+    // Celelalte întoarceri nu mută cursorul: fereastra îl pune în „Nume”, secțiunea nicăieri.
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    expect(document.activeElement).toBe(Suprafata === RegistrationForm ? camp('Nume *') : document.body);
+  });
+});
+
+/* ---------- Doar pe lista de așteptare ---------- */
+
+const PE_LISTA = 'Ești deja pe lista de așteptare cu acest email.';
+
+/** Cele două funcții așa cum sunt live, înainte de migrare. */
+const CORPURI_LIVE = ['registrations_guard', 'event_waitlist_cap']
+  .map((nume) => {
+    const schema = readFileSync('supabase/schema/runlift.sql', 'utf8');
+    const corp = new RegExp(`CREATE OR REPLACE FUNCTION runlift\\.${nume}\\(\\)[^]*?\\$function\\$\\n;`).exec(schema);
+    if (!corp) throw new Error(`nu găsesc ${nume} în instantaneu`);
+    return corp[0];
+  })
+  .join('\n');
+const MIGRAREA = readFileSync('supabase/sql/supabase-migration-loc-deja-luat.sql', 'utf8');
+
+describe.each([
+  ['înainte de migrare', CORPURI_LIVE],
+  ['după migrare', MIGRAREA],
+])('cine trimite din nou, %s', (_cand, functii) => {
+  beforeEach(() => db.exec(functii));
+  // Baza e comună: restul fișierului rulează pe schema de după migrare.
+  afterAll(() => db.exec(MIGRAREA));
+
+  describe.each([
+    ['pagina', RegistrationSection],
+    ['fereastra', RegistrationForm],
+  ])('%s', (_nume, Suprafata) => {
+    const citeste = async (text: string) => {
+      await panoulDeEsec();
+      expect.soft(screen.queryByText(text)).not.toBeNull();
+      expect.soft(screen.queryByText(text === PE_LISTA ? DUBLAT : PE_LISTA)).toBeNull();
+      expect.soft(screen.queryByText(FARA_LEGATURA)).toBeNull();
+      expect.soft(showToast).toHaveBeenLastCalledWith('error', text);
+      expect.soft(screen.queryByRole('button', { name: 'Schimbă emailul' })).not.toBeNull();
+    };
+
+    it.each([
+      ['pagina știe că e plin', 1, 'Intră pe lista de așteptare', ['waitlist']],
+      ['numărătoarea din pagină e veche', 0, 'Trimite înscrierea', ['registration', 'waitlist']],
+    ])('e doar pe lista de așteptare, %s', async (_stare, ocupate, buton, cerute) => {
+      await scrieRand('registrations', 'ion@example.com');
+      await scrieRand('event_waitlist', 'Ana@Example.com');
+      randeazaEcran(Suprafata, 1, ocupate);
+
+      completeazaSiTrimite(buton);
+      await citeste(PE_LISTA);
+
+      expect(moduri).toEqual(cerute);
+      expect(await cate('event_waitlist')).toBe(1);
+    });
+
+    it('a pierdut răspunsul la înscrierea pe listă', async () => {
+      await scrieRand('registrations', 'ion@example.com');
+      randeazaEcran(Suprafata, 1, 1);
+
+      pierdeRaspunsul = true;
+      completeazaSiTrimite('Intră pe lista de așteptare');
+      await panoulDeEsec();
+      fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Intră pe lista de așteptare' }));
+      await citeste(PE_LISTA);
+
+      expect(moduri).toEqual(['waitlist', 'waitlist']);
+      expect(await cate('event_waitlist')).toBe(1);
+    });
+
+    it('cine are loc citește în continuare că are o înscriere', async () => {
+      await reseteaza(db, { locuri: 5 });
+      await scrieRand('registrations', 'ana@example.com');
+      randeazaEcran(Suprafata, 5, 1);
+
+      completeazaSiTrimite('Trimite înscrierea');
+      await citeste(DUBLAT);
+    });
   });
 });

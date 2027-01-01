@@ -8,7 +8,6 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Checkbox } from '../../../shared/ui/Field';
 import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
-import { TEXT_EMAIL_DUBLAT } from '../hooks/useRegistration';
 
 /**
  * Bucățile pe care le randează AMÂNDOUĂ suprafețele de înscriere: secțiunea 03
@@ -171,18 +170,18 @@ export const ButonReset = ({ peListaDeAsteptare, onClick, className }: {
 
 /**
  * Panoul unei trimiteri nereușite; butonul curăță erorile și readuce formularul.
- * Un email deja înscris spune asta pe ecranul care rămâne, nu doar în toast, și
+ * Un email deja luat spune asta pe ecranul care rămâne, nu doar în toast, și
  * nu cere aceeași trimitere încă o dată.
  */
-export const PanouEsec = ({ emailDublat, onRevino, compact, className }: {
-  emailDublat: boolean;
+export const PanouEsec = ({ refuzEmail, onRevino, compact, className }: {
+  refuzEmail?: string;
   onRevino: () => void;
   compact?: boolean;
   className?: string;
 }) => (
-  <PanouStare stare="esuat" compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={emailDublat ? TEXT_EMAIL_DUBLAT : TEXT_EROARE_MESAJ}>
+  <PanouStare stare="esuat" compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuzEmail ?? TEXT_EROARE_MESAJ}>
     <Button size="small" className={className} data-css="e3-retry" onClick={onRevino}>
-      {emailDublat ? 'Schimbă emailul' : 'Încearcă din nou'}
+      {refuzEmail ? 'Schimbă emailul' : 'Încearcă din nou'}
     </Button>
   </PanouStare>
 );

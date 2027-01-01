@@ -49,7 +49,10 @@ Cât evenimentul nu e publicat (`public_config()` e null), lista răspunde ca î
 
 **Înainte:** `md5(pg_get_functiondef(…))` pe instantaneu e `79e653399b60f57725b166e17e75c1a1` (`runlift.registrations_guard()`) și `58ac86938558bd6dcabafb9dd929753a` (`runlift.event_waitlist_cap()`). Dacă live diferă, compară corpurile cu `supabase/schema/runlift.sql` înainte de orice.
 
-**Aplicare:** migrarea, prin MCP `apply_migration` (`loc_deja_luat`), fără `begin`/`commit` din fișier. Site-ul și funcțiile Edge nu se schimbă, deci ordinea față de merge nu contează.
+**Aplicare:** migrarea, prin MCP `apply_migration` (`loc_deja_luat`), fără `begin`/`commit` din fișier. Funcțiile Edge nu se schimbă. Site-ul se schimbă (panoul de eșec), dar oricare ordine între merge și aplicare e sigură. Între ele:
+
+- **site nou, migrare neaplicată:** cine are loc poate ajunge încă pe lista de așteptare (la eveniment plin sau printr-o cerere directă), ca azi. Cu locuri libere citește „Există deja o înscriere cu acest email.” și pe ecranul care rămâne. Cine e doar pe listă citește „Ești deja pe lista de așteptare cu acest email.”; la fel, până la aplicare, cine e deja dublat (cu loc și pe listă) când evenimentul e plin;
+- **migrare aplicată, site vechi:** cine are loc nu mai ajunge pe listă și vede „Există deja o înscriere cu acest email.” în toast, dar panoul rămas îi spune să verifice conexiunea și să încerce din nou. Cine e doar pe listă citește în toast fraza despre înscriere, ca azi.
 
 **Verificare după aplicare:** `md5` devine `38aa53666e7182ba2f8491cb9468b4c3` (`registrations_guard`) și `1cc89926b8d57869b52bb1d6397220e5` (`event_waitlist_cap`). Proba, care nu lasă nimic în bază, trebuie să se oprească cu `duplicate_email` (cât evenimentul e publicat și există cel puțin o înscriere la ediția curentă):
 
