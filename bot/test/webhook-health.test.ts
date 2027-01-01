@@ -12,7 +12,7 @@ function harness(...infos: WebhookInfo[]) {
   const check = createFrequentWebhookCheck({
     expectedUrl: URL,
     read: async () => ({ ok: true, result: infos.shift() }),
-    alert: async (text) => { alerts.push(text); },
+    alert: async (text) => { alerts.push(text); return true; },
   });
   return { alerts, check };
 }
@@ -60,7 +60,7 @@ async function alertingChecks(infos: (WebhookInfo | undefined)[], start = NOW): 
   const check = createFrequentWebhookCheck({
     expectedUrl: URL,
     read: async () => (info ? { ok: true, result: info } : { ok: false }),
-    alert: async (text) => { alerts.push(text); },
+    alert: async (text) => { alerts.push(text); return true; },
   });
   for (const [i, next] of infos.entries()) {
     info = next;

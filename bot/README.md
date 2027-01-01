@@ -297,6 +297,11 @@ apare în câmpul `ref` al liniei `"bot_operation_failed"`, lângă `operation` 
 pentru fiecare tip. Excepție: verificarea webhook-ului la 10 minute anunță din nou în aceeași zi
 dacă o problemă reapare după trei verificări la rând fără probleme.
 
+Verificările de 10 minute (webhook-ul și tăcerea de după sondaj) socotesc alerta dată când a ajuns la
+cel puțin un organizator. Dacă sigur n-a ajuns la niciunul, o trimite din nou următoarea verificare care
+mai găsește problema. O trimitere neconfirmată (Telegram a primit-o poate, răspunsul s-a pierdut)
+socotește ca ajunsă.
+
 | Alertă | Ce verifici |
 | --- | --- |
 | „Webhook Telegram: URL greșit” sau „URL lipsă” | `PUBLIC_URL` în Railway, apoi `npm run set-webhook`. |
