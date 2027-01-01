@@ -40,11 +40,20 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 [Migrarea supabase-migration-sala-comanda-preluata](supabase/sql/supabase-migration-sala-comanda-preluata.sql) recreează `admin_sala_seteaza_antrenament`. Anularea sau reactivarea șterge comanda opusă numai dacă botul n-a preluat-o (`claimed_at is null`). Până acum ștergea și un rând preluat, nu mai punea comanda nouă, iar grupul rămânea cu anunțul vechi. Două comenzi opuse nepreluate se anulează tot reciproc, dar grupul nu mai primește nimic numai când știe sigur starea zilei. Altfel comanda nouă intră în coadă. Semnătura, drepturile, jurnalul și refuzurile rămân; nu atinge tabele sau date.
 
-**Când tace:** nicio comandă a zilei nu e preluată și neîncheiată, iar în grup s-a anunțat sigur aceeași stare, după tot ce spunea altceva. Sau grupul n-a primit nimic de la trimiterea sondajului, iar ziua s-a întors la starea de atunci. Se numără și comenzile organizatorilor din Telegram (anulare, reactivare, mutare, adăugare, sondaj, reminder), sondajul și reminderul cerute din admin, și anunțurile eșuate, care pot fi totuși în grup.
+**Când tace:** nicio comandă a zilei nu e preluată și neîncheiată, iar în plus una din două:
 
-**Nu se văd** mesajele care nu lasă rând în `bot_actions`: reminderul automat și mesajul liber din admin. Pentru ele ar trebui schimbat botul.
+- ultimul lucru ajuns sigur în grup, după tot ce spunea altceva, arată aceeași stare ca noua comandă („anunțat" din coadă sau „ok" din Telegram);
+- nimic din ce a putut ajunge în grup de la trimiterea sondajului nu spune contrariul, iar ziua s-a întors la starea de atunci.
 
-**Acceptat:** grupul poate primi un anunț repetat, de exemplu o reactivare pentru o anulare pe care botul tocmai a sărit-o. Un mesaj repetat e mai bun decât unul lipsă.
+Sondajul, reminderul, mutarea și adăugarea spun că antrenamentul are loc. După ele, o anulare urmată de reactivare înainte de tic tace, iar o reactivare urmată de anulare se anunță. Se numără comenzile organizatorilor din Telegram, sondajul și reminderul cerute din admin, și anunțurile eșuate, care pot fi totuși în grup.
+
+**Nu se văd**, deci pentru ele grupul poate rămâne cu altă stare; toate cer o schimbare în bot:
+
+- reminderul automat și mesajul liber din admin nu lasă rând cu dată în `bot_actions`;
+- o comandă din Telegram care a trimis mesajul, dar încă nu și-a salvat rândul (sau nu l-a mai putut salva);
+- botul citește starea, apoi trimite: o schimbare din Telegram între cele două e urmată de mesajul vechi.
+
+**Acceptat:** un anunț în plus, când din coadă nu se poate ști ce a aflat grupul. De exemplu: botul are o comandă a zilei preluată și neîncheiată; un anunț opus a ieșit eșuat; se reactivează o anulare pe care botul tocmai a sărit-o. Un mesaj în plus e mai bun decât unul lipsă.
 
 **Legătura cu botul:** funcția citește rezultatele scrise de el. „anunțat” (`queuedNotice` din `bot/src/lib/day-actions.ts`) și „ok” (`execute` din `bot/src/jobs/day-ops.ts`) înseamnă că grupul a aflat; un rezultat care începe cu „depășită” înseamnă că botul n-a trimis nimic. Dacă textele se schimbă acolo, se schimbă și aici. Un rezultat necunoscut duce la un anunț în plus, nu la tăcere.
 
@@ -54,7 +63,7 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 **Aplicare:** MCP `apply_migration` cu numele `sala_comanda_preluata` și conținutul fișierului.
 
-**Verificare după aplicare:** interogarea de mai sus întoarce `66078657691b09fabe01564c93ee116c`, iar `select proacl from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` arată `anon`, `authenticated` și `service_role`, ca înainte.
+**Verificare după aplicare:** interogarea de mai sus întoarce `f729e06593ca244e0965576412cd28c4`, iar `select proacl from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` arată `anon`, `authenticated` și `service_role`, ca înainte.
 
 **Întoarcere:** blocul `create or replace function runlift.admin_sala_seteaza_antrenament` din `supabase-migration-sala-ziua-din-telegram.sql`, rulat singur. `md5` revine la valoarea de dinainte. Nu se pierd date.
 

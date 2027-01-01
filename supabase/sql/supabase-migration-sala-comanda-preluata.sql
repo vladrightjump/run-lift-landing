@@ -5,16 +5,20 @@
 -- cu `claimed_at` completat, deci era șters și el: comanda nouă nu se mai scria,
 -- iar grupul rămânea cu anunțul vechi. Acum se șterge numai un rând nepreluat.
 --
--- Perechea anulată reciproc tace numai când grupul știe sigur starea zilei:
--- nicio comandă a zilei nu e preluată și neîncheiată, iar ultimul lucru ajuns în
--- grup spune aceeași stare ca noua comandă, ori grupul n-a primit nimic și ziua
--- s-a întors la starea de la trimiterea sondajului. Altfel comanda nouă intră în
--- coadă. Contează și comenzile organizatorilor din Telegram, care intră în
--- `bot_actions` gata încheiate. Acceptat: un anunț repetat, de exemplu o
--- reactivare pentru o anulare pe care botul tocmai a sărit-o.
+-- Perechea anulată reciproc tace numai când nicio comandă a zilei nu e preluată
+-- și neîncheiată, iar în plus:
+--   * ultimul lucru ajuns sigur în grup spune aceeași stare ca noua comandă, ori
+--   * nimic din ce a putut ajunge în grup nu spune contrariul și ziua e din nou
+--     în starea de la trimiterea sondajului.
+-- Altfel comanda nouă intră în coadă. Sondajul, reminderul, mutarea și adăugarea
+-- spun că antrenamentul are loc: vorbesc împotriva unei anulări, niciodată
+-- împotriva unei reactivări. Contează și comenzile organizatorilor din Telegram,
+-- care intră în `bot_actions` gata încheiate. Acceptat: un anunț în plus când din
+-- coadă nu se poate ști ce a aflat grupul.
 --
 -- Nu se văd mesajele care nu lasă rând în coadă (reminderul automat, mesajul
--- liber din admin): pentru ele ar trebui schimbat botul.
+-- liber din admin) și o comandă din Telegram care a trimis mesajul, dar încă nu
+-- și-a salvat rândul: pentru ele ar trebui schimbat botul.
 --
 -- Doar `create or replace`, cu aceeași semnătură: drepturile rămân. Restul
 -- corpului e cel din `supabase-migration-sala-ziua-din-telegram.sql`. Cere
@@ -109,6 +113,8 @@ begin
         select * from zi
          where status = 'failed' or (status = 'done' and rezultat not like 'depășită%')
       )
+      -- Numai `cancel_session` spune că antrenamentul e anulat. Tot restul
+      -- (reactivare, mutare, adăugare, sondaj, reminder) spune că are loc.
       select
         not exists (select 1 from zi where status = 'pending' and claimed_at is not null)
         and (
@@ -116,7 +122,7 @@ begin
           -- Telegram), început după tot ce spunea altceva.
           exists (
             select 1 from ajunse x
-             where x.action = case when p_anulat then 'cancel_session' else 'reactivate_session' end
+             where (x.action = 'cancel_session') = p_anulat
                and x.status = 'done' and x.rezultat in ('anunțat', 'ok')
                and not exists (
                  select 1 from ajunse y
@@ -124,9 +130,11 @@ begin
                     and y.gata_la >= coalesce(x.claimed_at, x.created_at)
                )
           )
-          -- Sau grupul n-a primit nimic, iar prima comandă rămasă a plecat din
-          -- starea de acum, cea de la trimiterea sondajului.
-          or not exists (select 1 from ajunse)
+          -- Sau nimic din ce a putut ajunge în grup nu spune contrariul, iar ziua
+          -- e din nou în starea de la sondaj: prima comandă rămasă a plecat din
+          -- starea de acum. Sondajul pleacă numai pentru o zi programată, deci la
+          -- o anulare orice rând ajuns în grup oprește ramura asta.
+          or not exists (select 1 from ajunse y where p_anulat or y.action = 'cancel_session')
           and coalesce((
             select z.action <> case when p_anulat then 'cancel_session' else 'reactivate_session' end
               from zi z
