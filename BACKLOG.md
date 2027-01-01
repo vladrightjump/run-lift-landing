@@ -3,7 +3,7 @@
 Lucruri deschise care NU țin de infrastructura curentă. Consolidat din audit-urile din iulie
 (funcțional/UX + securitate) și din refactor-ul SSOT. Prioritizat aproximativ după ROI/efort.
 
-Ultima actualizare: 4 august 2026.
+Ultima actualizare: 1 ianuarie 2027.
 
 ## Securitate / legal (înainte de creștere)
 - [x] **Politică de confidențialitate** — pe site la `/confidentialitate`, cu link din subsoluri și din
@@ -45,20 +45,21 @@ Ultima actualizare: 4 august 2026.
       deja preluat de bot poate dispărea, iar grupul rămâne cu anunțul vechi. De adăugat condiția
       într-o migrare nouă.
 - [ ] **Alertele botului** — verificarea webhook-ului la 10 minute alertează o dată pe zi, deci o
-      eroare scurtă dimineața poate ascunde o pană mai târziu; alerta de liniște ține minte sondajul
-      în memorie și se poate repeta după o repornire.
+      eroare scurtă dimineața poate ascunde o pană mai târziu.
 - [ ] **Curățenie gym-app** — după închiderea completă, `public.is_gym_staff()` rămâne apelabilă de
       conturile autentificate (fără efect), iar tabelul `gym_staff` nu mai are rol. De retras
       într-o migrare.
-- [ ] **Teste pentru bot care lipsesc** — garda `status = 'pending'` din `bot_finish_action`.
+- [x] **Teste pentru bot care lipsesc** — garda `status = 'pending'` din `bot_finish_action` e acoperită
+      în `tests/unit/sql/bot-siguranta.test.ts`.
 
 ## Conversie (înainte de eveniment)
 - [ ] **FAQ scurt pe pagină** (durată, nivel, preț, vreme, spectatori, parcare) — acordeon, ~30 min.
 - [ ] **Preț explicit** — badge „Participare gratuită" (dacă e) lângă CTA.
 - [ ] **Ce primești** — rând de beneficii (cronometrare, clasament, poze, apă la finish).
 - [ ] **Poze reale** de la edițiile trecute în hero/Format.
-- [ ] **„Adaugă în calendar"** (.ics / Google) pe ecranul de confirmare + email.
-- [ ] **Share după înscriere** — buton WhatsApp/Instagram cu text pre-completat.
+- [ ] **„Adaugă în calendar"** (.ics / Google) în emailul de confirmare.
+- [x] **Share după înscriere** — butonul „Distribuie” de pe ecranul de confirmare: meniul de partajare
+      al telefonului sau WhatsApp, cu text pre-completat (`src/shared/lib/calendar.ts`).
 
 ## Ziua evenimentului / după
 - [ ] **Pagină `/rezultate`** cu timpi + clasament (motivul nr. 1 de revenire la HYROX).
@@ -124,7 +125,8 @@ Livrat: lista din cont, răspunsul organizatorilor și „L-am atins” (vezi `d
 ## După antrenament, ce a rămas
 Livrat: întrebarea din grup, notele și răspunsurile (vezi `docs/features/dupa-antrenament.md`).
 - [ ] Un semn pentru organizatori când cineva notează „Prea greu” de două ori la rând sau lipsește după două antrenamente la care venea de obicei.
-- [ ] Notele noi în clopoțelul din admin (`admin_noutati`). Acum sunt doar în „De rezolvat” și în Telegram.
+- [x] Notele noi în clopoțelul din admin (`admin_noutati`) — ajung acolo ca mesaje de la membri
+      (`supabase/sql/supabase-migration-mesaje.sql`).
 - [ ] Ultimele notări și note în profilul membrului din admin.
 - [ ] Niveluri la antrenamentul săptămânii (începător, mediu, avansat) și timpii la stațiile HYROX, ca notarea să spună ce a făcut fiecare, nu doar cât de greu a fost.
 
