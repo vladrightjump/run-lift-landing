@@ -79,7 +79,7 @@ function harness() {
     startedAt: at("08:00"),
     lastUpdateAt: () => state.lastUpdateAt,
     readSessions,
-    alert: async (text: string) => { state.alerts.push(text); },
+    alert: async (text: string) => { state.alerts.push(text); return true; },
   };
   const checkAt = (check: ReturnType<typeof createSilenceCheck>) => (now: number, pollDays = MON_WED) => check(now, pollDays, "11:40");
   return { state, deps, checkAt, check: checkAt(createSilenceCheck(deps)) };

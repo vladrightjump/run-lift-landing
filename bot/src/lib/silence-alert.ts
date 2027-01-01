@@ -40,13 +40,14 @@ export function silenceAlertDue(s: {
 }
 
 // One alert per poll when no update arrives within 3 hours of it. A failed read
-// throws to the caller and leaves the poll unalerted. lastUpdateAt is asked again
+// throws to the caller and leaves the poll unalerted, as does an alert that
+// reached nobody. lastUpdateAt is asked again
 // after the read, so an update that arrives meanwhile counts.
 export function createSilenceCheck(deps: {
   startedAt: number;
   lastUpdateAt: () => number | null;
   readSessions: (dates: string[], signal: AbortSignal) => Promise<{ session_date: string; poll_message_id: number | null }[]>;
-  alert: (text: string) => Promise<void>;
+  alert: (text: string) => Promise<boolean>;
 }) {
   let alertedPoll: number | null = null;
   return async (now: number, pollDays: number[], pollTime: string): Promise<void> => {
@@ -59,7 +60,9 @@ export function createSilenceCheck(deps: {
     const pollSentAt = lastPollSentAt(slots, rows);
     const { startedAt } = deps;
     if (!silenceAlertDue({ now, startedAt, lastUpdateAt: deps.lastUpdateAt(), pollSentAt, alertedPoll })) return;
+    // Marked before the send, so a check that runs meanwhile stays quiet.
     alertedPoll = pollSentAt;
-    await deps.alert("⚠️ Botul n-a primit niciun mesaj de la Telegram în 3 ore de la sondaj. Verifică grupul și webhook-ul.");
+    const given = await deps.alert("⚠️ Botul n-a primit niciun mesaj de la Telegram în 3 ore de la sondaj. Verifică grupul și webhook-ul.");
+    if (!given) alertedPoll = null;
   };
 }
