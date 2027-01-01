@@ -1,5 +1,6 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { Suprafata, useRegistration } from '../hooks/useRegistration';
+import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
 import { BirthDateField } from './BirthDateField';
 import { Field } from '../../../shared/ui/Field';
 import styles from './registrationStates.module.css';
@@ -75,17 +76,19 @@ type PropsCamp = {
   nume: keyof typeof CAMPURI;
   /** Tastatura de pe telefon; formularul de sine stătător o cere, secțiunea nu. */
   inputMode?: 'tel' | 'email';
-  campRef?: Ref<HTMLInputElement>;
+  campRef?: RefObject<HTMLInputElement | null>;
 };
 
 export const CampInscriere = ({ reg, nume, inputMode, campRef }: PropsCamp) => {
   const { mesaj, ...camp } = CAMPURI[nume];
+  const valoare = reg.ciorna[nume] ?? '';
+  const ref = useCampNecontrolat('value', valoare, reg.scris[nume] !== undefined, campRef);
   return (
     <Field
       {...camp}
-      ref={campRef}
+      ref={ref}
       name={nume}
-      value={reg.ciorna[nume] ?? ''}
+      defaultValue={valoare}
       onChange={(e) => reg.scrie(nume, e.target.value)}
       inputMode={inputMode}
       inputCss="e3-input"

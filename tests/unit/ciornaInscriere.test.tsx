@@ -1,12 +1,17 @@
-import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { HttpResponse } from 'msw';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
 import { RegistrationSection } from '../../src/features/inscriere/components/RegistrationSection';
 import { useRegistration } from '../../src/features/inscriere/hooks/useRegistration';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
+import { saveGoogleMember, signOutGoogle } from '../../src/shared/lib/googleMember';
 import { EventConfigProvider } from '../../src/shared/lib/useEventConfig';
+import { deferred } from '../support/deferred';
+import { rpcHandler } from '../support/handlers';
 import { formResponse } from '../support/publicForms';
+import { server } from '../support/vitest.setup';
 
 /**
  * Ce a scris omul rămâne: după o trimitere eșuată, după închiderea ferestrei și la trecerea
@@ -101,16 +106,23 @@ describe('după o trimitere eșuată', () => {
   });
 
   it('a doua trimitere pleacă o singură dată, cu aceleași date și aceleași dovezi anti-bot', async () => {
+    // Ceasul sare câte un minut înaintea fiecărei trimiteri: un cronometru repornit după eșec
+    // ar număra doar ultimul minut sau nimic.
+    const acum = Date.now.bind(Date);
+    let sarit = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => acum() + sarit);
     const picate = formResponse({ networkError:true });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     randeaza();
     completeaza(pagina());
+    sarit += 60_000;
     trimite(pagina());
     await reincearca(pagina);
     const reusite = formResponse();
     const buton = within(pagina()).getByRole('button', { name:'Trimite înscrierea' });
-    fireEvent.click(buton);
-    fireEvent.click(buton);
+    sarit += 60_000;
+    // Amândouă apăsările înainte ca formularul să dispară, deci doar garda din hook o oprește pe a doua.
+    act(() => { buton.click(); buton.click(); });
     await within(pagina()).findByRole('button', { name:'Înscrie altă persoană' });
 
     expect(picate.count).toBe(1);
@@ -118,7 +130,7 @@ describe('după o trimitere eșuată', () => {
     const [prima, aDoua] = [picate.bodies[0], reusite.bodies[0]];
     expect(aDoua.data).toEqual(prima.data);
     expect(aDoua.hp).toBe('');
-    expect(aDoua.elapsed as number).toBeGreaterThan(prima.elapsed as number);
+    expect(aDoua.elapsed as number).toBeGreaterThanOrEqual((prima.elapsed as number) + 60_000);
   });
 
   it('ce a scris omul nu ajunge în stocare, în adresă sau în rapoartele de eroare', async () => {
@@ -206,5 +218,163 @@ describe('focusul merge pe un câmp vizibil', () => {
     strica(pagina());
     trimite(pagina());
     expect(document.activeElement).toBe(asteptat(pagina()));
+  });
+});
+
+describe('o valoare pusă în câmp fără eveniment de scriere (unele completări automate)', () => {
+  function completeazaAutomat(loc: HTMLElement) {
+    for (const [nume, value] of Object.entries(SCRIS)) camp(loc, nume).value = value;
+    camp(loc, 'acord').checked = true;
+    contul(loc).checked = true;
+    // Un câmp scris de mână redesenează formularul, cum o face și cronometrul paginii.
+    scrieData(loc, '15.05.1994');
+  }
+
+  it.each([['formularul din pagină', pagina], ['fereastră', fereastra]])('%s: rămâne, pleacă și supraviețuiește unui eșec', async (_nume, loc) => {
+    const cereri = formResponse({ networkError:true });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    randeaza();
+    if (loc === fereastra) deschideSauInchide();
+    completeazaAutomat(loc());
+    expect(stare(loc())).toEqual({ ...COMPLET, cont:true });
+    trimite(loc());
+    await reincearca(loc);
+    expect(cereri.bodies[0].data).toMatchObject({ nume:'Ana Popescu', telefon:'069123456', email:'ana@example.com', acord:true });
+    expect(stare(loc())).toEqual({ ...COMPLET, cont:true });
+  });
+});
+
+/**
+ * Ce completează contul urmează contul: nu e scris de om, deci dispare odată cu el.
+ * Ce a scris sau a schimbat omul rămâne.
+ */
+describe('datele din cont', () => {
+  const CONTURI = {
+    ana: { first_name:'Ana', last_name:'Veche', email:'ana@example.com' },
+    bogdan: { first_name:'Bogdan', last_name:'Nou', email:'bogdan@example.com' },
+  };
+  type Om = keyof typeof CONTURI;
+  /** Serverul de conturi: cine are deja un loc și ale cui citiri nu mai ajung. */
+  function conturi() {
+    const stareConturi = { cuLoc:new Set<Om>(), picate:new Set<Om>(), asteapta:undefined as Promise<void> | undefined };
+    server.use(rpcHandler('google_member', async ({ request }) => {
+      const { p_token, p_action } = await request.json() as { p_token: Om; p_action: string };
+      if (p_action !== 'read') return HttpResponse.json({});
+      await stareConturi.asteapta;
+      if (stareConturi.picate.has(p_token)) return HttpResponse.error();
+      const events = stareConturi.cuLoc.has(p_token) ? [{ edition:7, status:'registered', current:true }] : [];
+      return HttpResponse.json({ user_id:p_token, goal:'', events, ...CONTURI[p_token] });
+    }));
+    return stareConturi;
+  }
+  const conecteaza = (om: Om) => act(() => saveGoogleMember({ token:om, user_id:om }));
+  const identitate = (loc: HTMLElement) => [camp(loc, 'prenume').value, camp(loc, 'nume').value, camp(loc, 'email').value];
+  const ANA = ['Ana', 'Veche', 'ana@example.com'];
+  const NIMIC = ['', '', ''];
+  const areLoc = (loc: () => HTMLElement) => within(loc()).findByText(/Ai deja o înscriere la acest eveniment/);
+  const completata = () => waitFor(() => expect(identitate(pagina())).toEqual(ANA));
+  /** Restul câmpurilor, pe care contul nu le știe. */
+  function scrieRestul(loc: HTMLElement) {
+    scrie(loc, 'telefon', '069123456');
+    scrieData(loc, '15.05.1994');
+    fireEvent.click(camp(loc, 'acord'));
+  }
+
+  async function cuAna() {
+    const stareServer = conturi();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    saveGoogleMember({ token:'ana', user_id:'ana' });
+    randeaza();
+    await completata();
+    return stareServer;
+  }
+
+  it('locul luat în altă filă: câmpurile se golesc în amândouă formularele', async () => {
+    const stareServer = await cuAna();
+    scrie(pagina(), 'telefon', '069123456');
+    stareServer.cuLoc.add('ana');
+    deschideSauInchide();
+    await areLoc(fereastra);
+    await areLoc(pagina);
+    for (const loc of [pagina(), fereastra()]) {
+      expect(identitate(loc)).toEqual(NIMIC);
+      expect(camp(loc, 'telefon').value).toBe('069123456');
+    }
+  });
+
+  it.each([['formularul din pagină', pagina], ['fereastră', fereastra]])('%s: răspuns pierdut după o înscriere salvată: „Încearcă din nou” nu mai ține datele contului', async (_nume, loc) => {
+    const stareServer = await cuAna();
+    if (loc === fereastra) deschideSauInchide();
+    await waitFor(() => expect(identitate(loc())).toEqual(ANA));
+    scrieRestul(loc());
+    formResponse({ networkError:true });
+    trimite(loc());
+    stareServer.cuLoc.add('ana');
+    await reincearca(loc);
+    await areLoc(loc);
+    expect(identitate(loc())).toEqual(NIMIC);
+    expect(camp(loc(), 'telefon').value).toBe('069123456');
+    expect(dataScrisa(loc()).value).toBe('15.05.1994');
+  });
+
+  it.each([['citirea contului merge', false], ['citirea contului pică', true]])('răspuns pierdut fără loc, %s: datele contului rămân', async (_nume, pica) => {
+    const stareServer = await cuAna();
+    scrieRestul(pagina());
+    formResponse({ networkError:true });
+    trimite(pagina());
+    if (pica) stareServer.picate.add('ana');
+    await reincearca(pagina);
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(identitate(pagina())).toEqual(ANA);
+  });
+
+  it('alt cont: datele neatinse devin ale lui, ce a schimbat omul rămâne', async () => {
+    await cuAna();
+    deschideSauInchide();
+    scrie(pagina(), 'prenume', 'Anișoara');
+    conecteaza('bogdan');
+    for (const loc of [pagina(), fereastra()]) {
+      await waitFor(() => expect(identitate(loc)).toEqual(['Anișoara', 'Nou', 'bogdan@example.com']));
+    }
+  });
+
+  it.each([['are deja un loc', 'cuLoc'], ['nu poate fi citit', 'picate']] as const)('alt cont care %s: datele primului dispar', async (_nume, cum) => {
+    const stareServer = await cuAna();
+    stareServer[cum].add('bogdan');
+    conecteaza('bogdan');
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(identitate(pagina())).toEqual(NIMIC);
+  });
+
+  it('deconectare: datele contului dispar din amândouă, ce a scris omul rămâne', async () => {
+    await cuAna();
+    deschideSauInchide();
+    scrie(pagina(), 'prenume', 'Anișoara');
+    await act(() => signOutGoogle());
+    for (const loc of [pagina(), fereastra()]) expect(identitate(loc)).toEqual(['Anișoara', '', '']);
+  });
+
+  it('deconectare cât formularul nu e pe ecran: la revenire datele contului nu mai sunt', async () => {
+    await cuAna();
+    scrieRestul(pagina());
+    formResponse({ networkError:true });
+    trimite(pagina());
+    await within(pagina()).findByRole('button', { name:'Încearcă din nou' });
+    await act(() => signOutGoogle());
+    await reincearca(pagina);
+    expect(identitate(pagina())).toEqual(NIMIC);
+    expect(camp(pagina(), 'telefon').value).toBe('069123456');
+  });
+
+  it('contul sosit târziu nu acoperă o valoare pusă fără eveniment', async () => {
+    const stareServer = conturi();
+    const citire = deferred<void>();
+    stareServer.asteapta = citire.promise;
+    saveGoogleMember({ token:'ana', user_id:'ana' });
+    randeaza();
+    camp(pagina(), 'prenume').value = 'Maria';
+    citire.resolve();
+    await waitFor(() => expect(camp(pagina(), 'nume').value).toBe('Veche'));
+    expect(camp(pagina(), 'prenume').value).toBe('Maria');
   });
 });

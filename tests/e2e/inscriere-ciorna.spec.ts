@@ -1,5 +1,7 @@
 import { test, expect, type NetworkFixture } from '../support/playwright';
 import { rpcResponse, submitFormResponse } from '../support/responses';
+import { functionHandler } from '../support/handlers';
+import { HttpResponse } from 'msw';
 import { publicStats } from '../support/builders/public';
 import type { Locator, Page } from '@playwright/test';
 
@@ -120,3 +122,34 @@ for (const ecran of ECRANE) {
     });
   });
 }
+
+test('o valoare pusă fără eveniment de scriere rămâne cât ceasul paginii merge, și pleacă', async ({ page, network }) => {
+  // Aici ceasul curge: pagina se redesenează în fiecare secundă, ca la un vizitator.
+  await page.addInitScript(() => {
+    const start = new Date('2026-08-06T10:00:00+03:00').getTime();
+    Date.now = () => start + Math.round(performance.now());
+  });
+  const trimise: { data: Record<string, unknown> }[] = [];
+  network.use(rpcResponse('public_stats', publicStats()), functionHandler('submit-form', async ({ request }) => {
+    trimise.push(await request.json() as { data: Record<string, unknown> });
+    return HttpResponse.json({}, { status: 500 });
+  }));
+  await page.goto('/?preview=landing');
+  const loc = page.locator('#inscriere');
+  const c = campuri(loc);
+  await c.data.fill('15.05.1994');
+  for (const [camp, valoare] of [[c.nume, 'Filip'], [c.prenume, 'Vladislav'], [c.telefon, '069509949'], [c.email, 'pw@example.com']] as const) {
+    await camp.evaluate((el: HTMLInputElement, v) => { el.value = v; }, valoare);
+  }
+  await c.acord.evaluate((el: HTMLInputElement) => { el.checked = true; });
+  await page.waitForTimeout(2_500);
+  await expect(c.nume).toHaveValue('Filip');
+  await expect(c.acord).toBeChecked();
+
+  await trimite(loc);
+  await loc.getByRole('button', { name: 'Încearcă din nou' }).click();
+  expect(trimise.map((t) => t.data)).toMatchObject([{ nume: 'Vladislav Filip', telefon: '069509949', email: 'pw@example.com', acord: true }]);
+  await expect(c.nume).toHaveValue('Filip');
+  await expect(c.email).toHaveValue('pw@example.com');
+  await expect(c.acord).toBeChecked();
+});

@@ -86,7 +86,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [submittedAsWaitlist, setSubmittedAsWaitlist] = useState(false);
   const [wlFull, setWlFull] = useState(false);
   const [sessionSignups, setSessionSignups] = useState(0);
-  const { ciorna, pune, completeaza, goleste } = useCiorna();
+  const { ciorna, scris, contAreLoc, contEmail, pune, puneContul, urmeazaContul, goleste } = useCiorna();
 
   const submittingRef = useRef(false);
   const antiBot = useAntiBot();
@@ -166,6 +166,16 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       dataNasterii: String(fd.get('dataNasterii') ?? '').trim(),
       acord: !!fd.get('acord'),
     };
+
+    // Ce stă în formular fără să fi trecut prin `onChange` intră acum în ciornă, ca să nu
+    // se piardă dacă trimiterea eșuează. Ce e neschimbat rămâne al cui era.
+    for (const nume of ['nume', 'prenume', 'telefon', 'email'] as const) {
+      const inCamp = String(fd.get(nume) ?? '');
+      if (inCamp !== (ciorna[nume] ?? '')) pune(nume, inCamp);
+    }
+    if (!!fd.get('acord') !== !!ciorna.acord) pune('acord', !!fd.get('acord'));
+    // Cine e conectat nu are alegerea în formular, deci cea de dinainte rămâne.
+    if (form.querySelector('[name="account"]')) pune('account', fd.get('account') === 'create' ? 'create' : 'guest');
 
     const activate = profilesEnabled && fd.get('account') === 'create';
     const errs = validate(data, config.start);
@@ -348,8 +358,12 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     confirmName,
     submittedAsWaitlist,
     ciorna,
+    scris,
     scrie,
-    completeaza,
+    contAreLoc,
+    contEmail,
+    puneContul,
+    urmeazaContul,
     slots,
     isSoldOut,
     isWaitlistFull,

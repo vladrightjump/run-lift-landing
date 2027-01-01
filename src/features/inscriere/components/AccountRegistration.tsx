@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { googleMembers } from '../../../shared/lib/memberAccess';
 import { watchGoogleMember } from '../../../shared/lib/googleMember';
 import type { useRegistration } from '../hooks/useRegistration';
+import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
 import styles from './AccountRegistration.module.css';
 
 const EmailLogin = lazy(async () => ({default: (await import('../../../shared/ui/EmailLogin')).EmailLogin}));
@@ -16,53 +17,68 @@ const dinCont = (member: Awaited<ReturnType<typeof readMember>>) =>
   ({ prenume:member.first_name, nume:member.last_name, email:member.email ?? '' });
 
 /** Nebifat: nimeni nu primește un cont pe care nu l-a cerut. */
-function AccountOptIn({ reg: { ciorna, scrie, completeaza } }: ChoiceProps) {
+function AccountOptIn({ reg: { ciorna, scrie, contAreLoc, puneContul, urmeazaContul } }: ChoiceProps) {
   const [member,setMember] = useState<string | null>(null);
-  const [enrolled,setEnrolled] = useState(false);
-  useEffect(() => watchGoogleMember(setMember),[]);
+  const bifat = ciorna.account === 'create';
+  const bifa = useCampNecontrolat('checked', bifat);
+  useEffect(() => watchGoogleMember((id) => { setMember(id); urmeazaContul(id); }),[urmeazaContul]);
   useEffect(() => {
     if (!member) return;
     let active = true;
-    // Fără răspuns, formularul se completează de mână, ca înainte.
+    // Fără răspuns rămâne ce se știa: formularul se completează de mână, ca înainte.
     void readMember(member).then((account) => {
       if (!active) return;
-      // Cine are deja un loc completează acum pentru altcineva, deci câmpurile rămân goale.
-      const has = account.events?.some((e) => e.current !== false && e.status !== 'withdrawn') ?? false;
-      setEnrolled(has);
-      if (!has) completeaza(dinCont(account));
+      // Cine are deja un loc completează acum pentru altcineva, deci datele lui nu se arată.
+      const areLoc = account.events?.some((e) => e.current !== false && e.status !== 'withdrawn') ?? false;
+      puneContul({ id:member, areLoc, date:dinCont(account) });
     }).catch(() => {});
     return () => { active = false; };
-  },[member,completeaza]);
-  if (member && enrolled) return <p className={styles.choice}>Ai deja o înscriere la acest eveniment, o vezi în <a href="/cont">contul tău</a>. Aici poți înscrie pe altcineva.</p>;
+  },[member,puneContul]);
+  if (member && contAreLoc) return <p className={styles.choice}>Ai deja o înscriere la acest eveniment, o vezi în <a href="/cont">contul tău</a>. Aici poți înscrie pe altcineva.</p>;
   return member ? <p className={styles.choice}>Ești conectat. Înscrierea apare în <a href="/cont">contul tău</a>.</p>
     : <div className={styles.choice}>
-      <label><input type="checkbox" name="account" value="create" checked={ciorna.account === 'create'} onChange={(e) => scrie('account', e.target.checked ? 'create' : 'guest')} /> Creează-mi și un cont: îmi văd evenimentele și pot cere acces în grup. (opțional)</label>
+      <label><input ref={bifa} type="checkbox" name="account" value="create" defaultChecked={bifat} onChange={(e) => scrie('account', e.target.checked ? 'create' : 'guest')} /> Creează-mi și un cont: îmi văd evenimentele și pot cere acces în grup. (opțional)</label>
     </div>;
 }
 
-function EmailCodeChoice({ reg: { ciorna, scrie, completeaza } }: ChoiceProps) {
-  const [address,setAddress] = useState('');
-  useEffect(() => {
-    let active = true;
-    async function start() {
-      if (!localStorage.getItem('runlift-member')) return;
-      const { memberAuth } = await import('../../../shared/lib/member');
-      const { data: {session} } = await memberAuth().getSession();
-      if (!session || !active) return;
-      const member = await readMember(session.user.id);
-      if (!active) return;
-      setAddress(member.email ?? '');
-      completeaza(dinCont(member));
-    }
-    void start().catch(() => {});
-    return () => {active=false;};
-  },[completeaza]);
+const CHEIE_SESIUNE = 'runlift-member';
+
+/** Aici datele contului intră și când există deja un loc, ca până acum. */
+function EmailCodeChoice({ reg: { ciorna, scrie, contEmail, puneContul, urmeazaContul } }: ChoiceProps) {
   const ales = ciorna.account ?? 'create';
-  return address ? <p className={styles.choice}>Înscrierile cu {address} apar în <a href="/cont">contul tău</a>.</p>
+  const cuCont = useCampNecontrolat('checked', ales === 'create');
+  const faraCont = useCampNecontrolat('checked', ales === 'guest');
+  useEffect(() => {
+    // Doar ultima citire contează: între timp altă filă poate schimba omul conectat.
+    let rand = 0;
+    async function start() {
+      const alMeu = ++rand;
+      let id: string | null = null;
+      if (localStorage.getItem(CHEIE_SESIUNE)) {
+        const { memberAuth } = await import('../../../shared/lib/member');
+        const { data: {session}, error } = await memberAuth().getSession();
+        // O sesiune care nu se poate reînnoi acum (fără rețea) nu e o deconectare.
+        if (error && localStorage.getItem(CHEIE_SESIUNE)) return;
+        id = session?.user.id ?? null;
+      }
+      if (alMeu !== rand) return;
+      urmeazaContul(id);
+      if (!id) return;
+      const member = await readMember(id);
+      if (alMeu !== rand) return;
+      puneContul({ id, areLoc:false, date:dinCont(member) });
+    }
+    const citeste = () => void start().catch(() => {});
+    const dinAltaFila = (e: StorageEvent) => { if (!e.key || e.key === CHEIE_SESIUNE) citeste(); };
+    window.addEventListener('storage', dinAltaFila);
+    citeste();
+    return () => { rand++; window.removeEventListener('storage', dinAltaFila); };
+  },[puneContul,urmeazaContul]);
+  return contEmail ? <p className={styles.choice}>Înscrierile cu {contEmail} apar în <a href="/cont">contul tău</a>.</p>
     : <fieldset className={styles.choice}>
       <legend>Cont Run + Lift</legend>
-      <label><input type="radio" name="account" value="create" checked={ales === 'create'} onChange={() => scrie('account', 'create')} /> Creează cont sau conectează-mă printr-un cod pe email</label>
-      <label><input type="radio" name="account" value="guest" checked={ales === 'guest'} onChange={() => scrie('account', 'guest')} /> Continuă fără conectare</label>
+      <label><input ref={cuCont} type="radio" name="account" value="create" defaultChecked={ales === 'create'} onChange={() => scrie('account', 'create')} /> Creează cont sau conectează-mă printr-un cod pe email</label>
+      <label><input ref={faraCont} type="radio" name="account" value="guest" defaultChecked={ales === 'guest'} onChange={() => scrie('account', 'guest')} /> Continuă fără conectare</label>
     </fieldset>;
 }
 
