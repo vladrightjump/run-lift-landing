@@ -1,10 +1,13 @@
 import { executeKick, KickRefused, kickPorts } from "../lib/kick-member.js";
 import { botFailure, failureRef } from "../lib/log.js";
+import { withinDeadline } from "../lib/deadline.js";
 import { organizerIds } from "../lib/organizers.js";
 import { createAdminClient } from "../lib/supabase.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendMessage } from "../lib/telegram.js";
-import { tomorrowInTz } from "../lib/tz.js";
+import { fmtDate } from "../lib/format.js";
+import { localMinuteInstant, shiftLocalDate, todayInTz, tomorrowInTz, ymdInTz } from "../lib/tz.js";
+import { hhmm } from "../lib/sessions.js";
 import { alertAdmins } from "../lib/notify.js";
 import { sendPoll } from "./send-poll.js";
 import { morningSummary } from "./morning-summary.js";
@@ -62,7 +65,13 @@ interface ActionRow {
   telegram_user_id: number | null;
   payload: ({ html?: string } & Record<string, unknown>) | null;
   status?: string;
+  created_at?: string;
 }
+
+// A queued command is about the day that was "tomorrow" when the organizer asked,
+// however late the queue is read.
+const askedDay = (cmd: ActionRow) =>
+  cmd.created_at ? shiftLocalDate(ymdInTz(new Date(cmd.created_at)), 1) : tomorrowInTz();
 
 const missingFunction = (error: { code?: string } | null) => !!error && ["PGRST202", "42883"].includes(error.code ?? "");
 
@@ -78,7 +87,7 @@ async function readQueue(supabase: SupabaseClient): Promise<{ rows: ActionRow[];
   const claimed = !missingFunction(claim.error);
   const { data, error } = claimed ? claim : await supabase
     .from("bot_actions")
-    .select("id, action, member_id, telegram_user_id, payload")
+    .select("id, action, member_id, telegram_user_id, payload, created_at")
     .eq("status", "pending")
     .order("created_at", { ascending: true })
     .limit(20);
@@ -94,6 +103,19 @@ async function readQueue(supabase: SupabaseClient): Promise<{ rows: ActionRow[];
 
 const alertFailed = (action: string, ref: string) =>
   alertAdmins(`⚠️ Acțiune eșuată: ${action} (cod ${ref}). Detaliul e în admin.`);
+
+// The tick waits this long for a queued poll.
+const POLL_WAIT_MS = 10_000;
+
+type Outcome = { ok: boolean; result: string };
+
+// A forced poll, even if one was already in the group when it was asked.
+async function queuedPoll(cmd: ActionRow, day: string): Promise<Outcome> {
+  const asked = cmd.created_at ? Date.parse(cmd.created_at) : undefined;
+  const r = await sendPoll({ date: day, force: true, asked, beforeStartOnly: true });
+  if (!r.ok) return { ok: false, result: `failed: ${r.detail ?? "?"}` };
+  return { ok: true, result: r.detail === "already-sent" ? "sondajul e deja în grup; n-am trimis altul" : "poll sent" };
+}
 
 // Drains pending rows from bot_actions and executes them. Called every tick.
 //   kick_member — removes a user from the group (bot must be group admin)
@@ -151,21 +173,28 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     // Gentle group nudge listing active members who haven't voted yet on
     // tomorrow's session. A failure keeps its reason in the row, where the
     // admin reads it.
+    const day = askedDay(cmd);
+    const passed = day < todayInTz();
+    const isToday = day === todayInTz();
     const unread = (error: unknown) => {
       ref = failureRef("commands.send_reminder_read", "supabase", started, error);
       return `citirea bazei a eșuat (cod ${ref}); reminderul n-a plecat`;
     };
-    const { data: sess, error: sessError } = await supabase
+    const { data: sess, error: sessError } = passed ? { data: null, error: null } : await supabase
       .from("training_sessions")
-      .select("id, status")
-      .eq("session_date", tomorrowInTz())
+      .select("id, status, starts_at")
+      .eq("session_date", day)
       .maybeSingle();
-    if (sessError) {
+    if (passed) {
+      result = `antrenamentul cerut era pe ${fmtDate(day)}, zi care a trecut; reminderul n-a plecat`;
+    } else if (sessError) {
       result = unread(sessError);
     } else if (!sess) {
-      result = "no session for tomorrow";
+      result = `no session for ${isToday ? "today" : "tomorrow"}`;
     } else if (sess.status === "cancelled") {
-      result = "antrenamentul de mâine e anulat; reminderul n-a plecat";
+      result = `antrenamentul de ${isToday ? "azi" : "mâine"} e anulat; reminderul n-a plecat`;
+    } else if (isToday && (localMinuteInstant(day, hhmm(String(sess.starts_at ?? ""))) ?? Infinity) <= Date.now()) {
+      result = "antrenamentul de azi a început; reminderul n-a plecat";
     } else {
       const [{ data: att, error: attError }, { data: act, error: actError }] = await Promise.all([
         supabase.from("attendance").select("member_id").eq("session_id", sess.id),
@@ -204,10 +233,25 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     ok = r.ok;
     result = r.ok ? "summary sent" : `failed: ${r.detail ?? "?"}`;
   } else if (cmd.action === "send_poll") {
-    // Force a fresh poll for tomorrow, even if one is already in the group.
-    const r = await sendPoll({ force: true });
-    ok = r.ok;
-    result = r.ok ? "poll sent" : `failed: ${r.detail ?? "?"}`;
+    const day = askedDay(cmd);
+    if (day < todayInTz()) {
+      result = `sondajul cerut era pentru ${fmtDate(day)}, zi care a trecut; n-a plecat`;
+    } else {
+      // A send still under way is not a failure: the row stays open until its
+      // outcome is known, so the admin does not offer to send that poll again.
+      const sending = queuedPoll(cmd, day);
+      const heard = await withinDeadline(POLL_WAIT_MS, () => sending).catch((error) => {
+        if (error?.name !== "TimeoutError") throw error;
+        return null;
+      });
+      if (!heard) {
+        void sending
+          .then((late) => finishCommand(supabase, cmd, claimed, late.ok, late.result, null, started))
+          .catch((error) => botFailure("commands.finish_late", "bot", started, error));
+        return;
+      }
+      ({ ok, result } = heard);
+    }
   } else if (cmd.action === "cancel_session" || cmd.action === "reactivate_session") {
     const r = await runQueuedNotice(cmd, realPorts());
     ok = r.ok;
@@ -215,7 +259,13 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
   } else {
     result = "unsupported or missing data";
   }
+  await finishCommand(supabase, cmd, claimed, ok, result, ref, started);
+}
 
+async function finishCommand(
+  supabase: SupabaseClient, cmd: ActionRow, claimed: boolean,
+  ok: boolean, result: string, ref: string | null, started: number,
+): Promise<void> {
   const { error: saveError } = claimed
     ? await supabase.rpc("bot_finish_action", { p_action: cmd.id, p_ok: ok, p_result: result })
     : await supabase

@@ -95,12 +95,13 @@ export async function sendMessage(
     parse_mode?: "HTML";
     link_preview_options?: { is_disabled: boolean };
   },
+  signal?: AbortSignal,
 ): Promise<TelegramResponse<SentMessage>> {
   return call<SentMessage>("sendMessage", {
     chat_id: chatId,
     text,
     ...options,
-  });
+  }, signal);
 }
 
 // Edit the text (and optionally keyboard) of an already-sent message.

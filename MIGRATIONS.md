@@ -36,7 +36,9 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (NEAPLICATĂ)
+## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (APLICATĂ)
+
+Aplicată în producție pe 1 ianuarie 2027. După aplicare, `md5(pg_get_functiondef(…))` e `38aa53666e7182ba2f8491cb9468b4c3` (`registrations_guard`) și `1cc89926b8d57869b52bb1d6397220e5` (`event_waitlist_cap`), iar drepturile sunt neschimbate. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 [Migrarea supabase-migration-loc-deja-luat](supabase/sql/supabase-migration-loc-deja-luat.sql) recreează `registrations_guard()` și `event_waitlist_cap()`. Cine are deja loc primește `duplicate_email` (409):
 
