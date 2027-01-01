@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { processCommands } from "../src/jobs/process-commands.js";
-import { sendPoll } from "../src/jobs/send-poll.js";
+import { saveUnsavedPolls, sendPoll } from "../src/jobs/send-poll.js";
 import { redrawStalePolls } from "../src/jobs/stale-polls.js";
 import { realPorts } from "../src/jobs/day-ops.js";
 import { handleControlCallback, handleOrganizerText, type ControlDeps } from "../src/control.js";
@@ -35,6 +35,9 @@ let polls = 0;
 let actions: Action[] = [];
 let saveDown = false;
 let closeFails = 0;
+let loseSaveAnswer = false; // scrierea reușește, răspunsul ei nu ajunge
+let sessionReadFails = 0;
+let beforeStatusWrite: null | (() => Promise<void>) = null;
 const notices: string[] = [];
 const alerts: string[] = [];
 const journal: { action: string; status: string; result: string }[] = [];
@@ -57,6 +60,18 @@ function claim(limit: number) {
   const fresh = actions.filter((a) => a.status === "pending" && a.claimedAt === null).slice(0, limit);
   for (const a of fresh) a.claimedAt = Date.now();
   return [...expired, ...fresh].map((a) => ({ ...a }));
+}
+
+// Ce întoarce PostgREST după un `update`: filtrele simple nu se mai aplică pe
+// rândul scris, dar un `or=` se aplică din nou (`addLogicTrees` în Plan.hs).
+function stillMatches(url: string, written: Row): boolean {
+  const or = new URL(url).searchParams.get("or");
+  if (!or) return true;
+  return or.slice(1, -1).split(",").some((term) => {
+    const [column, op, value] = term.split(".");
+    const now = written[column as keyof Row] as number | null;
+    return op === "is" ? now === null : now !== null && now < Number(value);
+  });
 }
 
 globalThis.fetch = async (input, init) => {
@@ -100,12 +115,27 @@ globalThis.fetch = async (input, init) => {
         if (saveDown) return Response.json({ message: "down" }, { status: 503 });
         if (!url.includes(`id=eq.${row.id}`)) return Response.json([]); // id-ul altui antrenament
       }
+      if ("status" in body && beforeStatusWrite) {
+        const before = beforeStatusWrite;
+        beforeStatusWrite = null;
+        await before();
+      }
+      const filter = new URL(url).searchParams.get("or");
+      if (filter && row.poll_message_id && row.poll_message_id >= body.poll_message_id) return Response.json([]);
       Object.assign(row, body);
       if (readDownAfterWrite && "status" in body) readDown = true;
+      if (loseSaveAnswer && "poll_message_id" in body) {
+        loseSaveAnswer = false;
+        return Response.json({ message: "lost" }, { status: 500 });
+      }
       // `update … returning`: ziua așa cum era când s-a scris.
-      return Response.json(url.includes("select=status") ? [{ status: row.status }] : []);
+      return Response.json(url.includes("select=status") && stillMatches(url, row) ? [{ status: row.status }] : []);
     }
     if (readDown) return Response.json({ message: "down" }, { status: 400 });
+    if (sessionReadFails > 0 && url.includes("select=status,poll_message_id&")) {
+      sessionReadFails -= 1;
+      return Response.json({ message: "down" }, { status: 400 });
+    }
     if (url.includes("poll_message_id=not.is.null") && !row.poll_message_id) return Response.json([]);
     return Response.json([{ ...row }]);
   }
@@ -118,6 +148,12 @@ globalThis.fetch = async (input, init) => {
     const a = actions.find((x) => x.id === body.p_action && x.status === "pending" && x.claimedAt !== null);
     if (a) Object.assign(a, { status: body.p_ok ? "done" : "failed", result: body.p_result });
     return Response.json(null);
+  }
+  if (path === "bot_actions" && (init?.method ?? "GET") === "GET") {
+    const query = new URL(url).searchParams;
+    return Response.json(actions.filter((a) =>
+      query.get("status") === `eq.${a.status}` && query.get("action")?.includes(a.action)
+      && query.get("payload->>data") === `eq.${a.payload?.data}`));
   }
   if (path === "bot_actions" && init?.method === "POST") {
     journal.push(body);
@@ -140,6 +176,9 @@ beforeEach(() => {
   actions = [];
   saveDown = false;
   closeFails = 0;
+  loseSaveAnswer = false;
+  sessionReadFails = 0;
+  beforeStatusWrite = null;
   holdSend = null;
   holdEdit = null;
   sendReply = null;
@@ -521,4 +560,114 @@ test("anulare cu un sondaj deja salvat, cât o repetare e pe drum: anunțul nu a
   await ticks();
   assert.match(shown.get(message)!, /ANULAT/);
   assert.equal(cancels().length, 1);
+});
+
+// ── Salvarea id-ului al cărei răspuns nu spune nimic ────────────────────────
+
+test("prima salvare cade, adminul anulează, reîncercarea scrie: grupul aude o dată", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  saveDown = false;
+  await botTick();
+  await botTick();
+  assert.equal(row.poll_message_id, message);
+  assert.equal(cancels().length, 1);
+});
+
+test("anulare anunțată, reactivare, iar reîncercarea salvării reușește: „Reactivat” vine o dată", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await botTick();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 1]);
+});
+
+async function lostAnswer(cancelled: boolean) {
+  const poll = await onItsWay();
+  if (cancelled) admin("cancelled");
+  loseSaveAnswer = true;
+  await poll.arrive();
+}
+
+test("răspunsul salvării se pierde, anulat cât era pe drum: grupul aude o dată", async () => {
+  await lostAnswer(true);
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+});
+
+test("răspunsul salvării se pierde și prima recitire cade: anunțul vine la ticul următor", async () => {
+  await lostAnswer(true);
+  sessionReadFails = 1;
+  await botTick();
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+});
+
+test("răspunsul salvării se pierde, apoi anulare: comanda din coadă anunță, botul nu mai spune o dată", async () => {
+  await lostAnswer(false);
+  admin("cancelled"); // baza are id-ul: comanda intră în coadă
+  await redrawStalePolls(); // reîncercarea o găsește încă nepreluată
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+});
+
+test("anunțată cu id nesalvat, reactivată, id salvat, anulată iar: fără al doilea „Anulat”", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await saveUnsavedPolls();
+  admin("cancelled");
+  await botTick();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 0]);
+  assert.match(shown.get(message)!, /ANULAT/);
+});
+
+test("la fel din Telegram: /anuleaza nu mai trimite al doilea „Anulat”", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await saveUnsavedPolls();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine");
+  await vlad.confirm();
+  await botTick();
+  assert.deepEqual([cancels().length, returns().length], [1, 0]);
+});
+
+// ── /anuleaza cât id-ul se salvează ─────────────────────────────────────────
+
+async function cancelWhileSaving(then: () => void = () => {}) {
+  const poll = await onItsWay();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine ploaie");
+  beforeStatusWrite = async () => { await poll.arrive(); then(); };
+  await vlad.confirm();
+  return vlad;
+}
+
+test("/anuleaza, iar id-ul se salvează între citire și scriere: grupul aude o dată", async () => {
+  const vlad = await cancelWhileSaving();
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+  assert.match(cancels()[0], /Motiv: ploaie/);
+  assert.match(shown.get(message)!, /ANULAT/);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+test("la fel, dar citirea de după scriere cade: organizatorul citește că anunțul n-a plecat", async () => {
+  const vlad = await cancelWhileSaving(() => { readDownAfterWrite = true; });
+  assert.deepEqual(notices, []);
+  assert.match(vlad.heard.at(-1)!, /anunțul \(cod /);
 });

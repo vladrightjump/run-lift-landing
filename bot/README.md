@@ -118,6 +118,8 @@ reactivarea dacă a anunțat anularea, câte o dată (`jobs/day-ops.ts`); `/anul
 trec prin aceeași cale. Pentru un sondaj neconfirmat, reactivarea spune ziua, ora și locul, fără să
 trimită la un mesaj. Un anunț care nu pleacă nu se repetă: rămâne eșuat în jurnal și organizatorii
 află. Un motiv scris în admin nu ajunge în anunțul dat așa.
+Dacă salvarea id-ului nu răspunde cu un rând, botul recitește ziua; o comandă deja pusă în coadă
+rămâne a cozii. Grupul nu primește un al doilea „Anulat” fără un „Reactivat” între ele.
 
 O anulare și o
 reactivare făcute înainte ca botul să le preia nu lasă nimic în coadă; dacă un vot dintre ele a

@@ -82,8 +82,24 @@ interface Posted {
 
 // Polls in the group whose id could not be saved, by session: the ticks save it.
 const unsaved = new Map<string, Posted>();
+export const savePending = (sessionId: string): boolean => unsaved.has(sessionId);
 // After this many failed retries (about as many minutes) the organizers hear it.
 const RETRIES_BEFORE_ALERT = 5;
+
+// The day of a saved poll whose write answered no row: PostgREST filters the
+// written row by `or=` again, and a write whose answer was lost matches nothing
+// the next time. Undefined when there is nothing for the bot to tell: the row is
+// not this poll's, or the SQL has queued a notice and the queue gives it.
+async function dayAfterWrite(poll: Posted): Promise<string | undefined> {
+  const db = createAdminClient();
+  const saved = await db.from("training_sessions").select("status, poll_message_id").eq("id", poll.sessionId).maybeSingle();
+  if (saved.error) throw saved.error;
+  if (saved.data?.poll_message_id !== poll.messageId) return undefined;
+  const queued = await db.from("bot_actions").select("id")
+    .eq("status", "pending").in("action", ["cancel_session", "reactivate_session"]).eq("payload->>data", poll.date);
+  if (queued.error) throw queued.error;
+  return queued.data?.length ? undefined : saved.data.status as string;
+}
 
 // A retry writes only over an older id (Telegram counts them up): a slow one never
 // takes the place of a newer poll's.
@@ -95,13 +111,14 @@ async function saveMessageId(poll: Posted, retry = false): Promise<boolean> {
       .update({ poll_message_id: poll.messageId, poll_wording: poll.wording })
       .eq("id", poll.sessionId);
     // The status comes back with the write: a change made before it queued no
-    // notice, one made after it does.
+    // notice, one made after it does. No row back from a retry says nothing: the
+    // day is read.
     const { data, error } = await (retry ? update.or(`poll_message_id.is.null,poll_message_id.lt.${poll.messageId}`) : update)
       .select("status, poll_message_id");
     if (error) throw error;
     const entry = unlisted.get(poll.date);
     if (entry?.sessionId === poll.sessionId) {
-      const status = data?.[0]?.status;
+      const status = data?.[0]?.status ?? (retry ? await dayAfterWrite(poll) : undefined);
       if (status === undefined || (status === "cancelled") === entry.toldCancelled) unlisted.delete(poll.date);
       else entry.savedCancelled = status === "cancelled";
     }

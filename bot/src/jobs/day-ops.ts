@@ -21,7 +21,7 @@ import {
 } from "../lib/day-actions.js";
 import { hhmm, sessionOn, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
 import {
-  forgetUnlisted, pollPending, sendPoll, sendSettled, sendUnderWay, UNCONFIRMED, unlistedDays, unlistedPoll,
+  forgetUnlisted, pollPending, savePending, sendPoll, sendSettled, sendUnderWay, UNCONFIRMED, unlistedDays, unlistedPoll,
 } from "./send-poll.js";
 import { alertAdmins } from "../lib/notify.js";
 import { botFailure, failureRef } from "../lib/log.js";
@@ -122,23 +122,42 @@ const held = new Set<string>();
 // What the group was told, or null when there was nothing to say.
 type Told = { cancelled: boolean; failures: StepFailure[] } | null;
 
+// The group reads no second "Anulat" without a "Reactivat" between them.
+const withoutRepeat = (kind: "cancel" | "reactivate", date: string, effects: Effect[]): Effect[] =>
+  kind === "cancel" && unlistedPoll(date)?.toldCancelled ? effects.filter((e) => e.kind !== "send") : effects;
+
 // Tells the group what became of such a day, once for each change: after the
 // send under way, and only for what the group has not read. Both doors use it:
 // a confirmed action of an organizer, and the tick for a change made in /admin.
-async function tellUnlisted(date: string, reason: string | null, ports: Ports): Promise<Told> {
+// `wrote`: a confirmed action has just changed the day.
+async function tellUnlisted(date: string, reason: string | null, ports: Ports, wrote = false): Promise<Told> {
   await sendSettled(date);
-  const saved = unlistedPoll(date)?.savedCancelled;
-  if (!unlistedPoll(date)) return null;
+  const noted = unlistedPoll(date);
+  const saved = noted?.savedCancelled;
+  if (!noted && !wrote) return null;
   const { snapshot, people } = await ports.state(date);
   const poll = unlistedPoll(date);
-  // The id saved during the read: the next tick reads a day that is not older.
-  if (!poll || poll.savedCancelled !== saved) return null;
   const t = sessionOn(snapshot, date);
   const cancelled = t?.status === "cancelled";
-  // Gone, or another row; a saved poll the admin's SQL answers for; or a day
-  // changed again after the id was saved, which queued its own notice.
-  if (!t?.row || t.row.id !== poll.sessionId || (saved === undefined ? t.pollSent : saved !== cancelled)) {
+  // No note of the day, yet its poll is saved: the id landed between the read
+  // that decided and the write, so this action is still to be announced.
+  if (!noted) {
+    if (!t?.pollSent) return null;
+    const effects = noticeEffects(cancelled ? "cancel" : "reactivate", t, people, reason);
+    return { cancelled, failures: await runEffects(effects, ports) };
+  }
+  // The id saved during the read: the next tick reads a day that is not older.
+  if (!poll || poll.savedCancelled !== saved) return null;
+  // Gone, or another row; or a day changed again after the id was saved, which
+  // queued its own notice.
+  if (!t?.row || t.row.id !== poll.sessionId || (saved !== undefined && saved !== cancelled)) {
     forgetUnlisted(date);
+    return null;
+  }
+  // Saved, as the admin's SQL sees it. With the write's answer lost, the retry
+  // still has to settle what changed before it.
+  if (saved === undefined && t.pollSent) {
+    if (!savePending(poll.sessionId)) forgetUnlisted(date);
     return null;
   }
   if (cancelled === poll.toldCancelled) return null;
@@ -181,16 +200,22 @@ export async function execute(
   // With no saved poll `decide` has no notice to give; the bot may know better.
   const unsaved = (action === "cancel_session" || action === "reactivate_session") && !d.effects.some((e) => e.kind === "send");
   if (unsaved) held.add(date);
+  const pending = pollPending(date);
+  const kind = action === "cancel_session" ? "cancel" : "reactivate";
+  // With a saved poll `decide` gives the notice, and nothing is left to remember.
+  const announces = !unsaved && (action === "cancel_session" || action === "reactivate_session");
   let failures: StepFailure[];
   let announced = false;
   try {
-    failures = await runEffects(d.effects, ports, origin.asked);
+    failures = await runEffects(announces ? withoutRepeat(kind, date, d.effects) : d.effects, ports, origin.asked);
+    if (announces && !failures.length) forgetUnlisted(date);
     if (unsaved && !failures.length) {
       const started = performance.now();
-      // The day is written: a read that fails here leaves the notice to the tick.
-      const told = await tellUnlisted(date, d.audit.detail.motiv ?? null, ports).catch((err) => {
-        botFailure("day_ops.tell_unlisted", "supabase", started, err, "failed", { sessionDate: date });
-        return null;
+      // The day is written: a read that fails here leaves the notice to the tick,
+      // which has only the days still noted. Without a note the organizer hears it.
+      const told = await tellUnlisted(date, d.audit.detail.motiv ?? null, ports, true).catch((err) => {
+        const ref = failureRef("day_ops.tell_unlisted", "supabase", started, err, { sessionDate: date });
+        return unlistedPoll(date) || !pending ? null : { failures: [{ step: STEP_NAMES.send, ref, detail: null }] };
       });
       failures = told?.failures ?? [];
       announced = !!told && !failures.some((f) => f.step === STEP_NAMES.send);
@@ -239,8 +264,12 @@ export async function runQueuedNotice(
     return { ok: false, result: `citirea stării a eșuat (cod ${ref})` };
   }
   const q = queuedNotice(kind, state.snapshot, state.people, date, reason);
-  const failures = await runEffects(q.effects, ports);
-  return failures.length ? { ok: false, result: forJournal(failures) } : { ok: true, result: q.result };
+  const effects = withoutRepeat(kind, date, q.effects);
+  const failures = await runEffects(effects, ports);
+  // The SQL queued it: from here the queue speaks for the day.
+  if (q.effects.length) forgetUnlisted(date);
+  const result = effects.length < q.effects.length ? "grupul știe deja de anulare" : q.result;
+  return failures.length ? { ok: false, result: forJournal(failures) } : { ok: true, result };
 }
 
 // ── The real ports: Supabase and the Telegram group ─────────────────────────
