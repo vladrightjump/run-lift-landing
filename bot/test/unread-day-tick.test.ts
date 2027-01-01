@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, mock, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import express from "express";
+import cron from "node-cron";
+
+// Citirile eșuate în ticul adevărat din index.ts. Ceasul merge doar înainte:
+// fiecare test folosește o zi de după cel dinainte.
+const at = (day: string, time: string) => Date.parse(`${day}T${time}+02:00`);
+const realFetch = globalThis.fetch;
+
+const ON = {
+  updated_at: "2026-12-01T00:00:00Z", enabled: true,
+  poll_days: [] as number[], poll_time: "00:00", summary_days: [] as number[], summary_time: "00:00",
+  auto_reminder_enabled: false,
+};
+let config = ON;
+const down = new Set<string>();
+const trainings = new Map<string, string>();
+const sent: { chat: string; text: string }[] = [];
+let inactivityRuns = 0;
+let tick: () => Promise<void>;
+
+const fakeFetch: typeof fetch = async (input, init) => {
+  const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
+  if (url.includes("api.telegram.org")) {
+    if (url.endsWith("/sendMessage")) {
+      const body = JSON.parse(String(init?.body));
+      sent.push({ chat: String(body.chat_id), text: String(body.text) });
+    }
+    return Response.json({ ok: true, result: { message_id: 1, url: "", pending_update_count: 0 } });
+  }
+  const path = new URL(url).pathname.split("/").at(-1)!;
+  if (down.has(path)) return Response.json({ message: "down" }, { status: 500 });
+  if (path === "bot_config") {
+    return Response.json(new Headers(init?.headers).get("accept")?.includes("object") ? config : [config]);
+  }
+  if (path === "inactivity_maintain") inactivityRuns += 1;
+  if (path.startsWith("inactivity_")) return Response.json([]);
+  if (path === "training_sessions") {
+    // Verificarea de liniște: sondajele zilelor cerute sunt în grup.
+    const polls = /session_date=in\.\(([^)]*)\)/.exec(url)?.[1];
+    if (polls) return Response.json(polls.split(",").map((d) => ({ session_date: d.replaceAll('"', ""), poll_message_id: 5 })));
+    const day = /session_date=eq\.(\d{4}-\d{2}-\d{2})/.exec(url)?.[1];
+    const start = day && trainings.get(day);
+    return Response.json(start
+      ? [{ id: `t-${day}`, session_date: day, starts_at: start, location: "Parc", status: "scheduled" }]
+      : []);
+  }
+  if (path === "telegram_training_members") return Response.json([{ id: "m1", full_name: "Ana" }]);
+  return Response.json(url.includes("/rpc/") ? null : []);
+};
+
+before(async () => {
+  Object.assign(process.env, {
+    BOT_SCHEDULER: "on", BOT_MONITOR_TOKEN: "", PUBLIC_URL: "",
+    SUPABASE_URL: "http://supabase.invalid", SUPABASE_SERVICE_ROLE_KEY: "test-fara-cheie",
+    TELEGRAM_BOT_TOKEN: "fake-token", TELEGRAM_ADMIN_CHAT_IDS: "17", TELEGRAM_GROUP_CHAT_ID: "-100",
+  });
+  for (const method of ["log", "warn", "error"] as const) mock.method(console, method, () => {});
+  globalThis.fetch = fakeFetch;
+  mock.method(express.application, "listen", () => {});
+  mock.method(cron, "schedule", (_expression: string, work: () => Promise<void>) => { tick = work; });
+  mock.timers.enable({ apis: ["Date"], now: at("2027-02-01", "05:00:00") });
+  await import("../src/index.js");
+});
+
+beforeEach(() => {
+  down.clear();
+  sent.length = 0;
+  inactivityRuns = 0;
+});
+
+after(() => {
+  mock.timers.reset();
+  mock.restoreAll();
+  globalThis.fetch = realFetch;
+});
+
+const startAt = async (day: string, time: string) => {
+  mock.timers.setTime(at(day, time));
+  await tick();
+  await sleep(60);
+};
+const toGroup = () => sent.filter((m) => m.chat === "-100").map((m) => m.text);
+const alerts = (about: RegExp) => sent.filter((m) => m.chat === "17" && about.test(m.text));
+
+test("comutatorul general oprit rămâne oprit după o citire eșuată: nici inactivitate, nici alerta de liniște", async () => {
+  config = { ...ON, enabled: false, poll_days: [0, 1, 2, 3, 4, 5, 6], poll_time: "11:00" };
+  await startAt("2027-02-01", "08:00:00");
+  down.add("bot_config");
+  await startAt("2027-02-01", "09:00:00");
+  await startAt("2027-02-01", "14:10:00");
+  await startAt("2027-02-01", "23:30:00");
+  assert.equal(inactivityRuns, 0);
+  assert.deepEqual(alerts(/niciun mesaj de la Telegram/), []);
+});
+
+test("alerta de liniște urmează ora sondajului din ultimele setări citite și pleacă o singură dată", async () => {
+  config = { ...ON, poll_days: [0, 1, 2, 3, 4, 5, 6], poll_time: "11:00" };
+  await startAt("2027-02-02", "10:00:00");
+  sent.length = 0; // alerta pentru sondajul de ieri, dată cu setările citite
+  down.add("bot_config");
+  await startAt("2027-02-02", "14:00:00");
+  await startAt("2027-02-02", "14:10:00");
+  down.clear();
+  await startAt("2027-02-02", "14:20:00");
+  assert.equal(alerts(/niciun mesaj de la Telegram/).length, 1);
+});
+
+test("antrenamentul zilei necitit la ora reminderului: grupul nu primește nimic, organizatorii află o dată", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  trainings.set("2027-02-03", "18:00:00");
+  await startAt("2027-02-03", "09:00:00");
+  down.add("training_sessions");
+  await startAt("2027-02-03", "16:00:00");
+  await startAt("2027-02-03", "16:01:00");
+  assert.deepEqual(toGroup(), []);
+  assert.equal(alerts(/Reminderul automat n-a plecat — citirea bazei a eșuat/).length, 1);
+});
+
+for (const [day, table] of [["2027-02-04", "attendance"], ["2027-02-05", "telegram_training_members"]]) {
+  test(`reminderul cu ${table} necitit: fără „0 confirmați” în grup, o singură alertă`, async () => {
+    config = { ...ON, auto_reminder_enabled: true };
+    trainings.set(day, "18:00:00");
+    down.add(table);
+    await startAt(day, "16:00:00");
+    await startAt(day, "16:01:00");
+    assert.deepEqual(toGroup(), []);
+    assert.equal(alerts(/Reminderul automat n-a plecat/).length, 1);
+  });
+}
+
+test("antrenamentul zilei necitit de la începutul zilei: organizatorii află o singură dată", async () => {
+  config = { ...ON, auto_reminder_enabled: true };
+  down.add("training_sessions");
+  await startAt("2027-02-08", "00:05:00");
+  await startAt("2027-02-08", "00:06:00");
+  assert.deepEqual(toGroup(), []);
+  assert.equal(alerts(/Nu pot citi antrenamentul de azi/).length, 1);
+});
+
+test("raportul de dimineață necitit: organizatorii află că n-a putut fi citit, nu că azi nu e antrenament", async () => {
+  config = { ...ON, summary_days: [2], summary_time: "06:00" };
+  down.add("training_sessions");
+  await startAt("2027-02-09", "06:00:00");
+  assert.deepEqual(alerts(/niciun antrenament programat|Vin \(0\)/), []);
+  assert.equal(alerts(/Raportul de dimineață n-a plecat — citirea bazei a eșuat/).length, 1);
+});

@@ -113,6 +113,8 @@ let lastInactivityRun: string | null = null;
 let inactivityRetryAt = 0;
 let inactivityAlertedOn: string | null = null;
 let unreadSettingsAlerted = false;
+// The day the organizers heard that its training can't be read.
+let unreadTodayAlertedOn: string | null = null;
 
 // Whether a claimed fixed-time job still runs. A dropped one leaves a log line
 // and tells the organizers which job it was.
@@ -165,8 +167,10 @@ if (schedulerEnabled()) cron.schedule(
       void syncMemberships().catch((err) => unreportedFailure("membership.sync", membershipStarted, err));
       const configReadAt = Date.now();
       const read = await readBotConfig();
-      const cfg = read.config;
-      if (!cfg.enabled) {
+      // What follows never goes by DEFAULT_CONFIG: after a failed read, the last
+      // settings read decide, master switch included.
+      const saved = lastReadConfig();
+      if (saved && !saved.enabled) {
         claimTenMinutes(tickAt); // switched back on, the checks wait for the next slot
         if (monitorToken) void monitor.recordTick(read, configReadAt);
         return;
@@ -180,11 +184,8 @@ if (schedulerEnabled()) cron.schedule(
       const tickDay = ymdInTz(new Date(tickAt));
       const { weekday, hhmm: tickMinute } = localWeekdayAndTime(GYM_TZ, new Date(tickAt));
       const claim = (action: string) => claimScheduledRun(tickDay, tickMinute, action);
-      // Those four never go by DEFAULT_CONFIG: after a failed read, the last
-      // settings read decide, master switch included. With none since the start
-      // they wait, and the organizers hear it once (any minute may be one of theirs).
-      const saved = lastReadConfig();
-      const fixed = saved?.enabled ? saved : null;
+      // With no settings read since the start, the jobs that depend on them wait,
+      // and the organizers hear it once (any minute may be one of theirs).
       if (!saved && !unreadSettingsAlerted) {
         unreadSettingsAlerted = true;
         void alertAdmins("⚠️ Nu pot citi setările botului de la pornire. Cât nu le citesc, sondajul, raportul de dimineață, reminderul și verificarea de luni nu pleacă; un job al cărui minut trece între timp nu se mai trimite în ziua aceea.")
@@ -210,8 +211,8 @@ if (schedulerEnabled()) cron.schedule(
       }
 
       if (
-        fixed &&
-        isDue(fixed.pollDays, fixed.pollTime, weekday, tickMinute) &&
+        saved &&
+        isDue(saved.pollDays, saved.pollTime, weekday, tickMinute) &&
         localMinuteInstant(tickDay, tickMinute) === Math.floor(tickAt / 60_000) * 60_000 &&
         claim("poll") &&
         stillInTime("schedule.poll", "sondajul automat", tickAt)
@@ -232,18 +233,29 @@ if (schedulerEnabled()) cron.schedule(
       // summary, not the global schedule (R22, R23). Neither of them goes out
       // if that training started while the tick was waiting.
       const todayStarted = performance.now();
-      const today = await todaysSession(tickDay).catch((err) => {
+      const todayRead = await todaysSession(tickDay).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
-        return null;
+        return undefined;
       });
+      // Never read for this day: nobody knows whether there is a training or when.
+      if (
+        todayRead === undefined &&
+        (saved?.autoReminderEnabled || saved?.summaryDays.length) &&
+        unreadTodayAlertedOn !== tickDay
+      ) {
+        unreadTodayAlertedOn = tickDay;
+        void alertAdmins("⚠️ Nu pot citi antrenamentul de azi. Cât nu-l citesc, reminderul automat și raportul pentru un antrenament extra nu pleacă; cel a cărui oră trece între timp nu se mai trimite.")
+          .then((given) => { if (!given) unreadTodayAlertedOn = null; });
+      }
+      const today = todayRead ?? null;
 
       const trainingStartsAt = today?.status === "scheduled"
         ? localMinuteInstant(tickDay, hhmmOf(today.startsAt))
         : null;
 
       if (
-        fixed &&
-        summaryDue(fixed, weekday, tickMinute, today) &&
+        saved &&
+        summaryDue(saved, weekday, tickMinute, today) &&
         claim("summary") &&
         stillInTime("schedule.summary", "raportul de dimineață", tickAt, trainingStartsAt)
       ) {
@@ -262,7 +274,7 @@ if (schedulerEnabled()) cron.schedule(
       // Inactivity alerts with action buttons — once a day from 09:00 local.
       // A failed run retries every 15 minutes the same day; the organizers hear
       // about it once a day.
-      if (inactivityDue(hhmm, localToday, lastInactivityRun) && Date.now() >= inactivityRetryAt) {
+      if (saved && inactivityDue(hhmm, localToday, lastInactivityRun) && Date.now() >= inactivityRetryAt) {
         lastInactivityRun = localToday;
         const started = performance.now();
         void inactivityAlert()
@@ -283,16 +295,18 @@ if (schedulerEnabled()) cron.schedule(
       // Auto-reminder 2h before today's training, if confirmations are still
       // below the configured threshold.
       if (
-        fixed?.autoReminderEnabled &&
+        saved?.autoReminderEnabled &&
         reminderDue(today, tickMinute, remindedSessions) &&
         claim("autorem") &&
         stillInTime("schedule.reminder", "reminderul automat", tickAt, trainingStartsAt)
       ) {
         remindedSessions.add(today!.id);
         const reminderStarted = performance.now();
-        void autoReminder(fixed.reminderThreshold, tickDay).catch((err) =>
-          unreportedFailure("reminder.run_scheduled", reminderStarted, err),
-        );
+        void autoReminder(saved.reminderThreshold, tickDay)
+          .then((r) => {
+            if (r.unread) void alertAdmins(`⚠️ Reminderul automat n-a plecat — ${r.detail}.`);
+          })
+          .catch((err) => unreportedFailure("reminder.run_scheduled", reminderStarted, err));
       }
 
       // Every 10 minutes: Telegram's delivery state and the silence after the poll.
@@ -300,14 +314,16 @@ if (schedulerEnabled()) cron.schedule(
         const deliveryStarted = performance.now();
         void checkWebhookOften(Date.now())
           .catch((err) => unreportedFailure("webhook.check_frequent", deliveryStarted, err));
-        const silenceStarted = performance.now();
-        void checkSilence(Date.now(), cfg.pollDays, cfg.pollTime)
-          .catch((err) => unreportedFailure("alert.check_silence", silenceStarted, err));
+        if (saved) {
+          const silenceStarted = performance.now();
+          void checkSilence(Date.now(), saved.pollDays, saved.pollTime)
+            .catch((err) => unreportedFailure("alert.check_silence", silenceStarted, err));
+        }
       }
 
       // Weekly webhook self-check — Monday 09:05. Alerts only on problems.
       if (
-        fixed &&
+        saved &&
         weekday === 1 &&
         tickMinute === "09:05" &&
         claim("webhookcheck") &&

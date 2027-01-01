@@ -1,4 +1,4 @@
-import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
+import { trainingMessages } from './jobs/training-dms.js';
 import { accountEntryCallback, accountEntryText } from './account-entry.js';
 import { accountLinkCallback, accountLinkText } from './account-link.js';
 import { eventInGroup } from './event-post.js';
@@ -27,7 +27,7 @@ import {
   sendMessage,
   setMyCommands,
 } from "./lib/telegram.js";
-import { realPorts, renderSessionPoll } from "./jobs/day-ops.js";
+import { editGroupPoll, realPorts, renderSessionPoll } from "./jobs/day-ops.js";
 import {
   ORGANIZER_COMMANDS,
   defaultDeps,
@@ -448,15 +448,12 @@ async function refreshPollMessage(
       if (!data) return;
       operation = "vote.refresh_tally";
       started = performance.now();
-      const { text, keyboard } = await renderSessionPoll(supabase, data as SessionRow, signal);
+      const view = await renderSessionPoll(supabase, data as SessionRow, signal);
       signal.throwIfAborted();
       operation = "vote.refresh_edit";
       dependency = "telegram";
       started = performance.now();
-      const result = await editMessageText(chatId, messageId, text, {
-        parse_mode: "HTML",
-        reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
-      }, signal);
+      const result = await editGroupPoll(chatId, messageId, view, signal);
       if (!result.ok && !isUnchangedEdit(result)) throw result;
     });
   } catch (error) {

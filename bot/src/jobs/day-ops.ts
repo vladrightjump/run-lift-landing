@@ -200,6 +200,33 @@ export async function renderSessionPoll(
   });
 }
 
+// What this process last put in each group poll, by message: ANULAT or open. A
+// cancel and a reactivation that erase each other queue nothing, yet a vote
+// between them may have redrawn the poll; stale-polls compares it with the day.
+const drawnCancelled = new Map<number, boolean>();
+
+export function pollShowsOtherState(messageId: number, cancelled: boolean): boolean {
+  return drawnCancelled.has(messageId) && drawnCancelled.get(messageId) !== cancelled;
+}
+
+export async function editGroupPoll(
+  chatId: number | string,
+  messageId: number,
+  view: ReturnType<typeof renderPoll>,
+  signal?: AbortSignal,
+) {
+  try {
+    return await editMessageText(chatId, messageId, view.text, {
+      parse_mode: "HTML",
+      reply_markup: { inline_keyboard: withTrainingLink(view.keyboard) },
+    }, signal);
+  } finally {
+    // Also after a failed or timed out edit, which may still have landed; and
+    // after it, so the one that ends last is the one remembered.
+    drawnCancelled.set(messageId, view.keyboard.length === 0);
+  }
+}
+
 async function loadState(
   supabase: Supabase,
   date: string | null,
@@ -288,11 +315,7 @@ export function realPorts(): Ports {
       if (error) return error.message;
       const s = data as SessionRow | null;
       if (!s?.poll_message_id) return null; // no poll in the group: nothing to redraw
-      const { text, keyboard } = await renderSessionPoll(supabase, s);
-      const r = await editMessageText(group, s.poll_message_id, text, {
-        parse_mode: "HTML",
-        reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
-      });
+      const r = await editGroupPoll(group, s.poll_message_id, await renderSessionPoll(supabase, s));
       if (r.ok || isUnchangedEdit(r)) return null;
       return r.description ?? "editarea a eșuat";
     },

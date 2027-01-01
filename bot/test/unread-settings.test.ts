@@ -11,6 +11,7 @@ const realFetch = globalThis.fetch;
 const groupSends: string[] = [];
 const alerts: string[] = [];
 let inserts = 0;
+let inactivityRuns = 0;
 let refuseAlerts = 1;
 let tick: () => Promise<void>;
 
@@ -28,6 +29,7 @@ const fakeFetch: typeof fetch = async (input, init) => {
     }
     return Response.json({ ok: true, result: { message_id: 1, url: "", pending_update_count: 0 } });
   }
+  if (url.includes("/rpc/inactivity_")) inactivityRuns += 1;
   if (url.includes("/bot_config")) return Response.json({ message: "down" }, { status: 500 });
   if (url.includes("/training_sessions") && init?.method === "POST") {
     inserts += 1;
@@ -69,6 +71,7 @@ test("nicio citire reușită: joburile nu trimit nimic, iar organizatorii află 
   await startAt("20:01:00");
   assert.deepEqual(groupSends, []);
   assert.equal(inserts, 0);
+  assert.equal(inactivityRuns, 0); // nici verificarea de inactivitate nu pornește
   assert.equal(alerts.length, 2);
   assert.match(alerts[1], /^⚠️ Nu pot citi setările botului de la pornire/);
   assert.match(alerts[1], /al cărui minut trece între timp nu se mai trimite în ziua aceea/);

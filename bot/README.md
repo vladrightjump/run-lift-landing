@@ -50,15 +50,24 @@ Rezumatul și reminderul se sar și când antrenamentul a început cât aștepta
 început dinainte de pornirea lui nu le oprește. Fiecare job sărit lasă o linie în jurnal
 (`scheduled_job_skipped`) și o alertă organizatorilor.
 
-Când setările nu pot fi citite, cele patru merg după ultimele citite de la pornire, comutatorul general
-inclus. Dacă nu s-a citit nimic de la pornire, nu pleacă nimic, iar organizatorii primesc o singură
-alertă; nici sondajul cerut de un organizator nu pleacă atunci. Un job al cărui minut trece între
-timp nu se mai trimite în ziua aceea. Restul ticului folosește valorile de rezervă din
-`lib/config.ts` după orice citire eșuată; cardul din Telegram, doar cât nu s-a citit nimic.
+Când setările nu pot fi citite, cele patru, verificarea de inactivitate și alerta de liniște merg
+după ultimele citite de la pornire, comutatorul general inclus. Dacă nu s-a citit nimic de la
+pornire, ele nu pleacă, iar organizatorii primesc o singură alertă; nici sondajul cerut de un
+organizator nu pleacă atunci. Un job din cele patru al cărui minut trece între timp nu se mai
+trimite în ziua aceea. Valorile de rezervă din `lib/config.ts` rămân numai pentru cardul din
+Telegram, cât nu s-a citit nimic.
+
+Când baza nu poate fi citită, botul nu presupune nimic despre zi. Rezumatul nu pleacă și
+organizatorii află că n-a putut fi citit; reminderul (automat sau cerut din admin) nu trimite nimic
+în grup. Dacă antrenamentul de azi nu s-a citit deloc, organizatorii află o dată pe zi; altfel ticul
+folosește ultima citire a zilei.
 
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul
-anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea.
+anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea. O anulare și o
+reactivare făcute înainte ca botul să le preia nu lasă nimic în coadă; dacă un vot dintre ele a
+redesenat sondajul, ticul următor îl readuce la starea zilei (`jobs/stale-polls.ts`, ținut minte
+numai cât rulează procesul).
 
 Webhook-ul (`POST /telegram/webhook`, verificat cu secretul) înregistrează voturile — un cont
 necunoscut care votează devine membru pe loc, cu numele din Telegram; un vot pe un antrenament
