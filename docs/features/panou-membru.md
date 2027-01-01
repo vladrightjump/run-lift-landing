@@ -58,6 +58,18 @@ Organizatorii aleg ce se dă în admin, la **Antrenamente → Realizări**. List
 - O realizare din ultimele 35 de zile aduce o felicitare deasupra taburilor, până când omul o închide sau apasă **Vezi realizările**. Ce a închis se ține minte pe dispozitivul lui, deci pe alt telefon felicitarea apare încă o dată.
 - Calculul e în [`realizari.ts`](../../src/shared/lib/realizari.ts), același pentru cont și admin.
 
+## Rezumatul iulie–decembrie 2026
+
+Cine are Telegram legat și cel puțin un „Vin” între 1 iulie și 31 decembrie 2026 vede cardul **Iulie–decembrie 2026**. Până pe 31 ianuarie 2027 inclusiv stă primul în **Acum**; după aceea, în **Progres**.
+
+- De la 10 antrenamente în sus arată câte au fost, luna cea mai plină, cea mai lungă serie de săptămâni și câte realizări a obținut. La egalitate între luni, apare cea mai recentă. Sub 10 spune doar câte au fost.
+- Îl vede doar omul. Nu arată locul în grup, media, absențele sau numele altcuiva.
+- **Fă o imagine** desenează în browser un PNG de 1080 × 1920, cu prenumele, aceleași cifre, perioada și adresa site-ului. Imaginea pleacă de pe telefon doar dacă omul o trimite sau o salvează; pe server nu ajunge nimic.
+- Cifrele se calculează la fiecare deschidere, deci o corectură a prezenței le schimbă și pe ele. Dacă realizările sunt oprite din admin sau regulile nu s-au încărcat, rândul lor lipsește.
+- Perioada, pragul și ultima zi din **Acum** sunt constante în [`rezumat.ts`](../../src/features/cont/lib/rezumat.ts). „Toată luna decembrie” se obține pe 1 ianuarie, deci realizările se socotesc cu ziua de după perioadă. Totalurile pornesc de la zero în perioadă: aici merge, pentru că prezențele încep în iulie 2026, dar ediția următoare va avea nevoie de altă regulă.
+
+Grupul află dintr-un mesaj trimis de un organizator cu `/mesaj`, cu linkul `https://t.me/<bot>?start=cont`.
+
 ## Feedbackul
 
 Lângă obiective, cine are acces la grup poate trimite același formular ca `/feedback` din bot. Răspunsul intră în același raport din admin și se salvează fără cont și fără nume. O retrimitere după o eroare nu se numără de două ori.

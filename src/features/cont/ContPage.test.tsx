@@ -146,7 +146,8 @@ function serverPanou(contul: object, start = panou()) {
     if (p_action === 'dash_result_delete') stare = { ...stare, results: stare.results.filter((r) => r.id !== p_data.id) };
     return HttpResponse.json({ ...stare, link: p_action === 'dash_link' ? { code: 'a'.repeat(32), bot_username: 'RunLiftBot' } : null });
   }));
-  localStorage.setItem('runlift-member', JSON.stringify(session));
+  // Expirarea urmează ceasul testului, care poate fi fixat în altă zi decât cea reală.
+  localStorage.setItem('runlift-member', JSON.stringify({ ...session, expires_at: Math.floor(Date.now() / 1000) + 3600 }));
   render(<ContPage />);
   return { cereri, control };
 }
@@ -500,4 +501,59 @@ it('cine nu mai e în grupul din Telegram nu poate confirma', async () => {
   await screen.findByText(/nu poți confirma de aici/);
   expect(screen.queryByRole('button', { name: 'Vin' })).toBeNull();
   expect(screen.getByText('În pauză')).toBeTruthy();
+});
+
+const inZiua = (zi: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(zi + 'T10:00:00Z')); };
+/** `cate` antrenamente la care a venit, în zile la rând din septembrie 2026. */
+const veniri = (cate: number) => Array.from({ length: cate }, (_, i) => ({ date: mutaZile('2026-09-01', i), came: true }));
+const contLegat = (cate: number) => serverPanou(inGrup, panou({ linked: true, trainings: veniri(cate) }));
+const carduri = () => screen.queryAllByRole('region', { name: 'Iulie–decembrie 2026', hidden: true });
+const fila = (el: HTMLElement) => el.closest('[role=tabpanel]')!.getAttribute('aria-labelledby');
+
+it('rezumatul cu cel puțin 10 antrenamente stă primul în Acum, cu cifrele și imaginea', async () => {
+  inZiua('2027-01-10');
+  contLegat(12);
+  const card = await screen.findByRole('region', { name: 'Iulie–decembrie 2026' });
+  expect(carduri()).toHaveLength(1);
+  expect(fila(card)).toBe(screen.getByRole('tab', { name: 'Acum' }).id);
+  expect(card.parentElement!.firstElementChild).toBe(card);
+  expect(within(card).getByText('Îl vezi doar tu.')).toBeTruthy();
+  await waitFor(() => expect(within(card).getAllByRole('listitem')).toHaveLength(4));
+  expect(within(card).getAllByRole('listitem').map((li) => li.textContent).slice(0, 2))
+    .toEqual(['12antrenamente', 'septembrieluna cea mai plină, cu 12 antrenamente']);
+  const buton = within(card).getByRole('button', { name: 'Fă o imagine' });
+  buton.focus();
+  fireEvent.click(buton);
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Închide' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(buton);
+});
+
+it('sub 10 antrenamente spune doar câte au fost, fără cifre și fără imagine', async () => {
+  inZiua('2027-01-10');
+  contLegat(4);
+  const card = await screen.findByRole('region', { name: 'Iulie–decembrie 2026' });
+  expect(card.textContent).toBe('Iulie–decembrie 2026Ai venit la 4 antrenamente.');
+  expect(within(card).queryByRole('button')).toBeNull();
+});
+
+it('un singur antrenament se spune la singular', async () => {
+  inZiua('2027-01-10');
+  contLegat(1);
+  expect(await screen.findByText('Ai venit la un antrenament.')).toBeTruthy();
+});
+
+it('fără Telegram conectat nu există rezumat', async () => {
+  inZiua('2027-01-10');
+  serverPanou(inGrup, panou({ trainings: veniri(12) }));
+  await screen.findAllByText('Progresul meu');
+  expect(carduri()).toHaveLength(0);
+});
+
+it('din februarie rezumatul stă în Progres, nu în Acum', async () => {
+  inZiua('2027-02-01');
+  contLegat(12);
+  await screen.findAllByText('Progresul meu');
+  expect(carduri()).toHaveLength(1);
+  expect(fila(carduri()[0])).toBe(screen.getByRole('tab', { name: 'Progres' }).id);
 });
