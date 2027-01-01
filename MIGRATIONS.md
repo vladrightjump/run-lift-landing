@@ -5,7 +5,7 @@ Catalog al migrărilor care ating Run + Lift și botul de Telegram, care împart
 > **gym-app (parkgym.fit) nu mai e folosit.** Site-ul e oprit din 25 decembrie 2026. Baza de date
 > rămâne: o folosesc site-ul Run + Lift și botul. Mențiunile gym-app de mai jos sunt istorie.
 
-Ultima actualizare: 28 decembrie 2026.
+Ultima actualizare: 1 ianuarie 2027.
 
 ---
 
@@ -35,6 +35,41 @@ Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET)
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-loc-deja-luat](supabase/sql/supabase-migration-loc-deja-luat.sql) recreează `registrations_guard()` și `event_waitlist_cap()`. La eveniment plin, cine are deja loc primește `duplicate_email` (409) în loc de `event_full`, deci site-ul nu-l mai mută pe lista de așteptare. Pe listă, același refuz și când o cere direct, înaintea lui `waitlist_full`. Nu atinge niciun rând. Restul răspunsurilor rămân.
+
+**Ce se vede în plus:** la eveniment plin, cine scrie un email aude că are deja o înscriere, cum aude și azi cât mai sunt locuri libere.
+
+**Înainte:** `md5(pg_get_functiondef(…))` pe instantaneu e `79e653399b60f57725b166e17e75c1a1` (`runlift.registrations_guard()`) și `58ac86938558bd6dcabafb9dd929753a` (`runlift.event_waitlist_cap()`). Dacă live diferă, compară corpurile cu `supabase/schema/runlift.sql` înainte de orice.
+
+**Aplicare:** migrarea, prin MCP `apply_migration` (`loc_deja_luat`), fără `begin`/`commit` din fișier. Site-ul și funcțiile Edge nu se schimbă, deci ordinea față de merge nu contează.
+
+**Verificare după aplicare:** `md5` devine `38aa53666e7182ba2f8491cb9468b4c3` (`registrations_guard`) și `b4ab625a3fe5bd2c36f8e3c2114ce2a1` (`event_waitlist_cap`). Proba, care nu lasă nimic în bază, trebuie să se oprească cu `duplicate_email` (cât există cel puțin o înscriere la ediția curentă):
+
+```sql
+begin;
+insert into runlift.event_waitlist (nume, telefon, email, acord)
+select nume, telefon, email, true from runlift.registrations
+ where editie = runlift.current_event_edition() and deleted_at is null limit 1;
+rollback;
+```
+
+**Rândurile deja dublate** (la eveniment și pe lista lui) se numără, nu se schimbă:
+
+```sql
+select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as oameni
+  from runlift.event_waitlist w
+ where w.deleted_at is null
+   and exists (select 1 from runlift.registrations r
+                where r.editie = w.editie and r.deleted_at is null and lower(r.email) = lower(w.email))
+ group by w.editie order by w.editie;
+```
+
+**La rularea din nou a altei migrări:** `registration-guards`, `soft-delete-registrations` și `undo-waitlist` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta.
+
+**Întoarcere:** `create or replace` pentru cele două funcții cu corpurile din `supabase/schema/runlift.sql` de dinaintea aplicării (adică fără blocurile `if exists … duplicate_email`).
 
 ## Accesul la membri și plăți, numai pentru conturile numite — aplicată pe 25 decembrie 2026
 
