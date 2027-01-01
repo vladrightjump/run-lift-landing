@@ -62,21 +62,21 @@ export function pollNotAccepted(messageId: number, edit = nextPollEdit(), reply?
   });
 }
 
-// Older copies of a day's poll that show ANULAT, by message: nothing else knows
-// them, so they are remembered until they are redrawn open.
+// Messages of a day's poll that may show ANULAT, until one is accepted open, and
+// the messages that are not the day's poll any more. An older copy left ANULAT is
+// known to nothing else, so it is remembered until it is redrawn open; either
+// mark may come first.
 const struck = new Map<number, string>(); // the day
+const copies = new Set<number>();
+export const pollReplaced = (messageId: number): void => { copies.add(messageId); };
 export function copyStruck(messageId: number, date: string): void {
   struck.set(messageId, date);
 }
 export const copyRestored = (messageId: number): void => { struck.delete(messageId); };
-// A poll left ANULAT that a newer one takes the place of is a copy from now on.
-export function pollReplaced(messageId: number, date: string): void {
-  if (polls.get(messageId)?.shown?.startsWith("[true")) copyStruck(messageId, date);
-}
 // The copies of a day due a redraw once it is on; `saved` is redrawn as the poll.
 export function copiesToRestore(date: string, saved: number | null): number[] {
   return [...struck]
-    .filter(([id, day]) => day === date && id !== saved && Date.now() >= (polls.get(id)?.notBefore ?? 0))
+    .filter(([id, day]) => day === date && id !== saved && copies.has(id) && Date.now() >= (polls.get(id)?.notBefore ?? 0))
     .map(([id]) => id);
 }
 

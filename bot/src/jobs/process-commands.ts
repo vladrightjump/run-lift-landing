@@ -117,6 +117,39 @@ async function queuedPoll(cmd: ActionRow, day: string): Promise<Outcome> {
   return { ok: true, result: r.detail === "already-sent" ? "sondajul e deja în grup; n-am trimis altul" : "poll sent" };
 }
 
+// Closings the database has not heard, by command: the next ticks write them,
+// before a claim turns the row "neconfirmat".
+const unclosed = new Map<string, () => Promise<void>>();
+
+// A claim that expired: the run that took the row never closed it, so it is not
+// run again. A "send now" whose day has its poll saved is closed as done: on a
+// failed row the admin offers "Reîncearcă", which would post a second one with
+// no warning. "Trimite sondajul acum" still can, after the admin's warning.
+async function closeExpired(supabase: SupabaseClient, cmd: ActionRow): Promise<void> {
+  const started = performance.now();
+  const retryLater = (error: unknown) => {
+    botFailure("commands.close_expired", "supabase", started, error);
+    unclosed.set(cmd.id, () => closeExpired(supabase, cmd));
+  };
+  let posted = false;
+  if (cmd.action === "send_poll") {
+    const { data, error } = await supabase
+      .from("training_sessions").select("poll_message_id").eq("session_date", askedDay(cmd)).maybeSingle();
+    if (error) return retryLater(error);
+    posted = !!data?.poll_message_id;
+    if (posted) {
+      const { error: saveError } = await supabase
+        .from("bot_actions")
+        .update({ status: "done", result: "sondajul e în grup (comanda rămăsese neconfirmată)", processed_at: new Date().toISOString() })
+        .eq("id", cmd.id);
+      if (saveError) return retryLater(saveError);
+    }
+  }
+  unclosed.delete(cmd.id);
+  console.log(`[commands] ${cmd.action} #${cmd.id} → ${posted ? "done" : "unconfirmed"}`);
+  if (!posted) await alertFailed(cmd.action, failureRef(`commands.${cmd.action}`, "bot", started, null));
+}
+
 // Drains pending rows from bot_actions and executes them. Called every tick.
 //   kick_member — removes a user from the group (bot must be group admin)
 //   send_poll   — posts a fresh poll to the group immediately ("send now")
@@ -136,6 +169,7 @@ async function drainCommands(): Promise<void> {
   if (!groupChatId) return;
 
   const supabase = createAdminClient();
+  for (const again of [...unclosed.values()]) await again();
   for (let i = 0; i < 20; i += 1) {
     const queue = await readQueue(supabase);
     if (!queue) return;
@@ -146,12 +180,7 @@ async function drainCommands(): Promise<void> {
 }
 
 async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: ActionRow, claimed: boolean): Promise<void> {
-  if (cmd.status === "failed") {
-    // Claimed by a run that never finished: it may have gone out, so it is not run again.
-    console.log(`[commands] ${cmd.action} #${cmd.id} → unconfirmed`);
-    await alertFailed(cmd.action, failureRef(`commands.${cmd.action}`, "bot", performance.now(), null));
-    return;
-  }
+  if (cmd.status === "failed") return closeExpired(supabase, cmd);
   let ok = false;
   let result = "";
   let ref: string | null = null;
@@ -276,7 +305,12 @@ async function finishCommand(
         processed_at: new Date().toISOString(),
       })
       .eq("id", cmd.id);
-  if (saveError) throw saveError;
+  if (saveError) {
+    botFailure("commands.finish", "supabase", started, saveError);
+    unclosed.set(cmd.id, () => finishCommand(supabase, cmd, claimed, ok, result, ref, started));
+    return;
+  }
+  unclosed.delete(cmd.id);
   if (cmd.action === 'kick_member') await reportKick(cmd, ok, result, kickReportPorts());
 
   // The result stays in the row (admin); the log and the alert carry a code.

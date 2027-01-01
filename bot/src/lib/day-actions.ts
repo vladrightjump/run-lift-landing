@@ -76,7 +76,8 @@ function pingLine(people: People, tail: string): string {
   return people.yes.length ? `\n\n${mentionList(people.yes)} — ${tail}` : "";
 }
 
-function groupNote(t: Target, people: People, what: string): string {
+function groupNote(t: Target, people: People, what: string, pending = false): string {
+  if (!t.pollSent && pending) return "În grup: anunțul pleacă dacă sondajul a ajuns acolo.";
   if (!t.pollSent) return "În grup nu pleacă nimic: sondajul n-a plecat încă.";
   const n = people.yes.length;
   return n
@@ -105,20 +106,27 @@ function writeFor(
 
 // What the group sees after a cancel or a reactivation: the poll redrawn and a
 // notice that pings the "Vin" voters. Nothing when the poll hasn't gone out.
-function noticeEffects(
+// `pointable`: false for a poll that got no answer from Telegram, so the notice
+// of a reactivation says the day itself and points at no message.
+export function noticeEffects(
   kind: "cancel" | "reactivate",
   t: Target,
   people: People,
   reason: string | null,
+  pointable = true,
 ): Effect[] {
   if (!t.pollSent) return [];
+  const back = pointable
+    ? null
+    : `✅ <b>Reactivat: antrenamentul de ${when(t)}</b>\n📍 ${esc(t.location)}` +
+      (people.yes.length ? pingLine(people, "antrenamentul are loc.") : "\n\nAntrenamentul are loc.");
   const html =
     kind === "cancel"
       ? `❌ <b>Anulat: antrenamentul de ${when(t)}</b>${reason ? `\nMotiv: ${esc(reason)}` : ""}` +
         (people.yes.length
           ? pingLine(people, "nu mai veniți. Ne vedem la următorul!")
           : "\n\nNe vedem la următorul!")
-      : `✅ <b>Reactivat: antrenamentul de ${when(t)}</b>` +
+      : back ?? `✅ <b>Reactivat: antrenamentul de ${when(t)}</b>` +
         (people.yes.length
           ? pingLine(people, "antrenamentul are loc. Sondajul de mai sus e din nou deschis.")
           : "\n\nSondajul de mai sus e din nou deschis.");
@@ -159,7 +167,7 @@ function cancel(t: Target, reason: string | null, people: People): Decision {
     preview: [
       `Anulezi antrenamentul de ${when(t)}?`,
       reason ? `Motiv: ${reason}` : null,
-      groupNote(t, people, "sondajul devine „ANULAT”"),
+      groupNote(t, people, "sondajul devine „ANULAT”", t.pollPending),
     ]
       .filter(Boolean)
       .join("\n"),
@@ -181,7 +189,7 @@ function reactivate(t: Target, people: People): Decision {
   return {
     ok: true,
     date: t.date,
-    preview: [`Reactivezi antrenamentul de ${when(t)}?`, groupNote(t, people, "sondajul își recapătă butoanele")].join("\n"),
+    preview: [`Reactivezi antrenamentul de ${when(t)}?`, groupNote(t, people, "sondajul își recapătă butoanele", t.pollPending)].join("\n"),
     effects,
     done: `Antrenamentul de ${when(t)} e din nou programat.${t.pollSent ? " Grupul a fost anunțat." : ""}`,
     audit: { action: "reactivate_session", date: t.date, detail: {} },
