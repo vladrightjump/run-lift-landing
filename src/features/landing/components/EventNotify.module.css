@@ -9,7 +9,7 @@
 @media (max-width: 640px) { .anunta form { grid-template-columns: minmax(0, 1fr); } .button { width: 100%; } }
 /* Titlul e centrat față de formular: propoziția stă sub el fără să-l înalțe, altfel titlul ar coborî. */
 @media (min-width: 1101px) {
-  .anunta { padding-block-end: var(--space-64); }
+  .anunta:has(form) { padding-block-end: var(--space-64); }
   .anunta form { position: relative; }
   .anunta form > p:last-child { position: absolute; top: 100%; inset-inline: 0; }
 }

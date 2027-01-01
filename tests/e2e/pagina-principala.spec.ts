@@ -2,6 +2,7 @@ import { HttpResponse } from 'msw';
 import { META } from '../../src/shared/content/meta';
 import { installAdminResponses } from '../support/admin';
 import { rpcHandler } from '../support/handlers';
+import { submitFormResponse } from '../support/responses';
 import { test, expect } from '../support/playwright';
 
 test.beforeEach(async ({ page }) => {
@@ -89,4 +90,23 @@ test('publică setările Run + Lift și scoate sau readuce fotografii în caruse
   await expect(page.getByText('Setările paginii au fost publicate.')).toBeVisible();
   await page.goto('/?preview=group');
   await expect(gallery.getByRole('button', { name: 'Alergare în grup' })).toHaveCount(1);
+});
+
+test('după „Anunță-mă" cardul următorului eveniment nu păstrează locul propoziției de sub formular', async ({ page, network }) => {
+  installAdminResponses(network, {});
+  network.use(submitFormResponse());
+  await page.clock.setFixedTime(new Date('2030-01-01T10:00:00+02:00'));
+  await page.goto('/?preview=group');
+  const card = page.locator('#urmatorul-eveniment');
+  const spatiu = () => card.evaluate((el) => { const c = getComputedStyle(el); return { sus: c.paddingTop, jos: c.paddingBottom }; });
+  // Pe ecran lat propoziția atârnă sub formular: cât e formularul, jos e loc mai mult.
+  const cuFormular = await spatiu();
+  expect(parseFloat(cuFormular.jos)).toBeGreaterThan(parseFloat(cuFormular.sus));
+
+  await card.getByLabel('Prenume').fill('Playwright');
+  await card.getByLabel('Email').fill('pw@example.com');
+  await card.getByRole('button', { name: 'Anunță-mă' }).click();
+  await expect(card.getByRole('status')).toBeVisible();
+  const trimis = await spatiu();
+  expect(trimis.jos).toBe(trimis.sus);
 });

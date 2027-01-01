@@ -158,6 +158,26 @@ test.describe('Coming Soon — formular „Anunță-mă la lansare"', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  for (const ecran of [{ width: 375, height: 553 }, { width: 844, height: 390 }]) {
+    test(`fereastra care nu încape (${ecran.width}×${ecran.height}) se derulează de sus până jos`, async ({ page }) => {
+      await page.setViewportSize(ecran);
+      const modal = await openModal(page);
+      // Rotița contează abia după ce fereastra ajunge la mărimea ei.
+      await page.getByRole('dialog').evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished)));
+      await page.mouse.move(ecran.width / 2, ecran.height / 2);
+
+      await page.mouse.wheel(0, 2000);
+      await expect(modal.getByRole('button', { name: /^anunță-mă$/i })).toBeInViewport({ ratio: 1 });
+      await expect(modal.getByRole('link', { name: 'politica de confidențialitate' })).toBeInViewport({ ratio: 1 });
+
+      await page.mouse.wheel(0, -2000);
+      await expect(modal.getByRole('heading', { name: 'Anunță-mă la lansare' })).toBeInViewport({ ratio: 1 });
+      await expect(modal.getByRole('button', { name: 'Închide' })).toBeInViewport({ ratio: 1 });
+      await modal.getByRole('button', { name: 'Închide' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+  }
+
   test('formularul funcționează și după expirarea countdown-ului', async ({ page, network }) => {
     await page.addInitScript(() => {
       const fixed = new Date('2026-08-04T18:00:01+03:00').getTime();
