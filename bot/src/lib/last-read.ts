@@ -73,33 +73,29 @@ export async function readDay(day: string) {
 // ── The outage ───────────────────────────────────────────────────────────────
 
 // The tick's reads of today that are failing now, one after another: when the first
-// and the last of them began, and the number of the last. Reads that hang answer
-// out of order, so none of the three ever moves towards the other end.
-let failing: { since: number; last: number; order: number } | null = null;
+// and the last of them began, the number of the last, and whether the organizers
+// heard. Reads that hang answer out of order, so neither end of the run, nor its
+// number, ever moves towards the other.
+let failing: { since: number; last: number; order: number; told: boolean } | null = null;
 // A pause in the tick's reads (scheduler switched off) ends the run.
 const SAME_RUN_MS = 3 * 60_000;
 let lastBegunAt = 0;
-const failingMinutes = () => failing ? Math.floor(failing.last / 60_000) - Math.floor(failing.since / 60_000) : 0;
 
 // The day the organizers heard that its training can't be read.
-let outageAlertedOn: string | null = null;
-// Whether they heard about the reads failing now: one outage over midnight is one alert.
-let outageAlerted = false;
+let outageToldOn: string | null = null;
 // How long the reads fail before they hear it: a lost request or a short break
 // passes by itself, and five minutes is still early for a reminder that goes two
 // hours before the training.
 const OUTAGE_MINUTES = 5;
 
 // Today's training, for the scheduler's reminder and summary checks (KTD12).
-// A failed read is not "no training": `session` is what was last read for that
-// day, or undefined when nothing was. `unreadMinutes` says for how long the reads
-// have been failing.
+// Timed by when each read begins: not by when it answers, nor by the minute of a
+// tick that waited before it. A failed read is not "no training": `session` is what was last read for that
+// day, or undefined when nothing was. `order` numbers the read by when it began.
 export async function todaysSession(
   day: string = todayInTz(),
-): Promise<{ session: TodaySession | null | undefined; unread: boolean; unreadMinutes: number }> {
+): Promise<{ session: TodaySession | null | undefined; order: number; unread: boolean }> {
   const started = performance.now();
-  // Timed by when each read begins: not by when it answers, nor by the minute of
-  // a tick that waited before it.
   const at = Date.now();
   if (at - lastBegunAt > SAME_RUN_MS) failing = null;
   lastBegunAt = at;
@@ -107,7 +103,7 @@ export async function todaysSession(
   if (!read.error) {
     // An older read that answers late says nothing about the ones that failed after it.
     if (failing && read.order > failing.order) failing = null;
-    return { session: read.session, unread: false, unreadMinutes: failingMinutes() };
+    return { session: read.session, order: read.order, unread: false };
   }
   botFailure("schedule.today_session", "supabase", started, read.error, "failed", { sessionDate: day });
   // A read that began before one that worked does not start a run.
@@ -116,38 +112,47 @@ export async function todaysSession(
       since: Math.min(failing?.since ?? at, at),
       last: Math.max(failing?.last ?? at, at),
       order: Math.max(failing?.order ?? 0, read.order),
+      told: failing?.told ?? false,
     };
   }
-  return { session: knownSession(day), unread: true, unreadMinutes: failingMinutes() };
+  return { session: knownSession(day), order: read.order, unread: true };
 }
 
-// True once the reads have failed long enough: once per outage, at most once a
-// day. Returns how to take the claim back when the alert did not go out.
-export function claimOutageAlert(day: string, unreadMinutes: number, wanted: boolean): (() => void) | null {
-  if (!unreadMinutes) outageAlerted = false;
-  if (unreadMinutes < OUTAGE_MINUTES || outageAlerted || !wanted || outageAlertedOn === day) return null;
-  outageAlertedOn = day;
-  outageAlerted = true;
-  return () => { outageAlertedOn = null; outageAlerted = false; };
+// Due once the reads have failed long enough, while a job that needs them is on:
+// once per outage, and at most once a day. Returns how to take the claim back
+// when the alert did not go out, or null when none is due.
+export function claimOutageAlert(day: string): (() => void) | null {
+  const cfg = lastReadConfig();
+  if (!cfg?.enabled || !(cfg.autoReminderEnabled || cfg.summaryDays.length)) return null;
+  const run = failing;
+  if (!run || run.told || outageToldOn === day) return null;
+  if (Math.floor(run.last / 60_000) - Math.floor(run.since / 60_000) < OUTAGE_MINUTES) return null;
+  run.told = true;
+  outageToldOn = day;
+  return () => {
+    outageToldOn = null;
+    if (failing) failing.told = false;
+  };
 }
 
 // ── Missed minutes ───────────────────────────────────────────────────────────
 
 // For one job: the minutes of a day at which the tick could not read the training
-// and knew of nothing to run. The next good read tells whether the job was due at
-// one of them, and that minute is answered once.
+// and knew of nothing to run. A good read that began after such a minute's read
+// tells whether the job was due then, and that minute is answered once.
 export function missedMinutes() {
-  let unseen = { day: "", minutes: new Set<string>() };
-  return (day: string, hhmm: string, unread: boolean, due: (minute: string) => boolean): string | null => {
+  let unseen = { day: "", minutes: new Map<string, number>() };
+  return (day: string, hhmm: string, read: { order: number; unread: boolean }, due: (minute: string) => boolean): string | null => {
     if (day < unseen.day) return null; // a late tick of the day before
-    if (day > unseen.day) unseen = { day, minutes: new Set() };
-    if (unread) {
-      if (!due(hhmm)) unseen.minutes.add(hhmm);
+    if (day > unseen.day) unseen = { day, minutes: new Map() };
+    if (read.unread) {
+      if (!due(hhmm)) unseen.minutes.set(hhmm, read.order);
       return null;
     }
-    const missed = [...unseen.minutes].find((minute) => minute !== hhmm && due(minute));
+    // A read that answers late settles nothing missed after it began.
+    const settled = [...unseen.minutes].filter(([, order]) => order < read.order).map(([minute]) => minute);
     // Answered for all of them: a training moved later on is not this read's fault.
-    unseen.minutes.clear();
-    return missed ?? null;
+    for (const minute of settled) unseen.minutes.delete(minute);
+    return settled.find((minute) => minute !== hhmm && due(minute)) ?? null;
   };
 }

@@ -51,7 +51,8 @@ Rezumatul și reminderul se sar și când antrenamentul a început cât aștepta
 (`scheduled_job_skipped`) și o alertă organizatorilor.
 
 Când setările nu pot fi citite, cele patru, verificarea de inactivitate și alerta de liniște merg
-după ultimele citite de la pornire, comutatorul general inclus. Dacă nu s-a citit nimic de la
+după ultimele citite de la pornire, comutatorul general inclus. O citire a setărilor care nu
+răspunde în 30 de secunde se socotește eșuată, ca să nu țină pe loc citirea zilei și alerta ei. Dacă nu s-a citit nimic de la
 pornire, ele nu pleacă (cu ele așteaptă și urările, rezumatul lunar, donațiile, mesajele private
 de antrenament, evenimentul și feedbackul), iar organizatorii primesc o singură alertă; nici
 sondajul cerut de un organizator nu pleacă atunci. Un job din cele patru al cărui minut trece între
@@ -60,7 +61,9 @@ Telegram, cât nu s-a citit nimic.
 
 Când baza nu poate fi citită, botul nu presupune nimic despre zi. Rezumatul care nu-și poate citi
 datele nu pleacă și organizatorii află că n-a putut fi citit; reminderul (automat sau cerut din
-admin) nu trimite nimic în grup. Ticul folosește ultima citire a zilei, dacă există. Când citirile
+admin) nu trimite nimic în grup. Ticul folosește ultima citire a zilei, dacă există. Ce s-a citit
+ultima oară, când a pornit citirea, minutele ratate și șirul de citiri eșuate stau într-un singur
+loc, `lib/last-read.ts`; o citire care răspunde târziu nu șterge nimic din ce a venit după ea. Când citirile
 antrenamentului de azi eșuează de 5 minute la rând, organizatorii află, o dată pe zi, iar o pană
 care trece peste miezul nopții e o singură alertă; una sau câteva cereri pierdute nu trimit nimic.
 Dacă un reminder sau un rezumat (și cel pentru un antrenament extra) era de trimis într-un minut în
@@ -71,9 +74,15 @@ poate citi sondajele lasă doar o linie în jurnal și reîncearcă peste 10 min
 Reminderul automat hotărăște pe citirea lui, făcută atunci, că e momentul: un antrenament mutat cât
 ticul nu-l putea citi nu primește reminderul la ora veche, iar la cea nouă îl primește o dată, dacă
 ziua se poate citi atunci (altfel află organizatorii). Mai verifică o dată după citirea voturilor,
-pe cea mai nouă citire a zilei, așa că două rulări suprapuse trimit un singur reminder.
+pe cea mai nouă citire a zilei, așa că două rulări suprapuse trimit un singur reminder. Dacă
+Telegram refuză reminderul, organizatorii află o dată și botul nu îl mai trimite singur.
 
-Botul ține minte ce arată un sondaj din grup numai când Telegram a primit editarea. Una refuzată sau
+Reminderul cerut din admin e pentru antrenamentul care era „mâine” la momentul cererii, oricât de
+târziu se citește coada; dacă ziua aceea a trecut, nu pleacă și comanda spune de ce.
+
+Botul ține minte ce arată un sondaj din grup (ANULAT sau deschis, ora, locul) numai când Telegram a
+primit trimiterea sau editarea. Ticul redesenează sondajul care arată altceva decât ziua, așa că o
+anulare sau o mutare făcută cât sondajul se trimitea ajunge și ea în el. O editare refuzată sau
 rămasă fără răspuns se reia la ticurile următoare, după `retry_after` când Telegram îl cere; după
 trei refuzuri care s-ar repeta (mesaj șters, bot scos din grup) se mai încearcă din jumătate în
 jumătate de oră. Se reia și o redesenare ale cărei citiri au eșuat. O editare pornită înaintea
@@ -89,7 +98,7 @@ numai cât rulează procesul).
 
 Webhook-ul (`POST /telegram/webhook`, verificat cu secretul) înregistrează voturile — un cont
 necunoscut care votează devine membru pe loc, cu numele din Telegram; un vot pe un antrenament
-anulat e refuzat —, pune în `telegram_unmatched` pe cine intră în grup fără să fie legat de un
+anulat e refuzat, iar sondajul apăsat se redesenează ca ANULAT —, pune în `telegram_unmatched` pe cine intră în grup fără să fie legat de un
 membru și răspunde la `/start`.
 
 ## Ce face, la cererea organizatorilor

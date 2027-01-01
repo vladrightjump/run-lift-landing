@@ -235,18 +235,16 @@ if (schedulerEnabled()) cron.schedule(
       const todayStarted = performance.now();
       const todayRead = await todaysSession(tickDay).catch((err) => {
         unreportedFailure("schedule.today_session", todayStarted, err);
-        return { session: undefined, unread: true, unreadMinutes: 0 };
+        return { session: undefined, order: 0, unread: true };
       });
-      const wanted = !!(saved?.autoReminderEnabled || saved?.summaryDays.length);
-      tellOnce(claimOutageAlert(tickDay, todayRead.unreadMinutes, wanted),
-        "⚠️ Nu pot citi antrenamentul de azi de câteva minute. Cât nu-l citesc, reminderul automat și raportul de dimineață nu pot pleca; cele a căror oră trece între timp nu se mai trimit.");
+      tellOnce(claimOutageAlert(tickDay), "⚠️ Nu pot citi antrenamentul de azi de câteva minute. Cât nu-l citesc, reminderul automat și raportul de dimineață nu pot pleca; cele a căror oră trece între timp nu se mai trimit.");
       const today = todayRead.session ?? null;
       // A reminder or summary that was due while the day could not be read is told
       // at the first good read.
       const missed: [string, string | null][] = [
-        ["Reminderul automat", skippedReminder(tickDay, tickMinute, todayRead.unread,
+        ["Reminderul automat", skippedReminder(tickDay, tickMinute, todayRead,
           (minute) => !!saved?.autoReminderEnabled && reminderDue(today, minute, remindedSessions))],
-        ["Raportul de dimineață", skippedSummary(tickDay, tickMinute, todayRead.unread,
+        ["Raportul de dimineață", skippedSummary(tickDay, tickMinute, todayRead,
           (minute) => !!saved && summaryDue(saved, weekday, minute, today))],
       ];
       for (const [job, minute] of missed) {
@@ -307,7 +305,7 @@ if (schedulerEnabled()) cron.schedule(
         const reminderStarted = performance.now();
         void autoReminder(saved.reminderThreshold, tickDay, { hhmm: tickMinute, reminded: remindedSessions })
           .then((r) => {
-            if (r.unread) void alertAdmins(`⚠️ Reminderul automat n-a plecat — ${r.detail}.`);
+            if (r.notSent) void alertAdmins(`⚠️ Reminderul automat n-a plecat — ${r.detail}.`);
           })
           .catch((err) => unreportedFailure("reminder.run_scheduled", reminderStarted, err));
       }

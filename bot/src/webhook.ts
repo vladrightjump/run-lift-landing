@@ -279,7 +279,12 @@ async function handleCallbackQuery(
     return false;
   }
   if (!voteAccepted(sess?.status ?? null)) {
-    await answerCallbackQuery(cb.id, "Antrenamentul e anulat.");
+    // The tapped poll may be one no tick knows about (sent, but no answer came
+    // back): the tap shows it as ANULAT.
+    await Promise.all([
+      answerCallbackQuery(cb.id, "Antrenamentul e anulat."),
+      cb.message && refreshPollMessage(supabase, cb.message.chat.id, cb.message.message_id, sessionId, updateId),
+    ]);
     return true;
   }
 

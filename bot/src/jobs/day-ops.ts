@@ -21,7 +21,7 @@ import {
 import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
 import { sendPoll } from "./send-poll.js";
 import { botFailure, failureRef } from "../lib/log.js";
-import { nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, redrawRead } from "../lib/poll-drawn.js";
+import { nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, redrawRead, shownDay } from "../lib/poll-drawn.js";
 
 type WriteEffect = Extract<Effect, { kind: "write" }>;
 
@@ -191,7 +191,7 @@ export async function renderSessionPoll(
   session: SessionRow,
   read: number,
   signal?: AbortSignal,
-): Promise<ReturnType<typeof renderPoll> & { read: number }> {
+): Promise<ReturnType<typeof renderPoll> & { read: number; shown: string }> {
   const att = await attendanceOf(supabase, session.id, signal);
   const view = renderPoll({
     sessionId: session.id,
@@ -203,7 +203,7 @@ export async function renderSessionPoll(
     no: att.filter((a) => a.response === "no").map(nameOf),
     cancelled: session.status === "cancelled",
   });
-  return { ...view, read };
+  return { ...view, read, shown: shownDay(session) };
 }
 
 // Edits a group poll and remembers what Telegram answered (lib/poll-drawn.ts).
@@ -224,7 +224,7 @@ export async function editGroupPoll(
     pollNotAccepted(messageId, edit);
     throw error;
   }
-  if (reply.ok || isUnchangedEdit(reply)) pollAccepted(messageId, edit, view.keyboard.length === 0);
+  if (reply.ok || isUnchangedEdit(reply)) pollAccepted(messageId, edit, view.shown);
   else pollNotAccepted(messageId, edit, reply);
   return reply;
 }

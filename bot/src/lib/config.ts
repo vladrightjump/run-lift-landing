@@ -61,6 +61,10 @@ export interface BotConfigRead {
   updatedAt: number | null;
 }
 
+// The scheduled jobs wait for this read every minute. One that hangs is given up
+// within its minute, so it holds back neither the day's read nor its alert.
+const SETTINGS_DEADLINE_MS = 30_000;
+
 // A fresh read; when it fails, the last one that worked.
 export async function getBotConfig(): Promise<BotConfig | null> {
   await readBotConfig();
@@ -79,6 +83,7 @@ export async function readBotConfig(): Promise<BotConfigRead> {
         "updated_at, enabled, poll_days, poll_time, summary_days, summary_time, training_time, location, auto_reminder_enabled, reminder_threshold, poll_title, poll_yes_label, poll_no_label",
       )
       .eq("id", 1)
+      .abortSignal(AbortSignal.timeout(SETTINGS_DEADLINE_MS))
       .maybeSingle();
     if (error || !data) throw error ?? new Error("Missing bot_config row");
     const updatedAt = Date.parse(data.updated_at);

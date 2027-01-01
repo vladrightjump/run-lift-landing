@@ -12,6 +12,7 @@ import {
 } from "../lib/poll-text.js";
 import { getBotConfig } from "../lib/config.js";
 import { hhmm } from "../lib/sessions.js";
+import { pollPosted, shownDay } from "../lib/poll-drawn.js";
 
 // A database write can fail after Telegram confirms delivery. Keep evidence
 // for active sessions across all callers (cron, admin queue, organizer chat).
@@ -131,6 +132,7 @@ export async function sendPoll(
   }
 
   rememberDelivery(sessionDate, sessionId, true);
+  pollPosted(sent.result.message_id, shownDay({ status: "scheduled", starts_at: time, location }));
   started = performance.now();
   try {
     const { error } = await supabase

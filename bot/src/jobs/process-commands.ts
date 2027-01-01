@@ -4,7 +4,8 @@ import { organizerIds } from "../lib/organizers.js";
 import { createAdminClient } from "../lib/supabase.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendMessage } from "../lib/telegram.js";
-import { tomorrowInTz } from "../lib/tz.js";
+import { fmtDate } from "../lib/format.js";
+import { shiftLocalDate, todayInTz, tomorrowInTz, ymdInTz } from "../lib/tz.js";
 import { alertAdmins } from "../lib/notify.js";
 import { sendPoll } from "./send-poll.js";
 import { morningSummary } from "./morning-summary.js";
@@ -62,6 +63,7 @@ interface ActionRow {
   telegram_user_id: number | null;
   payload: ({ html?: string } & Record<string, unknown>) | null;
   status?: string;
+  created_at?: string;
 }
 
 const missingFunction = (error: { code?: string } | null) => !!error && ["PGRST202", "42883"].includes(error.code ?? "");
@@ -78,7 +80,7 @@ async function readQueue(supabase: SupabaseClient): Promise<{ rows: ActionRow[];
   const claimed = !missingFunction(claim.error);
   const { data, error } = claimed ? claim : await supabase
     .from("bot_actions")
-    .select("id, action, member_id, telegram_user_id, payload")
+    .select("id, action, member_id, telegram_user_id, payload, created_at")
     .eq("status", "pending")
     .order("created_at", { ascending: true })
     .limit(20);
@@ -150,22 +152,28 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
   } else if (cmd.action === "send_reminder") {
     // Gentle group nudge listing active members who haven't voted yet on
     // tomorrow's session. A failure keeps its reason in the row, where the
-    // admin reads it.
+    // admin reads it. "Tomorrow" is the day after the organizer asked, however
+    // late the queue is read.
+    const day = cmd.created_at ? shiftLocalDate(ymdInTz(new Date(cmd.created_at)), 1) : tomorrowInTz();
+    const passed = day < todayInTz();
+    const isToday = day === todayInTz();
     const unread = (error: unknown) => {
       ref = failureRef("commands.send_reminder_read", "supabase", started, error);
       return `citirea bazei a eșuat (cod ${ref}); reminderul n-a plecat`;
     };
-    const { data: sess, error: sessError } = await supabase
+    const { data: sess, error: sessError } = passed ? { data: null, error: null } : await supabase
       .from("training_sessions")
       .select("id, status")
-      .eq("session_date", tomorrowInTz())
+      .eq("session_date", day)
       .maybeSingle();
-    if (sessError) {
+    if (passed) {
+      result = `antrenamentul cerut era pe ${fmtDate(day)}, zi care a trecut; reminderul n-a plecat`;
+    } else if (sessError) {
       result = unread(sessError);
     } else if (!sess) {
-      result = "no session for tomorrow";
+      result = `no session for ${isToday ? "today" : "tomorrow"}`;
     } else if (sess.status === "cancelled") {
-      result = "antrenamentul de mâine e anulat; reminderul n-a plecat";
+      result = `antrenamentul de ${isToday ? "azi" : "mâine"} e anulat; reminderul n-a plecat`;
     } else {
       const [{ data: att, error: attError }, { data: act, error: actError }] = await Promise.all([
         supabase.from("attendance").select("member_id").eq("session_id", sess.id),

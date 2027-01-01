@@ -1,6 +1,8 @@
-// What each group poll shows, as far as this process knows, by message: only an
-// edit Telegram accepted counts. One that was refused or got no answer is left to
-// a later tick (jobs/stale-polls.ts), and so is a redraw whose reads failed.
+// What each group poll shows, as far as this process knows, by message: only what
+// Telegram accepted counts, sent or edited. An edit that was refused or got no
+// answer is left to a later tick (jobs/stale-polls.ts), and so is a redraw whose
+// reads failed.
+import { hhmm } from "./sessions.js";
 import type { TelegramResponse } from "./telegram.js";
 
 // A refusal Telegram would repeat (message deleted, bot removed) slows down
@@ -11,7 +13,7 @@ const MAX_REFUSALS = 3;
 const REFUSED_PAUSE_MS = 30 * 60_000;
 
 interface PollState {
-  cancelled?: boolean; // ANULAT or open, as last accepted
+  shown?: string; // the day as the message shows it (shownDay)
   accepted?: number; // the newest edit Telegram accepted, by its number
   failed: number; // the latest edit that failed, by its number; 0 = none pending
   notBefore: number; // Telegram's retry_after, or the pause after repeated refusals
@@ -26,11 +28,22 @@ let edits = 0;
 // number read everything after it, so an older one accepted later is redrawn.
 export const nextPollEdit = (): number => ++edits;
 
-export function pollAccepted(messageId: number, edit: number, cancelled: boolean): void {
+// What a poll shows of its day: ANULAT or open, the hour and the place.
+export const shownDay = (day: { status: string; starts_at: string; location: string }): string =>
+  JSON.stringify([day.status === "cancelled", hhmm(day.starts_at), day.location]);
+
+// A poll just sent: a tick redraws it if the day changed while it was on its way,
+// when the message had no saved id yet. An edit already accepted is newer.
+export function pollPosted(messageId: number, shown: string): void {
+  const state = stateOf(messageId);
+  polls.set(messageId, { ...state, shown: state.shown ?? shown });
+}
+
+export function pollAccepted(messageId: number, edit: number, shown: string): void {
   const { failed, accepted = 0, notBefore } = stateOf(messageId);
   // Older votes landed on top of newer ones: the poll is owed a redraw.
   const pending = edit < accepted ? Math.max(failed, accepted) : failed > edit ? failed : 0;
-  polls.set(messageId, { cancelled, accepted: Math.max(edit, accepted), failed: pending, notBefore: pending ? notBefore : 0, refusals: 0 });
+  polls.set(messageId, { shown, accepted: Math.max(edit, accepted), failed: pending, notBefore: pending ? notBefore : 0, refusals: 0 });
 }
 
 // `reply` is Telegram's refusal; none when no answer came, or when the poll could
@@ -61,9 +74,9 @@ export const redrawRead = (date: string, edit: number): void => {
 export const redrawOwed = (date: string): boolean => owed.has(date);
 
 // Whether a tick redraws this poll. `stale`: its tally changed, or a redraw is owed.
-export function pollDue(messageId: number, cancelled: boolean, stale: boolean): boolean {
+export function pollDue(messageId: number, shown: string, stale: boolean): boolean {
   const state = polls.get(messageId);
   if (!state) return stale;
   if (Date.now() < state.notBefore) return false;
-  return stale || state.failed > 0 || (state.cancelled !== undefined && state.cancelled !== cancelled);
+  return stale || state.failed > 0 || (state.shown !== undefined && state.shown !== shown);
 }

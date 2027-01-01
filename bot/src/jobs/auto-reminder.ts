@@ -8,7 +8,8 @@ import { todayInTz } from "../lib/tz.js";
 // Automatic group nudge ~2h before training (on the training day): if
 // confirmations are below the threshold, post who hasn't answered yet.
 // No-ops when there's no scheduled session today or enough people confirmed.
-// After a failed read it sends nothing and answers `unread`.
+// `notSent`: a failed read or Telegram's refusal kept it from the group, and the
+// organizers should hear it.
 // The scheduler passes `due`: its minute and the trainings already reminded. The
 // day may have moved since the tick read it, so this read decides whether it is
 // due now, and only then is the training marked.
@@ -16,7 +17,7 @@ export async function autoReminder(
   threshold: number,
   day: string = todayInTz(),
   due?: { hhmm: string; reminded: Set<string> },
-): Promise<{ ok: boolean; unread?: boolean; detail?: string }> {
+): Promise<{ ok: boolean; notSent?: boolean; detail?: string }> {
   const groupChatId = process.env.TELEGRAM_GROUP_CHAT_ID;
   if (!groupChatId) return { ok: false, detail: "config" };
 
@@ -26,7 +27,7 @@ export async function autoReminder(
     const ref = failureRef("reminder.read", "supabase", started, error, { sessionDate: day });
     // Another run may have sent it while this read was out: then nothing is missing.
     const known = knownSession(day);
-    return { ok: false, unread: !(known && due?.reminded.has(known.id)), detail: `citirea bazei a eșuat (cod ${ref})` };
+    return { ok: false, notSent: !(known && due?.reminded.has(known.id)), detail: `citirea bazei a eșuat (cod ${ref})` };
   };
   const read = await readDay(day);
   if (read.error) return unread(read.error);
@@ -67,7 +68,12 @@ export async function autoReminder(
     groupChatId,
     `⏰ Antrenamentul e azi la ${start} — doar ${yes} confirmați până acum.${tail} Apăsați ✅/❌ pe sondaj!`,
   );
-  if (!r.ok) return { ok: false, detail: r.description ?? "telegram" };
+  if (!r.ok) {
+    const ref = failureRef("reminder.send", "telegram", started, r, { sessionDate: day });
+    // After a 5xx it may have gone out, so nobody is told that it didn't.
+    if ((r.error_code ?? 500) >= 500) return { ok: false, detail: r.description ?? "telegram" };
+    return { ok: false, notSent: true, detail: `Telegram l-a refuzat (cod ${ref}); nu se mai trimite singur` };
+  }
   console.log(`[auto-reminder] sent (yes=${yes}, missing=${missing.length})`);
   return { ok: true, detail: `sent (${yes}/${threshold})` };
 }
