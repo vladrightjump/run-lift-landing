@@ -62,8 +62,8 @@ export const textInchis = (
 
 /* ---------- Acordul și trimiterea ---------- */
 
-export const BifaAcord = ({ eroare = false, onClear }: { eroare?: boolean; onClear: () => void }) => (
-  <Checkbox name="acord" className={styles.acord} error={eroare ? TEXT_ACORD_EROARE : undefined} onChange={onClear}>
+export const BifaAcord = ({ eroare = false, bifat, onChange }: { eroare?: boolean; bifat: boolean; onChange: (bifat: boolean) => void }) => (
+  <Checkbox name="acord" className={styles.acord} error={eroare ? TEXT_ACORD_EROARE : undefined} checked={bifat} onChange={(e) => onChange(e.target.checked)}>
     {TEXT_ACORD}
   </Checkbox>
 );

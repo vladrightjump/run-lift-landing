@@ -21,13 +21,16 @@ import {
 import type { FieldName, FieldErrors, FormData } from '../../../shared/lib/validation';
 import { rememberMySignup } from '../lib/mySignups';
 import type { ToastKind } from '../../../shared/lib/useToast';
+import { useCiorna, type Ciorna } from './useCiorna';
 
 type Phase = 'form' | 'loading' | 'success' | 'error';
+
+/** Landing-ul ține două formulare pe același hook: secțiunea din pagină și cel din fereastră. */
+export type Suprafata = 'sectiune' | 'formular';
 
 const MIN_LOADING_MS = 700;
 const SIM_LOADING_MS = 1800;
 const delay = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
-const pad2 = (n: number | string) => String(n).padStart(2, '0');
 
 /**
  * Mesajul pentru un submit eșuat. Stă aici, nu inline în `catch`, fiindcă sunt
@@ -73,6 +76,8 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const { EVENT_END_DATE, REGISTRATION_DEADLINE } = useEditionDates();
   const [phase, setPhase] = useState<Phase>('form');
   const [errors, setErrors] = useState<FieldErrors>({});
+  /** Formularul pentru care sunt `errors`: semnele roșii apar doar în el. */
+  const [trimisDin, setTrimisDin] = useState<Suprafata>();
   const [dateErrMsg, setDateErrMsg] = useState('Introdu data nașterii.');
   const [activation, setActivation] = useState<{email:string; first:string; last:string; sent:Promise<boolean>}>();
   /** Înscrierea a fost legată de contul conectat, deci se vede în el. */
@@ -81,8 +86,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [submittedAsWaitlist, setSubmittedAsWaitlist] = useState(false);
   const [wlFull, setWlFull] = useState(false);
   const [sessionSignups, setSessionSignups] = useState(0);
-  const [birth, setBirth] = useState({ d: '', m: '', y: '' });
-  const birthISO = birth.d && birth.m && birth.y ? `${birth.y}-${pad2(birth.m)}-${pad2(birth.d)}` : '';
+  const { ciorna, pune, completeaza, goleste } = useCiorna();
 
   const submittingRef = useRef(false);
   const antiBot = useAntiBot();
@@ -134,20 +138,24 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       ? 'full'
       : null;
 
-  const clearErrorFor = (name: FieldName) =>
+  /** Ce se scrie într-un formular: intră în ciornă și șterge semnul roșu al câmpului. */
+  const scrie = <K extends keyof Ciorna>(name: K, valoare: Ciorna[K]) => {
+    pune(name, valoare);
     setErrors((prev) => {
-      if (!prev[name]) return prev;
+      if (name === 'account' || !prev[name as FieldName]) return prev;
       const next = { ...prev };
-      delete next[name];
+      delete next[name as FieldName];
       return next;
     });
+  };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>, din?: Suprafata) => {
     e.preventDefault();
     if (submittingRef.current) return;
 
     const asWaitlist = isSoldOut && !isWaitlistFull;
     // Formularul care a trimis: landing-ul ține două pe același hook (pagină și fereastră).
+    setTrimisDin(din);
     const form = e.currentTarget;
     const fd = new window.FormData(form);
     const data: FormData = {
@@ -170,7 +178,13 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       }
       showToast('error', errorMessage(errs));
       const bad = firstErrorField(errs);
-      if (bad) form.querySelector<HTMLInputElement>(`[name="${bad}"]`)?.focus();
+      // Data nașterii trimite un câmp ascuns; focusul merge pe cel vizibil, marcat cu `data-camp`.
+      const camp = bad && form.querySelector<HTMLInputElement>(`[name="${bad}"]:not([type="hidden"]), [data-camp="${bad}"]`);
+      if (camp) {
+        // La mijlocul ecranului: pentru `focus()`, un câmp de sub bara de sus e deja „la vedere”.
+        camp.focus({ preventScroll: true });
+        camp.scrollIntoView?.({ block: 'center' });
+      }
       return;
     }
 
@@ -210,6 +224,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
         rememberMySignup(numeComplet(data));
       }
       if (isBackendConfigured()) refreshStats();
+      goleste();
       setPhase('success');
       submittingRef.current = false;
       showToast('success', wasWaitlist ? 'Ai fost adăugat pe lista de așteptare!' : 'Înscrierea a fost trimisă!');
@@ -311,10 +326,9 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     }
   };
 
-  // Se cheamă din confirmare, cât formularul e demontat: el revine gol la montare.
+  // Se cheamă din confirmare. Ciorna s-a golit deja la succes, deci formularul revine gol.
   const resetForm = () => {
     setActivation(undefined);
-    setBirth({ d: '', m: '', y: '' });
     setErrors({});
     setPhase('form');
     // Cronometrul „timp pe formular" repornește: a doua înscriere din aceeași
@@ -327,14 +341,15 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     setPhase,
     errors,
     setErrors,
+    trimisDin,
     dateErrMsg,
     activation,
     inAccount,
     confirmName,
     submittedAsWaitlist,
-    birth,
-    setBirth,
-    birthISO,
+    ciorna,
+    scrie,
+    completeaza,
     slots,
     isSoldOut,
     isWaitlistFull,
@@ -343,7 +358,6 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     showForm,
     closedReason,
     handleSubmit,
-    clearErrorFor,
     resetForm,
     hpProps: antiBot.hpProps,
   };

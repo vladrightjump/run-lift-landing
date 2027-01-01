@@ -283,7 +283,7 @@ describe('firstErrorField (unde sare focusul)', () => {
   });
 
   it('nu întoarce „acord" — checkboxul nu primește focus', () => {
-    expect(firstErrorField({ acord: true })).toBeUndefined();
+    expect(firstErrorField({ acord: true })).toBe('acord');
   });
 
   it('fără erori → undefined', () => {

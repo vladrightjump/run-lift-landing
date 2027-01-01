@@ -1,5 +1,4 @@
 import { profilesEnabled } from '../../../shared/lib/memberAccess';
-import { useRef } from 'react';
 import shared3 from '../../../shared/ui/PublicSurface.module.css';
 import shared1 from '../../../shared/ui/PublicLayout.module.css';
 import styles from './RegistrationSection.module.css';
@@ -9,7 +8,7 @@ import type { useRegistration } from '../hooks/useRegistration';
 import { useCountUp } from '../../../shared/lib/useCountUp';
 import { LinkPolitica } from '../../confidentialitate';
 import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
-import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
+import { CampDataNasterii, CampInscriere, FormularInscriere, peSuprafata, reiaFormularul } from './FormularInscriere';
 import { SectionHead } from '../../../shared/ui/SectionHead';
 import {
   ActiuniSucces,
@@ -36,19 +35,19 @@ type Props = {
 };
 
 /** Secțiunea „Înscriere": rezumat + formular / listă de așteptare / închis / loading / succes / eroare. */
-export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
+export const RegistrationSection = ({ reg: comun, stats, num = '03' }: Props) => {
+  const reg = peSuprafata(comun, 'sectiune');
   const config = useEventConfig();
   const TOTAL_SLOTS = config.slots.total;
   const { EVENT_SUMMARY_LINE, SUCCESS_SEE_YOU } = useEditionStrings();
   const {
     waitlistMode, waitlistLeft, slots, isSoldOut, isWaitlistFull, showForm, closedReason,
-    phase, errors, confirmName, submittedAsWaitlist, clearErrorFor, resetForm,
+    phase, errors, confirmName, submittedAsWaitlist, ciorna, scrie, resetForm,
   } = reg;
 
   // Contorul urcă spre valoarea reală în loc să sară de la „–". `null` cât
   // timp statisticile n-au sosit, ca marcajul de gol să rămână.
   const remainingShown = useCountUp(stats ? slots.remaining : null);
-  const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <section id="inscriere" className={shared1['e3-sec'] + ' ' + styles['e3-reg']} data-css={"e3-sec e3-reg"}>
@@ -125,7 +124,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
             </CutieLocuri>
 
             {showForm && (
-              <FormularInscriere reg={reg} formRef={formRef} className={styles['e3-reg-form']} dataCss="e3-reg-form">
+              <FormularInscriere reg={reg} className={styles['e3-reg-form']} dataCss="e3-reg-form">
                 <div className={styles['e3-reg-fields']} data-css={"e3-reg-fields"}>
                   <CampInscriere reg={reg} nume="nume" />
                   <CampInscriere reg={reg} nume="prenume" />
@@ -139,8 +138,8 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                   Participanții trebuie să aibă minim 14 ani în ziua evenimentului. Stațiile și greutățile sunt
                   adaptate de antrenori la fața locului.
                 </p>
-                {profilesEnabled && <AccountChoice formRef={formRef} />}
-                <BifaAcord eroare={errors.acord} onClear={() => clearErrorFor('acord')} />
+                {profilesEnabled && <AccountChoice reg={reg} />}
+                <BifaAcord eroare={errors.acord} bifat={!!ciorna.acord} onChange={(bifat) => scrie('acord', bifat)} />
                 <ButonTrimite peListaDeAsteptare={waitlistMode} />
                 <LinkPolitica />
               </FormularInscriere>

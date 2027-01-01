@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatMask, toISO, fromISO } from './BirthDateField';
+import { formatMask, toISO } from './BirthDateField';
 import { dataNasteriiError } from '../../../shared/lib/validation';
 import { SNAPSHOT_CONFIG } from '../../../shared/content/eventConfig';
 
@@ -60,22 +60,5 @@ describe('toISO — ce ajunge efectiv în formular', () => {
   it('o dată imposibilă produce ISO pe care validarea îl respinge', () => {
     expect(toISO('30.02.2000')).toBe('2000-02-30');
     expect(dataNasteriiError('2000-02-30', START)).toBe('Data nașterii nu e validă.');
-  });
-});
-
-describe('fromISO — valoarea venită din afară', () => {
-  it('ISO devine text afișabil', () => {
-    expect(fromISO('1990-08-12')).toBe('12.08.1990');
-  });
-
-  // `resetForm` golește valoarea din părinte; câmpul trebuie să urmeze.
-  it('gol sau malformat întoarce gol', () => {
-    expect(fromISO('')).toBe('');
-    expect(fromISO('1990-8-12')).toBe('');
-    expect(fromISO('nu-e-o-data')).toBe('');
-  });
-
-  it('dus-întors păstrează data', () => {
-    expect(toISO(fromISO('1994-05-15'))).toBe('1994-05-15');
   });
 });
