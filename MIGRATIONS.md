@@ -79,6 +79,41 @@ select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as 
 
 **Întoarcere:** `create or replace` pentru cele două funcții cu corpurile din `supabase/schema/runlift.sql` de dinaintea aplicării (adică fără blocurile `if exists … duplicate_email`).
 
+## O comandă preluată de bot nu se mai șterge — 1 ianuarie 2027 (APLICATĂ)
+
+**Aplicată pe 1 ianuarie 2027** pe baza live: `md5` a trecut de la `0a1edf474832846a62d68be689c92d46` la `f729e06593ca244e0965576412cd28c4`, cu drepturile neschimbate.
+
+[Migrarea supabase-migration-sala-comanda-preluata](supabase/sql/supabase-migration-sala-comanda-preluata.sql) recreează `admin_sala_seteaza_antrenament`. Anularea sau reactivarea șterge comanda opusă numai dacă botul n-a preluat-o (`claimed_at is null`). Până acum ștergea și un rând preluat, nu mai punea comanda nouă, iar grupul rămânea cu anunțul vechi. Două comenzi opuse nepreluate se anulează tot reciproc, dar grupul nu mai primește nimic numai când știe sigur starea zilei. Altfel comanda nouă intră în coadă. Semnătura, drepturile, jurnalul și refuzurile rămân; nu atinge tabele sau date.
+
+**Când tace:** nicio comandă a zilei nu e preluată și neîncheiată, iar în plus una din două:
+
+- ultimul lucru ajuns sigur în grup, după tot ce spunea altceva, arată aceeași stare ca noua comandă („anunțat" din coadă sau „ok" din Telegram);
+- nimic din ce a putut ajunge în grup de la trimiterea sondajului nu spune contrariul, iar ziua s-a întors la starea de atunci.
+
+Sondajul, reminderul, mutarea și adăugarea spun că antrenamentul are loc. După ele, o anulare urmată de reactivare înainte de tic tace, iar o reactivare urmată de anulare se anunță. Se numără comenzile organizatorilor din Telegram, sondajul și reminderul cerute din admin, și anunțurile eșuate, care pot fi totuși în grup.
+
+**Nu se văd**, deci pentru ele grupul poate rămâne cu altă stare; toate cer o schimbare în bot:
+
+- reminderul automat și mesajul liber din admin nu lasă rând cu dată în `bot_actions`;
+- o comandă din Telegram care a trimis mesajul, dar încă nu și-a salvat rândul (sau nu l-a mai putut salva);
+- botul citește starea, apoi trimite: o schimbare din Telegram între cele două e urmată de mesajul vechi.
+
+**Acceptat:** un anunț în plus, când din coadă nu se poate ști ce a aflat grupul. De exemplu: botul are o comandă a zilei preluată și neîncheiată; un anunț opus a ieșit eșuat; se reactivează o anulare pe care botul tocmai a sărit-o. Un mesaj în plus e mai bun decât unul lipsă.
+
+**Legătura cu botul:** funcția citește rezultatele scrise de el. „anunțat” (`queuedNotice` din `bot/src/lib/day-actions.ts`) și „ok” (`execute` din `bot/src/jobs/day-ops.ts`) înseamnă că grupul a aflat; un rezultat care începe cu „depășită” înseamnă că botul n-a trimis nimic. Dacă textele se schimbă acolo, se schimbă și aici. Un rezultat necunoscut duce la un anunț în plus, nu la tăcere.
+
+**Ordinea:** oricând, înainte sau după merge. Site-ul și botul nu se schimbă. Cere coloanele `claimed_at` din `bot_siguranta`, aplicată pe 25 decembrie 2026, și `poll_recorded_at` din `sala_09_analiza_sondaje`, aplicată.
+
+**Înainte de aplicare:** `select md5(prosrc) from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` trebuie să întoarcă `0a1edf474832846a62d68be689c92d46`, corpul din instantaneu. Altceva înseamnă că funcția live s-a schimbat: nu aplica, compară întâi.
+
+**Aplicare:** MCP `apply_migration` cu numele `sala_comanda_preluata` și conținutul fișierului.
+
+**Verificare după aplicare:** interogarea de mai sus întoarce `f729e06593ca244e0965576412cd28c4`, iar `select proacl from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` arată `anon`, `authenticated` și `service_role`, ca înainte.
+
+**Întoarcere:** blocul `create or replace function runlift.admin_sala_seteaza_antrenament` din `supabase-migration-sala-ziua-din-telegram.sql`, rulat singur. `md5` revine la valoarea de dinainte. Nu se pierd date.
+
+**La rularea din nou a altei migrări:** după `sala-ziua-din-telegram`, rulează din nou și migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+
 ## Accesul la membri și plăți, numai pentru conturile numite — aplicată pe 25 decembrie 2026
 
 [Migrarea supabase-migration-gym-staff](supabase/sql/supabase-migration-gym-staff.sql) creează `public.gym_staff` și înlocuiește politicile prin care orice cont Supabase Auth citea și schimba `members` și `payments`. Cheia publică pierde și drepturile directe pe cele două tabele și pe `monthly_summary`. Botul și `/admin` nu se schimbă.
