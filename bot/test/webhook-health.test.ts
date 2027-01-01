@@ -105,6 +105,45 @@ test("a failed read does not count as a problem or break the clean checks in a r
   assert.deepEqual(await alertingChecks([FAILED, FAILED]), []);
 });
 
+// Updates still wait, but the last delivery error is over 15 minutes old.
+const STALE: WebhookInfo = {
+  url: URL, pending_update_count: 3, last_error_date: minutesAgo(60), last_error_message: "Bad Gateway",
+};
+
+test("one outage with a retry every 60 minutes and updates waiting alerts once that day", async () => {
+  // 6 hours of checks; the error date moves only when Telegram retries.
+  const checks = Array.from({ length: 36 }, (_, i): WebhookInfo => ({
+    ...STALE, last_error_date: (NOW + Math.floor(i / 6) * 60 * 60_000 - 60_000) / 1000,
+  }));
+  assert.deepEqual(await alertingChecks(checks), [1]);
+});
+
+test("an old error with updates waiting counts neither as clean nor as a problem", async () => {
+  assert.deepEqual(await alertingChecks([DOWN, FINE, FINE, STALE, DOWN]), [1]);
+  assert.deepEqual(await alertingChecks([DOWN, FINE, STALE, FINE, FINE, DOWN]), [1, 6]);
+});
+
+test("an old error with nothing waiting counts as clean", async () => {
+  const recovered: WebhookInfo = { ...STALE, pending_update_count: 0 };
+  assert.deepEqual(await alertingChecks([DOWN, recovered, recovered, recovered, DOWN]), [1, 5]);
+});
+
+// Checks at the given seconds after NOW; returns how many alerted.
+async function alertsAt(...checks: [number, WebhookInfo][]): Promise<number> {
+  const { alerts, check } = harness(...checks.map(([, info]) => info));
+  for (const [seconds] of checks) await check(NOW + seconds * 1000);
+  return alerts.length;
+}
+
+test("two clean checks inside the same 10 minutes count once", async () => {
+  // A slow tick lands 5 seconds after the one at minute 20.
+  assert.equal(await alertsAt([0, DOWN], [600, FINE], [1200, FINE], [1205, FINE], [1800, DOWN]), 1);
+});
+
+test("clean checks a little under 10 minutes apart still count one each", async () => {
+  assert.equal(await alertsAt([0, DOWN], [640, FINE], [1202, FINE], [1800, FINE], [2400, DOWN]), 2);
+});
+
 const READ_FAILED = "⚠️ Verificare webhook: nu am putut citi starea de la Telegram.";
 const DAY = 24 * 60;
 // The weekly check reads the real clock, so error ages count back from now.

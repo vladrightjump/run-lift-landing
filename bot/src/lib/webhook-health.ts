@@ -5,6 +5,7 @@ const QUEUE_LIMIT = 20;
 const WEEKLY_ERROR_MS = 3 * 86_400_000;
 const FREQUENT_ERROR_MS = 15 * 60_000;
 const CLEAN_CHECKS_TO_REARM = 3;
+const CLEAN_CHECK_SLOT_MS = 10 * 60_000;
 
 export function expectedWebhookUrl(): string | null {
   const base = process.env.PUBLIC_URL;
@@ -34,7 +35,9 @@ function webhookProblems(info: WebhookInfo, expectedUrl: string | null, now: num
 
 // Runs every 10 minutes. A lasting problem alerts once per local day; after
 // three clean checks in a row the next one alerts again, the same day too. A
-// failed read changes nothing and is left to the weekly check.
+// failed read changes nothing and is left to the weekly check. So does an old
+// error with updates still waiting: Telegram may not have retried yet. A late
+// tick can run the check twice, so each 10 minutes counts one clean check.
 export function createFrequentWebhookCheck(deps: {
   expectedUrl: string | null;
   read: () => Promise<{ ok: boolean; result?: WebhookInfo }>;
@@ -42,11 +45,16 @@ export function createFrequentWebhookCheck(deps: {
 }) {
   let alertedOn: string | null = null;
   let cleanInARow = 0;
+  let cleanSlot: number | null = null;
   return async (now: number): Promise<void> => {
     const info = await deps.read();
     if (!info.ok || !info.result) return;
     const probs = webhookProblems(info.result, deps.expectedUrl, now, true);
     if (!probs.length) {
+      const slot = Math.floor(now / CLEAN_CHECK_SLOT_MS);
+      const stillWaiting = info.result.last_error_date && (info.result.pending_update_count ?? 0) > 0;
+      if (stillWaiting || slot === cleanSlot) return;
+      cleanSlot = slot;
       cleanInARow += 1;
       if (cleanInARow >= CLEAN_CHECKS_TO_REARM) alertedOn = null;
       return;
