@@ -26,6 +26,13 @@ describe('rezumatul perioadei', () => {
     expect(rezumat([zi('2026-12-31'), zi('2027-01-01')])?.total).toBe(1);
   });
 
+  it('antrenamentele din afara perioadei nu schimbă nicio cifră', () => {
+    const inPerioada = saptamani('2026-08-03', venite(12));
+    const inainte = Array.from({ length: 30 }, (_, i) => zi(`2026-06-${String(i + 1).padStart(2, '0')}`));
+    const dupa = saptamani('2027-01-04', venite(20));
+    expect(rezumat([...inainte, ...inPerioada, ...dupa], REGULI_IMPLICITE)).toEqual(rezumat(inPerioada, REGULI_IMPLICITE));
+  });
+
   it('la egalitate alege luna cea mai recentă', () => {
     // Câte cinci antrenamente în august și noiembrie, câte patru în septembrie și octombrie.
     const r = rezumat(saptamani('2026-08-03', venite(18)));
