@@ -49,7 +49,7 @@ type Esec = Refuz | { mesaj: string; fel?: undefined };
 const esecVerificare = (err: unknown): Esec => {
   const cauza = err instanceof TurnstileError ? err.cauza : 'provocare';
   if (!navigator.onLine || cauza === 'fara-raspuns') return { mesaj: TEXT_FARA_LEGATURA };
-  return { mesaj: cauza === 'refuzat' ? ANTIBOT_MESSAGES.captchaBlocked : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' };
+  return { mesaj: cauza === 'refuzat' ? ANTIBOT_MESSAGES.captchaNeincarcat : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' };
 };
 
 /** Dovezi refuzate de server. Capcana completată rămâne așa până la reîncărcare; restul se reia cu alt token. */
@@ -106,6 +106,11 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const [errors, setErrors] = useState<FieldErrors>({});
   /** Formularul pentru care sunt `errors`: semnele roșii apar doar în el. */
   const [trimisDin, setTrimisDin] = useState<Suprafata>();
+  /**
+   * Formularul în care panoul care răspunde la o apăsare trimisă trebuie adus în vedere, o singură
+   * dată. Altfel o reîmprospătare a locurilor ar muta pagina de sub cine citește.
+   */
+  const [deAdus, setDeAdus] = useState<Suprafata>();
   const [dateErrMsg, setDateErrMsg] = useState('Introdu data nașterii.');
   const [activation, setActivation] = useState<{email:string; first:string; last:string; sent:Promise<boolean>}>();
   /** Înscrierea a fost legată de contul conectat, deci se vede în el. */
@@ -124,7 +129,10 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (stats) setSessionSignups(0);
+    if (!stats) return;
+    setSessionSignups(0);
+    // Panoul adus de aceste statistici și-a luat deja rândul: efectul lui rulează înaintea ăstuia.
+    setDeAdus(undefined);
   }, [stats]);
 
   // Fraza stă și deasupra câmpurilor, dar de unde e omul în pagină poate să nu se vadă.
@@ -177,6 +185,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   /** Ce se scrie într-un formular: intră în ciornă și șterge semnul roșu al câmpului. */
   const scrie = <K extends keyof Ciorna>(name: K, valoare: Ciorna[K]) => {
     pune(name, valoare);
+    setDeAdus(undefined);
     setErrors((prev) => {
       if (name === 'account' || !prev[name as FieldName]) return prev;
       const next = { ...prev };
@@ -192,6 +201,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     const asWaitlist = isSoldOut && !isWaitlistFull;
     // Formularul care a trimis: landing-ul ține două pe același hook (pagină și fereastră).
     setTrimisDin(din);
+    setDeAdus(undefined);
     const form = e.currentTarget;
     const fd = new window.FormData(form);
     const data: FormData = {
@@ -277,6 +287,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     };
 
     const finishError = (esec: Esec) => {
+      setDeAdus(din);
       setRefuz(esec.fel ? esec : undefined);
       setPhase('error');
       submittingRef.current = false;
@@ -324,6 +335,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (isAbortError(err)) return;
       await enforceMin();
       if (asWaitlist && isWaitlistFullError(err)) {
+        setDeAdus(din);
         setWlFull(true);
         if (isBackendConfigured()) refreshStats();
         setPhase('form');
@@ -348,6 +360,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
         } catch (wlErr) {
           if (isAbortError(wlErr)) return;
           if (isWaitlistFullError(wlErr)) {
+            setDeAdus(din);
             setWlFull(true);
             if (isBackendConfigured()) refreshStats();
             setPhase('form');
@@ -389,6 +402,8 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     errors,
     setErrors,
     trimisDin,
+    deAdus,
+    adus: () => setDeAdus(undefined),
     dateErrMsg,
     activation,
     inAccount,

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
 import { RegistrationSection } from '../../src/features/inscriere/components/RegistrationSection';
@@ -19,7 +19,7 @@ vi.hoisted(() => { vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'cheie-de-test'); });
 vi.mock('../../src/shared/lib/monitoring', () => ({ logClientError: vi.fn(), setMonitoringEdition: vi.fn() }));
 
 const FARA_LEGATURA = 'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
-const BLOCAT = 'Verificarea anti-bot nu s-a putut încărca. Dezactivează blocantul de reclame și încearcă din nou.';
+const NEINCARCAT = 'Verificarea anti-bot nu s-a putut încărca. Verifică conexiunea sau dezactivează blocantul de reclame, apoi încearcă din nou.';
 const INCA_O_DATA = 'Verificarea anti-bot nu a trecut. Încearcă din nou.';
 const CU_REINCARCARE = 'Verificarea anti-bot nu a trecut. Reîncarcă pagina și încearcă din nou.';
 
@@ -71,7 +71,7 @@ const panoulDeEsec = () => screen.findByText('Ceva n-a mers', undefined, { timeo
 
 const citeste = (text: string) => {
   expect.soft(screen.queryByText(text)).not.toBeNull();
-  for (const altul of [FARA_LEGATURA, BLOCAT, INCA_O_DATA, CU_REINCARCARE]) {
+  for (const altul of [FARA_LEGATURA, NEINCARCAT, INCA_O_DATA, CU_REINCARCARE]) {
     if (altul !== text) expect.soft(screen.queryByText(altul)).toBeNull();
   }
   expect.soft(showToast).toHaveBeenLastCalledWith('error', text);
@@ -94,12 +94,12 @@ describe.each([
   /** Trece cele 10 s de așteptare a scriptului și minimul de „se trimite”. */
   const asteaptaTermenul = () => act(() => vi.advanceTimersByTimeAsync(11_000));
 
-  it('scriptul refuzat cu internet: blocantul de reclame', async () => {
+  it('scriptul neîncărcat cu internet: blocantul și conexiunea, în aceeași frază', async () => {
     script('refuzat');
     randeaza(Suprafata);
     trimite();
     await panoulDeEsec();
-    citeste(BLOCAT);
+    citeste(NEINCARCAT);
   });
 
   it('fără internet: conexiunea, nu blocantul', async () => {
@@ -255,5 +255,99 @@ describe('după un refuz panoul intră în vedere', () => {
     const titlu = await within(pagina).findByText('Locurile sunt pline', undefined, { timeout: 5_000 });
 
     expect(aduse).toContain(titlu.parentElement);
+  });
+});
+
+/* ---------- Pagina se mută doar ca răspuns la o apăsare trimisă ---------- */
+
+describe('o reîmprospătare a locurilor nu mută singură pagina', () => {
+  const aduse: Element[] = [];
+  const original = Element.prototype.scrollIntoView;
+  beforeEach(() => {
+    aduse.length = 0;
+    Element.prototype.scrollIntoView = function (this: Element) { aduse.push(this); };
+  });
+  afterEach(() => { Element.prototype.scrollIntoView = original; });
+
+  const TOTAL = SNAPSHOT_CONFIG.slots.total;
+  const statistici = (ocupate: number, asteptare = 0) => ({ count: ocupate, participants: [], waitlist: asteptare });
+  const PLIN = () => statistici(TOTAL, SNAPSHOT_CONFIG.slots.waitlist);
+  /** Ca în `useStats`: același obiect până când sosește un răspuns nou. */
+  const sursa = { stats: statistici(0), asculta: new Set<() => void>() };
+  const soseste = (stats: ReturnType<typeof statistici>) => { sursa.stats = stats; sursa.asculta.forEach((f) => f()); };
+  const abonare = (f: () => void) => { sursa.asculta.add(f); return () => { sursa.asculta.delete(f); }; };
+  const CuStatistici = ({ Suprafata }: { Suprafata: Suprafata }) => {
+    const stats = useSyncExternalStore(abonare, () => sursa.stats);
+    const reg = useRegistration({ stats, now: inainte, showToast });
+    return <Suprafata reg={reg} stats={stats} />;
+  };
+  const porneste = (Suprafata: Suprafata) => {
+    sursa.stats = statistici(0);
+    return cuConfig(<CuStatistici Suprafata={Suprafata} />);
+  };
+
+  /** Panoul „plin” apare, dar pagina rămâne unde era. */
+  const apareFaraSaMute = () => {
+    aduse.length = 0;
+    act(() => soseste(PLIN()));
+    expect(screen.queryByText('Locurile sunt pline')).not.toBeNull();
+    expect(aduse).toEqual([]);
+  };
+
+  describe.each([
+    ['pagina', RegistrationSection],
+    ['fereastra', RegistrationForm],
+  ])('%s', (_nume, Suprafata) => {
+    it('după o apăsare oprită de un câmp gol', () => {
+      porneste(Suprafata);
+      apasaTrimite();
+      apareFaraSaMute();
+    });
+
+    it('după un refuz și „Încearcă din nou”', async () => {
+      formResponse({ status: 403, body: { error: 'captcha_failed' } });
+      porneste(Suprafata);
+      trimite();
+      await panoulDeEsec();
+      fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+      apareFaraSaMute();
+    });
+
+    it('după o înscriere reușită și „Înscrie altă persoană”', async () => {
+      formResponse();
+      porneste(Suprafata);
+      trimite();
+      fireEvent.click(await screen.findByRole('button', { name: 'Înscrie altă persoană' }, { timeout: 5_000 }));
+      apareFaraSaMute();
+    });
+
+    /** Serverul spune că s-au ocupat și locurile, și lista, înaintea statisticilor din pagină. */
+    const ocupateIntreTimp = async () => {
+      server.use(functionHandler('submit-form', async ({ request }) => {
+        const { mode } = await request.json() as { mode: string };
+        return HttpResponse.json({ message: mode === 'registration' ? 'event_full' : 'waitlist_full' }, { status: 400 });
+      }));
+      porneste(Suprafata);
+      trimite();
+      await vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith('error', 'Locurile și lista de așteptare s-au ocupat.'), { timeout: 5_000 });
+    };
+
+    it('panoul „plin” adus de reîmprospătarea de după trimitere intră în vedere', async () => {
+      await ocupateIntreTimp();
+      act(() => soseste(PLIN()));
+      expect(aduse).toContain(screen.getByText('Locurile sunt pline').parentElement);
+    });
+
+    it('dar nu și cel adus de o reîmprospătare de mai târziu', async () => {
+      await ocupateIntreTimp();
+      act(() => soseste(statistici(TOTAL - 1)));
+      apareFaraSaMute();
+    });
+
+    it('nici dacă omul a scris între timp', async () => {
+      await ocupateIntreTimp();
+      fireEvent.change(camp('Nume *'), { target: { value: 'Rusu' } });
+      apareFaraSaMute();
+    });
   });
 });

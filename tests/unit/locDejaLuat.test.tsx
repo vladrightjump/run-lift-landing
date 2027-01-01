@@ -341,7 +341,7 @@ describe.each([
 /* ---------- Refuzuri care nu țin de email ---------- */
 
 const INCHIS = 'Înscrierile s-au închis.';
-const CAPTCHA_BLOCAT = 'Verificarea anti-bot nu s-a putut încărca. Dezactivează blocantul de reclame și încearcă din nou.';
+const CAPTCHA_BLOCAT = 'Verificarea anti-bot nu s-a putut încărca. Verifică conexiunea sau dezactivează blocantul de reclame, apoi încearcă din nou.';
 const CAPTCHA_RESPINS = 'Verificarea anti-bot nu a trecut. Reîncarcă pagina și încearcă din nou.';
 
 const termenTrecut = () => db.query(`update runlift.app_config set value = '2020-01-01T00:00:00Z' where key = 'registration_deadline'`);

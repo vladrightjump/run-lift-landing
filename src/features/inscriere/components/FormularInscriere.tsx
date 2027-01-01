@@ -14,9 +14,13 @@ import styles from './registrationStates.module.css';
 
 type Reg = ReturnType<typeof useRegistration>;
 
-/** `reg` văzut dintr-o suprafață: erorile apar doar dacă ea a trimis. */
-export const peSuprafata = (reg: Reg, din: Suprafata) =>
-  ({ ...reg, din, errors: reg.trimisDin && reg.trimisDin !== din ? {} : reg.errors });
+/** `reg` văzut dintr-o suprafață: erorile apar și panoul se aduce în vedere doar dacă ea a trimis. */
+export const peSuprafata = (reg: Reg, din: Suprafata) => ({
+  ...reg,
+  din,
+  errors: reg.trimisDin && reg.trimisDin !== din ? {} : reg.errors,
+  vedere: { inVedere: reg.deAdus === din, onAdus: reg.adus },
+});
 
 type PropsFormular = {
   reg: ReturnType<typeof peSuprafata>;

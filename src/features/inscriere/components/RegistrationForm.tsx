@@ -117,7 +117,7 @@ export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSl
       )}
 
       {closedReason && (
-        <PanouStare stare="inchis" compact inVedere={closedReason === 'full' && reg.trimisDin === reg.din} {...textInchis(closedReason)}>
+        <PanouStare stare="inchis" compact {...reg.vedere} {...textInchis(closedReason)}>
           <LinkContact size="small" />
         </PanouStare>
       )}
@@ -162,7 +162,7 @@ export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSl
       )}
 
       {phase === 'error' && (
-        <PanouEsec compact refuz={reg.refuz} onRevino={reiaFormularul} inVedere={reg.trimisDin === reg.din} />
+        <PanouEsec compact refuz={reg.refuz} onRevino={reiaFormularul} {...reg.vedere} />
       )}
     </div>
   );

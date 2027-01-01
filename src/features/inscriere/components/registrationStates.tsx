@@ -1,6 +1,6 @@
 import shared3 from '../../../shared/ui/PublicControls.module.css';
 import styles from './registrationStates.module.css';
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, type CSSProperties, type ReactNode } from 'react';
 import { INSTAGRAM_URL } from '../../../shared/lib/config';
 import { downloadEventIcs, shareSignup } from '../../../shared/lib/calendar';
 import type { EventConfig } from '../../../shared/content/eventConfig';
@@ -120,21 +120,26 @@ const PANOU: Record<Stare, { clasa?: string; css: string; semn?: ReactNode }> = 
 };
 
 /** Semnul, titlul și explicația unei stări; acțiunile ei vin ca `children`. */
-export const PanouStare = ({ stare, titlu, mesaj, compact = false, inVedere = false, children }: {
+export const PanouStare = ({ stare, titlu, mesaj, compact = false, inVedere = false, onAdus, children }: {
   stare: Stare;
   titlu: ReactNode;
   mesaj?: ReactNode;
   /** Mai strâns, pe pagina `/inscriere` și în fereastra ei. */
   compact?: boolean;
-  /** Pentru un refuz, în formularul care a trimis; celălalt nu mișcă pagina. */
+  /** Răspunsul la o apăsare, în formularul care a trimis; celălalt nu mișcă pagina. */
   inVedere?: boolean;
+  /** Anunță că a fost adus, ca o apariție de mai târziu să nu mai mute pagina. */
+  onAdus?: () => void;
   children?: ReactNode;
 }) => {
   const { clasa, css, semn } = PANOU[stare];
   const panou = useRef<HTMLDivElement>(null);
+  const adus = useEffectEvent(() => onAdus?.());
   // Formularul era mai înalt decât panoul: de unde s-a apăsat, motivul poate rămâne deasupra ecranului.
   useEffect(() => {
-    if (inVedere) panou.current?.scrollIntoView?.({ block: 'center' });
+    if (!inVedere) return;
+    panou.current?.scrollIntoView?.({ block: 'center' });
+    adus();
   }, [inVedere]);
   return (
     <Card
@@ -187,14 +192,15 @@ export const LinkContact = ({ size, className }: { size?: 'small'; className?: s
  * Un refuz spune motivul lui pe ecranul care rămâne, nu doar în toast, și nu cere
  * aceeași trimitere dacă ar fi refuzată la fel.
  */
-export const PanouEsec = ({ refuz, onRevino, inVedere, compact, className }: {
+export const PanouEsec = ({ refuz, onRevino, inVedere, onAdus, compact, className }: {
   refuz?: Refuz;
   onRevino: () => void;
   inVedere: boolean;
+  onAdus: () => void;
   compact?: boolean;
   className?: string;
 }) => (
-  <PanouStare stare="esuat" inVedere={inVedere} compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuz?.mesaj ?? TEXT_FARA_LEGATURA}>
+  <PanouStare stare="esuat" inVedere={inVedere} onAdus={onAdus} compact={compact} titlu={TEXT_EROARE_TITLU} mesaj={refuz?.mesaj ?? TEXT_FARA_LEGATURA}>
     {refuz?.fel === 'inchis' ? (
       <LinkContact size="small" className={className} />
     ) : (
