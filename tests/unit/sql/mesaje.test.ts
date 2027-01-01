@@ -52,6 +52,14 @@ it('mesajul din Telegram ajunge o dată la organizatori, iar răspunsul lor o da
   expect(await raspundeBot(mesaj.id, 'Vlad', null)).toEqual({ status: 'open', telegram: true, name: 'Ana Pop', answer: null });
   const raspuns = crypto.randomUUID();
   for (const _ of [1, 2]) expect(await raspundeBot(mesaj.id, 'Vlad', 'Mergi mai ușor', raspuns)).toMatchObject({ status: 'saved', telegram: true, answer: null });
+  // Momentele se scriu aici: în aceeași milisecundă, răspunsul n-ar mai fi „după” mesaj.
+  const momente = (membru: number, organizator: number) => db.query(
+    `update runlift.member_messages set created_at=now()-make_interval(mins=>case when author is null then $1::int else $2::int end)`,
+    [membru, organizator]);
+  // Ce a scris un organizator înaintea mesajului nu e răspuns la el.
+  await momente(1, 2);
+  expect(await raspundeBot(mesaj.id, 'Roma', null)).toMatchObject({ status: 'open', answer: null });
+  await momente(2, 1);
   // Al doilea organizator vede că s-a răspuns, dar poate adăuga ceva.
   expect(await raspundeBot(mesaj.id, 'Roma', null)).toMatchObject({ status: 'open', answer: { author: 'Vlad', text: 'Mergi mai ușor' } });
   const deDus = await preia();
@@ -124,6 +132,9 @@ it('un răspuns acoperă doar mesajele pe care organizatorul le vedea', async ()
   await scrieBot(ION, 'trei');
   const vazute = async () => (await admin()).flatMap((o: { messages: { author: string | null; text: string; seen: boolean }[] }) =>
     o.messages.filter((m) => !m.author).map((m) => [m.text, m.seen]));
+  // Momentele se scriu aici: cu aceeași milisecundă, răspunsul la „unu” l-ar acoperi și pe „doi”.
+  await db.exec(`update runlift.member_messages
+    set created_at=now()-case text when 'unu' then interval '3 minutes' when 'doi' then interval '2 minutes' else interval '1 minute' end`);
   await trimite([ana], 'Răspuns la unu', unu);
   expect(await vazute()).toEqual([['unu', true], ['doi', false], ['trei', false]]);
   // Un mesaj străin conversației nu o închide.
