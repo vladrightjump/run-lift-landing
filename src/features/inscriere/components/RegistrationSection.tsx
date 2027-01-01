@@ -6,6 +6,7 @@ import { useEventConfig, useEditionStrings } from '../../../shared/lib/useEventC
 import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { useCountUp } from '../../../shared/lib/useCountUp';
+import { LinkPolitica } from '../../confidentialitate';
 import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
 import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
 import { SectionHead } from '../../../shared/ui/SectionHead';
@@ -139,6 +140,7 @@ export const RegistrationSection = ({ reg, stats, num = '03' }: Props) => {
                 {profilesEnabled && <AccountChoice formRef={formRef} />}
                 <BifaAcord eroare={errors.acord} onClear={() => clearErrorFor('acord')} />
                 <ButonTrimite peListaDeAsteptare={waitlistMode} />
+                <LinkPolitica />
               </FormularInscriere>
             )}
 

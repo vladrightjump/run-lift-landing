@@ -46,19 +46,24 @@
     padding: 0 var(--space-28);
   }
   .cs-marquee-star { color: var(--color-accent); margin-left: var(--space-28); }
+  /* Fereastra mai înaltă decât ecranul se derulează. Centrarea vine din `margin-block: auto` de pe fereastră:
+     cu `align-items: center`, ce trece de marginea de sus n-ar mai fi de atins. */
   .cs-modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 100;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    padding: var(--space-20);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--space-20);
     background: var(--color-scrim);
     animation: fade-up var(--dur) ease-out;
   }
   .cs-modal {
     position: relative;
+    margin-block: auto;
     width: 100%;
     max-width: 440px;
     box-sizing: border-box;
