@@ -42,6 +42,21 @@ export function localScheduleClaims() {
   };
 }
 
+// The two 10-minute checks run once in each 10 minutes of the clock, on the
+// first tick of that slot to reach them, by the time the tick started: a slow or
+// overlapping tick neither skips nor doubles them. The slot the process started
+// in is left out, so a restart waits for the next round minute.
+const TEN_MINUTES_MS = 10 * 60_000;
+export function tenMinuteClaims(startedAt: number) {
+  let claimed = Math.floor(startedAt / TEN_MINUTES_MS);
+  return (tickAt: number): boolean => {
+    const slot = Math.floor(tickAt / TEN_MINUTES_MS);
+    if (slot <= claimed) return false;
+    claimed = slot;
+    return true;
+  };
+}
+
 // ── The day's training drives the automations (KTD12 in the training-day plan)
 
 // The auto-reminder goes two hours before today's training — its own time, so
