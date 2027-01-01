@@ -36,7 +36,52 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## O comandă preluată de bot nu se mai șterge — 1 ianuarie 2027 (NEAPLICATĂ)
+## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-loc-deja-luat](supabase/sql/supabase-migration-loc-deja-luat.sql) recreează `registrations_guard()` și `event_waitlist_cap()`. Cine are deja loc primește `duplicate_email` (409):
+
+- la înscriere, când evenimentul e plin: în loc de `event_full`, deci site-ul nu-l mai mută pe lista de așteptare. Cu locuri libere îl oprește indexul de unicitate, ca până acum; după termen rămâne `registration_closed`;
+- pe lista de așteptare, cât evenimentul e publicat: la eveniment plin, cu locuri libere și după termen (serverul nu aplică termenul pe listă, doar site-ul ascunde formularul), iar cu lista plină înaintea lui `waitlist_full`.
+
+Cât evenimentul nu e publicat (`public_config()` e null), lista răspunde ca înainte: `registration_closed`, sau `waitlist_full` dacă e plină. Nu atinge niciun rând. Celelalte răspunsuri rămân.
+
+**Ce se vede în plus:** cine scrie emailul altcuiva aude că are deja o înscriere și la eveniment plin, nu doar cât mai sunt locuri libere, ca azi. Printr-o cerere directă pe lista de așteptare, și după termen.
+
+**Înainte:** `md5(pg_get_functiondef(…))` pe instantaneu e `79e653399b60f57725b166e17e75c1a1` (`runlift.registrations_guard()`) și `58ac86938558bd6dcabafb9dd929753a` (`runlift.event_waitlist_cap()`). Dacă live diferă, compară corpurile cu `supabase/schema/runlift.sql` înainte de orice.
+
+**Aplicare:** migrarea, prin MCP `apply_migration` (`loc_deja_luat`), fără `begin`/`commit` din fișier. Funcțiile Edge nu se schimbă. Site-ul se schimbă (panoul de eșec), dar oricare ordine între merge și aplicare e sigură. Între ele:
+
+- **site nou, migrare neaplicată:** cine are loc poate ajunge încă pe lista de așteptare (la eveniment plin sau printr-o cerere directă), ca azi. Cu locuri libere citește „Există deja o înscriere cu acest email.” și pe ecranul care rămâne. Cine e doar pe listă citește „Ești deja pe lista de așteptare cu acest email.”; la fel, până la aplicare, cine e deja dublat (cu loc și pe listă) când evenimentul e plin;
+- **migrare aplicată, site vechi:** cine are loc nu mai ajunge pe listă și vede „Există deja o înscriere cu acest email.” în toast, dar panoul rămas îi spune să verifice conexiunea și să încerce din nou. Cine e doar pe listă citește în toast fraza despre înscriere, ca azi.
+
+**Verificare după aplicare:** `md5` devine `38aa53666e7182ba2f8491cb9468b4c3` (`registrations_guard`) și `1cc89926b8d57869b52bb1d6397220e5` (`event_waitlist_cap`). Proba, care nu lasă nimic în bază, trebuie să se oprească cu `duplicate_email` (cât evenimentul e publicat și există cel puțin o înscriere la ediția curentă):
+
+```sql
+begin;
+insert into runlift.event_waitlist (nume, telefon, email, acord)
+select nume, telefon, email, true from runlift.registrations
+ where editie = runlift.current_event_edition() and deleted_at is null limit 1;
+rollback;
+```
+
+**Rândurile deja dublate** (la eveniment și pe lista lui) se numără, nu se schimbă:
+
+```sql
+select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as oameni
+  from runlift.event_waitlist w
+ where w.deleted_at is null
+   and exists (select 1 from runlift.registrations r
+                where r.editie = w.editie and r.deleted_at is null and lower(r.email) = lower(w.email))
+ group by w.editie order by w.editie;
+```
+
+**La rularea din nou a altei migrări:** `registration-guards`, `soft-delete-registrations` și `undo-waitlist` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta.
+
+**Întoarcere:** `create or replace` pentru cele două funcții cu corpurile din `supabase/schema/runlift.sql` de dinaintea aplicării (adică fără blocurile `if exists … duplicate_email`).
+
+## O comandă preluată de bot nu se mai șterge — 1 ianuarie 2027 (APLICATĂ)
+
+**Aplicată pe 1 ianuarie 2027** pe baza live: `md5` a trecut de la `0a1edf474832846a62d68be689c92d46` la `f729e06593ca244e0965576412cd28c4`, cu drepturile neschimbate.
 
 [Migrarea supabase-migration-sala-comanda-preluata](supabase/sql/supabase-migration-sala-comanda-preluata.sql) recreează `admin_sala_seteaza_antrenament`. Anularea sau reactivarea șterge comanda opusă numai dacă botul n-a preluat-o (`claimed_at is null`). Până acum ștergea și un rând preluat, nu mai punea comanda nouă, iar grupul rămânea cu anunțul vechi. Două comenzi opuse nepreluate se anulează tot reciproc, dar grupul nu mai primește nimic numai când știe sigur starea zilei. Altfel comanda nouă intră în coadă. Semnătura, drepturile, jurnalul și refuzurile rămân; nu atinge tabele sau date.
 

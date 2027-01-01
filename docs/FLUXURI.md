@@ -249,7 +249,7 @@ sequenceDiagram
   CF-->>F: ok
   F->>F: validare câmpuri (înlocuiește WITH CHECK din RLS)
   F->>DB: INSERT cu service key (fără `editie`)
-  Note right of DB: triggere BEFORE INSERT:<br/>forteaza_editia_curenta<br/>registrations_guard → registration_closed / event_full<br/>event_waitlist_cap → waitlist_full<br/>index unic (email, ediție) → 409
+  Note right of DB: triggere BEFORE INSERT:<br/>forteaza_editia_curenta<br/>registrations_guard → registration_closed / event_full / duplicate_email*<br/>event_waitlist_cap → duplicate_email* / waitlist_full<br/>index unic (email, ediție) → 409<br/>* numai după aplicarea migrării loc_deja_luat, vezi MIGRATIONS.md
   DB-->>F: rezultat
   F-->>B: status + corp PostgREST propagate neschimbate
   F--)E: registration → {mode: confirm, id}<br/>launch → {mode: info, email}<br/>(fără await, best-effort)

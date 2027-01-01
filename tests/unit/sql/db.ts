@@ -68,6 +68,7 @@ const MIGRARI_NEAPLICATE = [
   '../../../supabase/sql/supabase-migration-intreaba-in-privat.sql',
   '../../../supabase/sql/supabase-migration-mesaje.sql',
   '../../../supabase/sql/supabase-migration-sala-comanda-preluata.sql',
+  '../../../supabase/sql/supabase-migration-loc-deja-luat.sql',
 ].map(file => readFileSync(resolve(__dirname, file), 'utf8'));
 
 const INFRASTRUCTURA = `

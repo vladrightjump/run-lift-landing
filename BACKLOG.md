@@ -40,9 +40,8 @@ Ultima actualizare: 1 ianuarie 2027.
 - [ ] **Verifică protecțiile botului în producție** — după prima comandă a unui organizator,
       `select count(*) from public.bot_seen_updates;` trebuie să fie cel puțin 1, iar o comandă din
       admin trebuie să ajungă `done` cu `claimed_at` completat.
-- [ ] **Anularea și reactivarea nu șterg o comandă preluată, aplicarea** — migrarea e scrisă
-      (`supabase-migration-sala-comanda-preluata.sql`), dar în producție un rând preluat de bot mai poate
-      dispărea, iar grupul rămâne cu anunțul vechi, până la aplicare (vezi `MIGRATIONS.md`).
+- [x] **Anularea și reactivarea nu șterg o comandă preluată, aplicarea** — migrarea
+      `supabase-migration-sala-comanda-preluata.sql` e aplicată pe 1 ianuarie 2027 (vezi `MIGRATIONS.md`).
 - [ ] **Alertele botului** — verificarea webhook-ului la 10 minute alertează o dată pe zi, deci o
       eroare scurtă dimineața poate ascunde o pană mai târziu.
 - [ ] **Curățenie gym-app** — după închiderea completă, `public.is_gym_staff()` rămâne apelabilă de

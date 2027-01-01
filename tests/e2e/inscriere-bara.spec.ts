@@ -34,6 +34,10 @@ test('fereastra de înscriere: bara de derulare nu o închide, fundalul, Escape 
     await derulare.evaluate((d) => d.oprita);
   };
 
+  // Omul apasă pe o fereastră pe care o vede. O apăsare pe bară în primele cadre după ce apare o
+  // pierde chiar Chromium, oricât ar fi ținută, așa că așteptăm să se termine animațiile de intrare.
+  await fereastra.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+
   // Apăsare pe șina barei, sub cursorul ei: derulează o pagină.
   await panaSeOpreste(async () => {
     await page.mouse.click(1272, 560);

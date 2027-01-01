@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import type { Suprafata, useRegistration } from '../hooks/useRegistration';
 import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
 import { BirthDateField } from './BirthDateField';
@@ -107,8 +107,25 @@ export const CampDataNasterii = ({ reg, hint }: { reg: Reg; hint?: string }) => 
   />
 );
 
-/** După un eșec: formularul revine, fără erorile vechi. */
-export const reiaFormularul = (reg: Reg) => {
-  reg.setErrors({});
-  reg.setPhase('form');
+/**
+ * După un eșec: formularul revine, fără erorile vechi. La un email refuzat, cursorul
+ * merge în câmpul lui, în suprafața din care s-a apăsat. Se cheamă după efectul de
+ * `autoFocus` al suprafeței, ca să aibă ultimul cuvânt.
+ */
+export const useRevenireLaFormular = (reg: Reg) => {
+  const campEmail = useRef<HTMLInputElement>(null);
+  const spreEmail = useRef(false);
+  useEffect(() => {
+    if (reg.phase !== 'form' || !spreEmail.current) return;
+    spreEmail.current = false;
+    campEmail.current?.focus({ preventScroll: true });
+    // Pentru `focus()`, un câmp de sub bara de sus e deja „la vedere”.
+    campEmail.current?.scrollIntoView?.({ block: 'center' });
+  }, [reg.phase]);
+  const reiaFormularul = () => {
+    spreEmail.current = !!reg.refuzEmail;
+    reg.setErrors({});
+    reg.setPhase('form');
+  };
+  return { campEmail, reiaFormularul };
 };
