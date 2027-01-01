@@ -45,6 +45,8 @@ export async function sendPoll(
 
   const supabase = createAdminClient();
   const cfg = await getBotConfig();
+  // The read has logged its own failure.
+  if (!cfg) return { ok: false, detail: "setările botului n-au putut fi citite" };
   started = performance.now();
   let { data: existing, error: selErr } = await supabase
     .from("training_sessions")
