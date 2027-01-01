@@ -8,8 +8,8 @@
 --
 -- O corectură de email în admin nu e o cedare. Rândul scos fiindcă editarea a pus
 -- adresa lui pe o înscriere se întoarce când adresa e schimbată din nou, la rândul
--- lui vechi, dacă lista nu e plină; cu un loc liber, urcă următorul, ca după o
--- cedare. Nu se întoarce dacă omul și-a primit între timp locul cu adresa aceea.
+-- lui vechi, dacă lista nu e plină. Nu se întoarce dacă omul și-a primit între timp
+-- locul cu adresa aceea. Întors, doar așteaptă: întoarcerea nu promovează pe nimeni.
 --
 -- `admin_undelete_waitlist` nu readuce pe cine are loc, iar pe o listă plină cine
 -- e deja pe ea află asta, nu `waitlist_full`.
@@ -114,10 +114,7 @@ begin
 
   if (select count(*) from event_waitlist
        where editie = v_w.editie and deleted_at is null) < waitlist_cap() then
-    -- Semnul pentru `event_waitlist_intoarcere_trg`: promovare numai la întoarcerea asta.
-    perform set_config('runlift.intoarcere', '1', true);
     update event_waitlist set deleted_at = null where id = v_w.id;
-    perform set_config('runlift.intoarcere', '', true);
     v_tip := 'readus_in_asteptare';
   else
     v_tip := 'nereadus_in_asteptare';
@@ -148,15 +145,6 @@ create trigger registrations_asteptare_renuntare_trg
   after update of deleted_at on runlift.registrations
   for each row when (old.deleted_at is null and new.deleted_at is not null)
   execute function runlift.registrations_scoate_din_asteptare();
-
--- Rândul întors, cu un loc rămas liber cât a fost scos: urcă următorul de pe listă,
--- cu aceeași funcție ca după o cedare. Readucerea din admin rămâne fără promovare.
-drop trigger if exists event_waitlist_intoarcere_trg on runlift.event_waitlist;
-create trigger event_waitlist_intoarcere_trg
-  after update of deleted_at on runlift.event_waitlist
-  for each row when (old.deleted_at is not null and new.deleted_at is null
-                     and current_setting('runlift.intoarcere', true) = '1')
-  execute function runlift.auto_promote_from_waitlist();
 
 create or replace function runlift.admin_undelete_waitlist(p_token uuid, p_id uuid, p_force boolean DEFAULT false)
  RETURNS void

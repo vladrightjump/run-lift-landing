@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
-import { porneste, reseteaza, caRol, ADMIN_TOKEN, type BazaTest } from './db';
+import { porneste, reseteaza, caRol, apeluriEdge, ADMIN_TOKEN, type BazaTest } from './db';
 
 /**
  * Un om e la o ediție într-o singură listă, la participanți sau în așteptare, și
@@ -296,7 +296,7 @@ describe('un email corectat în admin nu e o cedare de loc', () => {
     expect(await vii('event_waitlist')).toEqual(['ana@x.ro', 'maria@x.ro']);
   });
 
-  it('întoarsă cu un loc liber, urcă următorul de pe listă, ca după o cedare', async () => {
+  it('întoarsă cu un loc liber, doar așteaptă: nu urcă nimeni și nu pleacă niciun email', async () => {
     await locuri(2);
     await scrie('registrations', 'ion@x.ro');
     await scrie('registrations', 'vlad@x.ro');
@@ -305,25 +305,13 @@ describe('un email corectat în admin nu e o cedare de loc', () => {
     await emailul(ion, 'ana@x.ro');
     // lista e goală cât Ana e scoasă: locul lui Vlad rămâne liber
     await admin('admin_delete_registration($1, $2)', await idul('registrations', 'vlad@x.ro'));
+    const cereri = await apeluriEdge(db);
 
     await emailul(ion, 'ion@x.ro');
 
-    expect(await liste()).toEqual({ participanti: ['ion@x.ro', 'ana@x.ro'], asteptare: [] });
-    expect((await db.query(`select 1 from runlift.admin_events where tip = 'auto_promote'`)).rows).toHaveLength(1);
-  });
-
-  it('întoarsă pe un eveniment plin, rămâne pe listă', async () => {
-    await locuri(1);
-    await scrie('event_waitlist', 'ana@x.ro');
-    await locuri(2);
-    await scrie('registrations', 'ion@x.ro');
-    await scrie('registrations', 'vlad@x.ro');
-    const ion = await idul('registrations', 'ion@x.ro');
-
-    await emailul(ion, 'ana@x.ro');
-    await emailul(ion, 'ion@x.ro');
-
-    expect(await vii('event_waitlist')).toEqual(['ana@x.ro']);
+    expect(await liste()).toEqual({ participanti: ['ion@x.ro'], asteptare: ['ana@x.ro'] });
+    expect(await apeluriEdge(db)).toEqual(cereri);
+    expect((await db.query(`select 1 from runlift.admin_events where tip = 'auto_promote'`)).rows).toEqual([]);
   });
 
   it('un rând pe care l-a șters organizatorul nu se întoarce', async () => {

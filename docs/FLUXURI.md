@@ -371,7 +371,7 @@ flowchart TD
     AP3 --> PR["send-email mode=promoted<br/>(șablon bulk_waitlist_promovare)"]
     AP3 --> AL1["alertă operator: promovare"]
     NOU["cineva primește un loc<br/>(site / admin)"] --> OUT2["rândul lui de pe listă e scos<br/>+ admin_events scos_din_asteptare<br/>(aceeași migrare)"]
-    COR["admin corectează emailul<br/>unei înscrieri"] --> BACK["rândul scos de editarea greșită se întoarce<br/>dacă lista nu e plină, iar cu loc liber urcă următorul<br/>+ admin_events readus / nereadus"]
+    COR["admin corectează emailul<br/>unei înscrieri"] --> BACK["rândul scos de editarea greșită se întoarce<br/>dacă lista nu e plină și doar așteaptă (nu promovează)<br/>+ admin_events readus / nereadus"]
   end
 
   subgraph Alerte["Alerte către operator — escaladeaza()"]
@@ -382,6 +382,15 @@ flowchart TD
     AL["send-email mode=alert<br/>(o singură dată per ediție+tip+cheie)"]
   end
 ```
+
+Două limite, odată cu migrarea `o_singura_lista` (neaplicată):
+
+- **Locul liber care așteaptă.** Un rând întors după o corectură de email nu promovează pe nimeni.
+  O cedare urcă un singur om, deci locul în plus rămâne până la „Promovează” ori până îl ia o
+  înscriere de pe site, care trece înaintea listei.
+- **Două schimbări de adresă pe aceeași înscriere** arată ca o corectură: rândul vechi de pe listă se
+  întoarce, deși poate e același om. La fel cu o greșeală de scriere corectată, urmată de încă o
+  schimbare de adresă.
 
 - Orarul reminderelor se editează din admin (4.8 → Remindere). Publicarea scrie orarul în
   `app_config.reminder_schedule`, pe care îl citește cron-ul.

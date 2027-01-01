@@ -42,15 +42,20 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 - cine primește un loc (înscris de pe site, adăugat sau readus din admin, promovat, ori cu emailul corectat în admin) iese din așteptare la aceeași ediție;
 - cine cedează locul (link de renunțare sau ștergere din admin) iese și el, înainte ca promovarea automată să aleagă următorul. Rândurile deja dublate nu-l mai reînscriu;
-- o corectură de email în admin nu e o cedare: rândul scos fiindcă editarea a pus adresa lui pe o înscriere se întoarce când adresa acelei înscrieri e schimbată din nou, la rândul lui vechi (`readus_in_asteptare`). Nu se întoarce dacă organizatorul l-a șters ori dacă omul și-a primit între timp locul cu adresa aceea (înscriere, adăugare, readucere sau promovare). Dacă lista e plină rămâne scos, iar jurnalul o spune (`nereadus_in_asteptare`). Cu un loc liber, urcă următorul de pe listă, ca după o cedare;
+- o corectură de email în admin nu e o cedare: rândul scos fiindcă editarea a pus adresa lui pe o înscriere se întoarce când adresa acelei înscrieri e schimbată din nou, la rândul lui vechi (`readus_in_asteptare`). Nu se întoarce dacă organizatorul l-a șters ori dacă omul și-a primit între timp locul cu adresa aceea (înscriere, adăugare, readucere sau promovare). Dacă lista e plină rămâne scos, iar jurnalul o spune (`nereadus_in_asteptare`). Întors, doar așteaptă: întoarcerea nu promovează pe nimeni și nu cere niciun email;
 - `admin_undelete_waitlist` refuză cu `duplicate_email` pe cine are loc, și cu `p_force`. Adminul arată fraza de azi („Adresa lui … a fost re-înscrisă între timp…”);
 - pe o listă plină, cine e deja pe ea primește 409 cu numele indexului, deci site-ul spune „Ești deja pe lista de așteptare cu acest email.”. Cât evenimentul nu e publicat rămâne `waitlist_full`.
 
 **Un singur lacăt** (`pg_advisory_xact_lock` pe `runlift.liste`), luat pe instrucțiune, deci înaintea oricărui rând, și ținut până la commit: înscrierea în `registrations` îl ia partajat, orice altă scriere în cele două liste exclusiv. Fără el, înscrierea și promovarea automată se blocau una pe alta (174 din 300 de curse pe Postgres 17 local), iar două scrieri simultane cu același email, una pe fiecare listă, lăsau omul în amândouă. Înscrierile nu se așteaptă între ele; o înscriere așteaptă doar cât ține o ștergere, o editare sau o scriere în așteptare.
 
-Adaugă funcțiile `registrations_scoate_din_asteptare` și `liste_pe_rand` (fără drept de execuție pentru nimeni), două trigger-e de rând pe `registrations`, unul pe `event_waitlist` (`event_waitlist_intoarcere_trg`, care la întoarcerea unui rând cheamă `auto_promote_from_waitlist`) și câte un trigger de instrucțiune pe `registrations` și `event_waitlist`; recreează `admin_undelete_waitlist` și `event_waitlist_cap`. Rândul de pe listă se șterge logic (`deleted_at`), iar jurnalul primește `scos_din_asteptare`, cu `nume`, `email` și `editie`, deci ștergerea la termen îl anonimizează ca pe celelalte. Migrarea nu schimbă și nu șterge niciun rând.
+Adaugă funcțiile `registrations_scoate_din_asteptare` și `liste_pe_rand` (fără drept de execuție pentru nimeni), două trigger-e de rând pe `registrations` și câte un trigger de instrucțiune pe `registrations` și `event_waitlist`; recreează `admin_undelete_waitlist` și `event_waitlist_cap`. Rândul de pe listă se șterge logic (`deleted_at`), iar jurnalul primește `scos_din_asteptare`, cu `nume`, `email` și `editie`, deci ștergerea la termen îl anonimizează ca pe celelalte. Migrarea nu schimbă și nu șterge niciun rând.
 
 **Ce se vede în plus:** pe o listă plină, cine scrie emailul altcuiva aude că e deja pe listă. Cât mai e loc pe listă, aude asta și azi.
+
+**Limite cunoscute:**
+
+- **Locul liber care așteaptă.** Dacă un loc s-a eliberat cât rândul era scos, rândul întors așteaptă lângă el. O cedare urcă un singur om (primul de pe listă), deci locul în plus rămâne până la „Promovează” ori până îl ia o înscriere de pe site, care trece înaintea listei.
+- **Două schimbări de adresă pe aceeași înscriere.** Sistemul nu deosebește o greșeală de o schimbare voită. Dacă adresa unei înscrieri e schimbată pe una aflată în așteptare (același om, două adrese) și apoi schimbată din nou, rândul vechi se întoarce. La fel când o înscriere are o greșeală de scriere, corectura scoate din așteptare adresa bună, iar adresa mai e schimbată o dată.
 
 **Înainte:** `md5(pg_get_functiondef(…))` e `1aac752f05988d3390298b35ff4b6bc7` (`runlift.admin_undelete_waitlist(uuid, uuid, boolean)`, din instantaneu) și `1cc89926b8d57869b52bb1d6397220e5` (`runlift.event_waitlist_cap()`, după `loc_deja_luat`). Dacă live diferă, nu aplica: compară întâi corpurile.
 
@@ -59,11 +64,11 @@ Adaugă funcțiile `registrations_scoate_din_asteptare` și `liste_pe_rand` (fă
 - **site nou, migrare neaplicată:** totul rămâne ca azi;
 - **migrare aplicată, site vechi:** regulile lucrează, dar „Activitate recentă” nu arată `scos_din_asteptare`.
 
-**Verificare după aplicare:** `md5` devine `0fc43c63b1862a2fa9912b24940fa73a` (`admin_undelete_waitlist`), `f132963eded57dc0608baaecb77c45c1` (`event_waitlist_cap`), `0a806d06cec7faf4ebb114847f2785f4` (`registrations_scoate_din_asteptare`) și `1757f8ca033004191d93b177adf742c1` (`liste_pe_rand`). Drepturile celor două funcții recreate rămân; celelalte două au numai `postgres`. Interogarea de mai jos întoarce cinci rânduri: `event_waitlist_intoarcere_trg`, `event_waitlist_pe_rand_trg`, `registrations_asteptare_loc_trg` (singurul amânat), `registrations_asteptare_renuntare_trg` și `registrations_pe_rand_trg`.
+**Verificare după aplicare:** `md5` devine `0fc43c63b1862a2fa9912b24940fa73a` (`admin_undelete_waitlist`), `f132963eded57dc0608baaecb77c45c1` (`event_waitlist_cap`), `2ceb205705b8581a3c56a39b615573af` (`registrations_scoate_din_asteptare`) și `1757f8ca033004191d93b177adf742c1` (`liste_pe_rand`). Drepturile celor două funcții recreate rămân; celelalte două au numai `postgres`. Interogarea de mai jos întoarce patru rânduri: `event_waitlist_pe_rand_trg`, `registrations_asteptare_loc_trg` (singurul amânat), `registrations_asteptare_renuntare_trg` și `registrations_pe_rand_trg`.
 
 ```sql
 select tgname, tgenabled, tgdeferrable, tginitdeferred from pg_trigger
- where tgname like 'registrations_asteptare%' or tgname like '%\_pe_rand_trg' or tgname = 'event_waitlist_intoarcere_trg' order by 1;
+ where tgname like 'registrations_asteptare%' or tgname like '%\_pe_rand_trg' order by 1;
 ```
 
 **Oamenii dublați azi** (la eveniment și pe lista lui) se numără, nu se schimbă:
@@ -79,7 +84,7 @@ select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as 
 
 **La rularea din nou a altei migrări:** `undo-waitlist` și `loc-deja-luat` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
-**Întoarcere:** `drop trigger registrations_asteptare_loc_trg on runlift.registrations;`, `drop trigger registrations_asteptare_renuntare_trg on runlift.registrations;`, `drop function runlift.registrations_scoate_din_asteptare();`, `drop trigger event_waitlist_intoarcere_trg on runlift.event_waitlist;`, `drop trigger registrations_pe_rand_trg on runlift.registrations;`, `drop trigger event_waitlist_pe_rand_trg on runlift.event_waitlist;`, `drop function runlift.liste_pe_rand();`, apoi `create or replace` pentru `admin_undelete_waitlist` cu corpul din `supabase/schema/runlift.sql` și pentru `event_waitlist_cap` cu blocul din `supabase-migration-loc-deja-luat.sql`. Rândurile deja scoase din așteptare și neîntoarse rămân scoase; se găsesc în jurnal, cu `tip = 'scos_din_asteptare'`.
+**Întoarcere:** `drop trigger registrations_asteptare_loc_trg on runlift.registrations;`, `drop trigger registrations_asteptare_renuntare_trg on runlift.registrations;`, `drop function runlift.registrations_scoate_din_asteptare();`, `drop trigger registrations_pe_rand_trg on runlift.registrations;`, `drop trigger event_waitlist_pe_rand_trg on runlift.event_waitlist;`, `drop function runlift.liste_pe_rand();`, apoi `create or replace` pentru `admin_undelete_waitlist` cu corpul din `supabase/schema/runlift.sql` și pentru `event_waitlist_cap` cu blocul din `supabase-migration-loc-deja-luat.sql`. Rândurile deja scoase din așteptare și neîntoarse rămân scoase; se găsesc în jurnal, cu `tip = 'scos_din_asteptare'`.
 
 ## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (APLICATĂ)
 
