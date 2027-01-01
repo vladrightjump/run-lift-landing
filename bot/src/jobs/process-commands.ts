@@ -104,8 +104,8 @@ async function readQueue(supabase: SupabaseClient): Promise<{ rows: ActionRow[];
 const alertFailed = (action: string, ref: string) =>
   alertAdmins(`⚠️ Acțiune eșuată: ${action} (cod ${ref}). Detaliul e în admin.`);
 
-// The tick waits this long for a queued poll.
-const POLL_WAIT_MS = 10_000;
+// The tick waits this long for a queued poll, or a notice waiting on one.
+const WAIT_MS = 10_000;
 
 type Outcome = { ok: boolean; result: string };
 
@@ -115,6 +115,39 @@ async function queuedPoll(cmd: ActionRow, day: string): Promise<Outcome> {
   const r = await sendPoll({ date: day, force: true, asked, beforeStartOnly: true });
   if (!r.ok) return { ok: false, result: `failed: ${r.detail ?? "?"}` };
   return { ok: true, result: r.detail === "already-sent" ? "sondajul e deja în grup; n-am trimis altul" : "poll sent" };
+}
+
+// Closings the database has not heard, by command: the next ticks write them,
+// before a claim turns the row "neconfirmat".
+const unclosed = new Map<string, () => Promise<void>>();
+
+// A claim that expired: the run that took the row never closed it, so it is not
+// run again. A "send now" whose day has its poll saved is closed as done: on a
+// failed row the admin offers "Reîncearcă", which would post a second one with
+// no warning. "Trimite sondajul acum" still can, after the admin's warning.
+async function closeExpired(supabase: SupabaseClient, cmd: ActionRow): Promise<void> {
+  const started = performance.now();
+  const retryLater = (error: unknown) => {
+    botFailure("commands.close_expired", "supabase", started, error);
+    unclosed.set(cmd.id, () => closeExpired(supabase, cmd));
+  };
+  let posted = false;
+  if (cmd.action === "send_poll") {
+    const { data, error } = await supabase
+      .from("training_sessions").select("poll_message_id").eq("session_date", askedDay(cmd)).maybeSingle();
+    if (error) return retryLater(error);
+    posted = !!data?.poll_message_id;
+    if (posted) {
+      const { error: saveError } = await supabase
+        .from("bot_actions")
+        .update({ status: "done", result: "sondajul e în grup (comanda rămăsese neconfirmată)", processed_at: new Date().toISOString() })
+        .eq("id", cmd.id);
+      if (saveError) return retryLater(saveError);
+    }
+  }
+  unclosed.delete(cmd.id);
+  console.log(`[commands] ${cmd.action} #${cmd.id} → ${posted ? "done" : "unconfirmed"}`);
+  if (!posted) await alertFailed(cmd.action, failureRef(`commands.${cmd.action}`, "bot", started, null));
 }
 
 // Drains pending rows from bot_actions and executes them. Called every tick.
@@ -136,6 +169,7 @@ async function drainCommands(): Promise<void> {
   if (!groupChatId) return;
 
   const supabase = createAdminClient();
+  for (const again of [...unclosed.values()]) await again();
   for (let i = 0; i < 20; i += 1) {
     const queue = await readQueue(supabase);
     if (!queue) return;
@@ -146,16 +180,13 @@ async function drainCommands(): Promise<void> {
 }
 
 async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: ActionRow, claimed: boolean): Promise<void> {
-  if (cmd.status === "failed") {
-    // Claimed by a run that never finished: it may have gone out, so it is not run again.
-    console.log(`[commands] ${cmd.action} #${cmd.id} → unconfirmed`);
-    await alertFailed(cmd.action, failureRef(`commands.${cmd.action}`, "bot", performance.now(), null));
-    return;
-  }
+  if (cmd.status === "failed") return closeExpired(supabase, cmd);
   let ok = false;
   let result = "";
   let ref: string | null = null;
   const started = performance.now();
+  // A command that may outlast the tick's wait.
+  let slow: Promise<Outcome> | null = null;
 
   if (cmd.action === "kick_member" && cmd.telegram_user_id) {
     try {
@@ -237,27 +268,28 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     if (day < todayInTz()) {
       result = `sondajul cerut era pentru ${fmtDate(day)}, zi care a trecut; n-a plecat`;
     } else {
-      // A send still under way is not a failure: the row stays open until its
-      // outcome is known, so the admin does not offer to send that poll again.
-      const sending = queuedPoll(cmd, day);
-      const heard = await withinDeadline(POLL_WAIT_MS, () => sending).catch((error) => {
-        if (error?.name !== "TimeoutError") throw error;
-        return null;
-      });
-      if (!heard) {
-        void sending
-          .then((late) => finishCommand(supabase, cmd, claimed, late.ok, late.result, null, started))
-          .catch((error) => botFailure("commands.finish_late", "bot", started, error));
-        return;
-      }
-      ({ ok, result } = heard);
+      slow = queuedPoll(cmd, day);
     }
   } else if (cmd.action === "cancel_session" || cmd.action === "reactivate_session") {
-    const r = await runQueuedNotice(cmd, realPorts());
-    ok = r.ok;
-    result = r.result;
+    slow = runQueuedNotice(cmd, realPorts());
   } else {
     result = "unsupported or missing data";
+  }
+  if (slow) {
+    // A send still under way is not a failure: the row stays open until its
+    // outcome is known, so the admin does not offer to send that poll again.
+    const work = slow;
+    const heard = await withinDeadline(WAIT_MS, () => work).catch((error) => {
+      if (error?.name !== "TimeoutError") throw error;
+      return null;
+    });
+    if (!heard) {
+      void work
+        .then((late) => finishCommand(supabase, cmd, claimed, late.ok, late.result, null, started))
+        .catch((error) => botFailure("commands.finish_late", "bot", started, error));
+      return;
+    }
+    ({ ok, result } = heard);
   }
   await finishCommand(supabase, cmd, claimed, ok, result, ref, started);
 }
@@ -276,7 +308,12 @@ async function finishCommand(
         processed_at: new Date().toISOString(),
       })
       .eq("id", cmd.id);
-  if (saveError) throw saveError;
+  if (saveError) {
+    botFailure("commands.finish", "supabase", started, saveError);
+    unclosed.set(cmd.id, () => finishCommand(supabase, cmd, claimed, ok, result, ref, started));
+    return;
+  }
+  unclosed.delete(cmd.id);
   if (cmd.action === 'kick_member') await reportKick(cmd, ok, result, kickReportPorts());
 
   // The result stays in the row (admin); the log and the alert carry a code.

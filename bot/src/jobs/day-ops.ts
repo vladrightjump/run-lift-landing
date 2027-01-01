@@ -19,10 +19,10 @@ import {
   type People,
 } from "../lib/day-actions.js";
 import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
-import { sendPoll, UNCONFIRMED } from "./send-poll.js";
+import { sendPoll, settlePoll, UNCONFIRMED } from "./send-poll.js";
 import { botFailure, failureRef } from "../lib/log.js";
 import {
-  copiesToRestore, copyRestored, copyStruck, nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, redrawRead, shownDay,
+  copiesToRestore, copyRestored, copyStruck, nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, pollReplaced, redrawRead, shownDay,
 } from "../lib/poll-drawn.js";
 
 type WriteEffect = Extract<Effect, { kind: "write" }>;
@@ -146,9 +146,16 @@ export async function runQueuedNotice(
   const reason = typeof row.payload?.motiv === "string" ? row.payload.motiv : null;
   const kind = row.action === "cancel_session" ? "cancel" : "reactivate";
   let state: Awaited<ReturnType<Ports["state"]>>;
+  let inGroup: ((sessionId?: string) => boolean) | undefined;
+  const dayRow = () => state.snapshot.sessions.find((s) => s.session_date === date);
   const started = performance.now();
   try {
     state = await ports.state(date);
+    // No saved poll: one may be on its way, or in the group without its id.
+    if (!dayRow()?.poll_message_id) {
+      inGroup = await settlePoll(date);
+      state = await ports.state(date);
+    }
   } catch (err) {
     // Not "depășită": the row is marked failed and the admins are told.
     const ref = failureRef("day_ops.state", "supabase", started, err, { sessionDate: date });
@@ -156,7 +163,8 @@ export async function runQueuedNotice(
     oweRedraw(date);
     return { ok: false, result: `citirea stării a eșuat (cod ${ref})` };
   }
-  const q = queuedNotice(kind, state.snapshot, state.people, date, reason);
+  const unsaved = kind === "cancel" && !!inGroup?.(dayRow()?.id);
+  const q = queuedNotice(kind, state.snapshot, state.people, date, reason, unsaved);
   const failures = await runEffects(q.effects, ports);
   return failures.length ? { ok: false, result: forJournal(failures) } : { ok: true, result: q.result };
 }
@@ -198,7 +206,7 @@ export async function renderSessionPoll(
   read: number,
   signal?: AbortSignal,
   copy = false,
-): Promise<ReturnType<typeof renderPoll> & { read: number; shown: string; copyOf?: string }> {
+): Promise<ReturnType<typeof renderPoll> & { read: number; shown: string; struckDay?: string; isCopy?: boolean }> {
   const att = await attendanceOf(supabase, session.id, signal);
   const wording = wordingFromCopy(session.poll_wording);
   const cancelled = session.status === "cancelled";
@@ -212,9 +220,10 @@ export async function renderSessionPoll(
     no: att.filter((a) => a.response === "no").map(nameOf),
     cancelled,
   });
-  if (!copy || !cancelled) return { ...view, read, shown: shownDay(session) };
+  const struckDay = cancelled ? session.session_date : undefined; // the view says ANULAT
+  if (!copy || !cancelled) return { ...view, read, shown: shownDay(session), struckDay };
   // Marked apart: should this message become the saved poll, the buttons go.
-  return { ...view, keyboard: pollKeyboard(session.id, wording), read, shown: `${shownDay(session)}+`, copyOf: session.session_date };
+  return { ...view, keyboard: pollKeyboard(session.id, wording), read, shown: `${shownDay(session)}+`, struckDay, isCopy: true };
 }
 
 // Edits a group poll and remembers what Telegram answered (lib/poll-drawn.ts).
@@ -225,7 +234,10 @@ export async function editGroupPoll(
   signal?: AbortSignal,
 ) {
   const edit = view.read;
-  if (view.copyOf) copyStruck(messageId, view.copyOf);
+  // Before the answer: a newer poll may take this one's place meanwhile, and an
+  // edit with no answer may have landed.
+  if (view.struckDay) copyStruck(messageId, view.struckDay);
+  if (view.isCopy) pollReplaced(messageId);
   let reply: Awaited<ReturnType<typeof editMessageText>>;
   try {
     reply = await editMessageText(chatId, messageId, view.text, {
@@ -236,8 +248,12 @@ export async function editGroupPoll(
     pollNotAccepted(messageId, edit);
     throw error;
   }
-  if (reply.ok || isUnchangedEdit(reply)) pollAccepted(messageId, edit, view.shown);
-  else pollNotAccepted(messageId, edit, reply);
+  if (reply.ok || isUnchangedEdit(reply)) {
+    pollAccepted(messageId, edit, view.shown);
+    // Again after the answer: an open edit may have been accepted in between.
+    if (view.struckDay) copyStruck(messageId, view.struckDay);
+    else copyRestored(messageId);
+  } else pollNotAccepted(messageId, edit, reply);
   return reply;
 }
 
@@ -295,14 +311,13 @@ async function loadState(
 }
 
 // The older copies left ANULAT, once the day is on again. One that fails stays
-// remembered for a later redraw.
+// remembered for a later redraw (editGroupPoll forgets the ones it opens).
 async function restoreCopies(supabase: Supabase, group: string, session: SessionRow, read: number): Promise<void> {
   if (session.status === "cancelled") return;
   for (const messageId of copiesToRestore(session.session_date, session.poll_message_id)) {
     const started = performance.now();
     try {
-      const reply = await editGroupPoll(group, messageId, await renderSessionPoll(supabase, session, read));
-      if (reply.ok || isUnchangedEdit(reply)) copyRestored(messageId);
+      await editGroupPoll(group, messageId, await renderSessionPoll(supabase, session, read));
     } catch (err) {
       botFailure("poll.restore_copy", "telegram", started, err, "failed", { sessionDate: session.session_date });
     }

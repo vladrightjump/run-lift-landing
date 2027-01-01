@@ -151,11 +151,15 @@ async function preview(ctx: Ctx, action: DayAction, prefix = ""): Promise<void> 
   ]);
 }
 
+// Confirms whose action is still running, by token: its outcome is not known.
+const running = new Set<string>();
+const usedUp = (token: string) => (running.has(token) ? "E pe drum." : "E deja făcut.");
+
 async function confirm(ctx: Ctx, token: string, answer: (t?: string) => Promise<void>): Promise<void> {
   const l = ctx.deps.drafts.get(token);
   if (!l.found) {
     if (l.why === "used") {
-      await answer("E deja făcut.");
+      await answer(usedUp(token));
       return;
     }
     await answer();
@@ -177,10 +181,12 @@ async function confirm(ctx: Ctx, token: string, answer: (t?: string) => Promise<
   // The token is used up only now, right before acting: a second tap that got
   // this far meanwhile stops here, and a failure above leaves Confirm usable.
   if (!ctx.deps.drafts.consume(token).found) {
-    await show(ctx, "E deja făcut.", [[btn("Cardul", `c:card:${d.date}`)]]);
+    await show(ctx, usedUp(token), [[btn("Cardul", `c:card:${d.date}`)]]);
     return;
   }
-  const r = await execute(d, ctx.deps.ports, { source: "telegram", organizer: ctx.organizer, asked });
+  running.add(token);
+  const r = await execute(d, ctx.deps.ports, { source: "telegram", organizer: ctx.organizer, asked })
+    .finally(() => running.delete(token));
   const text = r.ok
     ? `✅ Gata. ${d.done}`
     : `⚠️ S-a făcut doar o parte.\n${r.failures.join("\n")}`;

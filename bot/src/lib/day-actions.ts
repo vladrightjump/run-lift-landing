@@ -137,12 +137,13 @@ export function queuedNotice(
   people: People,
   date: string,
   reason: string | null,
+  inGroup = false, // the bot knows of a poll the row has no id for
 ): { effects: Effect[]; result: string } {
   const t = sessionOn(s, date);
   const wanted: Status = kind === "cancel" ? "cancelled" : "scheduled";
   if (!t || t.status !== wanted) return { effects: [], result: "depășită: starea s-a schimbat între timp" };
-  if (!t.pollSent) return { effects: [], result: "fără sondaj în grup, nimic de anunțat" };
-  return { effects: noticeEffects(kind, t, people, reason), result: "anunțat" };
+  if (!t.pollSent && !inGroup) return { effects: [], result: "fără sondaj în grup, nimic de anunțat" };
+  return { effects: noticeEffects(kind, { ...t, pollSent: true }, people, reason), result: "anunțat" };
 }
 
 function cancel(t: Target, reason: string | null, people: People): Decision {

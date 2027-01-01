@@ -97,7 +97,7 @@ că a venit**). Apoi trece la „vin", cu aceleași corecturi ca ceilalți.
   deja, botul îl marchează „ANULAT", îi scoate butoanele și **anunță grupul** în cel mult un minut,
   pomenindu-i pe cei care au spus „Vin". Confirmarea spune pe câți pomenește și are un câmp
   opțional **Motiv** (de exemplu „ploaie"), care apare în anunț. Fără sondaj în grup, nu pleacă
-  nimic.
+  nimic. Un sondaj aflat pe drum e așteptat întâi, apoi anularea se anunță la fel.
 - **Anulează o zi** anulează din timp o zi pentru care sondajul n-a plecat încă: botul nu va
   trimite sondaj pentru ea. Rândul nou ia ora și locul din setările botului. Dacă alegi o zi al cărei
   sondaj e deja în grup, trece prin aceeași confirmare ca mai sus.

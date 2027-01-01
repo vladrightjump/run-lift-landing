@@ -65,7 +65,7 @@ async function saveMessageId(poll: Posted, retry = false): Promise<boolean> {
     const { error } = await (retry ? update.or(`poll_message_id.is.null,poll_message_id.lt.${poll.messageId}`) : update);
     if (error) throw error;
     // Only now is the older poll a copy; until here a cancel still edits it.
-    if (poll.replaces) pollReplaced(poll.replaces, poll.date);
+    if (poll.replaces) pollReplaced(poll.replaces);
     botEvent("info", "poll_posted", { operation: "poll.publish", outcome: "confirmed" }, { sessionDate: poll.date });
     return true;
   } catch (error) {
@@ -105,6 +105,18 @@ interface PollRequest {
   asked?: number;
   // A queued command read late: nothing goes out for a training already started.
   beforeStartOnly?: boolean;
+}
+
+// Before a cancel or a reactivation of a day with no saved poll: waits for its send and
+// tries the id the database lacks, so the day read next is current. The answer
+// says whether that session's poll is in the group, or may be after this wait,
+// whatever the database has.
+export async function settlePoll(date: string): Promise<(sessionId?: string) => boolean> {
+  const before = pollDeliveries.get(date);
+  for (let send = underWay.get(date); send; send = underWay.get(date)) await send.catch(() => {});
+  await saveUnsavedPolls();
+  const last = pollDeliveries.get(date);
+  return (sessionId) => !!last && last.sessionId === sessionId && (last.accepted || last !== before);
 }
 
 // Posts tomorrow's attendance poll by default. A forced send intentionally

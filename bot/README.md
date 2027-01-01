@@ -93,19 +93,27 @@ programat nu reîncearcă, iar o cerere nouă pleacă, deci dacă primul ajunses
 pe care baza nu l-a primit e salvat din nou la fiecare tic, numai peste un id mai vechi; după 5
 încercări eșuate organizatorii află o dată. Toate se țin minte numai cât rulează procesul.
 
+O comandă din coadă a cărei închidere cade e închisă din nou la ticurile următoare. Dacă rămâne
+preluată peste 5 minute („neconfirmat”, de exemplu după o repornire), un „sondaj acum” al cărui
+antrenament are id-ul sondajului salvat e închis ca făcut, deci adminul nu oferă „Reîncearcă”, care
+ar pune al doilea fără avertisment; „Trimite sondajul acum” poate trimite încă unul, după
+avertismentul că primul e în grup.
+
 Botul ține minte ce arată un sondaj din grup (ANULAT sau deschis, ora, locul) numai când Telegram a
 primit trimiterea sau editarea. Ticul redesenează sondajul care arată altceva decât ziua, așa că o
 anulare sau o mutare făcută cât sondajul se trimitea ajunge și ea în el. O editare refuzată sau
 rămasă fără răspuns se reia la ticurile următoare, după `retry_after` când Telegram îl cere; după
 trei refuzuri care s-ar repeta (mesaj șters, bot scos din grup) se mai încearcă din jumătate în
 jumătate de oră. O copie veche a sondajului, redesenată ANULAT, revine la forma deschisă când ziua e
-din nou programată. Se reia și o redesenare ale cărei citiri au eșuat. O editare pornită înaintea
+din nou programată, și când a devenit copie cât editarea ei era pe drum. Se reia și o redesenare ale cărei citiri au eșuat. O editare pornită înaintea
 alteia, dar primită de Telegram după ea (cu voturi, oră sau loc mai vechi), se corectează la ticul
 următor.
 
 Reminderul automat și rezumatul urmează antrenamentul zilei (ora lui, chiar mutat; și un extra),
 nu orarul global. Coada primește și `cancel_session` / `reactivate_session` puse de admin: botul
-anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea. O anulare și o
+anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea aceea. Cât primul sondaj al zilei e
+pe drum, comanda așteaptă ce se alege de el (ticul, tot numai 10 secunde). O anulare se anunță și
+când sondajul e în grup fără id salvat sau când cel așteptat a rămas neconfirmat. O anulare și o
 reactivare făcute înainte ca botul să le preia nu lasă nimic în coadă; dacă un vot dintre ele a
 redesenat sondajul, ticul următor îl readuce la starea zilei (`jobs/stale-polls.ts`, ținut minte
 numai cât rulează procesul).
