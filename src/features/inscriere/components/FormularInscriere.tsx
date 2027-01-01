@@ -19,7 +19,7 @@ export const peSuprafata = (reg: Reg, din: Suprafata) => ({
   ...reg,
   din,
   errors: reg.trimisDin && reg.trimisDin !== din ? {} : reg.errors,
-  vedere: { inVedere: reg.deAdus === din, onAdus: reg.adus },
+  vedere: { inVedere: reg.deAdus?.din === din, onAdus: reg.adus },
 });
 
 type PropsFormular = {

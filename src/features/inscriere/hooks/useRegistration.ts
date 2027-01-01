@@ -96,9 +96,10 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   const submitWaitlistMutation = useMutation({ mutationFn: (args: Parameters<typeof submitWaitlist>) => submitWaitlist(...args), networkMode: 'always' });
 
   const client = useQueryClient();
+  /** Se încheie când se încheie cererea, și dacă pică. */
   const refreshStats = () => {
     void client.cancelQueries({ queryKey: ['public', 'stats'] });
-    void client.invalidateQueries({ queryKey: ['public', 'stats'] });
+    return client.invalidateQueries({ queryKey: ['public', 'stats'] });
   };
   const config = useEventConfig();
   const { EVENT_END_DATE, REGISTRATION_DEADLINE } = useEditionDates();
@@ -110,7 +111,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
    * Formularul în care panoul care răspunde la o apăsare trimisă trebuie adus în vedere, o singură
    * dată. Altfel o reîmprospătare a locurilor ar muta pagina de sub cine citește.
    */
-  const [deAdus, setDeAdus] = useState<Suprafata>();
+  const [deAdus, setDeAdus] = useState<{ din?: Suprafata; cerereIncheiata?: boolean }>();
   const [dateErrMsg, setDateErrMsg] = useState('Introdu data nașterii.');
   const [activation, setActivation] = useState<{email:string; first:string; last:string; sent:Promise<boolean>}>();
   /** Înscrierea a fost legată de contul conectat, deci se vede în el. */
@@ -131,8 +132,6 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
   useEffect(() => {
     if (!stats) return;
     setSessionSignups(0);
-    // Panoul adus de aceste statistici și-a luat deja rândul: efectul lui rulează înaintea ăstuia.
-    setDeAdus(undefined);
   }, [stats]);
 
   // Fraza stă și deasupra câmpurilor, dar de unde e omul în pagină poate să nu se vadă.
@@ -181,6 +180,9 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       : isSoldOut && isWaitlistFull
       ? 'full'
       : null;
+  // Cererea s-a încheiat fără să aducă panoul „plin”: semnul nu mai așteaptă. Când panoul e pe
+  // ecran, îl consumă el, deci unul venit chiar cu răspunsul apucă să fie adus.
+  if (deAdus?.cerereIncheiata && closedReason !== 'full') setDeAdus(undefined);
 
   /** Ce se scrie într-un formular: intră în ciornă și șterge semnul roșu al câmpului. */
   const scrie = <K extends keyof Ciorna>(name: K, valoare: Ciorna[K]) => {
@@ -201,7 +203,6 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     const asWaitlist = isSoldOut && !isWaitlistFull;
     // Formularul care a trimis: landing-ul ține două pe același hook (pagină și fereastră).
     setTrimisDin(din);
-    setDeAdus(undefined);
     const form = e.currentTarget;
     const fd = new window.FormData(form);
     const data: FormData = {
@@ -286,8 +287,19 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       showToast('success', wasWaitlist ? 'Ai fost adăugat pe lista de așteptare!' : 'Înscrierea a fost trimisă!');
     };
 
+    /** Lista s-a umplut chiar acum. Panoul „plin” poate veni abia cu statisticile cerute aici, deci semnul ține cât cererea lor. */
+    const listaPlina = (mesaj: string) => {
+      const semn = { din };
+      setDeAdus(semn);
+      setWlFull(true);
+      void refreshStats().then(() => setDeAdus((acum) => (acum === semn ? { din, cerereIncheiata: true } : acum)));
+      setPhase('form');
+      submittingRef.current = false;
+      showToast('error', mesaj);
+    };
+
     const finishError = (esec: Esec) => {
-      setDeAdus(din);
+      setDeAdus({ din });
       setRefuz(esec.fel ? esec : undefined);
       setPhase('error');
       submittingRef.current = false;
@@ -335,12 +347,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (isAbortError(err)) return;
       await enforceMin();
       if (asWaitlist && isWaitlistFullError(err)) {
-        setDeAdus(din);
-        setWlFull(true);
-        if (isBackendConfigured()) refreshStats();
-        setPhase('form');
-        submittingRef.current = false;
-        showToast('error', 'Lista de așteptare tocmai s-a umplut.');
+        listaPlina('Lista de așteptare tocmai s-a umplut.');
         return;
       }
       // Serverul a închis înscrierile (termen trecut sau eveniment nepublicat) —
@@ -360,12 +367,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
         } catch (wlErr) {
           if (isAbortError(wlErr)) return;
           if (isWaitlistFullError(wlErr)) {
-            setDeAdus(din);
-            setWlFull(true);
-            if (isBackendConfigured()) refreshStats();
-            setPhase('form');
-            submittingRef.current = false;
-            showToast('error', 'Locurile și lista de așteptare s-au ocupat.');
+            listaPlina('Locurile și lista de așteptare s-au ocupat.');
             return;
           }
           logClientError('waitlist', wlErr, {
