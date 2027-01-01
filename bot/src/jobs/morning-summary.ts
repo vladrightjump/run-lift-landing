@@ -1,3 +1,4 @@
+import { failureRef } from "../lib/log.js";
 import { createAdminClient } from "../lib/supabase.js";
 import { sendMessage } from "../lib/telegram.js";
 import { todayInTz } from "../lib/tz.js";
@@ -23,24 +24,33 @@ export async function morningSummary(today: string = todayInTz()): Promise<{ ok:
   }
 
   const supabase = createAdminClient();
-  const { data: session } = await supabase
+  const started = performance.now();
+  // A summary built on a failed read would say there is no training, or that
+  // nobody is coming: the caller tells the organizers it couldn't be read.
+  const unread = (error: unknown) => {
+    const ref = failureRef("summary.read", "supabase", started, error, { sessionDate: today });
+    return { ok: false, detail: `citirea bazei a eșuat (cod ${ref})` };
+  };
+  const { data: session, error: sessionError } = await supabase
     .from("training_sessions")
     .select("id, session_date, starts_at, location, status")
     .eq("session_date", today)
     .maybeSingle();
+  if (sessionError) return unread(sessionError);
 
   let message: string;
 
   if (!session) {
     message = `📋 ${fmtDate(today)} — niciun antrenament programat azi.`;
   } else {
-    const [{ data: attData }, { data: activeData }] = await Promise.all([
+    const [{ data: attData, error: attError }, { data: activeData, error: activeError }] = await Promise.all([
       supabase
         .from("attendance")
         .select("member_id, response, is_first_training, member:members(full_name)")
         .eq("session_id", session.id),
       supabase.from("telegram_training_members").select("id, full_name").eq("status", "active"),
     ]);
+    if (attError || activeError) return unread(attError ?? activeError);
 
     const attendance = (attData ?? []) as unknown as AttendanceRow[];
     const activeMembers = (activeData ?? []) as { id: string; full_name: string }[];
@@ -55,6 +65,7 @@ export async function morningSummary(today: string = todayInTz()): Promise<{ ok:
     const lines: string[] = [];
     const startTime = (session.starts_at as string).slice(0, 5);
     lines.push(`📋 Prezențe — ${fmtDate(today)} (${startTime}, ${session.location})`);
+    if (session.status === "cancelled") lines.push("🚫 Antrenamentul de azi e ANULAT.");
     lines.push("");
 
     lines.push(`✅ Vin (${yes.length}):`);

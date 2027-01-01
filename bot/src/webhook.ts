@@ -1,4 +1,4 @@
-import { trainingMessages, withTrainingLink } from './jobs/training-dms.js';
+import { trainingMessages } from './jobs/training-dms.js';
 import { accountEntryCallback, accountEntryText } from './account-entry.js';
 import { accountLinkCallback, accountLinkText } from './account-link.js';
 import { eventInGroup } from './event-post.js';
@@ -27,7 +27,8 @@ import {
   sendMessage,
   setMyCommands,
 } from "./lib/telegram.js";
-import { realPorts, renderSessionPoll } from "./jobs/day-ops.js";
+import { editGroupPoll, realPorts, renderSessionPoll } from "./jobs/day-ops.js";
+import { nextPollEdit, pollNotAccepted } from "./lib/poll-drawn.js";
 import {
   ORGANIZER_COMMANDS,
   defaultDeps,
@@ -438,6 +439,7 @@ async function refreshPollMessage(
   let started = performance.now();
   try {
     await withinDeadline(FOLLOW_UP_MS, async (signal) => {
+      const read = nextPollEdit(); // before the first read of this edit
       const { data, error } = await supabase
         .from("training_sessions")
         .select("id, session_date, starts_at, location, status, poll_message_id, poll_wording")
@@ -448,19 +450,18 @@ async function refreshPollMessage(
       if (!data) return;
       operation = "vote.refresh_tally";
       started = performance.now();
-      const { text, keyboard } = await renderSessionPoll(supabase, data as SessionRow, signal);
+      const view = await renderSessionPoll(supabase, data as SessionRow, read, signal);
       signal.throwIfAborted();
       operation = "vote.refresh_edit";
       dependency = "telegram";
       started = performance.now();
-      const result = await editMessageText(chatId, messageId, text, {
-        parse_mode: "HTML",
-        reply_markup: { inline_keyboard: withTrainingLink(keyboard) },
-      }, signal);
+      const result = await editGroupPoll(chatId, messageId, view, signal);
       if (!result.ok && !isUnchangedEdit(result)) throw result;
     });
   } catch (error) {
     botFailure(operation, dependency, started, error, "failed", { updateId });
+    // A failed edit is already remembered; a failed read leaves the vote unshown too.
+    if (operation !== "vote.refresh_edit") pollNotAccepted(messageId);
   }
 }
 
