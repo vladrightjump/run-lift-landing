@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInactivity, type Candidate, type Change, type InactivityPorts, type SentMessage } from '../src/jobs/inactivity-alert.js';
 import { inactivityDue } from '../src/lib/schedule.js';
@@ -6,6 +6,9 @@ import { alertText, callbackData, settledText, type ReviewView } from '../src/li
 import type { InlineKeyboard, TelegramMember } from '../src/lib/telegram.js';
 import { inactivityCallback, type Decision, type InactivityControlDeps } from '../src/inactivity-control.js';
 import { reportKick, type KickReportPorts } from '../src/jobs/process-commands.js';
+
+// Texts add the year to dates from another year, so the clock stays in the year of the data below.
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-12T06:05:00Z') });
 
 const ion: Candidate = {
   member_id: 'm1', full_name: 'Ion Ștefan', telegram_user_id: 200, telegram_username: 'ion_run',
