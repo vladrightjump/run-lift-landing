@@ -282,8 +282,8 @@ describe('firstErrorField (unde sare focusul)', () => {
     expect(firstErrorField({ dataNasterii: true })).toBe('dataNasterii');
   });
 
-  it('nu întoarce „acord" — checkboxul nu primește focus', () => {
-    expect(firstErrorField({ acord: true })).toBeUndefined();
+  it('întoarce „acord" când e singura greșeală, ca focusul să ajungă pe bifă', () => {
+    expect(firstErrorField({ acord: true })).toBe('acord');
   });
 
   it('fără erori → undefined', () => {

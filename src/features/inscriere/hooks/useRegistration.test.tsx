@@ -356,7 +356,7 @@ describe('useRegistration — validarea', () => {
     );
   });
 
-  it('`clearErrorFor` șterge exact un câmp și lasă restul', async () => {
+  it('`scrie` șterge semnul exact al câmpului scris și lasă restul', async () => {
     randeaza();
     fireEvent.change(screen.getByDisplayValue('Popescu'), { target: { value: 'X' } });
     fireEvent.change(screen.getByDisplayValue('ana@example.com'), { target: { value: 'nu-e-email' } });
@@ -365,7 +365,7 @@ describe('useRegistration — validarea', () => {
     expect(reg().errors.nume).toBe(true);
     expect(reg().errors.email).toBe(true);
 
-    act(() => reg().clearErrorFor('nume'));
+    act(() => reg().scrie('nume', 'Popescu'));
 
     expect(reg().errors.nume).toBeUndefined();
     expect(reg().errors.email).toBe(true);
@@ -388,6 +388,6 @@ describe('useRegistration — ferestrele de timp', () => {
 
     expect(reg().phase).toBe('form');
     expect(reg().errors).toEqual({});
-    expect(reg().birth).toEqual({ d: '', m: '', y: '' });
+    expect(reg().ciorna).toEqual({});
   });
 });

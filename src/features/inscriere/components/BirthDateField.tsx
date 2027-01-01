@@ -1,5 +1,4 @@
 import styles from './BirthDateField.module.css';
-import { useState } from 'react';
 import { Field } from '../../../shared/ui/Field';
 
 /**
@@ -28,64 +27,41 @@ export const toISO = (masked: string): string => {
   return `${d.slice(4, 8)}-${pad2(d.slice(2, 4))}-${pad2(d.slice(0, 2))}`;
 };
 
-/** „1990-08-12" → „12.08.1990" (pentru valoarea venită din afară). */
-export const fromISO = (iso: string): string => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
-};
-
 type Props = {
-  /** Data în ISO (`yyyy-mm-dd`) sau '' — sursa de adevăr stă la părinte. */
+  /** Textul din câmp (`zz.ll.aaaa`, poate neterminat) — sursa de adevăr stă la părinte. */
   value: string;
-  onChange: (iso: string) => void;
+  onChange: (text: string) => void;
   error?: boolean;
   errMsg?: string;
   /** Text de sub câmp (ex. regula de vârstă). */
   hint?: string;
 };
 
-export const BirthDateField = ({ value, onChange, error, errMsg, hint }: Props) => {
-  const [text, setText] = useState(() => fromISO(value));
-
-  // Resetul formularului (`resetForm`) golește valoarea din afară — urmăm, la
-  // schimbarea ei, chiar în randare: fără un cadru intermediar cu textul vechi.
-  // Ce trimitem noi se notează în `onChange`: altfel golul unei date incomplete
-  // s-ar întoarce ca un reset și ar șterge tot ce e scris.
-  const [valoareUrmata, setValoareUrmata] = useState(value);
-  if (value !== valoareUrmata) {
-    setValoareUrmata(value);
-    if (value === '' && text !== '') setText('');
-    else if (value !== '' && toISO(text) !== value) setText(fromISO(value));
-  }
-
-  return (
-    <>
-      <input type="hidden" name="dataNasterii" value={toISO(text)} readOnly />
-      <Field
-        label="Data nașterii *"
-        className={styles.cifre}
-        inputCss="e3-input"
-        aria-label="Data nașterii, în format zi punct lună punct an"
-        inputMode="numeric"
-        autoComplete="bday"
-        placeholder="zz.ll.aaaa"
-        error={error ? errMsg ?? 'Data nașterii nu e validă.' : undefined}
-        hint={hint}
-        value={text}
-        onChange={(e) => {
-          const camp = e.target;
-          const masked = formatMask(camp.value);
-          const iso = toISO(masked);
-          // Cursorul rămâne după aceeași cifră. Altfel sare la capăt, iar ziua
-          // corectată la mijloc și-ar primi cifra nouă la sfârșitul anului.
-          const cursor = formatMask(camp.value.slice(0, camp.selectionStart ?? undefined)).length;
-          camp.value = masked;
-          camp.setSelectionRange(cursor, cursor);
-          setText(masked);
-          setValoareUrmata(iso);
-          onChange(iso);
-        }}
-      />
-    </>
-  );
-};
+export const BirthDateField = ({ value, onChange, error, errMsg, hint }: Props) => (
+  <>
+    <input type="hidden" name="dataNasterii" value={toISO(value)} readOnly />
+    <Field
+      label="Data nașterii *"
+      className={styles.cifre}
+      inputCss="e3-input"
+      aria-label="Data nașterii, în format zi punct lună punct an"
+      inputMode="numeric"
+      autoComplete="bday"
+      placeholder="zz.ll.aaaa"
+      error={error ? errMsg ?? 'Data nașterii nu e validă.' : undefined}
+      hint={hint}
+      data-camp="dataNasterii"
+      value={value}
+      onChange={(e) => {
+        const camp = e.target;
+        const masked = formatMask(camp.value);
+        // Cursorul rămâne după aceeași cifră. Altfel sare la capăt, iar ziua
+        // corectată la mijloc și-ar primi cifra nouă la sfârșitul anului.
+        const cursor = formatMask(camp.value.slice(0, camp.selectionStart ?? undefined)).length;
+        camp.value = masked;
+        camp.setSelectionRange(cursor, cursor);
+        onChange(masked);
+      }}
+    />
+  </>
+);

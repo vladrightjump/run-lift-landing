@@ -7,6 +7,7 @@ import type { EventConfig } from '../../../shared/content/eventConfig';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Checkbox } from '../../../shared/ui/Field';
+import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
 
 /**
  * Bucățile pe care le randează AMÂNDOUĂ suprafețele de înscriere: secțiunea 03
@@ -62,11 +63,14 @@ export const textInchis = (
 
 /* ---------- Acordul și trimiterea ---------- */
 
-export const BifaAcord = ({ eroare = false, onClear }: { eroare?: boolean; onClear: () => void }) => (
-  <Checkbox name="acord" className={styles.acord} error={eroare ? TEXT_ACORD_EROARE : undefined} onChange={onClear}>
-    {TEXT_ACORD}
-  </Checkbox>
-);
+export const BifaAcord = ({ eroare = false, bifat, onChange }: { eroare?: boolean; bifat: boolean; onChange: (bifat: boolean) => void }) => {
+  const ref = useCampNecontrolat('checked', bifat);
+  return (
+    <Checkbox ref={ref} name="acord" className={styles.acord} error={eroare ? TEXT_ACORD_EROARE : undefined} defaultChecked={bifat} onChange={(e) => onChange(e.target.checked)}>
+      {TEXT_ACORD}
+    </Checkbox>
+  );
+};
 
 /** Butonul de trimitere; textul se schimbă când înscrierea intră pe listă. */
 export const ButonTrimite = ({ peListaDeAsteptare }: { peListaDeAsteptare: boolean }) => (

@@ -118,7 +118,7 @@ export const validate = (data: FormData, startLocal: string): FieldErrors => {
 
 export const firstErrorField = (errors: FieldErrors): FieldName | undefined => {
   // Ordinea e cea din formular: focusul cade pe primul câmp greșit de sus în jos.
-  return (['nume', 'prenume', 'telefon', 'email', 'dataNasterii'] as const).find((n) => errors[n]);
+  return (['nume', 'prenume', 'telefon', 'email', 'dataNasterii', 'acord'] as const).find((n) => errors[n]);
 };
 
 export const errorMessage = (errors: FieldErrors): string => {

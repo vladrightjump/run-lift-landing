@@ -47,9 +47,11 @@ const regDeBaza = (): Reg =>
     dateErrMsg: 'Introdu data nașterii.',
     confirmName: 'Ana',
     submittedAsWaitlist: false,
-    birth: { d: '', m: '', y: '' },
-    setBirth: vi.fn(),
-    birthISO: '',
+    ciorna: {},
+    scrie: vi.fn(),
+    scris: {},
+    puneContul: vi.fn(),
+    urmeazaContul: vi.fn(),
     slots: { occupied: 7, remaining: SNAPSHOT_CONFIG.slots.total - 7 },
     isSoldOut: false,
     isWaitlistFull: false,
@@ -58,7 +60,6 @@ const regDeBaza = (): Reg =>
     showForm: true,
     closedReason: null,
     handleSubmit: vi.fn(),
-    clearErrorFor: vi.fn(),
     resetForm: vi.fn(),
   }) as unknown as Reg;
 

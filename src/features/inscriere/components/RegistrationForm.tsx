@@ -9,7 +9,7 @@ import type { useRegistration } from '../hooks/useRegistration';
 import { markJustSignedUp } from '../lib/justSignedUp';
 import { useSuccessRedirect } from '../hooks/useSuccessRedirect';
 import { AccountChoice, AccountActivation, AccountLink } from './AccountRegistration';
-import { CampDataNasterii, CampInscriere, FormularInscriere, reiaFormularul } from './FormularInscriere';
+import { CampDataNasterii, CampInscriere, FormularInscriere, peSuprafata, reiaFormularul } from './FormularInscriere';
 import {
   ActiuniSucces,
   BaraLocuri,
@@ -51,16 +51,16 @@ type Props = {
   autoFocus?: boolean;
 };
 
-export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, autoFocus = false }: Props) => {
+export const RegistrationForm = ({ reg: comun, stats, redirect = false, footerSlot, autoFocus = false }: Props) => {
+  const reg = peSuprafata(comun, 'formular');
   const config = useEventConfig();
   const TOTAL_SLOTS = config.slots.total;
   const { EVENT_SUMMARY_LINE, SUCCESS_SEE_YOU } = useEditionStrings();
   const {
     waitlistMode, waitlistLeft, slots, isSoldOut, isWaitlistFull, showForm, closedReason,
-    phase, errors, confirmName, submittedAsWaitlist, clearErrorFor, resetForm,
+    phase, errors, confirmName, submittedAsWaitlist, ciorna, scrie, resetForm,
   } = reg;
 
-  const formRef = useRef<HTMLFormElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (autoFocus && showForm) firstFieldRef.current?.focus({ preventScroll: true });
@@ -97,7 +97,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
       </CutieLocuri>
 
       {showForm && (
-        <FormularInscriere reg={reg} formRef={formRef} className={styles.formular}>
+        <FormularInscriere reg={reg} className={styles.formular}>
           <CampInscriere reg={reg} nume="nume" campRef={firstFieldRef} />
           <CampInscriere reg={reg} nume="prenume" />
           <CampInscriere reg={reg} nume="telefon" inputMode="tel" />
@@ -105,8 +105,8 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
 
           <CampDataNasterii reg={reg} hint="Minim 14 ani în ziua evenimentului." />
 
-          {profilesEnabled && <AccountChoice formRef={formRef} />}
-          <BifaAcord eroare={errors.acord} onClear={() => clearErrorFor('acord')} />
+          {profilesEnabled && <AccountChoice reg={reg} />}
+          <BifaAcord eroare={errors.acord} bifat={!!ciorna.acord} onChange={(bifat) => scrie('acord', bifat)} />
 
           <ButonTrimite peListaDeAsteptare={waitlistMode} />
           <LinkPolitica />
