@@ -17,6 +17,7 @@ const finished: { p_ok: boolean; p_result: string }[] = [];
 const asked: string[] = [];
 let queue: Record<string, unknown>[] = [];
 let status = "scheduled";
+let startsAt: string | undefined;
 
 globalThis.fetch = async (input, init) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
@@ -31,7 +32,7 @@ globalThis.fetch = async (input, init) => {
   if (path === "training_sessions") {
     const day = /session_date=eq\.(\d{4}-\d{2}-\d{2})/.exec(url)![1];
     asked.push(day);
-    return Response.json([{ id: `t-${day}`, status }]);
+    return Response.json([{ id: `t-${day}`, status, starts_at: startsAt }]);
   }
   if (path === "telegram_training_members") return Response.json([{ id: "m1", full_name: "Ana" }]);
   return Response.json([]);
@@ -42,6 +43,7 @@ beforeEach(() => {
   finished.length = 0;
   asked.length = 0;
   status = "scheduled";
+  startsAt = undefined;
 });
 
 const request = async (daysAgo: number) => {
@@ -77,3 +79,14 @@ test("ziua cerută a trecut: reminderul nu pleacă, iar comanda spune de ce", as
   const day = shiftLocalDate(todayInTz(), -1);
   assert.equal(finished[0].p_result, `antrenamentul cerut era pe ${fmtDate(day)}, zi care a trecut; reminderul n-a plecat`);
 });
+
+for (const [clock, goes] of [["05:00", true], ["07:00", false]] as const) {
+  test(`cerut ieri, citit la ${clock} la un antrenament de 06:30: ${goes ? "pleacă" : "nu pleacă și spune de ce"}`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse(`2027-03-10T${clock}:00+02:00`) });
+    startsAt = "06:30:00";
+    await request(1);
+    assert.equal(toGroup().length, goes ? 1 : 0);
+    assert.equal(finished[0].p_ok, goes);
+    if (!goes) assert.equal(finished[0].p_result, "antrenamentul de azi a început; reminderul n-a plecat");
+  });
+}

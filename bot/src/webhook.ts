@@ -455,7 +455,8 @@ async function refreshPollMessage(
       if (!data) return;
       operation = "vote.refresh_tally";
       started = performance.now();
-      const view = await renderSessionPoll(supabase, data as SessionRow, read, signal);
+      const session = data as SessionRow;
+      const view = await renderSessionPoll(supabase, session, read, signal, session.poll_message_id !== messageId);
       signal.throwIfAborted();
       operation = "vote.refresh_edit";
       dependency = "telegram";

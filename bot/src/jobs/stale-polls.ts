@@ -6,8 +6,9 @@
 import { botFailure } from '../lib/log.js';
 import { createAdminClient } from '../lib/supabase.js';
 import { todayInTz } from '../lib/tz.js';
-import { pollDue, redrawOwed, shownDay } from '../lib/poll-drawn.js';
+import { copiesToRestore, pollDue, redrawOwed, shownDay } from '../lib/poll-drawn.js';
 import { realPorts } from './day-ops.js';
+import { saveUnsavedPolls } from './send-poll.js';
 
 export interface StalePollPorts {
   stale(): Promise<string[]>;
@@ -38,14 +39,19 @@ const stalePollPorts = (): StalePollPorts => {
   const db = createAdminClient();
   return {
     async stale() {
+      await saveUnsavedPolls();
       const { data, error } = await db.from('training_sessions')
         .select('session_date, status, starts_at, location, poll_message_id, poll_stale')
-        .not('poll_message_id', 'is', null).gte('session_date', todayInTz());
+        .gte('session_date', todayInTz());
       // Before the migration the column doesn't exist: nothing can be stale.
       if (error?.code === '42703') return [];
       if (error) throw error;
       return (data ?? [])
-        .filter((row) => pollDue(row.poll_message_id as number, shownDay(row), !!row.poll_stale || redrawOwed(row.session_date as string)))
+        .filter((row) => {
+          const saved = row.poll_message_id as number | null;
+          const due = !!saved && pollDue(saved, shownDay(row), !!row.poll_stale || redrawOwed(row.session_date as string));
+          return due || (row.status !== 'cancelled' && copiesToRestore(row.session_date as string, saved).length > 0);
+        })
         .map((row) => row.session_date as string);
     },
     async mark(date, stale) {

@@ -5,7 +5,8 @@ import { createAdminClient } from "../lib/supabase.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendMessage } from "../lib/telegram.js";
 import { fmtDate } from "../lib/format.js";
-import { shiftLocalDate, todayInTz, tomorrowInTz, ymdInTz } from "../lib/tz.js";
+import { localMinuteInstant, shiftLocalDate, todayInTz, tomorrowInTz, ymdInTz } from "../lib/tz.js";
+import { hhmm } from "../lib/sessions.js";
 import { alertAdmins } from "../lib/notify.js";
 import { sendPoll } from "./send-poll.js";
 import { morningSummary } from "./morning-summary.js";
@@ -65,6 +66,11 @@ interface ActionRow {
   status?: string;
   created_at?: string;
 }
+
+// A queued command is about the day that was "tomorrow" when the organizer asked,
+// however late the queue is read.
+const askedDay = (cmd: ActionRow) =>
+  cmd.created_at ? shiftLocalDate(ymdInTz(new Date(cmd.created_at)), 1) : tomorrowInTz();
 
 const missingFunction = (error: { code?: string } | null) => !!error && ["PGRST202", "42883"].includes(error.code ?? "");
 
@@ -152,9 +158,8 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
   } else if (cmd.action === "send_reminder") {
     // Gentle group nudge listing active members who haven't voted yet on
     // tomorrow's session. A failure keeps its reason in the row, where the
-    // admin reads it. "Tomorrow" is the day after the organizer asked, however
-    // late the queue is read.
-    const day = cmd.created_at ? shiftLocalDate(ymdInTz(new Date(cmd.created_at)), 1) : tomorrowInTz();
+    // admin reads it.
+    const day = askedDay(cmd);
     const passed = day < todayInTz();
     const isToday = day === todayInTz();
     const unread = (error: unknown) => {
@@ -163,7 +168,7 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     };
     const { data: sess, error: sessError } = passed ? { data: null, error: null } : await supabase
       .from("training_sessions")
-      .select("id, status")
+      .select("id, status, starts_at")
       .eq("session_date", day)
       .maybeSingle();
     if (passed) {
@@ -174,6 +179,8 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
       result = `no session for ${isToday ? "today" : "tomorrow"}`;
     } else if (sess.status === "cancelled") {
       result = `antrenamentul de ${isToday ? "azi" : "mâine"} e anulat; reminderul n-a plecat`;
+    } else if (isToday && (localMinuteInstant(day, hhmm(String(sess.starts_at ?? ""))) ?? Infinity) <= Date.now()) {
+      result = "antrenamentul de azi a început; reminderul n-a plecat";
     } else {
       const [{ data: att, error: attError }, { data: act, error: actError }] = await Promise.all([
         supabase.from("attendance").select("member_id").eq("session_id", sess.id),
@@ -212,10 +219,17 @@ async function runCommand(supabase: SupabaseClient, groupChatId: string, cmd: Ac
     ok = r.ok;
     result = r.ok ? "summary sent" : `failed: ${r.detail ?? "?"}`;
   } else if (cmd.action === "send_poll") {
-    // Force a fresh poll for tomorrow, even if one is already in the group.
-    const r = await sendPoll({ force: true });
-    ok = r.ok;
-    result = r.ok ? "poll sent" : `failed: ${r.detail ?? "?"}`;
+    // Force a fresh poll, even if one was already in the group when it was asked.
+    const day = askedDay(cmd);
+    if (day < todayInTz()) {
+      result = `sondajul cerut era pentru ${fmtDate(day)}, zi care a trecut; n-a plecat`;
+    } else {
+      const asked = cmd.created_at ? Date.parse(cmd.created_at) : undefined;
+      const r = await sendPoll({ date: day, force: true, asked, beforeStartOnly: true });
+      ok = r.ok;
+      if (!r.ok) result = `failed: ${r.detail ?? "?"}`;
+      else result = r.detail === "already-sent" ? "sondajul e deja în grup; n-am trimis altul" : "poll sent";
+    }
   } else if (cmd.action === "cancel_session" || cmd.action === "reactivate_session") {
     const r = await runQueuedNotice(cmd, realPorts());
     ok = r.ok;

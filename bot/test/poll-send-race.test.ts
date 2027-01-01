@@ -129,7 +129,7 @@ test("trimitere rămasă fără răspuns, apoi anulare: un vot pe sondajul ajuns
   });
   assert.equal(edits.at(-1)?.message, message);
   assert.match(edits.at(-1)!.text, /ANULAT/);
-  assert.deepEqual(edits.at(-1)!.buttons, []);
+  assert.equal(edits.at(-1)!.buttons.length, 2); // o copie își păstrează butoanele
   row.status = "scheduled";
   assert.equal((await sendPoll()).ok, false); // neconfirmat: tot un singur sondaj
   assert.equal(polls, 1);

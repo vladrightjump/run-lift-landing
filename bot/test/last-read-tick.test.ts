@@ -16,6 +16,7 @@ const config = {
 };
 let dayDown = false;
 let refused = false;
+let broken = false;
 const trainings = new Map<string, string>();
 const sent: { chat: string; text: string }[] = [];
 let tick: () => Promise<void>;
@@ -35,6 +36,9 @@ const fakeFetch: typeof fetch = async (input, init) => {
       sent.push({ chat: String(body.chat_id), text: String(body.text) });
       if (refused && String(body.chat_id) === "-100") {
         return Response.json({ ok: false, error_code: 403, description: "Forbidden: bot was kicked" }, { status: 403 });
+      }
+      if (broken && String(body.chat_id) === "-100") {
+        return Response.json({ ok: false, error_code: 502, description: "Bad Gateway" }, { status: 502 });
       }
     }
     return Response.json({ ok: true, result: { message_id: 1, url: "", pending_update_count: 0 } });
@@ -85,6 +89,7 @@ before(async () => {
 beforeEach(() => {
   dayDown = false;
   refused = false;
+  broken = false;
   holdDay = null;
   holdSettings = false;
   deadlines.length = 0;
@@ -196,4 +201,16 @@ test("un reminder pe care Telegram îl refuză e spus organizatorilor o dată ș
   const told = alerts(/Reminderul automat n-a plecat/);
   assert.equal(told.length, 1);
   assert.match(told[0].text, /Telegram l-a refuzat \(cod [0-9a-f]{8}\); nu se mai trimite singur/);
+});
+
+test("un reminder la care Telegram răspunde 5xx poate că a plecat: organizatorii nu aud că n-a plecat", async () => {
+  const day = "2027-02-12";
+  trainings.set(day, "18:00:00");
+  await startAt(day, "09:00:00");
+  broken = true;
+  await startAt(day, "16:00:00");
+  broken = false;
+  await minutes(day, "16", 1, 2);
+  assert.equal(toGroup().length, 1);
+  assert.deepEqual(alerts(/Reminderul automat n-a plecat/), []);
 });

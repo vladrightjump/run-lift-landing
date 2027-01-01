@@ -77,15 +77,27 @@ ziua se poate citi atunci (altfel află organizatorii). Mai verifică o dată du
 pe cea mai nouă citire a zilei, așa că două rulări suprapuse trimit un singur reminder. Dacă
 Telegram refuză reminderul, organizatorii află o dată și botul nu îl mai trimite singur.
 
-Reminderul cerut din admin e pentru antrenamentul care era „mâine” la momentul cererii, oricât de
-târziu se citește coada; dacă ziua aceea a trecut, nu pleacă și comanda spune de ce.
+Reminderul și „sondajul acum” cerute din admin sunt pentru antrenamentul care era „mâine” la
+momentul cererii, oricât de târziu se citește coada; dacă ziua aceea a trecut sau antrenamentul a
+început, nu pleacă, nu se creează nimic și comanda spune de ce.
+
+Pentru o zi pleacă un singur sondaj odată (`jobs/send-poll.ts`). Cine mai cere unul cât primul e pe
+drum așteaptă până la 10 secunde și află că e în grup sau că încă pleacă. Un sondaj ajuns în grup
+după ce a fost cerut altul nu e urmat de al doilea; o repetare cerută când sondajul era deja în grup
+pleacă, iar cel vechi rămâne. Răspunsul lui Telegram e așteptat 60 de secunde, ca un răspuns întârziat
+să aducă totuși id-ul mesajului; cel care a cerut sondajul, și ticul cu el, așteaptă numai 10. Fără
+niciun răspuns nu există id: sondajul programat nu reîncearcă, o cerere nouă a organizatorului
+pleacă, iar dacă primul ajunsese în grup sunt două. Un id pe care baza nu l-a primit e salvat din nou
+la fiecare tic; după 5 încercări eșuate organizatorii află o dată. Toate se țin minte numai cât
+rulează procesul.
 
 Botul ține minte ce arată un sondaj din grup (ANULAT sau deschis, ora, locul) numai când Telegram a
 primit trimiterea sau editarea. Ticul redesenează sondajul care arată altceva decât ziua, așa că o
 anulare sau o mutare făcută cât sondajul se trimitea ajunge și ea în el. O editare refuzată sau
 rămasă fără răspuns se reia la ticurile următoare, după `retry_after` când Telegram îl cere; după
 trei refuzuri care s-ar repeta (mesaj șters, bot scos din grup) se mai încearcă din jumătate în
-jumătate de oră. Se reia și o redesenare ale cărei citiri au eșuat. O editare pornită înaintea
+jumătate de oră. O copie veche a sondajului, redesenată ANULAT, revine la forma deschisă când ziua e
+din nou programată. Se reia și o redesenare ale cărei citiri au eșuat. O editare pornită înaintea
 alteia, dar primită de Telegram după ea (cu voturi, oră sau loc mai vechi), se corectează la ticul
 următor.
 
@@ -98,7 +110,8 @@ numai cât rulează procesul).
 
 Webhook-ul (`POST /telegram/webhook`, verificat cu secretul) înregistrează voturile — un cont
 necunoscut care votează devine membru pe loc, cu numele din Telegram; un vot pe un antrenament
-anulat e refuzat, iar sondajul apăsat se redesenează ca ANULAT —, pune în `telegram_unmatched` pe cine intră în grup fără să fie legat de un
+anulat e refuzat, iar sondajul apăsat se redesenează ca ANULAT (o copie care nu e sondajul salvat își
+păstrează butoanele, ca să meargă și după o repornire) —, pune în `telegram_unmatched` pe cine intră în grup fără să fie legat de un
 membru și răspunde la `/start`.
 
 ## Ce face, la cererea organizatorilor

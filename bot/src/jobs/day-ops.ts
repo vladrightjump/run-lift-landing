@@ -10,7 +10,7 @@ import { createAdminClient } from "../lib/supabase.js";
 import { editMessageText, isUnchangedEdit, sendMessage } from "../lib/telegram.js";
 import { DEFAULT_CONFIG, getBotConfig } from "../lib/config.js";
 import { localWeekdayAndTime, todayInTz } from "../lib/tz.js";
-import { renderPoll, wordingFromCopy } from "../lib/poll-text.js";
+import { pollKeyboard, renderPoll, wordingFromCopy } from "../lib/poll-text.js";
 import {
   queuedNotice,
   type AuditAction,
@@ -19,9 +19,11 @@ import {
   type People,
 } from "../lib/day-actions.js";
 import { hhmm, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
-import { sendPoll } from "./send-poll.js";
+import { POLL_NOTES, sendPoll } from "./send-poll.js";
 import { botFailure, failureRef } from "../lib/log.js";
-import { nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, redrawRead, shownDay } from "../lib/poll-drawn.js";
+import {
+  copiesToRestore, copyRestored, copyStruck, nextPollEdit, oweRedraw, pollAccepted, pollNotAccepted, redrawRead, shownDay,
+} from "../lib/poll-drawn.js";
 
 type WriteEffect = Extract<Effect, { kind: "write" }>;
 
@@ -37,7 +39,7 @@ export interface AuditRow {
 export interface Ports {
   state(date: string | null): Promise<{ snapshot: Snapshot; people: People }>;
   write(e: WriteEffect): Promise<string | null>;
-  postPoll(date: string): Promise<string | null>;
+  postPoll(date: string, asked?: number): Promise<string | null>;
   redrawPoll(date: string): Promise<string | null>;
   send(html: string): Promise<string | null>;
   audit(row: AuditRow): Promise<void>;
@@ -46,6 +48,7 @@ export interface Ports {
 export interface Origin {
   source: "telegram" | "admin";
   organizer: string | null;
+  asked?: number; // when the organizer confirmed, before the checks
 }
 
 const STEP_NAMES: Record<Effect["kind"], string> = {
@@ -71,13 +74,13 @@ interface StepFailure {
   detail: string | null;
 }
 
-async function runEffect(e: Effect, ports: Ports): Promise<StepFailure | null> {
+async function runEffect(e: Effect, ports: Ports, asked?: number): Promise<StepFailure | null> {
   const started = performance.now();
   let detail: string | null;
   let error: unknown = null;
   try {
     if (e.kind === "write") detail = await ports.write(e);
-    else if (e.kind === "postPoll") detail = await ports.postPoll(e.date);
+    else if (e.kind === "postPoll") detail = await ports.postPoll(e.date, asked);
     else if (e.kind === "redrawPoll") detail = await ports.redrawPoll(e.date);
     else detail = await ports.send(e.html);
     if (!detail) return null;
@@ -91,10 +94,10 @@ async function runEffect(e: Effect, ports: Ports): Promise<StepFailure | null> {
   return { step: STEP_NAMES[e.kind], ref, detail };
 }
 
-async function runEffects(effects: Effect[], ports: Ports): Promise<StepFailure[]> {
+async function runEffects(effects: Effect[], ports: Ports, asked?: number): Promise<StepFailure[]> {
   const failures: StepFailure[] = [];
   for (const e of effects) {
-    const failure = await runEffect(e, ports);
+    const failure = await runEffect(e, ports, asked);
     if (!failure) continue;
     failures.push(failure);
     if (e.kind === "write") break; // nothing after it makes sense without the row
@@ -102,7 +105,8 @@ async function runEffects(effects: Effect[], ports: Ports): Promise<StepFailure[
   return failures;
 }
 
-const forOrganizer = (f: StepFailure) => `${f.step} (cod ${f.ref})`;
+const forOrganizer = (f: StepFailure) =>
+  f.detail && POLL_NOTES.has(f.detail) ? f.detail : `${f.step} (cod ${f.ref})`;
 const forJournal = (fs: StepFailure[]) =>
   fs.map((f) => `${f.step}: ${f.detail ?? "eroare"} (cod ${f.ref})`).join("; ");
 
@@ -111,7 +115,7 @@ export async function execute(
   ports: Ports,
   origin: Origin,
 ): Promise<{ ok: boolean; failures: string[] }> {
-  const failures = await runEffects(d.effects, ports);
+  const failures = await runEffects(d.effects, ports, origin.asked);
   const auditStarted = performance.now();
   try {
     await ports.audit({
@@ -186,24 +190,31 @@ const nameOf = (a: AttRow) => a.member?.full_name ?? "necunoscut";
 // The poll of a session, as it should look now (KTD9, KTD10): its own time and
 // place, the wording it went out with, its votes, and ANULAT when cancelled.
 // `read` is the edit's number (lib/poll-drawn.ts), taken before `session` was read.
+// `copy`: not the saved poll. Cancelled, it keeps its buttons (they take no vote),
+// so it still works when the day is on again, even after a restart.
 export async function renderSessionPoll(
   supabase: Supabase,
   session: SessionRow,
   read: number,
   signal?: AbortSignal,
-): Promise<ReturnType<typeof renderPoll> & { read: number; shown: string }> {
+  copy = false,
+): Promise<ReturnType<typeof renderPoll> & { read: number; shown: string; copyOf?: string }> {
   const att = await attendanceOf(supabase, session.id, signal);
+  const wording = wordingFromCopy(session.poll_wording);
+  const cancelled = session.status === "cancelled";
   const view = renderPoll({
     sessionId: session.id,
     date: session.session_date,
     time: hhmm(session.starts_at),
     location: session.location,
-    wording: wordingFromCopy(session.poll_wording),
+    wording,
     yes: att.filter((a) => a.response === "yes").map(nameOf),
     no: att.filter((a) => a.response === "no").map(nameOf),
-    cancelled: session.status === "cancelled",
+    cancelled,
   });
-  return { ...view, read, shown: shownDay(session) };
+  if (!copy || !cancelled) return { ...view, read, shown: shownDay(session) };
+  // Marked apart: should this message become the saved poll, the buttons go.
+  return { ...view, keyboard: pollKeyboard(session.id, wording), read, shown: `${shownDay(session)}+`, copyOf: session.session_date };
 }
 
 // Edits a group poll and remembers what Telegram answered (lib/poll-drawn.ts).
@@ -214,6 +225,7 @@ export async function editGroupPoll(
   signal?: AbortSignal,
 ) {
   const edit = view.read;
+  if (view.copyOf) copyStruck(messageId, view.copyOf);
   let reply: Awaited<ReturnType<typeof editMessageText>>;
   try {
     reply = await editMessageText(chatId, messageId, view.text, {
@@ -282,6 +294,21 @@ async function loadState(
   return { snapshot, people };
 }
 
+// The older copies left ANULAT, once the day is on again. One that fails stays
+// remembered for a later redraw.
+async function restoreCopies(supabase: Supabase, group: string, session: SessionRow, read: number): Promise<void> {
+  if (session.status === "cancelled") return;
+  for (const messageId of copiesToRestore(session.session_date, session.poll_message_id)) {
+    const started = performance.now();
+    try {
+      const reply = await editGroupPoll(group, messageId, await renderSessionPoll(supabase, session, read));
+      if (reply.ok || isUnchangedEdit(reply)) copyRestored(messageId);
+    } catch (err) {
+      botFailure("poll.restore_copy", "telegram", started, err, "failed", { sessionDate: session.session_date });
+    }
+  }
+}
+
 export function realPorts(): Ports {
   const supabase = createAdminClient();
   const group = process.env.TELEGRAM_GROUP_CHAT_ID;
@@ -302,8 +329,8 @@ export function realPorts(): Ports {
       return upd.error?.message ?? null;
     },
 
-    async postPoll(date) {
-      const r = await sendPoll({ date, force: true });
+    async postPoll(date, asked) {
+      const r = await sendPoll({ date, force: true, asked });
       return r.ok ? null : (r.detail ?? "sondajul n-a plecat");
     },
 
@@ -320,6 +347,7 @@ export function realPorts(): Ports {
         return error.message;
       }
       const s = data as SessionRow | null;
+      if (s) await restoreCopies(supabase, group, s, read);
       if (!s?.poll_message_id) {
         redrawRead(date, read);
         return null; // no poll in the group: nothing to redraw
