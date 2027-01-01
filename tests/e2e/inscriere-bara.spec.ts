@@ -24,13 +24,26 @@ test('fereastra de înscriere: bara de derulare nu o închide, fundalul, Escape 
   expect(latimeBara).toBe(16);
   const derulat = () => fereastra.evaluate((el) => el.scrollTop);
 
+  // O apăsare pe șină derulează lin, deci mișcarea mai ține după clic, iar un `scrollTo` pornit atunci
+  // e călcat de ea. Așteptăm `scrollend`, cu ascultătorul pus înaintea acțiunii, ca să nu-l scăpăm.
+  const panaSeOpreste = async (actiune: () => Promise<unknown>) => {
+    const derulare = await fereastra.evaluateHandle((el) => ({
+      oprita: new Promise<void>((gata) => el.addEventListener('scrollend', () => gata(), { once: true })),
+    }));
+    await actiune();
+    await derulare.evaluate((d) => d.oprita);
+  };
+
   // Apăsare pe șina barei, sub cursorul ei: derulează o pagină.
-  await page.mouse.click(1272, 560);
-  await expect(fereastra).toBeVisible();
+  await panaSeOpreste(async () => {
+    await page.mouse.click(1272, 560);
+    await expect(fereastra).toBeVisible();
+  });
   await expect.poll(derulat).toBeGreaterThan(0);
 
-  // Tras de cursorul barei.
-  await fereastra.evaluate((el) => el.scrollTo(0, 0));
+  // Tras de cursorul barei, care trebuie să fie întâi înapoi sus.
+  await panaSeOpreste(() => fereastra.evaluate((el) => el.scrollTo(0, 0)));
+  await expect.poll(derulat).toBe(0);
   await page.mouse.move(1272, 60);
   await page.mouse.down();
   await page.mouse.move(1272, 260, { steps: 5 });
