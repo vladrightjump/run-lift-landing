@@ -649,6 +649,108 @@ describe('anunțul anulării din admin (sala_06, R13)', () => {
     });
   });
 
+  const apasa = (anulat: boolean, data = '2026-10-08') => cheama('admin_sala_seteaza_antrenament', ADMIN_TOKEN, data, anulat);
+  // O comandă de organizator din Telegram: scrie starea, anunță grupul și lasă
+  // rândul gata încheiat, ca `execute` din bot/src/jobs/day-ops.ts.
+  const telegram = async (actiune: string, data = '2026-10-08') => {
+    await db.query(`update public.training_sessions set status = $1 where session_date = $2`, [
+      actiune === 'cancel_session' ? 'cancelled' : 'scheduled',
+      data,
+    ]);
+    await db.query(
+      `insert into public.bot_actions (action, status, result, payload, processed_at) values ($1, 'done', 'ok', $2, now())`,
+      [actiune, { sursa: 'telegram', data }]
+    );
+  };
+  const randuri = async () => (await coada()).map((c) => [c.action, c.status]);
+
+  describe.each([
+    { intai: true, pornire: 'scheduled', prima: 'cancel_session', opusa: 'reactivate_session' },
+    { intai: false, pornire: 'cancelled', prima: 'reactivate_session', opusa: 'cancel_session' },
+  ])('perechea nu tace dacă grupul poate ști altceva, întâi $prima', ({ intai, pornire, prima, opusa }) => {
+    beforeEach(() => cuSondaj('2026-10-08', pornire));
+
+    it('prima e anunțată după ce a doua era deja în coadă', async () => {
+      await apasa(intai);
+      const { id } = (await preia()).rows[0];
+      await apasa(!intai);
+      await apasa(intai);
+      await incheie(id, true, 'anunțat');
+      await apasa(!intai);
+      expect(await randuri()).toEqual([[prima, 'done'], [opusa, 'pending']]);
+    });
+
+    it('două comenzi din Telegram au spus între timp starea de dinainte', async () => {
+      await apasa(intai);
+      await telegram(opusa);
+      await telegram(prima);
+      await apasa(!intai);
+      expect(await randuri()).toEqual([[opusa, 'done'], [prima, 'done'], [opusa, 'pending']]);
+    });
+
+    it('o comandă din Telegram, mai nouă, nu ascunde una preluată și neîncheiată', async () => {
+      await apasa(intai);
+      await preia();
+      await telegram(opusa);
+      await apasa(intai);
+      await apasa(!intai);
+      expect(await randuri()).toEqual([[prima, 'pending'], [opusa, 'done'], [opusa, 'pending']]);
+    });
+
+    it('Telegram a spus deja starea: perechea tace', async () => {
+      await telegram(prima);
+      await apasa(!intai);
+      await apasa(intai);
+      expect(await randuri()).toEqual([[prima, 'done']]);
+    });
+  });
+
+  it('un „Mutat” din Telegram a spus că antrenamentul are loc: anularea se anunță din nou', async () => {
+    await cuSondaj('2026-10-08');
+    await apasa(true);
+    await incheie((await preia()).rows[0].id, true, 'anunțat');
+    await apasa(false);
+    await telegram('move_session');
+    await apasa(true);
+    expect(await randuri()).toEqual([['cancel_session', 'done'], ['move_session', 'done'], ['cancel_session', 'pending']]);
+  });
+
+  it('un sondaj cerut din admin, fără dată, a spus că antrenamentul de mâine are loc', async () => {
+    const maine = await ziua(1);
+    await cuSondaj(maine);
+    await apasa(true, maine);
+    await incheie((await preia()).rows[0].id, true, 'anunțat');
+    await apasa(false, maine);
+    await db.query(
+      `insert into public.bot_actions (action, status, result, processed_at) values ('send_poll', 'done', 'poll sent', now())`
+    );
+    await apasa(true, maine);
+    expect(await randuri()).toEqual([['cancel_session', 'done'], ['send_poll', 'done'], ['cancel_session', 'pending']]);
+  });
+
+  it('un anunț opus eșuat poate fi totuși în grup: anularea se anunță din nou', async () => {
+    await cuSondaj('2026-10-08');
+    await apasa(true);
+    await incheie((await preia()).rows[0].id, true, 'anunțat');
+    await apasa(false);
+    await incheie((await preia()).rows[0].id, false, 'send failed');
+    await apasa(true);
+    await apasa(false);
+    await apasa(true);
+    expect(await randuri()).toEqual([['cancel_session', 'done'], ['reactivate_session', 'failed'], ['cancel_session', 'pending']]);
+  });
+
+  it('o comandă dinaintea sondajului n-a ajuns la nimeni și nu ține loc de anunț', async () => {
+    await antrenament('2026-10-08');
+    await telegram('cancel_session');
+    await db.query(`update public.training_sessions set status = 'scheduled'`);
+    await db.query(`update public.training_sessions set poll_message_id = 4242`);
+    await apasa(true);
+    await apasa(false);
+    await apasa(true);
+    expect(await randuri()).toEqual([['cancel_session', 'done'], ['cancel_session', 'pending']]);
+  });
+
   it('motivul trimis pe nume (p_motiv), ca din adminul nou, ajunge în anunț', async () => {
     await cuSondaj('2026-10-08');
     await caRol(db, 'anon', () =>

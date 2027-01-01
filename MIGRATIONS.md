@@ -38,19 +38,23 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ## O comandă preluată de bot nu se mai șterge — 1 ianuarie 2027 (NEAPLICATĂ)
 
-[Migrarea supabase-migration-sala-comanda-preluata](supabase/sql/supabase-migration-sala-comanda-preluata.sql) recreează `admin_sala_seteaza_antrenament`. Anularea sau reactivarea șterge comanda opusă numai dacă botul n-a preluat-o (`claimed_at is null`). Până acum ștergea și un rând preluat, nu mai punea comanda nouă, iar grupul rămânea cu anunțul vechi. Două comenzi opuse nepreluate se anulează tot reciproc, dar grupul nu mai primește nimic numai când știe sigur starea zilei: comanda nouă intră în coadă și când ultima rămasă pentru zi e preluată și neîncheiată, eșuată sau sărită ca „depășită”. Semnătura, drepturile, jurnalul și refuzurile rămân; nu atinge tabele sau date.
+[Migrarea supabase-migration-sala-comanda-preluata](supabase/sql/supabase-migration-sala-comanda-preluata.sql) recreează `admin_sala_seteaza_antrenament`. Anularea sau reactivarea șterge comanda opusă numai dacă botul n-a preluat-o (`claimed_at is null`). Până acum ștergea și un rând preluat, nu mai punea comanda nouă, iar grupul rămânea cu anunțul vechi. Două comenzi opuse nepreluate se anulează tot reciproc, dar grupul nu mai primește nimic numai când știe sigur starea zilei. Altfel comanda nouă intră în coadă. Semnătura, drepturile, jurnalul și refuzurile rămân; nu atinge tabele sau date.
 
-**Acceptat:** grupul poate primi un anunț de reactivare pentru o anulare pe care botul tocmai a sărit-o. Un mesaj repetat e mai bun decât unul lipsă.
+**Când tace:** nicio comandă a zilei nu e preluată și neîncheiată, iar în grup s-a anunțat sigur aceeași stare, după tot ce spunea altceva. Sau grupul n-a primit nimic de la trimiterea sondajului, iar ziua s-a întors la starea de atunci. Se numără și comenzile organizatorilor din Telegram (anulare, reactivare, mutare, adăugare, sondaj, reminder), sondajul și reminderul cerute din admin, și anunțurile eșuate, care pot fi totuși în grup.
 
-**Legătura cu botul:** funcția citește începutul rezultatului „depășită: …”, scris de `queuedNotice` din `bot/src/lib/day-actions.ts`. Dacă textul se schimbă acolo, se schimbă și aici.
+**Nu se văd** mesajele care nu lasă rând în `bot_actions`: reminderul automat și mesajul liber din admin. Pentru ele ar trebui schimbat botul.
 
-**Ordinea:** oricând, înainte sau după merge. Site-ul și botul nu se schimbă. Cere coloana `claimed_at` din `bot_siguranta`, aplicată pe 25 decembrie 2026.
+**Acceptat:** grupul poate primi un anunț repetat, de exemplu o reactivare pentru o anulare pe care botul tocmai a sărit-o. Un mesaj repetat e mai bun decât unul lipsă.
+
+**Legătura cu botul:** funcția citește rezultatele scrise de el. „anunțat” (`queuedNotice` din `bot/src/lib/day-actions.ts`) și „ok” (`execute` din `bot/src/jobs/day-ops.ts`) înseamnă că grupul a aflat; un rezultat care începe cu „depășită” înseamnă că botul n-a trimis nimic. Dacă textele se schimbă acolo, se schimbă și aici. Un rezultat necunoscut duce la un anunț în plus, nu la tăcere.
+
+**Ordinea:** oricând, înainte sau după merge. Site-ul și botul nu se schimbă. Cere coloanele `claimed_at` din `bot_siguranta`, aplicată pe 25 decembrie 2026, și `poll_recorded_at` din `sala_09_analiza_sondaje`, aplicată.
 
 **Înainte de aplicare:** `select md5(prosrc) from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` trebuie să întoarcă `0a1edf474832846a62d68be689c92d46`, corpul din instantaneu. Altceva înseamnă că funcția live s-a schimbat: nu aplica, compară întâi.
 
 **Aplicare:** MCP `apply_migration` cu numele `sala_comanda_preluata` și conținutul fișierului.
 
-**Verificare după aplicare:** interogarea de mai sus întoarce `bf4a5be096da7febfbc49ba1478e7f6b`, iar `select proacl from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` arată `anon`, `authenticated` și `service_role`, ca înainte.
+**Verificare după aplicare:** interogarea de mai sus întoarce `66078657691b09fabe01564c93ee116c`, iar `select proacl from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` arată `anon`, `authenticated` și `service_role`, ca înainte.
 
 **Întoarcere:** blocul `create or replace function runlift.admin_sala_seteaza_antrenament` din `supabase-migration-sala-ziua-din-telegram.sql`, rulat singur. `md5` revine la valoarea de dinainte. Nu se pierd date.
 

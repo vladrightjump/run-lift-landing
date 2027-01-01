@@ -5,16 +5,23 @@
 -- cu `claimed_at` completat, deci era șters și el: comanda nouă nu se mai scria,
 -- iar grupul rămânea cu anunțul vechi. Acum se șterge numai un rând nepreluat.
 --
--- Perechea anulată reciproc tace numai când grupul știe sigur starea zilei. Dacă
--- ultima comandă rămasă pentru zi e preluată și neîncheiată, eșuată sau sărită
--- ca „depășită", comanda nouă intră totuși în coadă. Acceptat: grupul poate
--- primi un anunț de reactivare pentru o anulare pe care botul tocmai a sărit-o.
+-- Perechea anulată reciproc tace numai când grupul știe sigur starea zilei:
+-- nicio comandă a zilei nu e preluată și neîncheiată, iar ultimul lucru ajuns în
+-- grup spune aceeași stare ca noua comandă, ori grupul n-a primit nimic și ziua
+-- s-a întors la starea de la trimiterea sondajului. Altfel comanda nouă intră în
+-- coadă. Contează și comenzile organizatorilor din Telegram, care intră în
+-- `bot_actions` gata încheiate. Acceptat: un anunț repetat, de exemplu o
+-- reactivare pentru o anulare pe care botul tocmai a sărit-o.
+--
+-- Nu se văd mesajele care nu lasă rând în coadă (reminderul automat, mesajul
+-- liber din admin): pentru ele ar trebui schimbat botul.
 --
 -- Doar `create or replace`, cu aceeași semnătură: drepturile rămân. Restul
 -- corpului e cel din `supabase-migration-sala-ziua-din-telegram.sql`. Cere
 -- coloana `claimed_at` din `supabase-migration-bot-siguranta.sql`. Se poate rula
--- de mai multe ori. Botul nu se schimbă, dar funcția citește începutul
--- rezultatului său, „depășită".
+-- de mai multe ori. Botul nu se schimbă, dar funcția citește rezultatele lui:
+-- „anunțat", „ok" și începutul „depășită". Mai cere `poll_recorded_at` din
+-- `supabase-migration-sala-analiza-sondaje.sql`.
 --
 -- Se aplică prin MCP `apply_migration` ca `sala_comanda_preluata`.
 --
@@ -36,13 +43,15 @@ declare
   v_motiv text := nullif(btrim(coalesce(p_motiv, ''), v_alb), '');
   v_stare text;
   v_sondaj bigint;
+  v_sondaj_la timestamptz;
+  v_tace boolean := false;
   v_schimbat boolean;
 begin
   if not admin_check_token(p_token) then raise exception 'invalid_token'; end if;
   if p_data is null or p_anulat is null then raise exception 'data_invalida'; end if;
   if char_length(v_motiv) > 200 then raise exception 'motiv_prea_lung'; end if;
 
-  select t.status, t.poll_message_id into v_stare, v_sondaj
+  select t.status, t.poll_message_id, t.poll_recorded_at into v_stare, v_sondaj, v_sondaj_la
     from public.training_sessions t where t.session_date = p_data;
 
   if p_anulat then
@@ -73,26 +82,62 @@ begin
        and claimed_at is null
        and action = case when p_anulat then 'reactivate_session' else 'cancel_session' end
        and payload ->> 'data' = p_data::text;
-    -- Tăcem numai dacă grupul știe sigur starea zilei. Comanda nouă intră în
-    -- coadă și după ștergere, când ultima rămasă pentru zi e preluată și
-    -- neîncheiată, eșuată sau sărită ca „depășită" (`queuedNotice` din bot o
-    -- încheie `done`, fără să fi anunțat). Un mesaj repetat e mai bun decât unul
-    -- lipsă: grupul poate primi o reactivare pentru o anulare pe care botul
-    -- tocmai a sărit-o.
-    if not found or exists (
-      select 1
-        from (
-          select b.status, b.claimed_at, b.result
-            from public.bot_actions b
-           where b.action in ('cancel_session', 'reactivate_session')
-             and b.payload ->> 'data' = p_data::text
-           order by b.created_at desc
-           limit 1
-        ) u
-       where (u.status = 'pending' and u.claimed_at is not null)
-          or u.status = 'failed'
-          or u.result like 'depășită%'
-    ) then
+    -- Perechea tace numai dacă grupul știe sigur starea zilei. Un anunț repetat
+    -- e mai bun decât unul lipsă.
+    if found then
+      with zi as (
+        -- Comenzile zilei de când sondajul e în grup: ce e mai vechi n-a auzit
+        -- nimeni. Sondajul și reminderul cerute din admin n-au dată și sunt
+        -- despre ziua de după cea în care le-a luat botul.
+        select b.action, b.status, b.claimed_at, b.created_at,
+               coalesce(b.result, '') as rezultat,
+               greatest(b.created_at, b.processed_at) as gata_la
+          from public.bot_actions b
+         where (
+                 b.payload ->> 'data' = p_data::text
+                 and b.action in ('cancel_session', 'reactivate_session', 'move_session',
+                                  'add_session', 'send_poll', 'send_reminder')
+                 or b.payload is null
+                 and b.action in ('send_poll', 'send_reminder')
+                 and (coalesce(b.processed_at, b.claimed_at) at time zone 'Europe/Chisinau')::date + 1 = p_data
+               )
+           and (v_sondaj_la is null or greatest(b.created_at, b.processed_at) >= v_sondaj_la)
+      ),
+      ajunse as (
+        -- Ce a putut ajunge în grup: tot ce s-a încheiat, și cu eșec, în afară
+        -- de ce botul a sărit (`queuedNotice`).
+        select * from zi
+         where status = 'failed' or (status = 'done' and rezultat not like 'depășită%')
+      )
+      select
+        not exists (select 1 from zi where status = 'pending' and claimed_at is not null)
+        and (
+          -- Un anunț sigur al stării noi („anunțat" din coadă, „ok" din
+          -- Telegram), început după tot ce spunea altceva.
+          exists (
+            select 1 from ajunse x
+             where x.action = case when p_anulat then 'cancel_session' else 'reactivate_session' end
+               and x.status = 'done' and x.rezultat in ('anunțat', 'ok')
+               and not exists (
+                 select 1 from ajunse y
+                  where (y.action = 'cancel_session') <> p_anulat
+                    and y.gata_la >= coalesce(x.claimed_at, x.created_at)
+               )
+          )
+          -- Sau grupul n-a primit nimic, iar prima comandă rămasă a plecat din
+          -- starea de acum, cea de la trimiterea sondajului.
+          or not exists (select 1 from ajunse)
+          and coalesce((
+            select z.action <> case when p_anulat then 'cancel_session' else 'reactivate_session' end
+              from zi z
+             where z.action in ('cancel_session', 'reactivate_session')
+             order by z.created_at
+             limit 1
+          ), true)
+        )
+        into v_tace;
+    end if;
+    if not v_tace then
       insert into public.bot_actions (action, payload)
       values (
         case when p_anulat then 'cancel_session' else 'reactivate_session' end,
