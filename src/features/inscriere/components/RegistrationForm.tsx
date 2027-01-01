@@ -57,9 +57,10 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
   const { EVENT_SUMMARY_LINE, SUCCESS_SEE_YOU } = useEditionStrings();
   const {
     waitlistMode, waitlistLeft, slots, isSoldOut, isWaitlistFull, showForm, closedReason,
-    phase, errors, confirmName, submittedAsWaitlist, formRef, clearErrorFor, resetForm,
+    phase, errors, confirmName, submittedAsWaitlist, clearErrorFor, resetForm,
   } = reg;
 
+  const formRef = useRef<HTMLFormElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (autoFocus && showForm) firstFieldRef.current?.focus({ preventScroll: true });
@@ -96,7 +97,7 @@ export const RegistrationForm = ({ reg, stats, redirect = false, footerSlot, aut
       </CutieLocuri>
 
       {showForm && (
-        <FormularInscriere reg={reg} className={styles.formular}>
+        <FormularInscriere reg={reg} formRef={formRef} className={styles.formular}>
           <CampInscriere reg={reg} nume="nume" campRef={firstFieldRef} />
           <CampInscriere reg={reg} nume="prenume" />
           <CampInscriere reg={reg} nume="telefon" inputMode="tel" />
