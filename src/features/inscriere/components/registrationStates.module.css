@@ -11,6 +11,9 @@
 
 .trimite { margin-top: var(--space-4); }
 
+/* Deasupra câmpurilor: de ce s-au golit cele completate din cont. */
+.deconectat { margin: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.5; color: var(--color-danger); text-wrap: pretty; }
+
 /* Ce ia locul formularului: închis, în curs, reușit, eșuat. */
 .panou {
   display: grid; gap: var(--space-16); justify-items: center; text-align: center;

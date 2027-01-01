@@ -27,14 +27,23 @@ const EXECUTE_TIMEOUT_MS = 25_000;
 const LOAD_TIMEOUT_MS = 10_000;
 
 /**
+ * `refuzat`: scriptul n-a fost lăsat să se încarce (de obicei un blocant). `fara-raspuns`: nimic
+ * la timp (de obicei rețeaua). `provocare`: widgetul a rulat și n-a dat token.
+ */
+export type CauzaTurnstile = 'refuzat' | 'fara-raspuns' | 'provocare';
+
+/**
  * Verificarea anti-bot nu s-a putut face în client (script blocat de un adblocker,
  * Cloudflare indisponibil, challenge eșuat). Distinctă de erorile de rețea ale
  * submit-ului, ca UI-ul să poată da un mesaj util („dezabilitează blocantul").
  */
 export class TurnstileError extends Error {
-  constructor(motiv: string) {
+  readonly cauza: CauzaTurnstile;
+
+  constructor(motiv: string, cauza: CauzaTurnstile) {
     super(`turnstile: ${motiv}`);
     this.name = 'TurnstileError';
+    this.cauza = cauza;
   }
 }
 
@@ -73,18 +82,18 @@ const loadApi = (): Promise<TurnstileApi> => {
     // răspunde lasă formularul în „se trimite" la nesfârșit.
     const timer = window.setTimeout(() => {
       script.remove();
-      reject(new TurnstileError('api.js nu a răspuns la timp'));
+      reject(new TurnstileError('api.js nu a răspuns la timp', 'fara-raspuns'));
     }, LOAD_TIMEOUT_MS);
     const done = () => window.clearTimeout(timer);
     script.onload = () => {
       done();
       if (window.turnstile) resolve(window.turnstile);
-      else reject(new TurnstileError('api.js încărcat, dar window.turnstile lipsește'));
+      else reject(new TurnstileError('api.js încărcat, dar window.turnstile lipsește', 'refuzat'));
     };
     script.onerror = () => {
       done();
       script.remove();
-      reject(new TurnstileError('api.js nu s-a putut încărca'));
+      reject(new TurnstileError('api.js nu s-a putut încărca', 'refuzat'));
     };
     document.head.appendChild(script);
   }).catch((err) => {
@@ -136,7 +145,7 @@ export const getTurnstileToken = async (): Promise<string> => {
   const el = ensureContainer();
 
   // Un submit în curs e abandonat: contează doar token-ul cel mai recent.
-  settle((p) => p.reject(new TurnstileError('înlocuit de un submit nou')));
+  settle((p) => p.reject(new TurnstileError('înlocuit de un submit nou', 'provocare')));
 
   if (widgetId === null) {
     widgetId = api.render(el, {
@@ -147,11 +156,11 @@ export const getTurnstileToken = async (): Promise<string> => {
       retry: 'never',
       callback: (token: string) => settle((p) => p.resolve(token)),
       'error-callback': () => {
-        settle((p) => p.reject(new TurnstileError('challenge eșuat')));
+        settle((p) => p.reject(new TurnstileError('challenge eșuat', 'provocare')));
         return true; // gestionăm noi eroarea; nu lăsăm widgetul să o afișeze
       },
-      'timeout-callback': () => settle((p) => p.reject(new TurnstileError('challenge expirat'))),
-      'expired-callback': () => settle((p) => p.reject(new TurnstileError('token expirat'))),
+      'timeout-callback': () => settle((p) => p.reject(new TurnstileError('challenge expirat', 'provocare'))),
+      'expired-callback': () => settle((p) => p.reject(new TurnstileError('token expirat', 'provocare'))),
     });
   } else {
     api.reset(widgetId);
@@ -159,7 +168,7 @@ export const getTurnstileToken = async (): Promise<string> => {
 
   return new Promise<string>((resolve, reject) => {
     const timer = window.setTimeout(
-      () => settle((p) => p.reject(new TurnstileError('fără răspuns'))),
+      () => settle((p) => p.reject(new TurnstileError('fără răspuns', 'fara-raspuns'))),
       EXECUTE_TIMEOUT_MS
     );
     const done = () => window.clearTimeout(timer);

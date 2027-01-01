@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import type { Suprafata, useRegistration } from '../hooks/useRegistration';
 import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
+import { TEXT_DECONECTAT } from '../hooks/useCiorna';
 import { BirthDateField } from './BirthDateField';
 import { Field } from '../../../shared/ui/Field';
 import styles from './registrationStates.module.css';
@@ -13,9 +14,13 @@ import styles from './registrationStates.module.css';
 
 type Reg = ReturnType<typeof useRegistration>;
 
-/** `reg` văzut dintr-o suprafață: erorile apar doar dacă ea a trimis. */
-export const peSuprafata = (reg: Reg, din: Suprafata) =>
-  ({ ...reg, din, errors: reg.trimisDin && reg.trimisDin !== din ? {} : reg.errors });
+/** `reg` văzut dintr-o suprafață: erorile apar și panoul se aduce în vedere doar dacă ea a trimis. */
+export const peSuprafata = (reg: Reg, din: Suprafata) => ({
+  ...reg,
+  din,
+  errors: reg.trimisDin && reg.trimisDin !== din ? {} : reg.errors,
+  vedere: { inVedere: reg.deAdus?.din === din, onAdus: reg.adus },
+});
 
 type PropsFormular = {
   reg: ReturnType<typeof peSuprafata>;
@@ -25,7 +30,7 @@ type PropsFormular = {
 };
 
 export const FormularInscriere = ({ reg, className, dataCss, children }: PropsFormular) => {
-  const { handleSubmit, hpProps, din } = reg;
+  const { handleSubmit, hpProps, din, deconectat } = reg;
   return (
     <form
       noValidate
@@ -35,6 +40,7 @@ export const FormularInscriere = ({ reg, className, dataCss, children }: PropsFo
       {/* Capcană anti-bot: invizibilă pentru oameni, tentantă pentru scripturile
           care completează orice câmp. Verificată pe server. */}
       <input type="text" {...hpProps} />
+      {deconectat && <p className={styles.deconectat}>{TEXT_DECONECTAT}</p>}
       {children}
     </form>
   );
@@ -123,7 +129,7 @@ export const useRevenireLaFormular = (reg: Reg) => {
     campEmail.current?.scrollIntoView?.({ block: 'center' });
   }, [reg.phase]);
   const reiaFormularul = () => {
-    spreEmail.current = !!reg.refuzEmail;
+    spreEmail.current = reg.refuz?.fel === 'email';
     reg.setErrors({});
     reg.setPhase('form');
   };

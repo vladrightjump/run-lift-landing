@@ -13,8 +13,16 @@ import { Field } from '../../../shared/ui/Field';
 
 const pad2 = (n: string) => n.padStart(2, '0');
 
+/**
+ * O dată întreagă cu anul în față, cum o completează browserul (`1994-05-15`). De mână nu se
+ * ajunge la forma asta: masca pune punct după două cifre.
+ */
+const CU_ANUL_IN_FATA = /^\s*(\d{4})([-/.])(\d{1,2})\2(\d{1,2})\s*$/;
+
 /** „12081990" → „12.08.1990" (punctele apar singure, în timp ce scrii). */
 export const formatMask = (raw: string): string => {
+  const iso = CU_ANUL_IN_FATA.exec(raw);
+  if (iso) return `${pad2(iso[4])}.${pad2(iso[3])}.${iso[1]}`;
   const d = raw.replace(/\D/g, '').slice(0, 8);
   const parts = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter((p) => p.length > 0);
   return parts.join('.');
