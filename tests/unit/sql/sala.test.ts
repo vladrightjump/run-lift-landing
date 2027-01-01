@@ -578,6 +578,23 @@ describe('anunțul anulării din admin (sala_06, R13)', () => {
     ]);
   });
 
+  it.each([
+    { intai: true, pornire: 'scheduled', preluata: 'cancel_session', opusa: 'reactivate_session' },
+    { intai: false, pornire: 'cancelled', preluata: 'reactivate_session', opusa: 'cancel_session' },
+  ])('o comandă $preluata preluată de bot rămâne, iar $opusa intră în coadă', async ({ intai, pornire, preluata, opusa }) => {
+    await cuSondaj('2026-10-08', pornire);
+    await cheama('admin_sala_seteaza_antrenament', ADMIN_TOKEN, '2026-10-08', intai);
+    await caRol(db, 'service_role', () => db.query('select public.bot_claim_actions(1)'));
+    await cheama('admin_sala_seteaza_antrenament', ADMIN_TOKEN, '2026-10-08', !intai);
+    const r = await db.query(
+      `select action, status, claimed_at is not null as preluata from public.bot_actions order by created_at`
+    );
+    expect(r.rows).toEqual([
+      { action: preluata, status: 'pending', preluata: true },
+      { action: opusa, status: 'pending', preluata: false },
+    ]);
+  });
+
   it('motivul trimis pe nume (p_motiv), ca din adminul nou, ajunge în anunț', async () => {
     await cuSondaj('2026-10-08');
     await caRol(db, 'anon', () =>

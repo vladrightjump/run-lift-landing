@@ -5,7 +5,7 @@ Catalog al migrărilor care ating Run + Lift și botul de Telegram, care împart
 > **gym-app (parkgym.fit) nu mai e folosit.** Site-ul e oprit din 25 decembrie 2026. Baza de date
 > rămâne: o folosesc site-ul Run + Lift și botul. Mențiunile gym-app de mai jos sunt istorie.
 
-Ultima actualizare: 28 decembrie 2026.
+Ultima actualizare: 1 ianuarie 2027.
 
 ---
 
@@ -35,6 +35,22 @@ Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET)
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## O comandă preluată de bot nu se mai șterge — 1 ianuarie 2027 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-sala-comanda-preluata](supabase/sql/supabase-migration-sala-comanda-preluata.sql) recreează `admin_sala_seteaza_antrenament` cu o singură condiție în plus: anularea sau reactivarea șterge comanda opusă numai dacă botul n-a preluat-o (`claimed_at is null`). Până acum ștergea și un rând preluat, nu mai punea comanda nouă, iar grupul rămânea cu anunțul vechi. Semnătura, drepturile, jurnalul și refuzurile rămân; nu atinge tabele sau date.
+
+**Ordinea:** oricând, înainte sau după merge. Site-ul și botul nu se schimbă. Cere coloana `claimed_at` din `bot_siguranta`, aplicată pe 25 decembrie 2026.
+
+**Înainte de aplicare:** `select md5(prosrc) from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` trebuie să întoarcă `0a1edf474832846a62d68be689c92d46`, corpul din instantaneu. Altceva înseamnă că funcția live s-a schimbat: nu aplica, compară întâi.
+
+**Aplicare:** MCP `apply_migration` cu numele `sala_comanda_preluata` și conținutul fișierului.
+
+**Verificare după aplicare:** interogarea de mai sus întoarce `e2af565e553aa7647650c8bda291e895`, iar `select proacl from pg_proc where oid = 'runlift.admin_sala_seteaza_antrenament(uuid,date,boolean,text)'::regprocedure;` arată `anon`, `authenticated` și `service_role`, ca înainte.
+
+**Întoarcere:** blocul `create or replace function runlift.admin_sala_seteaza_antrenament` din `supabase-migration-sala-ziua-din-telegram.sql`, rulat singur. `md5` revine la valoarea de dinainte. Nu se pierd date.
+
+**La rularea din nou a altei migrări:** după `sala-ziua-din-telegram`, rulează din nou și migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 ## Accesul la membri și plăți, numai pentru conturile numite — aplicată pe 25 decembrie 2026
 
