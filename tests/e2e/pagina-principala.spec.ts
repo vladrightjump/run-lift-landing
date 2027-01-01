@@ -110,3 +110,36 @@ test('după „Anunță-mă" cardul următorului eveniment nu păstrează locul 
   const trimis = await spatiu();
   expect(trimis.jos).toBe(trimis.sus);
 });
+
+test('cardul următorului eveniment ține propoziția despre politică în chenar la orice mărime a textului', async ({ page, network }) => {
+  installAdminResponses(network, {});
+  await page.clock.setFixedTime(new Date('2030-01-01T10:00:00+02:00'));
+  await page.goto('/?preview=group');
+  const card = page.locator('#urmatorul-eveniment');
+  await expect(card.getByRole('link', { name: 'politica de confidențialitate' })).toBeVisible();
+
+  // Cât iese propoziția din interiorul chenarului, pe latura unde iese cel mai mult (0 = încape).
+  const iesire = () => card.evaluate((el) => {
+    const c = el.getBoundingClientRect();
+    const p = el.querySelector('form > p:last-child')!.getBoundingClientRect();
+    return Math.max(0, Math.round(c.left + 1 - p.left), Math.round(p.right - c.right + 1), Math.round(c.top + 1 - p.top), Math.round(p.bottom - c.bottom + 1));
+  });
+  const afara: string[] = [];
+  await page.evaluate(() => document.fonts.ready);
+  const masoara = async (stare: string) => {
+    for (const litera of [16, 20, 24, 32]) {
+      await page.evaluate((px) => { document.documentElement.style.fontSize = `${px}px`; }, litera);
+      for (const width of [1101, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const px = await iesire();
+        if (px) afara.push(`${litera}px, ${width}, ${stare}: ${px}px`);
+      }
+    }
+  };
+
+  await masoara('fără eroare');
+  await card.getByRole('button', { name: 'Anunță-mă' }).click();
+  await expect(card.getByText('Verifică câmpurile marcate cu roșu.')).toBeVisible();
+  await masoara('cu eroare');
+  expect(afara).toEqual([]);
+});
