@@ -36,9 +36,10 @@ function webhookProblems(info: WebhookInfo, expectedUrl: string | null, now: num
 // Runs every 10 minutes. A lasting problem alerts once per local day; after
 // three clean checks in a row the next one alerts again, the same day too. An
 // alert that reached nobody is sent again by the next check that finds a
-// problem. A failed read changes nothing and is left to the weekly check. So does an old
-// error with updates still waiting: Telegram may not have retried yet. A late
-// tick can run the check twice, so each 10 minutes counts one clean check.
+// problem. A failed read changes nothing and is left to the weekly check. So does
+// an old error with updates still waiting: Telegram may not have retried yet. A
+// slow tick can run its check just before the next one's, so each 10 minutes of
+// the clock counts one clean check.
 export function createFrequentWebhookCheck(deps: {
   expectedUrl: string | null;
   read: () => Promise<{ ok: boolean; result?: WebhookInfo }>;

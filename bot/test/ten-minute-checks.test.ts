@@ -101,6 +101,8 @@ test("un tic lent de dinainte de minutul rotund nu le dublează", async () => {
   mock.timers.setTime(at("12:30:02"));
   release();
   await slow;
+  // Ticul lent aparține intervalului în care a pornit, deci nu-l ia pe cel de la 12:30.
+  assert.deepEqual(await ran(), [0, 0]);
   await startAt("12:30:03");
   assert.deepEqual(await ran(), [1, 1]);
 });
@@ -137,5 +139,17 @@ test("repornit la mijlocul intervalului, comutatorul general lasă verificările
 test("dacă ticul din minutul rotund lipsește, intervalul îl ia următorul", async () => {
   await startAt("13:31:00");
   await startAt("13:32:00");
+  assert.deepEqual(await ran(), [1, 1]);
+});
+
+test("cu comutatorul general oprit, un tic lent nu consumă intervalul următor", async () => {
+  CONFIG.enabled = false;
+  const release = holdNextTick();
+  const slow = startAt("13:39:00");
+  mock.timers.setTime(at("13:40:02"));
+  release();
+  await slow;
+  CONFIG.enabled = true;
+  await startAt("13:41:00");
   assert.deepEqual(await ran(), [1, 1]);
 });

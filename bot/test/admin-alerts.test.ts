@@ -5,7 +5,9 @@ import { createSilenceCheck } from "../src/lib/silence-alert.js";
 import { createFrequentWebhookCheck } from "../src/lib/webhook-health.js";
 
 // Verificările de 10 minute cu alertAdmins cel adevărat; doar rețeaua e simulată.
-type Outcome = "delivered" | "refused" | "answer lost" | "never sent";
+type Outcome =
+  | "delivered" | "refused" | "server error" | "answer lost" | "never sent"
+  | "connect timed out" | "open connection timed out" | "open connection unreachable";
 
 const realFetch = globalThis.fetch;
 const realError = console.error;
@@ -14,7 +16,21 @@ const realToken = process.env.TELEGRAM_BOT_TOKEN;
 let outcomes: Record<number, Outcome> = {};
 let tried: number[] = [];
 
-const transport = (code: string) => new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+// Forma erorilor din fetch pe Node 24: syscall spune în ce moment a căzut conexiunea.
+const failure = (code: string, syscall?: string) => Object.assign(new Error(code), { code, syscall });
+const transport = (cause: Error) => new TypeError("fetch failed", { cause });
+// Toate adresele încercate (IPv4 și IPv6) au expirat la conectare.
+const connectTimedOut = () => Object.assign(
+  new AggregateError([failure("ETIMEDOUT", "connect"), failure("ENETUNREACH", "connect")]),
+  { code: "ETIMEDOUT" },
+);
+const FAILURES: Partial<Record<Outcome, () => Error>> = {
+  "answer lost": () => failure("ECONNRESET", "read"),
+  "never sent": () => failure("ENOTFOUND", "getaddrinfo"),
+  "connect timed out": connectTimedOut,
+  "open connection timed out": () => failure("ETIMEDOUT", "read"),
+  "open connection unreachable": () => failure("EHOSTUNREACH", "read"),
+};
 
 beforeEach(() => {
   process.env.TELEGRAM_ADMIN_CHAT_IDS = "17,18";
@@ -25,11 +41,11 @@ beforeEach(() => {
     const { chat_id: id } = JSON.parse(String(init?.body)) as { chat_id: number };
     tried.push(id);
     const outcome = outcomes[id];
-    if (outcome === "answer lost") throw transport("ECONNRESET");
-    if (outcome === "never sent") throw transport("ENOTFOUND");
-    return outcome === "delivered"
-      ? Response.json({ ok: true, result: { message_id: 1 } })
-      : Response.json({ ok: false, error_code: 403 }, { status: 403 });
+    const failed = FAILURES[outcome];
+    if (failed) throw transport(failed());
+    if (outcome === "delivered") return Response.json({ ok: true, result: { message_id: 1 } });
+    const status = outcome === "server error" ? 500 : 403;
+    return Response.json({ ok: false, error_code: status }, { status });
   };
 });
 
@@ -83,6 +99,19 @@ for (const [name, create] of Object.entries(checks)) {
 
   test(`${name}: o alertă care n-a ieșit din bot pleacă din nou`, async () => {
     assert.deepEqual(await run(create(), both("never sent"), both("delivered"), both("delivered")), [2, 2, 0]);
+  });
+
+  test(`${name}: conectarea expirată pe toate adresele înseamnă că n-a ieșit din bot`, async () => {
+    assert.deepEqual(await run(create(), both("connect timed out"), both("delivered"), both("delivered")), [2, 2, 0]);
+  });
+
+  test(`${name}: o cădere pe o conexiune deschisă contează ca alertă dată`, async () => {
+    assert.deepEqual(await run(create(), both("open connection timed out"), both("delivered")), [2, 0]);
+    assert.deepEqual(await run(create(), both("open connection unreachable"), both("delivered")), [2, 0]);
+  });
+
+  test(`${name}: un 5xx de la Telegram contează ca alertă dată`, async () => {
+    assert.deepEqual(await run(create(), both("server error"), both("delivered")), [2, 0]);
   });
 
   test(`${name}: dacă a primit-o un organizator, nimeni nu o primește a doua oară`, async () => {
