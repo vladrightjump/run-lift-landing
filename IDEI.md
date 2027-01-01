@@ -24,8 +24,11 @@ Ultima actualizare: 1 ianuarie 2027.
       La 6 sept. 2026 funcția era deja construită — idempotentă pe (ediție, avans), cu fereastră de
       declanșare `[scadență, scadență + 2h]`, alimentată dintr-un `reminder_schedule` editabil din
       admin — și îi lipsea doar ceasul.
-- [ ] **Nu mai afirma „programat”** pentru ce nu rulează. Starea afișată să se deducă din jurnalul
-      de livrare, nu din intenție.
+- [x] **Nu mai afirma „programat”** pentru ce nu rulează. Din 16 sept. 2026, un reminder a cărui
+      fereastră a trecut fără urmă în jurnalul de livrare apare, până la startul cursei, ca
+      „neplecat” (`src/features/admin/zones/evenimente/remindere.ts`, `MIGRATIONS.md`).
+      Rămâne așa: înainte de scadență un reminder apare ca „programat” doar după orar, fără să se
+      verifice că ceasul rulează.
 - [ ] **Întrebarea binară la 72 de ore: „vin” / „nu mai vin”.** Cel mai valoros conținut de pus pe
       ceas odată pornit. Renunțarea e azi un act pur altruist, fără niciun moment în care sistemul
       să întrebe. `decline_spot` și trigger-ul de auto-promovare sunt deja livrate — asta e doar un
