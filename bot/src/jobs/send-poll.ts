@@ -14,7 +14,7 @@ import {
   type PollWording,
 } from "../lib/poll-text.js";
 import { getBotConfig } from "../lib/config.js";
-import { hhmm } from "../lib/sessions.js";
+import { hhmm, type UnsavedPoll } from "../lib/sessions.js";
 import { pollPosted, pollReplaced, shownDay } from "../lib/poll-drawn.js";
 
 // A database write can fail after Telegram confirms delivery. Keep evidence
@@ -67,6 +67,23 @@ export const pollPending = (date: string): boolean => underWay.has(date) || unli
 export const sendUnderWay = (date: string): boolean => underWay.has(date);
 export async function sendSettled(date: string): Promise<void> {
   for (let send = underWay.get(date); send; send = underWay.get(date)) await send.catch(() => {});
+}
+
+export const pendingDays = (): string[] => [...underWay.keys(), ...unlisted.keys()];
+
+// Days whose row this process created: every send for them was its own, so what
+// it does not remember never happened.
+const createdHere = new Set<string>();
+export const noteCreated = (date: string): void => { createdHere.add(date); };
+
+// For a row read with no poll id; undefined when no poll has gone out.
+// `pendingBefore`: pending before the row was read, so an id saved since is not in it.
+export function unsavedPoll(date: string, sessionId: string, pendingBefore: boolean): UnsavedPoll | undefined {
+  if (underWay.has(date)) return "pending";
+  const note = unlisted.get(date);
+  if (note?.sessionId === sessionId) return note.confirmed ? "pending" : "unconfirmed";
+  if (pendingBefore) return "pending";
+  return createdHere.has(date) ? undefined : "forgotten";
 }
 
 // ── The id the database does not have yet ───────────────────────────────────
@@ -236,7 +253,10 @@ async function publishPoll(sessionDate: string, asked: number, opts: PollRequest
       botFailure("poll.create_session", "supabase", started, insErr, "failed", context);
       return { ok: false, detail: "insert" };
     }
-    else sessionId = inserted.id as string;
+    else {
+      sessionId = inserted.id as string;
+      noteCreated(sessionDate);
+    }
   }
 
   if (!sessionId) return { ok: false, detail: 'select' };

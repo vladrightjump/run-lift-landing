@@ -8,7 +8,8 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Checkbox } from '../../../shared/ui/Field';
 import { useCampNecontrolat } from '../hooks/useCampNecontrolat';
-import { TEXT_FARA_LEGATURA, type Refuz } from '../hooks/useRegistration';
+import type { Refuz } from '../hooks/useRegistration';
+import { TEXT_FARA_LEGATURA } from '../lib/antiBot';
 
 /**
  * Bucățile pe care le randează AMÂNDOUĂ suprafețele de înscriere: secțiunea 03

@@ -368,11 +368,9 @@ describe('scrierile în cele două liste țin un lacăt comun', () => {
   const inscriere = (tabel: Tabel) =>
     `insert into runlift.${tabel} (nume, telefon, email, acord) values ('Ana Popescu', '069000000', 'ana@x.ro', true)`;
 
-  // Partajat: înscrierile nu se așteaptă între ele, nici când au ce scoate din așteptare.
-  it('o înscriere îl ia partajat și rămâne așa', async () => {
-    await scrie('event_waitlist', 'ana@x.ro');
-
-    expect(await lacate(inscriere('registrations'))).toEqual(['ShareLock']);
+  // Exclusiv: înscrierile stau la rând, altfel două pentru ultimul loc se numără fără să se vadă.
+  it('o înscriere îl ia exclusiv', async () => {
+    expect(await lacate(inscriere('registrations'))).toEqual(['ExclusiveLock']);
   });
 
   it('o scriere în așteptare îl ia exclusiv', async () => {
@@ -391,14 +389,18 @@ describe('scrierile în cele două liste țin un lacăt comun', () => {
   });
 
   // Verificarea locului vine înaintea primei scrieri, deci funcția îl ia singură.
-  it('readucerea din așteptare îl ia înainte să caute locul', async () => {
-    const r = await db.query<{ def: string }>(
-      `select pg_get_functiondef('runlift.admin_undelete_waitlist(uuid, uuid, boolean)'::regprocedure) as def`
-    );
+  it.each([
+    ['adăugarea din admin', 'admin_add_registration(uuid, text, text, text, boolean)', 'count(*)'],
+    ['readucerea unei înscrieri', 'admin_undelete_registration(uuid, uuid, boolean)', 'count(*)'],
+    ['readucerea din așteptare', 'admin_undelete_waitlist(uuid, uuid, boolean)', 'from registrations'],
+  ])('%s îl ia înainte să caute locul', async (_, functie, cautarea) => {
+    const r = await db.query<{ def: string }>(`select pg_get_functiondef($1::regprocedure) as def`, [
+      `runlift.${functie}`,
+    ]);
     const lacat = r.rows[0].def.indexOf('pg_advisory_xact_lock');
 
     expect(lacat).toBeGreaterThan(-1);
-    expect(lacat).toBeLessThan(r.rows[0].def.indexOf('from registrations'));
+    expect(lacat).toBeLessThan(r.rows[0].def.indexOf(cautarea));
   });
 
   it('lacătul se ia pe instrucțiune, deci înaintea oricărui rând', async () => {

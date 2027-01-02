@@ -19,7 +19,7 @@ const fillValid = (r: Hook) => {
 const submitOnce = async (r: Hook): Promise<LaunchOutcome> => {
   let outcome: LaunchOutcome | undefined;
   await act(async () => {
-    outcome = await r.current.submit();
+    outcome = await r.current.submit(document.body);
   });
   return outcome as LaunchOutcome;
 };
