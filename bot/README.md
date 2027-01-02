@@ -115,7 +115,9 @@ anunță grupul dacă sondajul zilei e în grup și ziua e încă în starea ace
 coadă numai pentru un sondaj cu id salvat, așa că, atât cât un sondaj e pe drum, e în grup fără id
 sau a rămas neconfirmat, botul se uită la zi la fiecare tic și anunță singur anularea, apoi și
 reactivarea dacă a anunțat anularea, câte o dată (`jobs/day-ops.ts`); `/anuleaza` și `/reactiveaza`
-trec prin aceeași cale. Pentru un sondaj neconfirmat, reactivarea spune ziua, ora și locul, fără să
+trec prin aceeași cale. `/muta` trimite și el anunțul într-un asemenea caz, numai din comanda
+confirmată: baza nu păstrează nimic din care ticul să-l reia, așa că, dacă nu pleacă, organizatorul
+citește asta. Pentru un sondaj neconfirmat, reactivarea spune ziua, ora și locul, fără să
 trimită la un mesaj. Un anunț care nu pleacă nu se repetă: rămâne eșuat în jurnal și organizatorii
 află. Un motiv scris în admin nu ajunge în anunțul dat așa.
 Dacă salvarea id-ului nu răspunde cu un rând, botul recitește ziua; o comandă deja pusă în coadă

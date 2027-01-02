@@ -115,7 +115,7 @@ globalThis.fetch = async (input, init) => {
         if (saveDown) return Response.json({ message: "down" }, { status: 503 });
         if (!url.includes(`id=eq.${row.id}`)) return Response.json([]); // id-ul altui antrenament
       }
-      if ("status" in body && beforeStatusWrite) {
+      if (("status" in body || "starts_at" in body) && beforeStatusWrite) {
         const before = beforeStatusWrite;
         beforeStatusWrite = null;
         await before();
@@ -123,7 +123,7 @@ globalThis.fetch = async (input, init) => {
       const filter = new URL(url).searchParams.get("or");
       if (filter && row.poll_message_id && row.poll_message_id >= body.poll_message_id) return Response.json([]);
       Object.assign(row, body);
-      if (readDownAfterWrite && "status" in body) readDown = true;
+      if (readDownAfterWrite && ("status" in body || "starts_at" in body)) readDown = true;
       if (loseSaveAnswer && "poll_message_id" in body) {
         loseSaveAnswer = false;
         return Response.json({ message: "lost" }, { status: 500 });
@@ -670,4 +670,106 @@ test("la fel, dar citirea de după scriere cade: organizatorul citește că anun
   const vlad = await cancelWhileSaving(() => { readDownAfterWrite = true; });
   assert.deepEqual(notices, []);
   assert.match(vlad.heard.at(-1)!, /anunțul \(cod /);
+});
+
+// ── /muta cât sondajul n-are id salvat ──────────────────────────────────────
+
+const moves = () => said(/Mutat:/);
+const NEVER_SENT = /n-a plecat încă/;
+// „/muta mâine 07:45”, până la previzualizare.
+async function askMove() {
+  const vlad = await organizerChat();
+  await vlad.ask("/muta mâine 07:45");
+  return vlad;
+}
+
+test("/muta cu id nesalvat: previzualizarea spune adevărul, iar grupul aude mutarea o dată", async () => {
+  await unsavedInGroup();
+  const vlad = await askMove();
+  assert.doesNotMatch(vlad.heard.at(-1)!, NEVER_SENT);
+  assert.match(vlad.heard.at(-1)!, /anunțul pleacă dacă sondajul a ajuns/);
+  await vlad.confirm();
+  assert.equal(moves().length, 1);
+  assert.match(moves()[0], /06:30 → 07:45[\s\S]*/);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+  saveDown = false;
+  await botTick();
+  await botTick();
+  assert.equal(moves().length, 1);
+  assert.match(shown.get(message)!, /07:45/);
+});
+
+test("/muta cât sondajul e pe drum: anunțul pleacă după ce ajunge", async () => {
+  const poll = await onItsWay();
+  const vlad = await askMove();
+  assert.doesNotMatch(vlad.heard.at(-1)!, NEVER_SENT);
+  const confirming = vlad.confirm();
+  await pause(20);
+  assert.equal(moves().length, 0, "nu se știe încă dacă sondajul ajunge");
+  await poll.arrive();
+  await confirming;
+  assert.equal(moves().length, 1);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+test("/muta, iar id-ul se salvează între citire și scriere: grupul aude o dată", async () => {
+  const poll = await onItsWay();
+  const vlad = await askMove();
+  beforeStatusWrite = () => poll.arrive();
+  await vlad.confirm();
+  await botTick();
+  assert.equal(moves().length, 1);
+  assert.match(shown.get(message)!, /07:45/);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+test("/muta cu anunțul care nu pleacă: organizatorul citește că n-a plecat", async () => {
+  await unsavedInGroup();
+  const vlad = await askMove();
+  noticeDown = true;
+  await vlad.confirm();
+  assert.match(vlad.heard.at(-1)!, /anunțul \(cod /);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /anunțat/);
+  assert.deepEqual(journal.map((j) => [j.action, j.status]), [["move_session", "failed"]]);
+});
+
+test("/muta, iar citirea de după scriere cade: organizatorul citește că anunțul n-a plecat", async () => {
+  await unsavedInGroup();
+  const vlad = await askMove();
+  readDownAfterWrite = true;
+  await vlad.confirm();
+  assert.deepEqual(notices, []);
+  assert.match(vlad.heard.at(-1)!, /anunțul \(cod /);
+});
+
+test("/muta peste un sondaj pe drum pe care Telegram îl refuză: nimic în grup, și nu spune că a anunțat", async () => {
+  sendReply = 400;
+  const poll = await onItsWay();
+  const vlad = await askMove();
+  const confirming = vlad.confirm();
+  await pause(20);
+  await poll.arrive();
+  await confirming;
+  assert.deepEqual(notices, []);
+  assert.match(vlad.heard.at(-1)!, /Gata/);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /anunțat/);
+});
+
+test("/muta cu sondaj neconfirmat: anunțul nu trimite la un mesaj care poate lipsi", async () => {
+  sendReply = 502;
+  await sendPoll();
+  const vlad = await askMove();
+  await vlad.confirm();
+  assert.equal(moves().length, 1);
+  assert.match(moves()[0], /07:45/);
+  assert.doesNotMatch(moves()[0], /sondaj/i);
+});
+
+test("cardul și reminderul nu spun că sondajul n-a plecat când e în grup fără id salvat", async () => {
+  await unsavedInGroup();
+  const vlad = await organizerChat();
+  await vlad.ask("/antrenament mâine");
+  assert.match(vlad.heard.at(-1)!, /Sondajul poate fi în grup sau pe drum: încă nu e salvat/);
+  await vlad.ask("/reaminteste mâine");
+  assert.match(vlad.heard.at(-1)!, /nu e încă salvat, deci botul nu trimite reminderul/);
 });

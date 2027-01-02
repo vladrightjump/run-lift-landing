@@ -12,6 +12,7 @@ import { DEFAULT_CONFIG, getBotConfig } from "../lib/config.js";
 import { localWeekdayAndTime, todayInTz } from "../lib/tz.js";
 import { pollKeyboard, renderPoll, wordingFromCopy } from "../lib/poll-text.js";
 import {
+  moveEffects,
   noticeEffects,
   queuedNotice,
   type AuditAction,
@@ -167,6 +168,20 @@ async function tellUnlisted(date: string, reason: string | null, ports: Ports, w
   return { cancelled, failures: await runEffects(effects, ports) };
 }
 
+// A move of such a day. The database keeps nothing the tick could tell it from,
+// so it is said here or not at all.
+async function tellUnlistedMove(date: string, moved: string[], ports: Ports): Promise<{ failures: StepFailure[] } | null> {
+  await sendSettled(date);
+  const { snapshot, people } = await ports.state(date);
+  const t = sessionOn(snapshot, date);
+  const note = unlistedPoll(date);
+  const noted = !!note && note.sessionId === t?.row?.id;
+  // The id may have been saved since the read that decided.
+  if (!t?.pollSent && !noted) return null;
+  const pointable = !!t?.pollSent || !!note?.confirmed;
+  return { failures: await runEffects(moveEffects(date, moved, people, pointable), ports) };
+}
+
 // What /admin changed on such a day. A failed read is tried at the next tick; a
 // notice that fails is not sent again, and the organizers hear it.
 export async function tellUnlistedDays(ports: Ports = realPorts()): Promise<void> {
@@ -198,7 +213,9 @@ export async function execute(
 ): Promise<{ ok: boolean; failures: string[]; announced?: boolean }> {
   const { action, date } = d.audit;
   // With no saved poll `decide` has no notice to give; the bot may know better.
-  const unsaved = (action === "cancel_session" || action === "reactivate_session") && !d.effects.some((e) => e.kind === "send");
+  const silent = !d.effects.some((e) => e.kind === "send");
+  const unsaved = silent && (action === "cancel_session" || action === "reactivate_session");
+  const unsavedMove = silent && action === "move_session" ? d.moved : undefined;
   if (unsaved) held.add(date);
   const pending = pollPending(date);
   const kind = action === "cancel_session" ? "cancel" : "reactivate";
@@ -209,13 +226,19 @@ export async function execute(
   try {
     failures = await runEffects(announces ? withoutRepeat(kind, date, d.effects) : d.effects, ports, origin.asked);
     if (announces && !failures.length) forgetUnlisted(date);
-    if (unsaved && !failures.length) {
+    if ((unsaved || unsavedMove) && !failures.length) {
       const started = performance.now();
-      // The day is written: a read that fails here leaves the notice to the tick,
-      // which has only the days still noted. Without a note the organizer hears it.
-      const told = await tellUnlisted(date, d.audit.detail.motiv ?? null, ports, true).catch((err) => {
+      const telling = unsavedMove
+        ? tellUnlistedMove(date, unsavedMove, ports)
+        : tellUnlisted(date, d.audit.detail.motiv ?? null, ports, true);
+      // The day is written: a read that fails here leaves a cancel or a
+      // reactivation to the tick, which has only the days still noted. For a
+      // move, or without a note, the organizer hears it.
+      const told = await telling.catch((err) => {
         const ref = failureRef("day_ops.tell_unlisted", "supabase", started, err, { sessionDate: date });
-        return unlistedPoll(date) || !pending ? null : { failures: [{ step: STEP_NAMES.send, ref, detail: null }] };
+        const noted = !!unlistedPoll(date);
+        const lost = unsavedMove ? noted || pending : !noted && pending;
+        return lost ? { failures: [{ step: STEP_NAMES.send, ref, detail: null }] } : null;
       });
       failures = told?.failures ?? [];
       announced = !!told && !failures.some((f) => f.step === STEP_NAMES.send);

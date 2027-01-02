@@ -80,7 +80,9 @@ function renderCard(target: Target | null, people: People): { text: string; kb: 
       : `🏃 Antrenamentul următor: ${when(target)}`;
   const poll = target.pollSent
     ? `Sondajul a plecat: ✅ ${people.yes.length} vin · ❌ ${people.no.length} nu · ❔ ${people.silent.length} n-au răspuns`
-    : "Sondajul n-a plecat încă.";
+    : target.pollPending
+      ? "Sondajul poate fi în grup sau pe drum: încă nu e salvat."
+      : "Sondajul n-a plecat încă.";
   const kb: Keyboard =
     target.status === "cancelled"
       ? [[btn("Cine vine", `c:cine:${d}`), btn("Reactivează", `c:react:${d}`)], [btn("Extra", "c:extra")]]
