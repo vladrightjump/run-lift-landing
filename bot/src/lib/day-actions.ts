@@ -3,7 +3,7 @@
 // preview for the organizer plus the effects the executor applies, in order.
 
 import { esc, dayLabel, mentionList, type Person } from "./poll-text.js";
-import { sessionOn, targetSession, type Snapshot, type Target } from "./sessions.js";
+import { sessionOn, targetSession, type Snapshot, type Target, type UnsavedPoll } from "./sessions.js";
 
 export type DayAction =
   | { kind: "cancel"; date: string | null; reason: string | null }
@@ -53,7 +53,9 @@ interface Audit {
 export type Decision =
   | { ok: false; message: string; suggest: "reactivate" | "move" | null; date: string | null }
   // `preview` is asked before Confirm; `done` is told after the action ran.
-  | { ok: true; date: string; preview: string; done: string; effects: Effect[]; audit: Audit };
+  // `moved`: a move's changes, for the notice of a poll `decide` can't see.
+  // `untold`: added to `done` when the group turns out to have been told nothing.
+  | { ok: true; date: string; preview: string; done: string; untold?: string; effects: Effect[]; audit: Audit; moved?: string[] };
 
 const refuse = (
   message: string,
@@ -76,9 +78,31 @@ function pingLine(people: People, tail: string): string {
   return people.yes.length ? `\n\n${mentionList(people.yes)} — ${tail}` : "";
 }
 
-function groupNote(t: Target, people: People, what: string, pending = false): string {
-  if (!t.pollSent && pending) return "În grup: anunțul pleacă dacă sondajul a ajuns acolo.";
-  if (!t.pollSent) return "În grup nu pleacă nimic: sondajul n-a plecat încă.";
+const UNSAVED_NOTE: Record<UnsavedPoll, string> = {
+  pending: "În grup: anunțul pleacă dacă sondajul a ajuns acolo.",
+  unconfirmed: "În grup: anunțul pleacă, dar botul nu știe dacă sondajul a ajuns acolo. Verifică grupul.",
+  forgotten: "În grup botul nu anunță nimic: nu știe dacă sondajul e acolo. Verifică grupul și, dacă e, scrie-le tu.",
+};
+
+// What `done` says about the group. Of a poll with no saved id only the executor
+// knows what was told.
+const doneNote = (t: Target): string => (t.pollSent ? " Grupul a fost anunțat." : "");
+const untoldNote = (t: Target): string =>
+  t.unsavedPoll === "forgotten" ? " Botul n-a anunțat nimic în grup: verifică acolo." : "";
+
+// Said instead of `done` when the day was changed again while the action waited
+// for its poll: the group was not told of this action.
+export function overtakenText(action: AuditAction, date: string): string {
+  const day = `antrenamentul de ${dayLabel(date)}`;
+  if (action === "move_session") {
+    return `Noile date sunt salvate, dar între timp ${day} a fost anulat, deci mutarea n-a fost anunțată în grup.`;
+  }
+  if (action === "cancel_session") return `Între timp ${day} a fost reactivat, deci botul n-a anunțat anularea.`;
+  return `Între timp ${day} a fost anulat din nou, deci botul n-a anunțat reactivarea.`;
+}
+
+function groupNote(t: Target, people: People, what: string): string {
+  if (!t.pollSent) return t.unsavedPoll ? UNSAVED_NOTE[t.unsavedPoll] : "În grup nu pleacă nimic: sondajul n-a plecat încă.";
   const n = people.yes.length;
   return n
     ? `În grup: ${what}, iar anunțul îi pomenește pe cei ${n} care au spus „Vin”.`
@@ -136,6 +160,16 @@ export function noticeEffects(
   ];
 }
 
+// What the group sees after a move, for a poll that is in the group.
+// `pointable` as above: false, and the notice points at no poll.
+export function moveEffects(date: string, moved: string[], people: People, pointable = true): Effect[] {
+  const tail = pointable ? "dacă nu mai puteți, apăsați ❌ pe sondaj." : "antrenamentul s-a mutat.";
+  return [
+    { kind: "redrawPoll", date },
+    { kind: "send", html: `🔁 <b>Mutat: antrenamentul de ${dayLabel(date)}</b>\n${moved.join("\n")}` + pingLine(people, tail) },
+  ];
+}
+
 // A cancel or reactivation done in /admin: the row is already written, so only
 // the group side is left, and only if the training is still in that state (an
 // admin cancel undone within the same minute announces nothing; KTD4).
@@ -167,12 +201,13 @@ function cancel(t: Target, reason: string | null, people: People): Decision {
     preview: [
       `Anulezi antrenamentul de ${when(t)}?`,
       reason ? `Motiv: ${reason}` : null,
-      groupNote(t, people, "sondajul devine „ANULAT”", t.pollPending),
+      groupNote(t, people, "sondajul devine „ANULAT”"),
     ]
       .filter(Boolean)
       .join("\n"),
     effects,
-    done: `Antrenamentul de ${when(t)} e anulat.${t.pollSent ? " Grupul a fost anunțat." : ""}`,
+    done: `Antrenamentul de ${when(t)} e anulat.${doneNote(t)}`,
+    untold: untoldNote(t),
     audit: { action: "cancel_session", date: t.date, detail: reason ? { motiv: reason } : {} },
   };
 }
@@ -189,9 +224,10 @@ function reactivate(t: Target, people: People): Decision {
   return {
     ok: true,
     date: t.date,
-    preview: [`Reactivezi antrenamentul de ${when(t)}?`, groupNote(t, people, "sondajul își recapătă butoanele", t.pollPending)].join("\n"),
+    preview: [`Reactivezi antrenamentul de ${when(t)}?`, groupNote(t, people, "sondajul își recapătă butoanele")].join("\n"),
     effects,
-    done: `Antrenamentul de ${when(t)} e din nou programat.${t.pollSent ? " Grupul a fost anunțat." : ""}`,
+    done: `Antrenamentul de ${when(t)} e din nou programat.${doneNote(t)}`,
+    untold: untoldNote(t),
     audit: { action: "reactivate_session", date: t.date, detail: {} },
   };
 }
@@ -219,19 +255,9 @@ function move(
   const changes = [
     fields.starts_at ? `🕕 ${t.time} → ${fields.starts_at}` : null,
     fields.location ? `📍 ${esc(t.location)} → ${esc(fields.location)}` : null,
-  ].filter(Boolean);
+  ].filter((c) => c !== null);
   const effects: Effect[] = [writeFor(t, fields, "scheduled")];
-  if (t.pollSent) {
-    effects.push(
-      { kind: "redrawPoll", date: t.date },
-      {
-        kind: "send",
-        html:
-          `🔁 <b>Mutat: antrenamentul de ${dayLabel(t.date)}</b>\n${changes.join("\n")}` +
-          pingLine(people, "dacă nu mai puteți, apăsați ❌ pe sondaj."),
-      },
-    );
-  }
+  if (t.pollSent) effects.push(...moveEffects(t.date, changes, people));
   return {
     ok: true,
     date: t.date,
@@ -242,7 +268,9 @@ function move(
       groupNote(t, people, "sondajul arată noile date"),
     ].join("\n"),
     effects,
-    done: `Antrenamentul de ${dayLabel(t.date)} e mutat.${t.pollSent ? " Grupul a fost anunțat." : ""}`,
+    moved: changes,
+    done: `Antrenamentul de ${dayLabel(t.date)} e mutat.${doneNote(t)}`,
+    untold: untoldNote(t),
     audit: {
       action: "move_session",
       date: t.date,
@@ -304,7 +332,15 @@ function remind(t: Target, people: People): Decision {
   if (t.status === "cancelled") {
     return refuse(`Antrenamentul de ${when(t)} e anulat.`, "reactivate", t.date);
   }
-  if (!t.pollSent) return refuse(`Sondajul pentru ${when(t)} n-a plecat încă.`);
+  if (!t.pollSent) {
+    return refuse(
+      !t.unsavedPoll
+        ? `Sondajul pentru ${when(t)} n-a plecat încă.`
+        : t.unsavedPoll === "pending"
+          ? `Sondajul pentru ${when(t)} nu e încă salvat, deci botul nu trimite reminderul.`
+          : `Botul nu știe dacă sondajul pentru ${when(t)} a ajuns în grup, deci nu trimite reminderul. Verifică acolo.`,
+    );
+  }
   if (people.silent.length === 0) return refuse("Toți au răspuns deja la sondaj.");
   const names = people.silent.map(esc).join(", ");
   return {

@@ -12,7 +12,9 @@ import { DEFAULT_CONFIG, getBotConfig } from "../lib/config.js";
 import { localWeekdayAndTime, todayInTz } from "../lib/tz.js";
 import { pollKeyboard, renderPoll, wordingFromCopy } from "../lib/poll-text.js";
 import {
+  moveEffects,
   noticeEffects,
+  overtakenText,
   queuedNotice,
   type AuditAction,
   type Decision,
@@ -21,7 +23,8 @@ import {
 } from "../lib/day-actions.js";
 import { hhmm, sessionOn, targetSession, type SessionRow, type Snapshot } from "../lib/sessions.js";
 import {
-  forgetUnlisted, pollPending, savePending, sendPoll, sendSettled, sendUnderWay, UNCONFIRMED, unlistedDays, unlistedPoll,
+  forgetUnlisted, noteCreated, pendingDays, pollPending, savePending, sendPoll, sendSettled, sendUnderWay, UNCONFIRMED,
+  unlistedDays, unlistedPoll, unsavedPoll,
 } from "./send-poll.js";
 import { alertAdmins } from "../lib/notify.js";
 import { botFailure, failureRef } from "../lib/log.js";
@@ -119,8 +122,9 @@ const forJournal = (fs: StepFailure[]) =>
 // Days a confirmed action is on: the tick leaves them to it, with its reason.
 const held = new Set<string>();
 
-// What the group was told, or null when there was nothing to say.
-type Told = { cancelled: boolean; failures: StepFailure[] } | null;
+// What the group was told, or null when there was nothing to say. `overtaken`:
+// the day was changed again under a confirmed action, which then said nothing.
+type Told = { cancelled: boolean; failures: StepFailure[]; overtaken?: true } | null;
 
 // The group reads no second "Anulat" without a "Reactivat" between them.
 const withoutRepeat = (kind: "cancel" | "reactivate", date: string, effects: Effect[]): Effect[] =>
@@ -129,16 +133,25 @@ const withoutRepeat = (kind: "cancel" | "reactivate", date: string, effects: Eff
 // Tells the group what became of such a day, once for each change: after the
 // send under way, and only for what the group has not read. Both doors use it:
 // a confirmed action of an organizer, and the tick for a change made in /admin.
-// `wrote`: a confirmed action has just changed the day.
-async function tellUnlisted(date: string, reason: string | null, ports: Ports, wrote = false): Promise<Told> {
+// `confirmed`: the change a confirmed action has just written.
+async function tellUnlisted(date: string, reason: string | null, ports: Ports, confirmed?: "cancel" | "reactivate"): Promise<Told> {
   await sendSettled(date);
   const noted = unlistedPoll(date);
-  const saved = noted?.savedCancelled;
-  if (!noted && !wrote) return null;
-  const { snapshot, people } = await ports.state(date);
-  const poll = unlistedPoll(date);
+  if (!noted && !confirmed) return null;
+  const read = async () => ({ saved: unlistedPoll(date)?.savedCancelled, ...(await ports.state(date)) });
+  let seen = await read();
+  // The id saved while a confirmed action reads the day: it reads once more, so
+  // it tells this itself, with its reason, and does not leave it to the tick.
+  const meanwhile = unlistedPoll(date);
+  if (confirmed && meanwhile && meanwhile.savedCancelled !== seen.saved) seen = await read();
+  const { saved, snapshot, people } = seen;
+  // The save may drop the note while the day is read: a confirmed action keeps
+  // the one it saw, as a move does.
+  const poll = unlistedPoll(date) ?? (confirmed ? noted : undefined);
   const t = sessionOn(snapshot, date);
   const cancelled = t?.status === "cancelled";
+  // The queue or the next tick speaks for a day changed again meanwhile.
+  if (confirmed && t && cancelled !== (confirmed === "cancel")) return { cancelled, failures: [], overtaken: true };
   // No note of the day, yet its poll is saved: the id landed between the read
   // that decided and the write, so this action is still to be announced.
   if (!noted) {
@@ -146,7 +159,8 @@ async function tellUnlisted(date: string, reason: string | null, ports: Ports, w
     const effects = noticeEffects(cancelled ? "cancel" : "reactivate", t, people, reason);
     return { cancelled, failures: await runEffects(effects, ports) };
   }
-  // The id saved during the read: the next tick reads a day that is not older.
+  // For the tick. The id saved during the read: the next one reads a day that is
+  // not older.
   if (!poll || poll.savedCancelled !== saved) return null;
   // Gone, or another row; or a day changed again after the id was saved, which
   // queued its own notice.
@@ -155,8 +169,9 @@ async function tellUnlisted(date: string, reason: string | null, ports: Ports, w
     return null;
   }
   // Saved, as the admin's SQL sees it. With the write's answer lost, the retry
-  // still has to settle what changed before it.
-  if (saved === undefined && t.pollSent) {
+  // still has to settle what changed before it. A confirmed action says its own
+  // change now: the answer may still drop the note.
+  if (!confirmed && saved === undefined && t.pollSent) {
     if (!savePending(poll.sessionId)) forgetUnlisted(date);
     return null;
   }
@@ -165,6 +180,39 @@ async function tellUnlisted(date: string, reason: string | null, ports: Ports, w
   if (saved !== undefined) forgetUnlisted(date);
   const effects = noticeEffects(cancelled ? "cancel" : "reactivate", { ...t, pollSent: true }, people, reason, poll.confirmed);
   return { cancelled, failures: await runEffects(effects, ports) };
+}
+
+// A move of such a day. The database keeps nothing the tick could tell it from,
+// so it is said here or not at all.
+async function tellUnlistedMove(date: string, moved: string[], ports: Ports): Promise<Told> {
+  await sendSettled(date);
+  // A tick may save the id, and drop the note, while the day is read.
+  const before = unlistedPoll(date);
+  const { snapshot, people } = await ports.state(date);
+  const t = sessionOn(snapshot, date);
+  if (!t) return null;
+  // Cancelled while the move waited: the poll takes the new time, the group reads no "Mutat".
+  if (t.status === "cancelled") {
+    const redraw = await runEffects([{ kind: "redrawPoll", date }], ports);
+    return { cancelled: true, failures: redraw, overtaken: true };
+  }
+  const live = unlistedPoll(date);
+  const note = live ?? before;
+  const noted = !!note && note.sessionId === t.row?.id;
+  // The id may have been saved since the read that decided.
+  if (!t.pollSent && !noted) return null;
+  const pointable = t.pollSent || !!note?.confirmed;
+  // The group last read "Anulat": it hears the day is on again before it hears of the move.
+  if (live && live.sessionId === t.row?.id && live.toldCancelled && !(live.savedCancelled === undefined && t.pollSent)) {
+    live.toldCancelled = false; // before sending: never twice
+    if (live.savedCancelled !== undefined) forgetUnlisted(date);
+    const back = noticeEffects("reactivate", { ...t, pollSent: true }, people, null, pointable);
+    const failures = await runEffects(back, ports);
+    // Without that notice the move waits. A redraw that failed is not in the way:
+    // the move redraws again and says how it went.
+    if (failures.some((f) => f.step === STEP_NAMES.send)) return { cancelled: false, failures };
+  }
+  return { cancelled: false, failures: await runEffects(moveEffects(date, moved, people, pointable), ports) };
 }
 
 // What /admin changed on such a day. A failed read is tried at the next tick; a
@@ -195,40 +243,55 @@ export async function execute(
   d: Extract<Decision, { ok: true }>,
   ports: Ports,
   origin: Origin,
-): Promise<{ ok: boolean; failures: string[]; announced?: boolean }> {
+): Promise<{ ok: boolean; failures: string[]; announced?: boolean; overtaken?: string }> {
   const { action, date } = d.audit;
   // With no saved poll `decide` has no notice to give; the bot may know better.
-  const unsaved = (action === "cancel_session" || action === "reactivate_session") && !d.effects.some((e) => e.kind === "send");
-  if (unsaved) held.add(date);
+  const silent = !d.effects.some((e) => e.kind === "send");
+  const unsaved = silent && (action === "cancel_session" || action === "reactivate_session");
+  // A move `decide` can't see, or of a day whose group last read "Anulat": that
+  // day is said to be on again first, so the move's own notice waits.
+  const unsavedMove = action === "move_session" && (silent || unlistedPoll(date)?.toldCancelled) ? d.moved : undefined;
+  if (unsaved || unsavedMove) held.add(date);
   const pending = pollPending(date);
   const kind = action === "cancel_session" ? "cancel" : "reactivate";
   // With a saved poll `decide` gives the notice, and nothing is left to remember.
   const announces = !unsaved && (action === "cancel_session" || action === "reactivate_session");
   let failures: StepFailure[];
   let announced = false;
+  let overtaken: string | undefined;
   try {
-    failures = await runEffects(announces ? withoutRepeat(kind, date, d.effects) : d.effects, ports, origin.asked);
+    const effects = announces ? withoutRepeat(kind, date, d.effects)
+      : unsavedMove ? d.effects.filter((e) => e.kind === "write") : d.effects;
+    failures = await runEffects(effects, ports, origin.asked);
     if (announces && !failures.length) forgetUnlisted(date);
-    if (unsaved && !failures.length) {
+    if ((unsaved || unsavedMove) && !failures.length) {
       const started = performance.now();
-      // The day is written: a read that fails here leaves the notice to the tick,
-      // which has only the days still noted. Without a note the organizer hears it.
-      const told = await tellUnlisted(date, d.audit.detail.motiv ?? null, ports, true).catch((err) => {
+      const telling = unsavedMove
+        ? tellUnlistedMove(date, unsavedMove, ports)
+        : tellUnlisted(date, d.audit.detail.motiv ?? null, ports, kind);
+      // The day is written: a read that fails here leaves a cancel or a
+      // reactivation to the tick, which has only the days still noted. For a
+      // move, or without a note, the organizer hears it.
+      const told = await telling.catch((err): Told => {
         const ref = failureRef("day_ops.tell_unlisted", "supabase", started, err, { sessionDate: date });
-        return unlistedPoll(date) || !pending ? null : { failures: [{ step: STEP_NAMES.send, ref, detail: null }] };
+        const noted = !!unlistedPoll(date);
+        const lost = unsavedMove ? noted || pending : !noted && pending;
+        return lost ? { cancelled: false, failures: [{ step: STEP_NAMES.send, ref, detail: null }] } : null;
       });
       failures = told?.failures ?? [];
-      announced = !!told && !failures.some((f) => f.step === STEP_NAMES.send);
+      if (told?.overtaken) overtaken = overtakenText(action, date);
+      // With a saved poll `done` already says the group was told.
+      else announced = silent && !!told && !failures.some((f) => f.step === STEP_NAMES.send);
     }
   } finally {
-    if (unsaved) held.delete(date);
+    if (unsaved || unsavedMove) held.delete(date);
   }
   const auditStarted = performance.now();
   try {
     await ports.audit({
       action: d.audit.action,
       status: failures.length ? "failed" : "done",
-      result: failures.length ? forJournal(failures) : "ok",
+      result: failures.length ? forJournal(failures) : overtaken ? "depășită: starea s-a schimbat între timp" : "ok",
       payload: {
         sursa: origin.source,
         ...(origin.organizer ? { organizator: origin.organizer } : {}),
@@ -240,7 +303,12 @@ export async function execute(
     // The journal never decides whether the action happened (KTD3).
     botFailure("day_ops.audit", "supabase", auditStarted, err);
   }
-  return { ok: failures.length === 0, failures: failures.map(forOrganizer), ...(announced ? { announced } : {}) };
+  return {
+    ok: failures.length === 0,
+    failures: failures.map(forOrganizer),
+    ...(announced ? { announced } : {}),
+    ...(overtaken ? { overtaken } : {}),
+  };
 }
 
 // A `cancel_session` / `reactivate_session` row queued by /admin.
@@ -369,6 +437,7 @@ async function loadState(
   // poll refuses on its own (send-poll).
   const cfg = (await getBotConfig()) ?? DEFAULT_CONFIG;
   const today = todayInTz();
+  const pendingBefore = pendingDays();
   // A failed read throws: an empty snapshot would look like "no poll in the
   // group" and quietly skip a notice.
   const { data: rows, error } = await supabase
@@ -388,7 +457,9 @@ async function loadState(
   };
 
   const target = targetSession(snapshot, date);
-  if (target?.row && !target.row.poll_message_id && pollPending(target.date)) target.row.poll_pending = true;
+  if (target?.row && !target.row.poll_message_id) {
+    target.row.unsaved_poll = unsavedPoll(target.date, target.row.id, pendingBefore.includes(target.date));
+  }
   const people: People = { yes: [], no: [], silent: [] };
   if (!target) return { snapshot, people };
 
@@ -440,7 +511,10 @@ export function realPorts(): Ports {
         const ins = await supabase
           .from("training_sessions")
           .insert({ session_date: e.date, ...e.insert });
-        if (!ins.error) return null;
+        if (!ins.error) {
+          noteCreated(e.date);
+          return null;
+        }
         // 23505: someone created the row meanwhile — change it instead.
         if (ins.error.code !== "23505") return ins.error.message;
       }

@@ -80,7 +80,11 @@ function renderCard(target: Target | null, people: People): { text: string; kb: 
       : `🏃 Antrenamentul următor: ${when(target)}`;
   const poll = target.pollSent
     ? `Sondajul a plecat: ✅ ${people.yes.length} vin · ❌ ${people.no.length} nu · ❔ ${people.silent.length} n-au răspuns`
-    : "Sondajul n-a plecat încă.";
+    : !target.unsavedPoll
+      ? "Sondajul n-a plecat încă."
+      : target.unsavedPoll === "pending"
+        ? "Sondajul poate fi în grup sau pe drum: încă nu e salvat."
+        : "Botul nu știe dacă sondajul a ajuns în grup: verifică acolo.";
   const kb: Keyboard =
     target.status === "cancelled"
       ? [[btn("Cine vine", `c:cine:${d}`), btn("Reactivează", `c:react:${d}`)], [btn("Extra", "c:extra")]]
@@ -187,9 +191,11 @@ async function confirm(ctx: Ctx, token: string, answer: (t?: string) => Promise<
   running.add(token);
   const r = await execute(d, ctx.deps.ports, { source: "telegram", organizer: ctx.organizer, asked })
     .finally(() => running.delete(token));
-  const text = r.ok
-    ? `✅ Gata. ${d.done}${r.announced ? " Grupul a fost anunțat." : ""}`
-    : `⚠️ S-a făcut doar o parte.\n${r.failures.join("\n")}`;
+  const text = !r.ok
+    ? `⚠️ S-a făcut doar o parte.\n${[r.overtaken, ...r.failures].filter(Boolean).join("\n")}`
+    : r.overtaken
+      ? `⚠️ ${r.overtaken}`
+      : `✅ Gata. ${d.done}${r.announced ? " Grupul a fost anunțat." : (d.untold ?? "")}`;
   await show(ctx, text, [[btn("Cardul", `c:card:${d.date}`)]]);
 }
 
