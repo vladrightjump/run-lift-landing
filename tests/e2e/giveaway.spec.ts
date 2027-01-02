@@ -117,6 +117,30 @@ test('pe mobil participantul vede formularul direct, consultă detaliile și se 
   });
 });
 
+for (const width of [1280, 375]) {
+  test(`verificarea refuzată de server (${width}px): spune să mai încerci, iar ce era scris rămâne`, async ({ page, network }) => {
+    network.use(
+      rpcResponse('public_giveaway', publicGiveaway({ slug: 'bitonic-2026', ends_at: 'infinity' })),
+      submitFormResponse({ status: 403, body: { error: 'captcha_failed' } }),
+    );
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/giveaway');
+
+    await page.getByLabel('Nume și prenume').fill('Ana Popescu');
+    await page.getByLabel('Telefon').fill('069 123 456');
+    await page.getByLabel('Email').fill('ana@example.com');
+    await page.getByLabel('Instagram', { exact: true }).fill('@Ana.Run');
+    await page.getByRole('checkbox', { name: /accept regulamentul/i }).check();
+    await page.getByRole('button', { name: 'Intră în giveaway' }).click();
+
+    const mesaj = page.getByRole('alert');
+    await expect(mesaj).toHaveText('Verificarea anti-bot nu a trecut. Încearcă din nou.');
+    await expect(mesaj).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel('Nume și prenume')).toHaveValue('Ana Popescu');
+    await expect(page.getByLabel('Instagram', { exact: true })).toHaveValue('@Ana.Run');
+  });
+}
+
 test('pe desktop câmpurile sunt într-o singură coloană centrată', async ({ page, network }) => {
   network.use(rpcResponse('public_giveaway', publicGiveaway({ slug: 'bitonic-2026' })));
   await page.setViewportSize({ width: 1440, height: 900 });

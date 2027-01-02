@@ -4,8 +4,8 @@ import { submitLaunchNotification, isDuplicateError, isBotRejectedError } from '
 import { isTimeoutError, isAbortError } from '../../../shared/lib/errors';
 import type { SursaInscriere } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { useAntiBot, antiBotErrorMessage, ANTIBOT_MESSAGES } from '../lib/antiBot';
-import { isTurnstileError } from '../../../shared/lib/turnstile';
+import { useAntiBot, antiBotErrorMessage, botRejectedMessage } from '../lib/antiBot';
+import { ecranulLui, isTurnstileError } from '../../../shared/lib/turnstile';
 import {
   EMPTY_LAUNCH_DRAFT,
   LAUNCH_MESSAGES,
@@ -20,7 +20,7 @@ export type LaunchFormState = 'form' | 'loading' | 'success';
  * panou de succes) — hook-ul deține doar logica și starea, nu prezentarea.
  */
 export type LaunchOutcome =
-  | { kind: 'busy' } // submit deja în curs sau abort la unmount — fără feedback
+  | { kind: 'busy' } // submit deja în curs sau abandonat — fără feedback
   | { kind: 'invalid'; message: string }
   | { kind: 'offline'; message: string }
   | { kind: 'success'; duplicate: boolean; email: string }
@@ -55,13 +55,15 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) 
   };
 
   const reset = () => {
+    // O trimitere în curs rămâne la vedere: cine redeschide fereastra o găsește „se trimite”.
+    if (submittingRef.current) return;
     setDraft(EMPTY_LAUNCH_DRAFT);
     setErrors({});
     setState('form');
     antiBot.restart();
   };
 
-  const submit = async (): Promise<LaunchOutcome> => {
+  const submit = async (formular: Element): Promise<LaunchOutcome> => {
     if (submittingRef.current) return { kind: 'busy' };
 
     const errs = validateLaunchDraft(draft, scurt);
@@ -83,12 +85,15 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) 
     try {
       // Token-ul Turnstile se cere ACUM, nu la montare: e de unică folosință și
       // expiră în ~5 minute. Emailul de bun venit îl trimite funcția Edge.
-      const proofs = await antiBot.collect();
+      const proofs = await antiBot.collect(ecranulLui(formular));
       await submitLaunchNotificationMutation.mutateAsync([draft, proofs, controller.signal, sursa]);
       setState('success');
       return { kind: 'success', duplicate: false, email };
     } catch (err) {
-      if (isAbortError(err)) return { kind: 'busy' };
+      if (isAbortError(err)) {
+        setState('form');
+        return { kind: 'busy' };
+      }
       if (isDuplicateError(err)) {
         // Emailul e deja pe listă — pentru utilizator e tot un succes.
         setState('success');
@@ -102,7 +107,7 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) 
         return { kind: 'error', message: antiBotErrorMessage(err) };
       }
       if (isBotRejectedError(err)) {
-        return { kind: 'error', message: ANTIBOT_MESSAGES.captcha };
+        return { kind: 'error', message: botRejectedMessage(antiBot.hpProps.value) };
       }
       return {
         kind: 'error',

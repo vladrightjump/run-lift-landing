@@ -129,6 +129,24 @@ describe.each([
     citeste(INCA_O_DATA);
   });
 
+  it('cutia de atins pe ecran peste 25 s: așteaptă, apoi înscrie', async () => {
+    const cereri = formResponse();
+    const execute = vi.spyOn(turnstile, 'execute').mockImplementation(() => { widget.opts['before-interactive-callback']?.(); });
+    randeaza(Suprafata);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    trimite();
+    await vi.waitFor(() => expect(execute).toHaveBeenCalled());
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.queryByText(FARA_LEGATURA)).toBeNull();
+    expect(screen.queryByText('Ceva n-a mers')).toBeNull();
+    act(() => {
+      widget.opts['after-interactive-callback']?.();
+      widget.opts.callback('tok-atins');
+    });
+    await vi.waitFor(() => expect(cereri.bodies[0]?.token).toBe('tok-atins'));
+    execute.mockRestore();
+  });
+
   /** Serverul spune că e plin, iar a doua verificare, cea pentru listă, nu mai trece. */
   const plinApoi = (strica: () => void) => {
     const moduri: string[] = [];

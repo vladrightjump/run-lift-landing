@@ -11,16 +11,15 @@ import { resolve } from 'node:path';
  */
 
 const getTurnstileToken = vi.fn(async () => 'tok-proaspat');
-const isTurnstileError = vi.fn((err: unknown) => (err as Error)?.name === 'TurnstileError');
 
-vi.mock('../../../shared/lib/turnstile', () => ({
+vi.mock('../../../shared/lib/turnstile', async (original) => ({
+  ...(await original<typeof import('../../../shared/lib/turnstile')>()),
   getTurnstileToken: () => getTurnstileToken(),
-  isTurnstileError: (err: unknown) => isTurnstileError(err),
 }));
 
-const { useAntiBot, antiBotErrorMessage, ANTIBOT_MESSAGES, HONEYPOT_NAME } = await import(
-  './antiBot'
-);
+const { useAntiBot, antiBotErrorMessage, botRejectedMessage, ANTIBOT_MESSAGES, HONEYPOT_NAME } =
+  await import('./antiBot');
+const { TurnstileError } = await import('../../../shared/lib/turnstile');
 
 beforeEach(() => {
   getTurnstileToken.mockClear();
@@ -128,12 +127,22 @@ describe('câmpul-capcană (honeypot)', () => {
   });
 });
 
-describe('antiBotErrorMessage', () => {
-  it('distinge „scriptul nu s-a încărcat" de „verificarea nu a trecut"', () => {
-    // Mesaje diferite pentru cauze diferite: la adblocker omul are ce face,
-    // la challenge picat nu.
-    const blocat = Object.assign(new Error('api.js'), { name: 'TurnstileError' });
-    expect(antiBotErrorMessage(blocat)).toBe(ANTIBOT_MESSAGES.captchaBlocked);
-    expect(antiBotErrorMessage(new Error('altceva'))).toBe(ANTIBOT_MESSAGES.captcha);
+describe('mesajele pentru o verificare oprită', () => {
+  it('fiecare cauză are fraza ei', () => {
+    // La script refuzat omul are ce face; la provocare picată doar încearcă din nou.
+    expect(antiBotErrorMessage(new TurnstileError('x', 'refuzat'))).toBe(ANTIBOT_MESSAGES.captchaNeincarcat);
+    expect(antiBotErrorMessage(new TurnstileError('x', 'provocare'))).toBe(ANTIBOT_MESSAGES.captchaRetry);
+    expect(antiBotErrorMessage(new TurnstileError('x', 'fara-raspuns'))).toMatch(/Verifică conexiunea la internet/);
+  });
+
+  it('fraza care dădea vina doar pe blocant nu mai există', () => {
+    expect(Object.values(ANTIBOT_MESSAGES)).not.toContain(
+      'Verificarea anti-bot nu s-a putut încărca. Dezactivează blocantul de reclame și încearcă din nou.'
+    );
+  });
+
+  it('refuzul serverului cere reîncărcare doar când capcana e completată', () => {
+    expect(botRejectedMessage('')).toBe(ANTIBOT_MESSAGES.captchaRetry);
+    expect(botRejectedMessage('robot')).toBe(ANTIBOT_MESSAGES.captcha);
   });
 });

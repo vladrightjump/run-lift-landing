@@ -58,7 +58,7 @@ export const GiveawayForm = ({ sfarsit, onInchis, bifaRegulament, onRegulament }
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        void submit().then((rezultat) => {
+        void submit(e.currentTarget).then((rezultat) => {
           if (rezultat === 'closed') onInchis();
         });
       }}

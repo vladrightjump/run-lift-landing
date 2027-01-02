@@ -3,7 +3,7 @@ import { googleRequest, watchGoogleMember } from './googleMember';
 import { AuthClient } from '@supabase/auth-js';
 import { useEffect, useRef, useState } from 'react';
 import { SUPABASE } from './backend';
-import { getTurnstileToken } from './turnstile';
+import { getTurnstileToken, type Ecran } from './turnstile';
 
 type MemberEvent = { edition: number; status: 'registered' | 'waiting' | 'withdrawn'; current?: boolean };
 export type WorkoutResult = { done: boolean; effort: string; note: string };
@@ -76,8 +76,8 @@ export const memberAuth = () => client ??= new AuthClient({
   detectSessionInUrl: false,
 });
 
-export async function sendCode(email: string) {
-  const captchaToken = await getTurnstileToken();
+export async function sendCode(email: string, ecran?: Ecran) {
+  const captchaToken = await getTurnstileToken(ecran);
   const { error } = await memberAuth().signInWithOtp({
     email, options: { shouldCreateUser: true, captchaToken: captchaToken || undefined },
   });
