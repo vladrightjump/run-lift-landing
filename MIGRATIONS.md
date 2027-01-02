@@ -5,7 +5,7 @@ Catalog al migrărilor care ating Run + Lift și botul de Telegram, care împart
 > **gym-app (parkgym.fit) nu mai e folosit.** Site-ul e oprit din 25 decembrie 2026. Baza de date
 > rămâne: o folosesc site-ul Run + Lift și botul. Mențiunile gym-app de mai jos sunt istorie.
 
-Ultima actualizare: 1 ianuarie 2027.
+Ultima actualizare: 2 ianuarie 2027.
 
 ---
 
@@ -35,6 +35,28 @@ Rutarea către `runlift` se face prin headerele PostgREST `Accept-Profile` (GET)
 Exposed schemas (`public, graphql_public, runlift`).
 
 ---
+
+## Ultimul loc îl primește un singur om — 2 ianuarie 2027 (NEAPLICATĂ)
+
+[Migrarea supabase-migration-locul-pe-rand](supabase/sql/supabase-migration-locul-pe-rand.sql). Doi oameni care se înscriau în aceeași clipă pentru ultimul loc intrau amândoi: `registrations_guard` numără fără să vadă o înscriere încă necomisă, iar lacătul `runlift.liste` era partajat între înscrieri. Pe Postgres 17 local, din 40 de cereri deodată pentru ultimul loc au intrat până la 40.
+
+Acum lacătul se ia exclusiv la orice scriere în cele două liste, deci înscrierile stau la rând. `admin_add_registration` și `admin_undelete_registration` numărau înaintea primei scrieri, deci iau lacătul ele, înaintea numărătorii. Cine vine al doilea primește ce primește oricine la eveniment plin: `event_full`. „+ Adaugă” peste capacitate și „Promovează” trec peste plafon, ca până acum.
+
+Lista de așteptare nu avea defectul: de la `o_singura_lista` orice scriere în ea ia lacătul exclusiv. Înainte de aceea îl avea.
+
+Recreează `liste_pe_rand`, `admin_add_registration` și `admin_undelete_registration`. Nu schimbă și nu șterge niciun rând. Site-ul, funcțiile Edge și botul nu se schimbă, deci oricare ordine între merge și aplicare e sigură.
+
+**Ce costă:** o înscriere singură durează cât dura. Înscrierile simultane se așteaptă una pe alta: pe același Postgres local, cu 8 deodată media a urcat de la 0,6–1,0 ms la 2,8–3,4 ms, iar cu 30 deodată de la 3 ms la 15–20 ms.
+
+**Înainte:** cere `o_singura_lista`, aplicată. `md5(pg_get_functiondef(…))` e `1757f8ca033004191d93b177adf742c1` (`runlift.liste_pe_rand()`), iar pe instantaneu `8ed8393c9176502153eadb64badb87d2` (`runlift.admin_add_registration(uuid, text, text, text, boolean)`) și `82693d3dbd258b18309339c646666341` (`runlift.admin_undelete_registration(uuid, uuid, boolean)`). Dacă live diferă, nu aplica: compară întâi corpurile.
+
+**Aplicare:** MCP `apply_migration` cu numele `locul_pe_rand` și conținutul fișierului, fără `begin`/`commit`.
+
+**Verificare după aplicare:** `md5` devine `f4973659bab50c6b96bb8e5fc287d887` (`liste_pe_rand`), `a3a433d013ea9073f64773695fac4307` (`admin_add_registration`) și `3c7f9bdd13dee073da6acaa0ccd46441` (`admin_undelete_registration`). Drepturile rămân: `liste_pe_rand` numai `postgres`; cele două funcții de admin `postgres`, `anon`, `authenticated` și `service_role`, ca până acum (le păzește tokenul).
+
+**La rularea din nou a altei migrări:** `o-singura-lista` pune la loc lacătul partajat; după ea, rulează din nou migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+
+**Întoarcere:** blocul `create or replace function runlift.liste_pe_rand()` din `supabase-migration-o-singura-lista.sql`, rulat singur, apoi `create or replace` pentru cele două funcții de admin cu corpurile din `supabase/schema/runlift.sql` de dinaintea aplicării (adică fără `pg_advisory_xact_lock`). `md5` revine la valorile de dinainte. Nu se pierd date.
 
 ## Un om într-o singură listă: participanți sau așteptare — 1 ianuarie 2027 (NEAPLICATĂ)
 
