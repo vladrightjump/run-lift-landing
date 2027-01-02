@@ -138,6 +138,21 @@ const settle = (fn: (p: Pending) => void) => {
   if (p) fn(p);
 };
 
+/** Cea mai recentă cerere de token. `abort()` pe ea înseamnă că omul a renunțat la trimitere. */
+let ultima: AbortController | null = null;
+
+/**
+ * Un ecran care trimite cu verificare (fereastră sau formular) o cheamă când apare, iar funcția
+ * întoarsă când dispare: se renunță la verificarea cerută între timp. Cutia pleacă, iar trimiterea
+ * care o aștepta primește un `AbortError`, deci nu mai pleacă nimic.
+ */
+export const pazesteVerificarea = (): (() => void) => {
+  const dinainte = ultima;
+  return () => {
+    if (ultima !== dinainte) ultima?.abort();
+  };
+};
+
 /**
  * Un token proaspăt pentru submit-ul curent.
  *
@@ -149,7 +164,14 @@ const settle = (fn: (p: Pending) => void) => {
 export const getTurnstileToken = async (): Promise<string> => {
   if (!isTurnstileEnabled()) return '';
 
-  const api = await loadApi();
+  const cerere = new AbortController();
+  ultima = cerere;
+  /** Se respinge dacă omul renunță, și cât scriptul încă se încarcă. */
+  const renuntat = new Promise<never>((_, reject) => {
+    cerere.signal.addEventListener('abort', () => reject(new DOMException('verificare abandonată', 'AbortError')));
+  });
+
+  const api = await Promise.race([loadApi(), renuntat]);
   const el = ensureContainer();
 
   // Un submit în curs e abandonat: contează doar token-ul cel mai recent.
@@ -176,7 +198,7 @@ export const getTurnstileToken = async (): Promise<string> => {
     api.reset(widgetId);
   }
 
-  return new Promise<string>((resolve, reject) => {
+  const token = new Promise<string>((resolve, reject) => {
     let timer = 0;
     const done = () => window.clearTimeout(timer);
     const asteapta = () => {
@@ -186,7 +208,7 @@ export const getTurnstileToken = async (): Promise<string> => {
         EXECUTE_TIMEOUT_MS
       );
     };
-    pending = {
+    const aMea: Pending = {
       resolve: (t) => {
         done();
         resolve(t);
@@ -197,8 +219,16 @@ export const getTurnstileToken = async (): Promise<string> => {
       },
       cutie: (peEcran) => (peEcran ? done() : asteapta()),
     };
+    pending = aMea;
+    cerere.signal.addEventListener('abort', () => {
+      if (pending !== aMea) return;
+      pending = null;
+      done();
+      api.reset(widgetId as string); // cutia pleacă de pe ecran
+    });
     asteapta();
     api.execute(widgetId as string);
   });
+  return Promise.race([token, renuntat]);
 };
 

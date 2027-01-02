@@ -5,6 +5,7 @@ import { INSTAGRAM_URL, INSTAGRAM_HANDLE } from '../../../shared/lib/config';
 import { useEditionStrings, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useLaunchForm } from '../../inscriere';
+import { pazesteVerificarea } from '../../../shared/lib/turnstile';
 import { LinkPolitica } from '../../confidentialitate';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
@@ -70,6 +71,9 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
     setDuplicate(false);
     setOpen(true);
   };
+
+  // Închiderea, pe orice cale, renunță la verificarea cerută din fereastră.
+  useEffect(() => (open ? pazesteVerificarea() : undefined), [open]);
 
   // Închide modalul cu Esc.
   useEffect(() => {

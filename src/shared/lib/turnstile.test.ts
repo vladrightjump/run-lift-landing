@@ -200,6 +200,59 @@ describe('cutia pe care omul trebuie s-o atingă', () => {
   });
 });
 
+describe('renunțarea la verificare', () => {
+  const cuWidget = async () => {
+    const { api, state } = fakeApi();
+    (window as { turnstile?: unknown }).turnstile = api;
+    return { mod: await importCu('0x4AAA-test'), state };
+  };
+
+  it('cât cutia așteaptă: cererea se oprește, cutia pleacă, iar următoarea merge', async () => {
+    const { mod, state } = await cuWidget();
+    const pleaca = mod.pazesteVerificarea();
+    const abandonata = mod.getTurnstileToken().catch((e: Error) => e.name);
+    await vi.waitFor(() => expect(state.executes).toBe(1));
+    state.opts?.['before-interactive-callback']();
+
+    pleaca();
+    await expect(abandonata).resolves.toBe('AbortError');
+    expect(state.resets).toBe(1);
+
+    const noua = mod.getTurnstileToken();
+    await vi.waitFor(() => expect(state.executes).toBe(2));
+    state.opts?.callback('tok-nou');
+    await expect(noua).resolves.toBe('tok-nou');
+  });
+
+  it('nu atinge ce s-a cerut înainte de a apărea ecranul care pleacă', async () => {
+    const { mod, state } = await cuWidget();
+    const cererea = mod.getTurnstileToken();
+    await vi.waitFor(() => expect(state.executes).toBe(1));
+
+    mod.pazesteVerificarea()();
+    state.opts?.callback('tok-al-paginii');
+    await expect(cererea).resolves.toBe('tok-al-paginii');
+    expect(state.resets).toBe(0);
+  });
+
+  it('cât scriptul încă se încarcă: se oprește pe loc, iar cutia nu mai apare', async () => {
+    const mod = await importCu('0x4AAA-test');
+    const adauga = vi.spyOn(document.head, 'appendChild').mockImplementation(<T extends Node>(nod: T): T => nod);
+    const pleaca = mod.pazesteVerificarea();
+    const abandonata = mod.getTurnstileToken().catch((e: Error) => e.name);
+
+    pleaca();
+    await expect(abandonata).resolves.toBe('AbortError');
+
+    const { api, state } = fakeApi();
+    (window as { turnstile?: unknown }).turnstile = api;
+    (adauga.mock.calls[0][0] as HTMLScriptElement).onload?.(new Event('load'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(state.executes).toBe(0);
+    adauga.mockRestore();
+  });
+});
+
 describe('isTurnstileError', () => {
   it('nu confundă alte erori cu una de verificare', async () => {
     const mod = await importCu('0x4AAA-test');

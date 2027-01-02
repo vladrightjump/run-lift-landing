@@ -298,6 +298,12 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       showToast('error', esec.mesaj);
     };
 
+    /** Omul a închis fereastra sau a plecat: nimic de anunțat, formularul rămâne cum era. */
+    const abandoneaza = () => {
+      setPhase('form');
+      submittingRef.current = false;
+    };
+
     if (!isBackendConfigured()) {
       if (import.meta.env.DEV) {
         scheduleTimer(async () => {
@@ -323,6 +329,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     try {
       proofs = await antiBot.collect();
     } catch (err) {
+      if (isAbortError(err)) return abandoneaza();
       await enforceMin();
       logClientError('antibot:registration', err);
       finishError(esecVerificare(err));
@@ -357,7 +364,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
           finishSuccess(linked, true);
           return;
         } catch (wlErr) {
-          if (isAbortError(wlErr)) return;
+          if (isAbortError(wlErr)) return abandoneaza();
           if (isWaitlistFullError(wlErr)) {
             listaPlina('Locurile și lista de așteptare s-au ocupat.');
             return;

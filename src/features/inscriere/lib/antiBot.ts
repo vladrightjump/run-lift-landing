@@ -14,7 +14,7 @@ import styles from './AntiBot.module.css';
  * Toate trei sunt VERIFICATE PE SERVER. Aici doar le colectăm.
  */
 import { useEffect, useRef, useState } from 'react';
-import { getTurnstileToken, TurnstileError } from '../../../shared/lib/turnstile';
+import { getTurnstileToken, pazesteVerificarea, TurnstileError } from '../../../shared/lib/turnstile';
 import type { AntiBot } from '../data/api';
 
 /** Numele câmpului-capcană. Plauzibil pentru un bot, irelevant pentru formular. */
@@ -56,6 +56,9 @@ export const useAntiBot = () => {
   useEffect(() => {
     mountedAt.current = Date.now();
   }, []);
+
+  // Cine pleacă din pagină cât verificarea așteaptă a renunțat la trimitere.
+  useEffect(() => pazesteVerificarea(), []);
 
   const collect = async (): Promise<AntiBot> => {
     // `elapsed` se măsoară ÎNAINTE de await, nu după. Token-ul poate dura

@@ -20,7 +20,7 @@ export type LaunchFormState = 'form' | 'loading' | 'success';
  * panou de succes) — hook-ul deține doar logica și starea, nu prezentarea.
  */
 export type LaunchOutcome =
-  | { kind: 'busy' } // submit deja în curs sau abort la unmount — fără feedback
+  | { kind: 'busy' } // submit deja în curs sau abandonat — fără feedback
   | { kind: 'invalid'; message: string }
   | { kind: 'offline'; message: string }
   | { kind: 'success'; duplicate: boolean; email: string }
@@ -88,7 +88,10 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) 
       setState('success');
       return { kind: 'success', duplicate: false, email };
     } catch (err) {
-      if (isAbortError(err)) return { kind: 'busy' };
+      if (isAbortError(err)) {
+        setState('form');
+        return { kind: 'busy' };
+      }
       if (isDuplicateError(err)) {
         // Emailul e deja pe listă — pentru utilizator e tot un succes.
         setState('success');
