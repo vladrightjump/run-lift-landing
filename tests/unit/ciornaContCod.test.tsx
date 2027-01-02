@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
 import { useRegistration } from '../../src/features/inscriere/hooks/useRegistration';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
+import * as member from '../../src/shared/lib/member';
 import { EventConfigProvider } from '../../src/shared/lib/useEventConfig';
 import { rpcHandler } from '../support/handlers';
+import { incheiate } from '../support/incheiate';
 import { server } from '../support/vitest.setup';
 
 /** Datele contului urmează contul și în fluxul vechi, cu cod pe email (steagurile din teste). */
@@ -52,6 +54,7 @@ describe('datele din cont, cu cod pe email', () => {
 
   /** Citirile contului stau până sunt lăsate să răspundă, în ordinea cerută de test. */
   function citiriTinute() {
+    const cerute = vi.spyOn(member, 'memberRequest');
     const citiri: ((picata?: boolean) => void)[] = [];
     server.use(rpcHandler('member_portal', async ({ request }) => {
       const om = request.headers.get('Authorization')!.replace('Bearer ', '') as Om;
@@ -62,7 +65,7 @@ describe('datele din cont, cu cod pe email', () => {
     }));
     const raspunde = async (i: number, picata?: boolean) => {
       citiri[i](picata);
-      await act(() => new Promise((r) => setTimeout(r, 50)));
+      await incheiate(cerute.mock.results[i].value);
     };
     return { citiri, raspunde };
   }
