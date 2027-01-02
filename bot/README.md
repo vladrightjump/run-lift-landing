@@ -117,11 +117,16 @@ sau a rămas neconfirmat, botul se uită la zi la fiecare tic și anunță singu
 reactivarea dacă a anunțat anularea, câte o dată (`jobs/day-ops.ts`); `/anuleaza` și `/reactiveaza`
 trec prin aceeași cale. `/muta` trimite și el anunțul într-un asemenea caz, numai din comanda
 confirmată: baza nu păstrează nimic din care ticul să-l reia, așa că, dacă nu pleacă, organizatorul
-citește asta. Pentru un sondaj neconfirmat, reactivarea spune ziua, ora și locul, fără să
-trimită la un mesaj. Un anunț care nu pleacă nu se repetă: rămâne eșuat în jurnal și organizatorii
+citește asta; dacă grupul citise ultima dată „Anulat”, reactivarea pleacă înaintea mutării. După
+ce așteaptă sondajul, o comandă confirmată se uită iar la zi: schimbată între timp, nu anunță
+nimic și organizatorul citește de ce. Pentru un sondaj neconfirmat, reactivarea spune ziua, ora și
+locul, fără să trimită la un mesaj. Un anunț care nu pleacă nu se repetă: rămâne eșuat în jurnal și organizatorii
 află. Un motiv scris în admin nu ajunge în anunțul dat așa.
 Dacă salvarea id-ului nu răspunde cu un rând, botul recitește ziua; o comandă deja pusă în coadă
 rămâne a cozii. Grupul nu primește un al doilea „Anulat” fără un „Reactivat” între ele.
+Toate astea stau în memoria procesului. Pentru o zi al cărei rând nu l-a creat el de la pornire și
+care n-are sondaj salvat, botul nu spune „n-a plecat”, ci că nu știe (`unsavedPoll` în
+`jobs/send-poll.ts`).
 
 O anulare și o
 reactivare făcute înainte ca botul să le preia nu lasă nimic în coadă; dacă un vot dintre ele a

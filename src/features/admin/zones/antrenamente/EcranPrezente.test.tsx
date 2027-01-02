@@ -164,7 +164,7 @@ describe('Prezențe', () => {
     // iar botul tot anunță anularea, fără motivul din admin.
     expect(dialog.textContent).not.toMatch(/În grup nu pleacă nimic/);
     expect(dialog.textContent).toMatch(/Dacă nu e niciun sondaj în grup sau pe drum, acolo nu pleacă nimic/);
-    expect(dialog.textContent).toMatch(/botul încearcă să anunțe anularea, fără motiv: verifică grupul/);
+    expect(dialog.textContent).toMatch(/botul încearcă să anunțe anularea, fără motiv, dar după o repornire nu mai știe de el: verifică grupul/);
     expect(within(dialog).queryByLabelText(/Motiv/)).toBeNull();
   });
 

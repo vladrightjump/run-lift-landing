@@ -99,7 +99,8 @@ că a venit**). Apoi trece la „vin", cu aceleași corecturi ca ceilalți.
   opțional **Motiv** (de exemplu „ploaie"), care apare în anunț. Fără sondaj în grup, nu pleacă
   nimic. Dacă sondajul e tocmai pe drum sau botul nu l-a putut salva, anunțul tot pleacă (și cel al
   reactivării), dar fără motivul scris în admin. Adminul vede numai un sondaj salvat, așa că fără el
-  confirmarea spune ambele cazuri.
+  confirmarea spune ambele cazuri. Dacă botul a repornit înainte să salveze sondajul, nu mai știe de
+  el și nu anunță nimic: verifică grupul.
 - **Anulează o zi** anulează din timp o zi pentru care sondajul n-a plecat încă: botul nu va
   trimite sondaj pentru ea. Rândul nou ia ora și locul din setările botului. Dacă alegi o zi al cărei
   sondaj e deja în grup, trece prin aceeași confirmare ca mai sus.
@@ -295,7 +296,13 @@ celălalt organizator a schimbat ceva, primești previzualizarea nouă în loc d
 - **Mutare**: voturile rămân, sondajul arată noua oră și noul loc, iar anunțul îi pomenește pe cei
   care au spus „Vin" („dacă nu mai puteți, apăsați ❌"). Înainte de sondaj: nimic; sondajul pleacă
   la ora lui, cu datele noi. Dacă sondajul e tocmai pe drum sau botul nu l-a putut salva, anunțul
-  tot pleacă, iar sondajul primește datele noi după ce e salvat.
+  tot pleacă, iar sondajul primește datele noi după ce e salvat. La fel dacă Telegram n-a confirmat
+  că sondajul a ajuns: anunțul pleacă fără să trimită la el, iar tu verifici grupul. Dacă cineva
+  anulează antrenamentul cât mutarea așteaptă sondajul, mutarea nu se anunță și botul îți spune.
+- **Când botul nu știe**: pentru o zi care are deja rând în bază, dar niciun sondaj salvat, botul
+  poate să nu știe dacă sondajul a plecat (a repornit între timp, sau rândul zilei l-a făcut o probă
+  ori adminul). Cardul, **Reamintește** și previzualizările o spun și te trimit să verifici grupul;
+  pentru o asemenea zi botul nu anunță nimic.
 - **Extra**: sondajul pleacă imediat. Nu se poate pune un extra într-o zi care are deja antrenament;
   botul îți propune Mută sau Reactivează.
 

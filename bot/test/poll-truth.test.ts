@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { processCommands } from "../src/jobs/process-commands.js";
-import { saveUnsavedPolls, sendPoll } from "../src/jobs/send-poll.js";
+import { forgetUnlisted, saveUnsavedPolls, sendPoll } from "../src/jobs/send-poll.js";
 import { redrawStalePolls } from "../src/jobs/stale-polls.js";
 import { realPorts } from "../src/jobs/day-ops.js";
 import { handleControlCallback, handleOrganizerText, type ControlDeps } from "../src/control.js";
@@ -50,6 +50,7 @@ const shown = new Map<number, string>();
 let holdSend: Promise<void> | null = null;
 let holdEdit: { message: number; until: Promise<void> } | null = null;
 let sendReply: number | null = null; // codul cu care răspunde la trimitere, în loc de ok
+let noRow = false; // ziua n-are încă rând în bază
 
 const FIVE_MINUTES = 5 * 60_000;
 
@@ -106,10 +107,15 @@ globalThis.fetch = async (input, init) => {
   }
   const path = new URL(url).pathname.split("/").at(-1)!;
   if (path === "bot_config") {
-    const config = { updated_at: "2026-12-01T00:00:00Z", training_time: "06:30", location: "Parc" };
+    const config = { updated_at: "2026-12-01T00:00:00Z", training_time: "06:30", location: "Parc", poll_days: [0, 1, 2, 3, 4, 5, 6] };
     return Response.json(new Headers(init?.headers).get("accept")?.includes("object") ? config : [config]);
   }
   if (path === "training_sessions") {
+    if (init?.method === "POST") {
+      noRow = false;
+      return Response.json({ id: row.id }, { status: 201 });
+    }
+    if (noRow && (init?.method ?? "GET") === "GET") return Response.json([]);
     if (init?.method === "PATCH") {
       if ("poll_message_id" in body) {
         if (saveDown) return Response.json({ message: "down" }, { status: 503 });
@@ -182,6 +188,7 @@ beforeEach(() => {
   holdSend = null;
   holdEdit = null;
   sendReply = null;
+  noRow = false;
   notices.length = 0;
   alerts.length = 0;
   journal.length = 0;
@@ -746,6 +753,7 @@ test("/muta peste un sondaj pe drum pe care Telegram îl refuză: nimic în grup
   sendReply = 400;
   const poll = await onItsWay();
   const vlad = await askMove();
+  assert.doesNotMatch(vlad.heard.at(-1)!, NEVER_SENT);
   const confirming = vlad.confirm();
   await pause(20);
   await poll.arrive();
@@ -772,4 +780,217 @@ test("cardul și reminderul nu spun că sondajul n-a plecat când e în grup fă
   assert.match(vlad.heard.at(-1)!, /Sondajul poate fi în grup sau pe drum: încă nu e salvat/);
   await vlad.ask("/reaminteste mâine");
   assert.match(vlad.heard.at(-1)!, /nu e încă salvat, deci botul nu trimite reminderul/);
+});
+
+// ── Ticul salvează id-ul cât se citește ziua ────────────────────────────────
+
+// O singură dată, între rândul citit și voturile lui.
+function onceOnVotesRead(run: () => Promise<void>) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    if (String(input instanceof Request ? input.url : input).includes("/attendance?")) {
+      globalThis.fetch = real;
+      await run();
+    }
+    return real(input, init);
+  };
+}
+// Ticul scrie id-ul în timpul citirii de după scrierea zilei.
+const saveDuringReread = () => {
+  beforeStatusWrite = async () => onceOnVotesRead(async () => { saveDown = false; await saveUnsavedPolls(); });
+};
+
+test("/muta, iar ticul salvează id-ul cât se recitește ziua: grupul aude mutarea o dată", async () => {
+  await unsavedInGroup();
+  const vlad = await askMove();
+  saveDuringReread();
+  await vlad.confirm();
+  await botTick();
+  await botTick();
+  assert.equal(row.poll_message_id, message, "id-ul s-a salvat în timpul citirii");
+  assert.equal(moves().length, 1);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+test("/anuleaza, iar ticul salvează id-ul cât se recitește ziua: anunțul pleacă din comandă, cu motivul", async () => {
+  await unsavedInGroup();
+  const vlad = await organizerChat();
+  await vlad.ask("/anuleaza mâine ploaie");
+  saveDuringReread();
+  await vlad.confirm();
+  await botTick();
+  await botTick();
+  assert.equal(cancels().length, 1);
+  assert.match(cancels()[0], /Motiv: ploaie/);
+  assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+});
+
+// O singură dată, după ce rândurile au fost citite și înainte să ajungă la bot.
+function onceAfterRowsRead(run: () => Promise<void>) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const response = await real(input, init);
+    if (String(input instanceof Request ? input.url : input).includes("order=session_date")) {
+      globalThis.fetch = real;
+      await run();
+    }
+    return response;
+  };
+}
+
+test("cardul citit chiar când se salvează id-ul nu spune că sondajul n-a plecat", async () => {
+  await unsavedInGroup();
+  const vlad = await organizerChat();
+  // Prima citire a comenzii e pentru dată; a doua e a cardului.
+  onceAfterRowsRead(async () => {
+    onceAfterRowsRead(async () => { saveDown = false; await saveUnsavedPolls(); });
+  });
+  await vlad.ask("/antrenament mâine");
+  assert.equal(row.poll_message_id, message, "id-ul s-a salvat în timpul citirii");
+  assert.doesNotMatch(vlad.heard.at(-1)!, NEVER_SENT);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /Botul nu știe/);
+});
+
+// ── Ziua schimbată din nou cât comanda așteaptă sondajul ────────────────────
+
+async function confirmWhileOnItsWay(command: string, meanwhile: () => void, before: () => void = () => {}) {
+  const poll = await onItsWay();
+  before();
+  const vlad = await organizerChat();
+  await vlad.ask(command);
+  const confirming = vlad.confirm();
+  await pause(20);
+  meanwhile();
+  await poll.arrive();
+  await confirming;
+  return vlad;
+}
+
+test("/muta, iar adminul anulează cât așteaptă sondajul: fără „Mutat”, organizatorul citește că e anulat", async () => {
+  const vlad = await confirmWhileOnItsWay("/muta mâine 07:45", () => admin("cancelled"));
+  assert.equal(moves().length, 0);
+  assert.match(vlad.heard.at(-1)!, /a fost anulat, deci mutarea n-a fost anunțată/);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+  await botTick();
+  await botTick();
+  assert.deepEqual([moves().length, cancels().length], [0, 1]);
+  assert.match(cancels()[0], /07:45/);
+  assert.match(shown.get(message)!, /ANULAT[\s\S]*07:45/);
+});
+
+test("/anuleaza, iar adminul reactivează cât așteaptă sondajul: organizatorul citește că e reactivat", async () => {
+  const vlad = await confirmWhileOnItsWay("/anuleaza mâine", () => admin("scheduled"));
+  assert.deepEqual(notices, []);
+  assert.match(vlad.heard.at(-1)!, /a fost reactivat, deci botul n-a anunțat anularea/);
+});
+
+test("/reactiveaza, iar adminul anulează cât așteaptă sondajul: organizatorul citește că e anulat", async () => {
+  const vlad = await confirmWhileOnItsWay("/reactiveaza mâine", () => admin("cancelled"), () => admin("cancelled"));
+  assert.deepEqual(returns(), []);
+  assert.match(vlad.heard.at(-1)!, /a fost anulat din nou, deci botul n-a anunțat reactivarea/);
+});
+
+// Grupul a citit „Anulat”, adminul reactivează, /muta vine înaintea ticului.
+async function moveRightAfterReturn(saveFirst: boolean) {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  if (saveFirst) {
+    saveDown = false;
+    await saveUnsavedPolls();
+  }
+  const vlad = await askMove();
+  await vlad.confirm();
+  await botTick();
+  await botTick();
+  assert.deepEqual(notices.map((text) => /(Anulat|Reactivat|Mutat):/.exec(text)?.[1]), ["Anulat", "Reactivat", "Mutat"]);
+  assert.equal(vlad.heard.at(-1)!.match(/Grupul a fost anunțat/g)?.length, 1);
+}
+
+test("anulat, reactivat, apoi /muta înainte de tic: grupul citește reactivarea înaintea mutării", () => moveRightAfterReturn(false));
+
+test("la fel, cu id-ul salvat înaintea mutării: aceeași ordine", () => moveRightAfterReturn(true));
+
+// ── Telegram n-a confirmat sondajul ─────────────────────────────────────────
+
+const UNKNOWN = /Botul nu știe dacă sondajul[^\n]*a ajuns în grup/;
+
+test("sondaj neconfirmat: cardul și reminderul spun că botul nu știe, nu că nu e încă salvat", async () => {
+  sendReply = 502;
+  await sendPoll();
+  const vlad = await organizerChat();
+  await vlad.ask("/antrenament mâine");
+  assert.match(vlad.heard.at(-1)!, UNKNOWN);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /încă nu e salvat/);
+  await vlad.ask("/reaminteste mâine");
+  assert.match(vlad.heard.at(-1)!, UNKNOWN);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /nu e încă salvat/);
+  await vlad.ask("/muta mâine 07:45");
+  assert.match(vlad.heard.at(-1)!, /anunțul pleacă, dar botul nu știe dacă sondajul a ajuns acolo/);
+});
+
+// ── După o repornire: ziua are rând, botul nu mai ține minte nimic ──────────
+
+const NOTHING_SENT = /nu pleacă nimic/;
+
+async function afterRestart() {
+  await unsavedInGroup();
+  forgetUnlisted(row.session_date); // ce uită procesul nou
+  return organizerChat();
+}
+
+test("după repornire, cardul și reminderul spun că botul nu știe", async () => {
+  const vlad = await afterRestart();
+  for (const command of ["/antrenament mâine", "/reaminteste mâine"]) {
+    await vlad.ask(command);
+    assert.match(vlad.heard.at(-1)!, UNKNOWN);
+    assert.doesNotMatch(vlad.heard.at(-1)!, NEVER_SENT);
+  }
+});
+
+for (const [command, undo] of [["/muta mâine 07:45", "scheduled"], ["/anuleaza mâine", "scheduled"], ["/reactiveaza mâine", "cancelled"]]) {
+  test(`după repornire, ${command.split(" ")[0]} spune că botul nu anunță și trimite la grup`, async () => {
+    const vlad = await afterRestart();
+    row.status = undo;
+    await vlad.ask(command);
+    assert.match(vlad.heard.at(-1)!, /nu știe dacă sondajul e acolo. Verifică grupul/);
+    assert.doesNotMatch(vlad.heard.at(-1)!, NEVER_SENT);
+    assert.doesNotMatch(vlad.heard.at(-1)!, NOTHING_SENT);
+    await vlad.confirm();
+    assert.deepEqual(notices, []);
+    assert.match(vlad.heard.at(-1)!, /Botul n-a anunțat nimic în grup/);
+  });
+}
+
+// ── Zilele obișnuite ────────────────────────────────────────────────────────
+// Ultimele din fișier: botul ține minte ziua al cărei rând l-a creat el.
+
+test("zi fără rând: propozițiile de până acum", async () => {
+  noRow = true;
+  forgetUnlisted(row.session_date);
+  const vlad = await organizerChat();
+  await vlad.ask("/antrenament mâine");
+  assert.match(vlad.heard.at(-1)!, NEVER_SENT);
+  await vlad.ask("/anuleaza mâine");
+  assert.match(vlad.heard.at(-1)!, NOTHING_SENT);
+});
+
+test("rândul creat de /muta înainte de sondaj: cardul spune în continuare că n-a plecat", async () => {
+  noRow = true;
+  forgetUnlisted(row.session_date);
+  const vlad = await askMove();
+  await vlad.confirm();
+  await vlad.ask("/antrenament mâine");
+  assert.match(vlad.heard.at(-1)!, NEVER_SENT);
+});
+
+test("sondaj refuzat de Telegram pentru o zi fără rând: cardul spune că n-a plecat", async () => {
+  noRow = true;
+  forgetUnlisted(row.session_date);
+  sendReply = 400;
+  await sendPoll();
+  const vlad = await organizerChat();
+  await vlad.ask("/antrenament mâine");
+  assert.match(vlad.heard.at(-1)!, NEVER_SENT);
 });

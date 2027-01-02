@@ -3,7 +3,7 @@
 // preview for the organizer plus the effects the executor applies, in order.
 
 import { esc, dayLabel, mentionList, type Person } from "./poll-text.js";
-import { sessionOn, targetSession, type Snapshot, type Target } from "./sessions.js";
+import { sessionOn, targetSession, type Snapshot, type Target, type UnsavedPoll } from "./sessions.js";
 
 export type DayAction =
   | { kind: "cancel"; date: string | null; reason: string | null }
@@ -77,9 +77,31 @@ function pingLine(people: People, tail: string): string {
   return people.yes.length ? `\n\n${mentionList(people.yes)} — ${tail}` : "";
 }
 
-function groupNote(t: Target, people: People, what: string, pending = false): string {
-  if (!t.pollSent && pending) return "În grup: anunțul pleacă dacă sondajul a ajuns acolo.";
-  if (!t.pollSent) return "În grup nu pleacă nimic: sondajul n-a plecat încă.";
+const UNSAVED_NOTE: Record<UnsavedPoll, string> = {
+  pending: "În grup: anunțul pleacă dacă sondajul a ajuns acolo.",
+  unconfirmed: "În grup: anunțul pleacă, dar botul nu știe dacă sondajul a ajuns acolo. Verifică grupul.",
+  forgotten: "În grup botul nu anunță nimic: nu știe dacă sondajul e acolo. Verifică grupul și, dacă e, scrie-le tu.",
+};
+
+// What `done` says about the group.
+const doneNote = (t: Target): string => {
+  if (t.pollSent) return " Grupul a fost anunțat.";
+  return t.unsavedPoll === "forgotten" ? " Botul n-a anunțat nimic în grup: verifică acolo." : "";
+};
+
+// Said instead of `done` when the day was changed again while the action waited
+// for its poll: the group was not told of this action.
+export function overtakenText(action: AuditAction, date: string): string {
+  const day = `antrenamentul de ${dayLabel(date)}`;
+  if (action === "move_session") {
+    return `Noile date sunt salvate, dar între timp ${day} a fost anulat, deci mutarea n-a fost anunțată în grup.`;
+  }
+  if (action === "cancel_session") return `Între timp ${day} a fost reactivat, deci botul n-a anunțat anularea.`;
+  return `Între timp ${day} a fost anulat din nou, deci botul n-a anunțat reactivarea.`;
+}
+
+function groupNote(t: Target, people: People, what: string): string {
+  if (!t.pollSent) return t.unsavedPoll ? UNSAVED_NOTE[t.unsavedPoll] : "În grup nu pleacă nimic: sondajul n-a plecat încă.";
   const n = people.yes.length;
   return n
     ? `În grup: ${what}, iar anunțul îi pomenește pe cei ${n} care au spus „Vin”.`
@@ -178,12 +200,12 @@ function cancel(t: Target, reason: string | null, people: People): Decision {
     preview: [
       `Anulezi antrenamentul de ${when(t)}?`,
       reason ? `Motiv: ${reason}` : null,
-      groupNote(t, people, "sondajul devine „ANULAT”", t.pollPending),
+      groupNote(t, people, "sondajul devine „ANULAT”"),
     ]
       .filter(Boolean)
       .join("\n"),
     effects,
-    done: `Antrenamentul de ${when(t)} e anulat.${t.pollSent ? " Grupul a fost anunțat." : ""}`,
+    done: `Antrenamentul de ${when(t)} e anulat.${doneNote(t)}`,
     audit: { action: "cancel_session", date: t.date, detail: reason ? { motiv: reason } : {} },
   };
 }
@@ -200,9 +222,9 @@ function reactivate(t: Target, people: People): Decision {
   return {
     ok: true,
     date: t.date,
-    preview: [`Reactivezi antrenamentul de ${when(t)}?`, groupNote(t, people, "sondajul își recapătă butoanele", t.pollPending)].join("\n"),
+    preview: [`Reactivezi antrenamentul de ${when(t)}?`, groupNote(t, people, "sondajul își recapătă butoanele")].join("\n"),
     effects,
-    done: `Antrenamentul de ${when(t)} e din nou programat.${t.pollSent ? " Grupul a fost anunțat." : ""}`,
+    done: `Antrenamentul de ${when(t)} e din nou programat.${doneNote(t)}`,
     audit: { action: "reactivate_session", date: t.date, detail: {} },
   };
 }
@@ -240,11 +262,11 @@ function move(
       `Muți antrenamentul de ${dayLabel(t.date)}?`,
       fields.starts_at ? `🕕 ${t.time} → ${fields.starts_at}` : `🕕 ${t.time} (la fel)`,
       fields.location ? `📍 ${t.location} → ${fields.location}` : `📍 ${t.location} (la fel)`,
-      groupNote(t, people, "sondajul arată noile date", t.pollPending),
+      groupNote(t, people, "sondajul arată noile date"),
     ].join("\n"),
     effects,
     moved: changes,
-    done: `Antrenamentul de ${dayLabel(t.date)} e mutat.${t.pollSent ? " Grupul a fost anunțat." : ""}`,
+    done: `Antrenamentul de ${dayLabel(t.date)} e mutat.${doneNote(t)}`,
     audit: {
       action: "move_session",
       date: t.date,
@@ -308,9 +330,11 @@ function remind(t: Target, people: People): Decision {
   }
   if (!t.pollSent) {
     return refuse(
-      t.pollPending
-        ? `Sondajul pentru ${when(t)} nu e încă salvat, deci botul nu trimite reminderul.`
-        : `Sondajul pentru ${when(t)} n-a plecat încă.`,
+      !t.unsavedPoll
+        ? `Sondajul pentru ${when(t)} n-a plecat încă.`
+        : t.unsavedPoll === "pending"
+          ? `Sondajul pentru ${when(t)} nu e încă salvat, deci botul nu trimite reminderul.`
+          : `Botul nu știe dacă sondajul pentru ${when(t)} a ajuns în grup, deci nu trimite reminderul. Verifică acolo.`,
     );
   }
   if (people.silent.length === 0) return refuse("Toți au răspuns deja la sondaj.");

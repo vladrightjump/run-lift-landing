@@ -182,7 +182,7 @@ export const EcranPrezente = () => {
           <p>
             {deAnulat.poll_sent
               ? `Sondajul a plecat deja: botul îl marchează „ANULAT”, îi scoate butoanele și anunță grupul în cel mult un minut, pomenindu-i pe cei ${vinLa(deAnulat)} care au spus „Vin”.`
-              : 'Botul nu va mai trimite sondajul pentru ziua asta. Dacă nu e niciun sondaj în grup sau pe drum, acolo nu pleacă nimic. Dacă totuși e unul, care aici nu apare încă, botul încearcă să anunțe anularea, fără motiv: verifică grupul.'}{' '}
+              : 'Botul nu va mai trimite sondajul pentru ziua asta. Dacă nu e niciun sondaj în grup sau pe drum, acolo nu pleacă nimic. Dacă totuși e unul, care aici nu apare încă, botul încearcă să anunțe anularea, fără motiv, dar după o repornire nu mai știe de el: verifică grupul.'}{' '}
             Se poate reactiva oricând.
           </p>
           {deAnulat.poll_sent && (
