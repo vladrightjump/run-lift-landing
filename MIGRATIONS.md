@@ -36,7 +36,9 @@ Exposed schemas (`public, graphql_public, runlift`).
 
 ---
 
-## Ultimul loc îl primește un singur om — 2 ianuarie 2027 (NEAPLICATĂ)
+## Ultimul loc îl primește un singur om — 2 ianuarie 2027 (APLICATĂ)
+
+Aplicată în producție pe 2 ianuarie 2027 prin MCP `apply_migration` (`locul_pe_rand`). Sumele `md5` și drepturile au ieșit cele de mai jos. Înscrierile în aceeași clipă nu au fost încercate pe live. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 [Migrarea supabase-migration-locul-pe-rand](supabase/sql/supabase-migration-locul-pe-rand.sql). Doi oameni care se înscriau în aceeași clipă pentru ultimul loc intrau amândoi: `registrations_guard` numără fără să vadă o înscriere încă necomisă, iar lacătul `runlift.liste` era partajat între înscrieri. Pe Postgres 17 local, din 40 de cereri deodată pentru ultimul loc au intrat până la 40.
 
@@ -54,11 +56,19 @@ Recreează `liste_pe_rand`, `admin_add_registration` și `admin_undelete_registr
 
 **Verificare după aplicare:** `md5` devine `f4973659bab50c6b96bb8e5fc287d887` (`liste_pe_rand`), `a3a433d013ea9073f64773695fac4307` (`admin_add_registration`) și `3c7f9bdd13dee073da6acaa0ccd46441` (`admin_undelete_registration`). Drepturile rămân: `liste_pe_rand` numai `postgres`; cele două funcții de admin `postgres`, `anon`, `authenticated` și `service_role`, ca până acum (le păzește tokenul).
 
-**La rularea din nou a altei migrări:** `o-singura-lista` pune la loc lacătul partajat; după ea, rulează din nou migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+**La rularea din nou a altei migrări:**
+
+- `o-singura-lista` **nu se mai rulează după `locul_pe_rand`**: pune la loc lacătul partajat, deci doi oameni pot lua din nou ultimul loc. Dacă a rulat totuși, rulează imediat migrarea aceasta.
+- `supabase-migration-soft-delete-registrations.sql`, liniile 191 (`admin_undelete_registration`) și 236 (`admin_add_registration`), recreează cele două funcții de admin fără lacăt. Rulat întreg pe schema de azi, fișierul se oprește la `admin_list_registrations` și tranzacția nu schimbă nimic; blocurile rulate singure trec. După ele, rulează din nou migrarea aceasta.
+- `registration-guards` **nu se mai rulează**: readuce `admin_add_registration` cu patru parametri, fără lacăt, pe care migrarea aceasta nu o scoate, și pune termenul de înscriere la 8 august 2026.
+
+`supabase/schema/runlift.sql` nu e o migrare, dar până la regenerare are cele două funcții de admin fără lacăt: nu le lua de acolo decât la întoarcere.
 
 **Întoarcere:** blocul `create or replace function runlift.liste_pe_rand()` din `supabase-migration-o-singura-lista.sql`, rulat singur, apoi `create or replace` pentru cele două funcții de admin cu corpurile din `supabase/schema/runlift.sql` de dinaintea aplicării (adică fără `pg_advisory_xact_lock`). `md5` revine la valorile de dinainte. Nu se pierd date.
 
-## Un om într-o singură listă: participanți sau așteptare — 1 ianuarie 2027 (NEAPLICATĂ)
+## Un om într-o singură listă: participanți sau așteptare — 1 ianuarie 2027 (APLICATĂ)
+
+Aplicată în producție pe 2 ianuarie 2027 prin MCP `apply_migration` (`o_singura_lista`). Sumele `md5`, drepturile și cele patru trigger-e au ieșit cele de mai jos; oameni dublați nu erau. Nicio înscriere nu a fost încercată pe live. Apoi `locul_pe_rand` (mai sus) a schimbat `liste_pe_rand`: **nu rula din nou fișierul acesta**. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
 
 [Migrarea supabase-migration-o-singura-lista](supabase/sql/supabase-migration-o-singura-lista.sql). Locul are întâietate peste tot:
 
@@ -68,7 +78,7 @@ Recreează `liste_pe_rand`, `admin_add_registration` și `admin_undelete_registr
 - `admin_undelete_waitlist` refuză cu `duplicate_email` pe cine are loc, și cu `p_force`. Adminul arată fraza de azi („Adresa lui … a fost re-înscrisă între timp…”);
 - pe o listă plină, cine e deja pe ea primește 409 cu numele indexului, deci site-ul spune „Ești deja pe lista de așteptare cu acest email.”. Cât evenimentul nu e publicat rămâne `waitlist_full`.
 
-**Un singur lacăt** (`pg_advisory_xact_lock` pe `runlift.liste`), luat pe instrucțiune, deci înaintea oricărui rând, și ținut până la commit: înscrierea în `registrations` îl ia partajat, orice altă scriere în cele două liste exclusiv. Fără el, înscrierea și promovarea automată se blocau una pe alta (174 din 300 de curse pe Postgres 17 local), iar două scrieri simultane cu același email, una pe fiecare listă, lăsau omul în amândouă. Înscrierile nu se așteaptă între ele; o înscriere așteaptă doar cât ține o ștergere, o editare sau o scriere în așteptare.
+**Un singur lacăt** (`pg_advisory_xact_lock` pe `runlift.liste`), luat pe instrucțiune, deci înaintea oricărui rând, și ținut până la commit: în migrarea aceasta, înscrierea în `registrations` îl ia partajat, orice altă scriere în cele două liste exclusiv. Fără el, înscrierea și promovarea automată se blocau una pe alta (174 din 300 de curse pe Postgres 17 local), iar două scrieri simultane cu același email, una pe fiecare listă, lăsau omul în amândouă. De la `locul_pe_rand` îl ia exclusiv orice scriere, deci și înscrierile stau la rând.
 
 Adaugă funcțiile `registrations_scoate_din_asteptare` și `liste_pe_rand` (fără drept de execuție pentru nimeni), două trigger-e de rând pe `registrations` și câte un trigger de instrucțiune pe `registrations` și `event_waitlist`; recreează `admin_undelete_waitlist` și `event_waitlist_cap`. Rândul de pe listă se șterge logic (`deleted_at`), iar jurnalul primește `scos_din_asteptare`, cu `nume`, `email` și `editie`, deci ștergerea la termen îl anonimizează ca pe celelalte. Migrarea nu schimbă și nu șterge niciun rând.
 
@@ -104,9 +114,9 @@ select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as 
  group by w.editie order by w.editie;
 ```
 
-**La rularea din nou a altei migrări:** `undo-waitlist` și `loc-deja-luat` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta. Rămâne în `MIGRARI_NEAPLICATE` până la regenerarea instantaneelor.
+**La rularea din nou a altei migrări:** `undo-waitlist` și `loc-deja-luat` pun la loc corpurile vechi. După ele nu rula tot fișierul acesta, ci numai blocurile `create or replace function` pentru `admin_undelete_waitlist` și `event_waitlist_cap`, care nu ating `liste_pe_rand`.
 
-**Întoarcere:** `drop trigger registrations_asteptare_loc_trg on runlift.registrations;`, `drop trigger registrations_asteptare_renuntare_trg on runlift.registrations;`, `drop function runlift.registrations_scoate_din_asteptare();`, `drop trigger registrations_pe_rand_trg on runlift.registrations;`, `drop trigger event_waitlist_pe_rand_trg on runlift.event_waitlist;`, `drop function runlift.liste_pe_rand();`, apoi `create or replace` pentru `admin_undelete_waitlist` cu corpul din `supabase/schema/runlift.sql` și pentru `event_waitlist_cap` cu blocul din `supabase-migration-loc-deja-luat.sql`. Rândurile deja scoase din așteptare și neîntoarse rămân scoase; se găsesc în jurnal, cu `tip = 'scos_din_asteptare'`.
+**Întoarcere:** `drop trigger registrations_asteptare_loc_trg on runlift.registrations;`, `drop trigger registrations_asteptare_renuntare_trg on runlift.registrations;`, `drop function runlift.registrations_scoate_din_asteptare();`, `drop trigger registrations_pe_rand_trg on runlift.registrations;`, `drop trigger event_waitlist_pe_rand_trg on runlift.event_waitlist;`, `drop function runlift.liste_pe_rand();`, apoi `create or replace` pentru `admin_undelete_waitlist` cu corpul din `supabase/schema/runlift.sql` și pentru `event_waitlist_cap` cu blocul din `supabase-migration-loc-deja-luat.sql`. Rândurile deja scoase din așteptare și neîntoarse rămân scoase; se găsesc în jurnal, cu `tip = 'scos_din_asteptare'`. Întoarcerea scoate și trigger-ele de care depinde `locul_pe_rand`, deci readuce defectul ultimului loc.
 
 ## Cine are deja loc nu mai ajunge pe lista de așteptare — 1 ianuarie 2027 (APLICATĂ)
 
@@ -149,7 +159,7 @@ select w.editie, count(*) as randuri_dublate, count(distinct lower(w.email)) as 
  group by w.editie order by w.editie;
 ```
 
-**La rularea din nou a altei migrări:** `registration-guards`, `soft-delete-registrations` și `undo-waitlist` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta.
+**La rularea din nou a altei migrări:** `registration-guards`, `soft-delete-registrations` și `undo-waitlist` pun la loc corpurile vechi; după ele, rulează din nou migrarea aceasta. Pentru `registration-guards` și `soft-delete-registrations`, citește întâi „Ultimul loc îl primește un singur om” (mai sus).
 
 **Întoarcere:** `create or replace` pentru cele două funcții cu corpurile din `supabase/schema/runlift.sql` de dinaintea aplicării (adică fără blocurile `if exists … duplicate_email`).
 
