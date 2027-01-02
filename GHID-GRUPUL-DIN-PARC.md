@@ -98,7 +98,8 @@ că a venit**). Apoi trece la „vin", cu aceleași corecturi ca ceilalți.
   pomenindu-i pe cei care au spus „Vin". Confirmarea spune pe câți pomenește și are un câmp
   opțional **Motiv** (de exemplu „ploaie"), care apare în anunț. Fără sondaj în grup, nu pleacă
   nimic. Dacă sondajul e tocmai pe drum sau botul nu l-a putut salva, anunțul tot pleacă (și cel al
-  reactivării), dar fără motivul scris în admin.
+  reactivării), dar fără motivul scris în admin. Adminul vede numai un sondaj salvat, așa că fără el
+  confirmarea spune ambele cazuri.
 - **Anulează o zi** anulează din timp o zi pentru care sondajul n-a plecat încă: botul nu va
   trimite sondaj pentru ea. Rândul nou ia ora și locul din setările botului. Dacă alegi o zi al cărei
   sondaj e deja în grup, trece prin aceeași confirmare ca mai sus.
@@ -293,7 +294,8 @@ celălalt organizator a schimbat ceva, primești previzualizarea nouă în loc d
   pe cei care votaseră „Vin".
 - **Mutare**: voturile rămân, sondajul arată noua oră și noul loc, iar anunțul îi pomenește pe cei
   care au spus „Vin" („dacă nu mai puteți, apăsați ❌"). Înainte de sondaj: nimic; sondajul pleacă
-  la ora lui, cu datele noi.
+  la ora lui, cu datele noi. Dacă sondajul e tocmai pe drum sau botul nu l-a putut salva, anunțul
+  tot pleacă, iar sondajul primește datele noi după ce e salvat.
 - **Extra**: sondajul pleacă imediat. Nu se poate pune un extra într-o zi care are deja antrenament;
   botul îți propune Mută sau Reactivează.
 

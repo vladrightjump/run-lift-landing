@@ -153,14 +153,18 @@ describe('Prezențe', () => {
     await waitFor(() => expect(api.seteazaAntrenament).toHaveBeenCalledWith('tok', '2026-10-08', true));
   });
 
-  it('fără sondaj plecat, confirmarea spune că în grup nu pleacă nimic și nu cere motiv', async () => {
+  it('fără sondaj salvat, confirmarea spune ambele cazuri, că anunțul ar fi fără motiv, și nu cere motiv', async () => {
     const urmator = { ...dateSala().antrenamente[0], poll_sent: false };
     api.incarcaSala.mockResolvedValue(dateSala({ antrenamente: [urmator, ...dateSala().antrenamente.slice(1)], raspunsuri: [] }));
     randeaza();
     await screen.findByRole('heading', { name: 'Joi, 8 oct' });
     fireEvent.click(screen.getAllByRole('button', { name: 'Anulează antrenamentul' })[0]);
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog.textContent).toMatch(/În grup nu pleacă nimic/);
+    // Adminul știe doar de un id salvat: un sondaj pe drum sau nesalvat nu se vede,
+    // iar botul tot anunță anularea, fără motivul din admin.
+    expect(dialog.textContent).not.toMatch(/În grup nu pleacă nimic/);
+    expect(dialog.textContent).toMatch(/Dacă nu e niciun sondaj în grup sau pe drum, acolo nu pleacă nimic/);
+    expect(dialog.textContent).toMatch(/botul încearcă să anunțe anularea, fără motiv: verifică grupul/);
     expect(within(dialog).queryByLabelText(/Motiv/)).toBeNull();
   });
 
