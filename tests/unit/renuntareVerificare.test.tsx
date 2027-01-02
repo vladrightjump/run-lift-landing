@@ -543,7 +543,7 @@ describe('fereastra de înscriere', () => {
 
     await vi.waitFor(
       () => expect(showToast).toHaveBeenLastCalledWith('error', 'Înscrierea nu a putut fi trimisă.'), { timeout: 3_000 });
-    expect(within(pagina()).getByText('Înscrierea nu a putut fi trimisă.')).toBeTruthy();
+    expect(await within(pagina()).findByText('Înscrierea nu a putut fi trimisă.')).toBeTruthy();
     expect(primite).toEqual([]);
     fireEvent.click(within(pagina()).getByRole('button', { name: 'Încearcă din nou' }));
     expect(valoare(pagina(), 'Email *')).toBe('ana@example.com');

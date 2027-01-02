@@ -7,9 +7,11 @@ import { RegistrationSection } from '../../src/features/inscriere/components/Reg
 import { useRegistration } from '../../src/features/inscriere/hooks/useRegistration';
 import { SNAPSHOT_CONFIG } from '../../src/shared/content/eventConfig';
 import { saveGoogleMember, signOutGoogle } from '../../src/shared/lib/googleMember';
+import * as member from '../../src/shared/lib/member';
 import { EventConfigProvider } from '../../src/shared/lib/useEventConfig';
 import { deferred } from '../support/deferred';
 import { rpcHandler } from '../support/handlers';
+import { incheiate } from '../support/incheiate';
 import { formResponse } from '../support/publicForms';
 import { server } from '../support/vitest.setup';
 
@@ -263,6 +265,9 @@ describe('datele din cont', () => {
   function conturi() {
     const stareConturi = { cuLoc:new Set<Om>(), picate:new Set<Om>(), refuzate:new Set<Om>(),
       asteapta:undefined as Promise<void> | undefined, citiri:0 };
+    const cerute = vi.spyOn(member, 'memberRequest');
+    /** Citirile date, sau toate de până acum, au ajuns în formular. */
+    const sosite = (...care: number[]) => incheiate(...cerute.mock.results.filter((_, i) => !care.length || care.includes(i)).map((r) => r.value));
     server.use(rpcHandler('google_member', async ({ request }) => {
       const { p_token, p_action } = await request.json() as { p_token: Om; p_action: string };
       if (p_action !== 'read') return HttpResponse.json({});
@@ -274,7 +279,7 @@ describe('datele din cont', () => {
       if (stareConturi.refuzate.has(p_token)) return HttpResponse.json({ message:'invalid_token' }, { status:400 });
       return HttpResponse.json({ user_id:p_token, goal:'', events, ...CONTURI[p_token] });
     }));
-    return stareConturi;
+    return Object.assign(stareConturi, { sosite });
   }
   const conecteaza = (om: Om) => act(() => saveGoogleMember({ token:om, user_id:om }));
   const identitate = (loc: HTMLElement) => [camp(loc, 'prenume').value, camp(loc, 'nume').value, camp(loc, 'email').value];
@@ -332,8 +337,10 @@ describe('datele din cont', () => {
     formResponse({ networkError:true });
     trimite(pagina());
     if (pica) stareServer.picate.add('ana');
+    const pana = stareServer.citiri;
     await reincearca(pagina);
-    await act(() => new Promise((r) => setTimeout(r, 50)));
+    await waitFor(() => expect(stareServer.citiri).toBeGreaterThan(pana));
+    await stareServer.sosite();
     expect(identitate(pagina())).toEqual(ANA);
   });
 
@@ -350,8 +357,10 @@ describe('datele din cont', () => {
   it.each([['are deja un loc', 'cuLoc'], ['nu poate fi citit', 'picate']] as const)('alt cont care %s: datele primului dispar', async (_nume, cum) => {
     const stareServer = await cuAna();
     stareServer[cum].add('bogdan');
+    const pana = stareServer.citiri;
     conecteaza('bogdan');
-    await act(() => new Promise((r) => setTimeout(r, 50)));
+    await waitFor(() => expect(stareServer.citiri).toBeGreaterThan(pana));
+    await stareServer.sosite();
     expect(identitate(pagina())).toEqual(NIMIC);
   });
 
@@ -446,7 +455,7 @@ describe('datele din cont', () => {
     await areLoc(pagina);
 
     veche.resolve();
-    await act(() => new Promise((r) => setTimeout(r, 50)));
+    await stareServer.sosite();
     for (const loc of [pagina(), fereastra()]) {
       expect(within(loc).queryByText(/Ai deja o înscriere la acest eveniment/)).not.toBeNull();
       expect(identitate(loc)).toEqual(NIMIC);
@@ -466,7 +475,7 @@ describe('datele din cont', () => {
     stareServer.picate.add('ana');
     deschideSauInchide();
     await waitFor(() => expect(stareServer.citiri).toBe(2));
-    await act(() => new Promise((r) => setTimeout(r, 50)));
+    await stareServer.sosite(1);
 
     stareServer.picate.clear();
     veche.resolve();

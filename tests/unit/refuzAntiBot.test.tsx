@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from '../../src/features/inscriere/components/RegistrationForm';
 import { RegistrationSection } from '../../src/features/inscriere/components/RegistrationSection';
@@ -172,7 +173,12 @@ describe.each([
     randeaza(Suprafata);
     vi.useFakeTimers({ shouldAdvanceTime: true });
     trimite();
-    await vi.waitFor(() => expect(moduri).toHaveLength(1));
+    // Pagina cere scriptul abia după minimul ei de 700 ms de „se trimite”: îl trece testul,
+    // ca termenul real al așteptării de mai jos să nu depindă de el.
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    // Termenul de 10 s curge de când pagina cere scriptul, nu de când serverul primește cererea.
+    await vi.waitFor(() => expect(document.head.querySelector('script[src*="turnstile"]')).not.toBeNull());
+    expect(moduri).toHaveLength(1);
     await asteaptaTermenul();
     citeste(FARA_LEGATURA);
   });
@@ -294,6 +300,13 @@ describe('o reîmprospătare a locurilor nu mută singură pagina', () => {
   const PLIN = () => statistici(TOTAL, SNAPSHOT_CONFIG.slots.waitlist);
   /** Serverul de statistici: ce răspunde la următoarea cerere. `tine` amână răspunsul. */
   const sursa = { raspuns: statistici(0) as ReturnType<typeof statistici> | 'pica', raspunsuri: 0, tine: Promise.resolve() };
+  let client: QueryClient;
+  /** Pagina a primit răspunsul, nu doar serverul l-a trimis, și a redesenat cu el. */
+  const primite = async () => {
+    await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+    // React Query își anunță componentele printr-un timer de 0 ms pornit deja; al nostru vine după el.
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+  };
   /** Ține cererile în aer până când testul spune ce primesc. */
   const tineCererile = () => {
     let slobozeste = () => {};
@@ -303,7 +316,7 @@ describe('o reîmprospătare a locurilor nu mută singură pagina', () => {
       sursa.raspuns = raspuns;
       slobozeste();
       await vi.waitFor(() => expect(sursa.raspunsuri).toBeGreaterThan(pana));
-      await act(() => new Promise((r) => setTimeout(r, 20)));
+      await primite();
     };
   };
   /** O reîmprospătare pe care n-a cerut-o nimeni: omul revine în filă (sau trec 15 s). */
@@ -314,6 +327,8 @@ describe('o reîmprospătare a locurilor nu mută singură pagina', () => {
   };
   const CuStatistici = ({ Suprafata }: { Suprafata: Suprafata }) => {
     const { stats } = useStats();
+    const alPaginii = useQueryClient();
+    useEffect(() => { client = alPaginii; }, [alPaginii]);
     const reg = useRegistration({ stats, now: inainte, showToast });
     return <Suprafata reg={reg} stats={stats} />;
   };
@@ -326,6 +341,7 @@ describe('o reîmprospătare a locurilor nu mută singură pagina', () => {
     }));
     cuConfig(<CuStatistici Suprafata={Suprafata} />);
     await vi.waitFor(() => expect(sursa.raspunsuri).toBe(1));
+    await primite();
   };
 
   /** Panoul „plin” apare, dar pagina rămâne unde era. */
@@ -363,7 +379,11 @@ describe('o reîmprospătare a locurilor nu mută singură pagina', () => {
       await apareFaraSaMute();
     });
 
-    const laOcupat = () => vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith('error', 'Locurile și lista de așteptare s-au ocupat.'), { timeout: 5_000 });
+    /** Toast-ul vine înaintea formularului, deci se așteaptă și butonul, ca de un om. */
+    const laOcupat = async () => {
+      await vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith('error', 'Locurile și lista de așteptare s-au ocupat.'), { timeout: 5_000 });
+      await screen.findByRole('button', { name: 'Trimite înscrierea' });
+    };
     /**
      * Serverul spune că s-au ocupat și locurile, și lista, înaintea statisticilor din pagină.
      * Cererea de statistici de după trimitere rămâne în aer: întoarce cu ce se răspunde la ea.
