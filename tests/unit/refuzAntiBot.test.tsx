@@ -173,6 +173,9 @@ describe.each([
     randeaza(Suprafata);
     vi.useFakeTimers({ shouldAdvanceTime: true });
     trimite();
+    // Pagina cere scriptul abia după minimul ei de 700 ms de „se trimite”: îl trece testul,
+    // ca termenul real al așteptării de mai jos să nu depindă de el.
+    await act(() => vi.advanceTimersByTimeAsync(700));
     // Termenul de 10 s curge de când pagina cere scriptul, nu de când serverul primește cererea.
     await vi.waitFor(() => expect(document.head.querySelector('script[src*="turnstile"]')).not.toBeNull());
     expect(moduri).toHaveLength(1);
