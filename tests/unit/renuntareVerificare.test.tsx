@@ -232,6 +232,76 @@ describe('fereastra „Coming Soon”', () => {
     await screen.findByText('Te-am adăugat!');
     expect(adreseServer).toEqual(['ana@example.com']);
   });
+
+  const CAMPURI = ['Nume', 'Prenume', 'Email', 'Telefon'];
+  const camp = (eticheta: string) => within(dialog()).getByLabelText<HTMLInputElement>(eticheta);
+  const scrise = () => CAMPURI.map((eticheta) => camp(eticheta).value);
+  const completate = (email: string) => ['Popescu', 'Ana', email, '069123456'];
+
+  it.each(['rămasă deschisă', 'închisă și redeschisă'])('cât trimite, %s: câmpurile se citesc, dar nu se schimbă', async (cum) => {
+    formResponse();
+    await porneste('ana@example.com');
+    if (cum === 'închisă și redeschisă') {
+      await act(async () => { inchide(); });
+      deschide();
+    }
+    // `readOnly`, nu `disabled`: câmpul rămâne în ordinea de tab și focusul nu se pierde.
+    camp('Email').focus();
+    for (const eticheta of CAMPURI) {
+      expect.soft(camp(eticheta).readOnly, eticheta).toBe(true);
+      expect.soft(camp(eticheta).disabled, eticheta).toBe(false);
+    }
+    expect(scrise()).toEqual(completate('ana@example.com'));
+
+    await act(async () => { widget.opts['error-callback'](); });
+    await vi.waitFor(() => expect(toast).toHaveBeenLastCalledWith('error', expect.any(String)));
+    for (const eticheta of CAMPURI) expect.soft(camp(eticheta).readOnly, eticheta).toBe(false);
+    expect(document.activeElement).toBe(camp('Email'));
+  });
+
+  it.each([
+    ['verificarea nu trece', async () => { await act(async () => { widget.opts['error-callback'](); }); }],
+    ['serverul refuză', async () => {
+      server.use(functionHandler('submit-form', () => HttpResponse.json({ error: 'unavailable' }, { status: 500 })));
+      await trece();
+    }],
+    ['Cloudflare cere atingerea după închidere', cereAtingere],
+  ])('trimitere picată cu fereastra închisă (%s): redeschisă, păstrează ce era scris', async (_cum, pica) => {
+    formResponse();
+    await porneste('ana@example.com');
+    await act(async () => { inchide(); });
+    await pica();
+    await vi.waitFor(() => expect(toast).toHaveBeenLastCalledWith('error', expect.any(String)));
+
+    // Și a doua oară: rămâne până pleacă, nu doar la prima redeschidere.
+    deschide();
+    await act(async () => { inchide(); });
+    deschide();
+    expect(scrise()).toEqual(completate('ana@example.com'));
+
+    // Reluarea pleacă cu ce e în câmpuri, iar după reușită fereastra se deschide goală.
+    const cereri = formResponse();
+    widget.cuCutie = true;
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Anunță-mă' }));
+    await cereCutia();
+    await atinge();
+    await screen.findByText('Te-am adăugat!');
+    expect(adrese(cereri)).toEqual(['ana@example.com']);
+    // Ecranul de succes are două butoane „Închide”.
+    await act(async () => { fireEvent.keyDown(window, { key: 'Escape' }); });
+    deschide();
+    expect(scrise()).toEqual(['', '', '', '']);
+  });
+
+  it('un refuz văzut cu fereastra deschisă nu schimbă redeschiderea: formular gol', async () => {
+    formResponse();
+    await porneste('ana@example.com');
+    await act(async () => { widget.opts['error-callback'](); });
+    await vi.waitFor(() => expect(toast).toHaveBeenLastCalledWith('error', expect.any(String)));
+    await act(async () => { inchide(); });
+    deschide();
+    expect(scrise()).toEqual(['', '', '', '']);
+  });
 });
 
 describe('fereastra de înscriere', () => {
@@ -523,6 +593,23 @@ describe.each([
     await trece();
     expect(cereri.bodies).toEqual([]);
     reset.mockRestore();
+  });
+});
+
+describe('„anunță-mă” din pagină cât trimite', () => {
+  it('câmpurile se citesc, dar nu se schimbă', async () => {
+    formResponse();
+    widget.cuCutie = false;
+    render(<EventNotify />);
+    scrie(document.body, 'Prenume', 'Ana');
+    scrie(document.body, 'Email', 'ana@example.com');
+    fireEvent.click(screen.getByRole('button', { name: /Anunță-mă/ }));
+    await asteaptaVerificarea(1);
+    for (const eticheta of ['Prenume', 'Email']) {
+      expect.soft(screen.getByLabelText<HTMLInputElement>(eticheta).readOnly, eticheta).toBe(true);
+    }
+    await trece();
+    await screen.findByText('Mai e un pas: confirmă adresa din emailul pe care ți l-am trimis.');
   });
 });
 

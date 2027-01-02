@@ -1,5 +1,7 @@
 import { test, expect } from '../support/playwright';
 import { submitFormResponse } from '../support/responses';
+import { functionHandler } from '../support/handlers';
+import { HttpResponse } from 'msw';
 
 import type { Locator, Page } from '@playwright/test';
 import { META } from '../../src/shared/content/meta';
@@ -159,6 +161,33 @@ test.describe('Coming Soon — formular „Anunță-mă la lansare"', () => {
       await expect(page.getByText('Verificarea anti-bot nu a trecut. Încearcă din nou.', { exact: true })).toBeInViewport({ ratio: 1 });
       await expect(modal.getByPlaceholder('andrei@email.ro')).toHaveValue('pw@example.com');
       await expect(modal.getByPlaceholder('07xx xxx xxx')).toHaveValue('069123456');
+    });
+  }
+
+  for (const width of [1280, 375]) {
+    test(`cât trimite (${width}px): ce era scris se vede, nu se schimbă, iar focusul rămâne`, async ({ page, network }) => {
+      let raspunde!: () => void;
+      const poarta = new Promise<void>((r) => { raspunde = r; });
+      network.use(functionHandler('submit-form', async () => {
+        await poarta;
+        return HttpResponse.json({ ok: true });
+      }));
+      await page.setViewportSize({ width, height: 800 });
+
+      const modal = await openModal(page);
+      await fillValid(modal);
+      const email = modal.getByPlaceholder('andrei@email.ro');
+      await email.press('Enter');
+      await expect(modal.getByRole('button', { name: 'Se trimite…' })).toBeVisible();
+
+      await email.press('End');
+      await page.keyboard.type('m');
+      await expect(email).toHaveValue('pw@example.com');
+      await expect(email).not.toBeEditable();
+      await expect(email).toBeFocused();
+
+      raspunde();
+      await expect(page.getByRole('heading', { name: /te-am adăugat/i })).toBeVisible();
     });
   }
 

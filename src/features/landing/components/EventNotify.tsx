@@ -12,7 +12,7 @@ export function EventNotify() {
   const [eroare, setEroare] = useState('');
   const [dublat, setDublat] = useState(false);
   const scrie = (camp: 'prenume' | 'email') => ({
-    value: draft[camp], invalid: errors[camp], required: true,
+    value: draft[camp], invalid: errors[camp], required: true, readOnly: state === 'loading',
     onChange: (e: { target: { value: string } }) => { setField(camp, e.target.value); setEroare(''); },
   });
   const trimite = async (formular: Element) => {
