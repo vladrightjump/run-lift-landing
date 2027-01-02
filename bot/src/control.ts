@@ -192,10 +192,10 @@ async function confirm(ctx: Ctx, token: string, answer: (t?: string) => Promise<
   const r = await execute(d, ctx.deps.ports, { source: "telegram", organizer: ctx.organizer, asked })
     .finally(() => running.delete(token));
   const text = !r.ok
-    ? `⚠️ S-a făcut doar o parte.\n${r.failures.join("\n")}`
+    ? `⚠️ S-a făcut doar o parte.\n${[r.overtaken, ...r.failures].filter(Boolean).join("\n")}`
     : r.overtaken
       ? `⚠️ ${r.overtaken}`
-      : `✅ Gata. ${d.done}${r.announced ? " Grupul a fost anunțat." : ""}`;
+      : `✅ Gata. ${d.done}${r.announced ? " Grupul a fost anunțat." : (d.untold ?? "")}`;
   await show(ctx, text, [[btn("Cardul", `c:card:${d.date}`)]]);
 }
 

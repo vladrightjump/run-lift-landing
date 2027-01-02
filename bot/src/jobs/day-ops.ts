@@ -145,7 +145,9 @@ async function tellUnlisted(date: string, reason: string | null, ports: Ports, c
   const meanwhile = unlistedPoll(date);
   if (confirmed && meanwhile && meanwhile.savedCancelled !== seen.saved) seen = await read();
   const { saved, snapshot, people } = seen;
-  const poll = unlistedPoll(date);
+  // The save may drop the note while the day is read: a confirmed action keeps
+  // the one it saw, as a move does.
+  const poll = unlistedPoll(date) ?? (confirmed ? noted : undefined);
   const t = sessionOn(snapshot, date);
   const cancelled = t?.status === "cancelled";
   // The queue or the next tick speaks for a day changed again meanwhile.
@@ -157,7 +159,8 @@ async function tellUnlisted(date: string, reason: string | null, ports: Ports, c
     const effects = noticeEffects(cancelled ? "cancel" : "reactivate", t, people, reason);
     return { cancelled, failures: await runEffects(effects, ports) };
   }
-  // The id saved during the read: the next tick reads a day that is not older.
+  // For the tick. The id saved during the read: the next one reads a day that is
+  // not older.
   if (!poll || poll.savedCancelled !== saved) return null;
   // Gone, or another row; or a day changed again after the id was saved, which
   // queued its own notice.
@@ -166,8 +169,9 @@ async function tellUnlisted(date: string, reason: string | null, ports: Ports, c
     return null;
   }
   // Saved, as the admin's SQL sees it. With the write's answer lost, the retry
-  // still has to settle what changed before it.
-  if (saved === undefined && t.pollSent) {
+  // still has to settle what changed before it. A confirmed action says its own
+  // change now: the answer may still drop the note.
+  if (!confirmed && saved === undefined && t.pollSent) {
     if (!savePending(poll.sessionId)) forgetUnlisted(date);
     return null;
   }
@@ -204,7 +208,9 @@ async function tellUnlistedMove(date: string, moved: string[], ports: Ports): Pr
     if (live.savedCancelled !== undefined) forgetUnlisted(date);
     const back = noticeEffects("reactivate", { ...t, pollSent: true }, people, null, pointable);
     const failures = await runEffects(back, ports);
-    if (failures.length) return { cancelled: false, failures };
+    // Without that notice the move waits. A redraw that failed is not in the way:
+    // the move redraws again and says how it went.
+    if (failures.some((f) => f.step === STEP_NAMES.send)) return { cancelled: false, failures };
   }
   return { cancelled: false, failures: await runEffects(moveEffects(date, moved, people, pointable), ports) };
 }

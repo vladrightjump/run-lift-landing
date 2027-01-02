@@ -54,7 +54,8 @@ export type Decision =
   | { ok: false; message: string; suggest: "reactivate" | "move" | null; date: string | null }
   // `preview` is asked before Confirm; `done` is told after the action ran.
   // `moved`: a move's changes, for the notice of a poll `decide` can't see.
-  | { ok: true; date: string; preview: string; done: string; effects: Effect[]; audit: Audit; moved?: string[] };
+  // `untold`: added to `done` when the group turns out to have been told nothing.
+  | { ok: true; date: string; preview: string; done: string; untold?: string; effects: Effect[]; audit: Audit; moved?: string[] };
 
 const refuse = (
   message: string,
@@ -83,11 +84,11 @@ const UNSAVED_NOTE: Record<UnsavedPoll, string> = {
   forgotten: "În grup botul nu anunță nimic: nu știe dacă sondajul e acolo. Verifică grupul și, dacă e, scrie-le tu.",
 };
 
-// What `done` says about the group.
-const doneNote = (t: Target): string => {
-  if (t.pollSent) return " Grupul a fost anunțat.";
-  return t.unsavedPoll === "forgotten" ? " Botul n-a anunțat nimic în grup: verifică acolo." : "";
-};
+// What `done` says about the group. Of a poll with no saved id only the executor
+// knows what was told.
+const doneNote = (t: Target): string => (t.pollSent ? " Grupul a fost anunțat." : "");
+const untoldNote = (t: Target): string =>
+  t.unsavedPoll === "forgotten" ? " Botul n-a anunțat nimic în grup: verifică acolo." : "";
 
 // Said instead of `done` when the day was changed again while the action waited
 // for its poll: the group was not told of this action.
@@ -206,6 +207,7 @@ function cancel(t: Target, reason: string | null, people: People): Decision {
       .join("\n"),
     effects,
     done: `Antrenamentul de ${when(t)} e anulat.${doneNote(t)}`,
+    untold: untoldNote(t),
     audit: { action: "cancel_session", date: t.date, detail: reason ? { motiv: reason } : {} },
   };
 }
@@ -225,6 +227,7 @@ function reactivate(t: Target, people: People): Decision {
     preview: [`Reactivezi antrenamentul de ${when(t)}?`, groupNote(t, people, "sondajul își recapătă butoanele")].join("\n"),
     effects,
     done: `Antrenamentul de ${when(t)} e din nou programat.${doneNote(t)}`,
+    untold: untoldNote(t),
     audit: { action: "reactivate_session", date: t.date, detail: {} },
   };
 }
@@ -267,6 +270,7 @@ function move(
     effects,
     moved: changes,
     done: `Antrenamentul de ${dayLabel(t.date)} e mutat.${doneNote(t)}`,
+    untold: untoldNote(t),
     audit: {
       action: "move_session",
       date: t.date,

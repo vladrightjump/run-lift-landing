@@ -42,6 +42,7 @@ const notices: string[] = [];
 const alerts: string[] = [];
 const journal: { action: string; status: string; result: string }[] = [];
 let noticeDown = false;
+let editDown = false; // redesenarea sondajului cade
 let readDownAfterWrite = false;
 let readDown = false;
 // Ce arată fiecare mesaj din grup.
@@ -80,6 +81,7 @@ globalThis.fetch = async (input, init) => {
   const body = init?.body ? JSON.parse(String(init.body)) : null;
   if (url.includes("api.telegram.org")) {
     if (url.endsWith("/editMessageText")) {
+      if (editDown) return Response.json({ ok: false, error_code: 429, description: "Too Many Requests" }, { status: 429 });
       if (holdEdit?.message === body.message_id) {
         const { until } = holdEdit!;
         holdEdit = null;
@@ -193,6 +195,7 @@ beforeEach(() => {
   alerts.length = 0;
   journal.length = 0;
   noticeDown = false;
+  editDown = false;
   readDownAfterWrite = false;
   readDown = false;
   shown.clear();
@@ -961,6 +964,103 @@ for (const [command, undo] of [["/muta mâine 07:45", "scheduled"], ["/anuleaza 
     assert.deepEqual(notices, []);
     assert.match(vlad.heard.at(-1)!, /Botul n-a anunțat nimic în grup/);
   });
+}
+
+// ── Redesenarea cade, sau sondajul și comanda se ating ──────────────────────
+
+const REDRAW_FAILED = /redesenarea sondajului \(cod /;
+
+test("/muta după „Anulat”, cu redesenarea căzută: grupul citește tot reactivarea, apoi mutarea", async () => {
+  await unsavedInGroup();
+  admin("cancelled");
+  await botTick();
+  admin("scheduled");
+  saveDown = false;
+  await saveUnsavedPolls();
+  const vlad = await askMove();
+  editDown = true;
+  await vlad.confirm();
+  await botTick();
+  assert.deepEqual(notices.map((text) => /(Anulat|Reactivat|Mutat):/.exec(text)?.[1]), ["Anulat", "Reactivat", "Mutat"]);
+  assert.match(vlad.heard.at(-1)!, REDRAW_FAILED);
+  assert.doesNotMatch(vlad.heard.at(-1)!, /anunțul \(cod /);
+});
+
+test("/muta depășit de o anulare, cu redesenarea căzută: organizatorul citește amândouă", async () => {
+  const vlad = await confirmWhileOnItsWay("/muta mâine 07:45", () => {
+    admin("cancelled");
+    editDown = true;
+  });
+  assert.equal(moves().length, 0);
+  assert.match(vlad.heard.at(-1)!, /a fost anulat, deci mutarea n-a fost anunțată/);
+  assert.match(vlad.heard.at(-1)!, REDRAW_FAILED);
+});
+
+// Rândul vine de la o probă rezervată, iar sondajul programat pleacă imediat după „Confirmă”.
+for (const command of ["/muta mâine 07:45", "/anuleaza mâine"]) {
+  test(`${command.split(" ")[0]}, iar sondajul pleacă după „Confirmă”: organizatorul citește doar că grupul a fost anunțat`, async () => {
+    forgetUnlisted(row.session_date);
+    const vlad = await organizerChat();
+    await vlad.ask(command);
+    assert.match(vlad.heard.at(-1)!, /nu știe dacă sondajul e acolo/);
+    beforeStatusWrite = async () => { await sendPoll(); };
+    await vlad.confirm();
+    assert.equal(notices.length, 1);
+    assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+    assert.doesNotMatch(vlad.heard.at(-1)!, /n-a anunțat nimic/);
+  });
+}
+
+// Ticul scrie id-ul chiar înaintea organizatorului, iar ultima lui verificare
+// răspunde târziu: cât se recitește ziua, sau abia după comandă.
+function saveAnsweringLate(duringReread: boolean) {
+  const answer = held();
+  let saving = Promise.resolve();
+  const finish = async () => {
+    answer.release();
+    await saving;
+  };
+  beforeStatusWrite = async () => {
+    saveDown = false;
+    const real = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const response = await real(input, init);
+      if (String(input instanceof Request ? input.url : input).includes("/bot_actions?")) {
+        globalThis.fetch = real;
+        await answer.until;
+      }
+      return response;
+    };
+    saving = saveUnsavedPolls();
+    await pause(10);
+    if (duringReread) onceOnVotesRead(finish);
+  };
+  return finish;
+}
+
+for (const duringReread of [true, false]) {
+  for (const [command, cancelledBefore] of [["/anuleaza mâine ploaie", false], ["/reactiveaza mâine", true]] as const) {
+    const when = duringReread ? "cât se recitește ziua" : "după comandă";
+    test(`${command.split(" ")[0]}, iar salvarea id-ului răspunde ${when}: grupul aude o dată`, async () => {
+      await unsavedInGroup();
+      if (cancelledBefore) {
+        admin("cancelled");
+        await botTick();
+      }
+      const vlad = await organizerChat();
+      await vlad.ask(command);
+      const finish = saveAnsweringLate(duringReread);
+      await vlad.confirm();
+      await finish();
+      await botTick();
+      await botTick();
+      assert.equal(row.poll_message_id, message);
+      const told = cancelledBefore ? returns() : cancels();
+      assert.equal(told.length, 1);
+      if (!cancelledBefore) assert.match(told[0], /Motiv: ploaie/);
+      assert.match(vlad.heard.at(-1)!, /Grupul a fost anunțat/);
+    });
+  }
 }
 
 // ── Zilele obișnuite ────────────────────────────────────────────────────────
