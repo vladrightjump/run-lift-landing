@@ -9,8 +9,8 @@ import { submitRegistration, submitWaitlist, isDuplicateError, isWaitlistFullErr
 import { isTimeoutError, isAbortError, isNetworkOrCspError, SubmitHttpError } from '../../../shared/lib/errors';
 import type { AntiBot, PublicStats } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { useAntiBot, ANTIBOT_MESSAGES } from '../lib/antiBot';
-import { isTurnstileError, TurnstileError } from '../../../shared/lib/turnstile';
+import { useAntiBot, antiBotErrorMessage, botRejectedMessage, TEXT_FARA_LEGATURA } from '../lib/antiBot';
+import { isTurnstileError } from '../../../shared/lib/turnstile';
 import {
   validate,
   errorMessage,
@@ -35,9 +35,6 @@ const delay = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 const TEXT_EMAIL_DUBLAT = 'Există deja o înscriere cu acest email.';
 const TEXT_DEJA_PE_LISTA = 'Ești deja pe lista de așteptare cu acest email.';
 const TEXT_INSCRIERI_INCHISE = 'Înscrierile s-au închis.';
-export const TEXT_FARA_LEGATURA =
-  'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
-
 /**
  * O trimitere refuzată, nu una care n-a ajuns: textul ei stă și pe ecranul care rămâne,
  * iar `fel` spune ce se poate face de acolo.
@@ -45,16 +42,11 @@ export const TEXT_FARA_LEGATURA =
 export type Refuz = { mesaj: string; fel: 'email' | 'inchis' | 'antibot' };
 type Esec = Refuz | { mesaj: string; fel?: undefined };
 
-/** Verificarea oprită în browser. Fără internet sau fără răspuns la timp nu e vina unui blocant. */
+/** Verificarea oprită în browser. Fără legătură e un eșec simplu, nu unul anti-bot. */
 const esecVerificare = (err: unknown): Esec => {
-  const cauza = err instanceof TurnstileError ? err.cauza : 'provocare';
-  if (!navigator.onLine || cauza === 'fara-raspuns') return { mesaj: TEXT_FARA_LEGATURA };
-  return { mesaj: cauza === 'refuzat' ? ANTIBOT_MESSAGES.captchaNeincarcat : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' };
+  const mesaj = antiBotErrorMessage(err);
+  return mesaj === TEXT_FARA_LEGATURA ? { mesaj } : { mesaj, fel: 'antibot' };
 };
-
-/** Dovezi refuzate de server. Capcana completată rămâne așa până la reîncărcare; restul se reia cu alt token. */
-const esecRespins = (hp: string): Esec =>
-  ({ mesaj: hp.trim() ? ANTIBOT_MESSAGES.captcha : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' });
 
 /**
  * Ce se spune pentru un submit eșuat. Stă aici, nu inline în `catch`, fiindcă sunt
@@ -75,7 +67,7 @@ const esecPentru = (err: unknown, hp: string): Esec =>
     : isTurnstileError(err)
     ? esecVerificare(err)
     : isBotRejectedError(err)
-    ? esecRespins(hp)
+    ? { mesaj: botRejectedMessage(hp), fel: 'antibot' }
     : isNetworkOrCspError(err)
     ? { mesaj: 'Conexiune blocată sau indisponibilă. Reîncearcă.' }
     : { mesaj: 'Înscrierea nu a putut fi trimisă.' };

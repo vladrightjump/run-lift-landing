@@ -145,6 +145,61 @@ describe('cu cheie publică', () => {
   });
 });
 
+describe('cutia pe care omul trebuie s-o atingă', () => {
+  /** Pornește o cerere de token și spune cum s-a încheiat, dacă s-a încheiat. */
+  const cere = async () => {
+    const { api, state } = fakeApi();
+    (window as { turnstile?: unknown }).turnstile = api;
+    const mod = await importCu('0x4AAA-test');
+    vi.useFakeTimers();
+    const rezultat: { token?: string; cauza?: string } = {};
+    void mod.getTurnstileToken().then(
+      (token) => { rezultat.token = token; },
+      (err: { cauza: string }) => { rezultat.cauza = err.cauza; },
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    const widget = (nume: string, token?: string) => state.opts?.[nume]?.(token);
+    return { rezultat, widget };
+  };
+
+  it('fără cutie, după 25 s fără răspuns renunță', async () => {
+    const { rezultat } = await cere();
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(rezultat).toEqual({ cauza: 'fara-raspuns' });
+  });
+
+  it('cât cutia e pe ecran, așteptarea nu expiră', async () => {
+    const { rezultat, widget } = await cere();
+    widget('before-interactive-callback');
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(rezultat).toEqual({});
+    widget('after-interactive-callback');
+    widget('callback', 'tok-atins');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rezultat).toEqual({ token: 'tok-atins' });
+  });
+
+  it('după ce cutia dispare, cele 25 s încep din nou', async () => {
+    const { rezultat, widget } = await cere();
+    widget('before-interactive-callback');
+    await vi.advanceTimersByTimeAsync(40_000);
+    widget('after-interactive-callback');
+    await vi.advanceTimersByTimeAsync(24_000);
+    expect(rezultat).toEqual({});
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(rezultat).toEqual({ cauza: 'fara-raspuns' });
+  });
+
+  it('cutia neatinsă până la termenul lui Cloudflare: verificarea n-a trecut, nu conexiunea', async () => {
+    const { rezultat, widget } = await cere();
+    widget('before-interactive-callback');
+    await vi.advanceTimersByTimeAsync(40_000);
+    widget('timeout-callback');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rezultat).toEqual({ cauza: 'provocare' });
+  });
+});
+
 describe('isTurnstileError', () => {
   it('nu confundă alte erori cu una de verificare', async () => {
     const mod = await importCu('0x4AAA-test');

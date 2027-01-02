@@ -147,6 +147,21 @@ test.describe('Coming Soon — formular „Anunță-mă la lansare"', () => {
     await expect(page.getByRole('heading', { name: /te-am adăugat/i })).toBeVisible();
   });
 
+  for (const width of [1280, 375]) {
+    test(`verificarea refuzată de server (${width}px): spune să mai încerci, iar ce era scris rămâne`, async ({ page, network }) => {
+      network.use(submitFormResponse({ status: 403, body: { error: 'captcha_failed' } }));
+      await page.setViewportSize({ width, height: 800 });
+
+      const modal = await openModal(page);
+      await fillValid(modal);
+      await modal.getByRole('button', { name: /^anunță-mă$/i }).click();
+
+      await expect(page.getByText('Verificarea anti-bot nu a trecut. Încearcă din nou.', { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(modal.getByPlaceholder('andrei@email.ro')).toHaveValue('pw@example.com');
+      await expect(modal.getByPlaceholder('07xx xxx xxx')).toHaveValue('069123456');
+    });
+  }
+
   test('modalul se închide cu Esc și cu click pe overlay', async ({ page }) => {
     const modal = await openModal(page);
     await page.keyboard.press('Escape');

@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ANTIBOT_MESSAGES,
   antiBotErrorMessage,
+  botRejectedMessage,
   isBotRejectedError,
   isDuplicateError,
   useAntiBot,
@@ -103,7 +103,7 @@ export const useGiveawayForm = () => {
       setState('form');
       if (isGiveawayUnavailableError(err)) setEroare(GIVEAWAY_MESSAGES.indisponibil);
       else if (isTurnstileError(err)) setEroare(antiBotErrorMessage(err));
-      else if (isBotRejectedError(err)) setEroare(ANTIBOT_MESSAGES.captcha);
+      else if (isBotRejectedError(err)) setEroare(botRejectedMessage(antiBot.hpProps.value));
       else setEroare(isTimeoutError(err) ? GIVEAWAY_MESSAGES.timeout : GIVEAWAY_MESSAGES.generic);
     } finally {
       submittingRef.current = false;

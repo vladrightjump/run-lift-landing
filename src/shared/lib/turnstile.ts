@@ -21,7 +21,10 @@ export const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KE
 export const isTurnstileEnabled = (): boolean => TURNSTILE_SITE_KEY.length > 0;
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-/** Cât așteptăm un token înainte să renunțăm (challenge-urile grele pot dura). */
+/**
+ * Cât așteptăm un token înainte să renunțăm (challenge-urile grele pot dura). Nu curge cât omul are
+ * pe ecran cutia de atins: atunci termenul e al lui Cloudflare (`timeout-callback`).
+ */
 const EXECUTE_TIMEOUT_MS = 25_000;
 /** Cât așteptăm `api.js`. Separat de cel de sus: se aplică înainte de challenge. */
 const LOAD_TIMEOUT_MS = 10_000;
@@ -121,7 +124,12 @@ const ensureContainer = (): HTMLDivElement => {
   return container;
 };
 
-type Pending = { resolve: (token: string) => void; reject: (err: Error) => void };
+type Pending = {
+  resolve: (token: string) => void;
+  reject: (err: Error) => void;
+  /** Cutia de atins a apărut sau a dispărut. */
+  cutie: (peEcran: boolean) => void;
+};
 let pending: Pending | null = null;
 
 const settle = (fn: (p: Pending) => void) => {
@@ -161,17 +169,23 @@ export const getTurnstileToken = async (): Promise<string> => {
       },
       'timeout-callback': () => settle((p) => p.reject(new TurnstileError('challenge expirat', 'provocare'))),
       'expired-callback': () => settle((p) => p.reject(new TurnstileError('token expirat', 'provocare'))),
+      'before-interactive-callback': () => pending?.cutie(true),
+      'after-interactive-callback': () => pending?.cutie(false),
     });
   } else {
     api.reset(widgetId);
   }
 
   return new Promise<string>((resolve, reject) => {
-    const timer = window.setTimeout(
-      () => settle((p) => p.reject(new TurnstileError('fără răspuns', 'fara-raspuns'))),
-      EXECUTE_TIMEOUT_MS
-    );
+    let timer = 0;
     const done = () => window.clearTimeout(timer);
+    const asteapta = () => {
+      done();
+      timer = window.setTimeout(
+        () => settle((p) => p.reject(new TurnstileError('fără răspuns', 'fara-raspuns'))),
+        EXECUTE_TIMEOUT_MS
+      );
+    };
     pending = {
       resolve: (t) => {
         done();
@@ -181,7 +195,9 @@ export const getTurnstileToken = async (): Promise<string> => {
         done();
         reject(e);
       },
+      cutie: (peEcran) => (peEcran ? done() : asteapta()),
     };
+    asteapta();
     api.execute(widgetId as string);
   });
 };

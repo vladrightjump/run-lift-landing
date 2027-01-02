@@ -4,7 +4,7 @@ import { submitLaunchNotification, isDuplicateError, isBotRejectedError } from '
 import { isTimeoutError, isAbortError } from '../../../shared/lib/errors';
 import type { SursaInscriere } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { useAntiBot, antiBotErrorMessage, ANTIBOT_MESSAGES } from '../lib/antiBot';
+import { useAntiBot, antiBotErrorMessage, botRejectedMessage } from '../lib/antiBot';
 import { isTurnstileError } from '../../../shared/lib/turnstile';
 import {
   EMPTY_LAUNCH_DRAFT,
@@ -102,7 +102,7 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) 
         return { kind: 'error', message: antiBotErrorMessage(err) };
       }
       if (isBotRejectedError(err)) {
-        return { kind: 'error', message: ANTIBOT_MESSAGES.captcha };
+        return { kind: 'error', message: botRejectedMessage(antiBot.hpProps.value) };
       }
       return {
         kind: 'error',
