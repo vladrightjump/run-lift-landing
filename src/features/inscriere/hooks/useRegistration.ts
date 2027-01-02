@@ -9,8 +9,8 @@ import { submitRegistration, submitWaitlist, isDuplicateError, isWaitlistFullErr
 import { isTimeoutError, isAbortError, isNetworkOrCspError, SubmitHttpError } from '../../../shared/lib/errors';
 import type { AntiBot, PublicStats } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { useAntiBot, antiBotErrorMessage, botRejectedMessage, TEXT_FARA_LEGATURA } from '../lib/antiBot';
-import { isTurnstileError } from '../../../shared/lib/turnstile';
+import { useAntiBot, antiBotErrorMessage, botRejectedMessage, TEXT_FARA_LEGATURA, TEXT_NETRIMIS } from '../lib/antiBot';
+import { ecranulLui, isTurnstileError } from '../../../shared/lib/turnstile';
 import {
   validate,
   errorMessage,
@@ -70,7 +70,7 @@ const esecPentru = (err: unknown, hp: string): Esec =>
     ? { mesaj: botRejectedMessage(hp), fel: 'antibot' }
     : isNetworkOrCspError(err)
     ? { mesaj: 'Conexiune blocată sau indisponibilă. Reîncearcă.' }
-    : { mesaj: 'Înscrierea nu a putut fi trimisă.' };
+    : { mesaj: TEXT_NETRIMIS };
 
 type Params = {
   stats: PublicStats | null;
@@ -196,6 +196,8 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     // Formularul care a trimis: landing-ul ține două pe același hook (pagină și fereastră).
     setTrimisDin(din);
     const form = e.currentTarget;
+    // Luat acum: la „se trimite” formularul dispare, ecranul lui nu.
+    const ecran = ecranulLui(form);
     const fd = new window.FormData(form);
     const data: FormData = {
       nume: String(fd.get('nume') ?? '').trim(),
@@ -256,10 +258,10 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (activate) {
         // Do not roll back an accepted registration if the OTP service is unavailable.
         const requestCode = async () => {
-          if (googleMembers) { await memberLogin('register', data.email); return true; }
+          if (googleMembers) { await memberLogin('register', data.email, { ecran }); return true; }
           const { memberAuth, sendCode } = await import('../../../shared/lib/member');
           if ((await memberAuth().getSession()).data.session) return false;
-          await sendCode(data.email);
+          await sendCode(data.email, ecran);
           return true;
         };
         const sent = requestCode().catch(() => false);
@@ -298,7 +300,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       showToast('error', esec.mesaj);
     };
 
-    /** Omul a închis fereastra sau a plecat: nimic de anunțat, formularul rămâne cum era. */
+    /** Omul a închis sau a părăsit ecranul cu cutia în față: nimic de anunțat, formularul rămâne cum era. */
     const abandoneaza = () => {
       setPhase('form');
       submittingRef.current = false;
@@ -327,7 +329,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     // pentru cineva care completează pe îndelete.
     let proofs: AntiBot;
     try {
-      proofs = await antiBot.collect();
+      proofs = await antiBot.collect(ecran);
     } catch (err) {
       if (isAbortError(err)) return abandoneaza();
       await enforceMin();
@@ -360,7 +362,7 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (!asWaitlist && isEventFullError(err)) {
         try {
           // Token nou: cel folosit la înscriere s-a consumat la prima cerere.
-          const { linked } = await submitWaitlistMutation.mutateAsync([data, await antiBot.collect(), controller.signal]);
+          const { linked } = await submitWaitlistMutation.mutateAsync([data, await antiBot.collect(ecran), controller.signal]);
           finishSuccess(linked, true);
           return;
         } catch (wlErr) {

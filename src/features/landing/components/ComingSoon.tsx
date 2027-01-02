@@ -5,7 +5,6 @@ import { INSTAGRAM_URL, INSTAGRAM_HANDLE } from '../../../shared/lib/config';
 import { useEditionStrings, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
 import { useLaunchForm } from '../../inscriere';
-import { pazesteVerificarea } from '../../../shared/lib/turnstile';
 import { LinkPolitica } from '../../confidentialitate';
 import type { ToastKind } from '../../../shared/lib/useToast';
 import { momentComplet, ziLunaLunga } from '../../../shared/lib/formatare';
@@ -72,9 +71,6 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
     setOpen(true);
   };
 
-  // Închiderea, pe orice cale, renunță la verificarea cerută din fereastră.
-  useEffect(() => (open ? pazesteVerificarea() : undefined), [open]);
-
   // Închide modalul cu Esc.
   useEffect(() => {
     if (!open) return;
@@ -85,8 +81,8 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, closeForm]);
 
-  const handleSubmit = async () => {
-    const outcome = await submit();
+  const handleSubmit = async (formular: Element) => {
+    const outcome = await submit(formular);
     switch (outcome.kind) {
       case 'success':
         setDuplicate(outcome.duplicate);
@@ -269,7 +265,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                   noValidate
                   onSubmit={(e) => {
                     e.preventDefault();
-                    handleSubmit();
+                    handleSubmit(e.currentTarget);
                   }}
                 >
                   {/* Capcană anti-bot — invizibilă; verificată pe server. */}

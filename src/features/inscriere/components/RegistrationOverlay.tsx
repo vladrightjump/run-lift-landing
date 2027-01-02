@@ -4,7 +4,6 @@ import type { PublicStats } from '../data/api';
 import type { useRegistration } from '../hooks/useRegistration';
 import { useEditionStrings } from '../../../shared/lib/useEventConfig';
 import { Button } from '../../../shared/ui/Button';
-import { pazesteVerificarea } from '../../../shared/lib/turnstile';
 import { RegistrationForm } from './RegistrationForm';
 import styles from './RegistrationOverlay.module.css';
 
@@ -63,9 +62,6 @@ export const RegistrationOverlay = ({ reg, stats, onClose }: Props) => {
       }
     };
   }, [router]);
-
-  // Închiderea, pe orice cale, renunță la verificarea cerută din fereastră.
-  useEffect(() => pazesteVerificarea(), []);
 
   // Esc + blocarea scrollului de fundal.
   useEffect(() => {

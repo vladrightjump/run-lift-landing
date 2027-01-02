@@ -16,8 +16,9 @@ import { server } from '../support/vitest.setup';
 import { HttpResponse } from 'msw';
 
 /**
- * Cine închide fereastra sau pleacă din pagină cât cutia de atins așteaptă a renunțat la trimitere:
- * cutia pleacă și nimic nu se mai trimite. Anti-bot-ul e cel adevărat; dublu e doar Cloudflare.
+ * Cine închide fereastra sau pleacă din pagină cât are cutia de atins în față a renunțat la
+ * trimitere: cutia pleacă și nimic nu se mai trimite. O trimitere fără cutie merge până la capăt.
+ * Anti-bot-ul e cel adevărat; dublu e doar Cloudflare.
  */
 vi.hoisted(() => { vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'cheie-de-test'); });
 vi.mock('../../src/shared/lib/monitoring', () => ({ logClientError: vi.fn(), setMonitoringEdition: vi.fn() }));
@@ -31,9 +32,18 @@ vi.mock('@tanstack/react-router', async (original) => ({
   useRouter: () => router,
 }));
 
-/** Widgetul care cere mereu o atingere: cutia stă în pagină până e atinsă sau până la `reset`. */
-const widget = { loc: document.body as HTMLElement, opts: {} as Record<string, (token?: string) => unknown>, tokenuri: 0 };
+/**
+ * Widgetul cere o atingere imediat (`cuCutie`) sau lucrează pe nevăzute până îi spune testul ce
+ * face. Cutia stă în pagină până e atinsă sau până la `reset`.
+ */
+const widget = { loc: document.body as HTMLElement, opts: {} as Record<string, (token?: string) => unknown>, tokenuri: 0, cereri: 0, cuCutie: true };
 const cutie = () => document.querySelector('[data-cutie]');
+const arataCutia = () => {
+  const noua = document.createElement('div');
+  noua.dataset.cutie = '';
+  widget.loc.replaceChildren(noua);
+  widget.opts['before-interactive-callback']?.();
+};
 const turnstile = {
   render: (el: HTMLElement, opts: Record<string, unknown>) => {
     widget.loc = el;
@@ -41,10 +51,8 @@ const turnstile = {
     return 'w';
   },
   execute: () => {
-    const noua = document.createElement('div');
-    noua.dataset.cutie = '';
-    widget.loc.replaceChildren(noua);
-    widget.opts['before-interactive-callback']?.();
+    widget.cereri += 1;
+    if (widget.cuCutie) arataCutia();
   },
   reset: () => widget.loc.replaceChildren(),
 };
@@ -60,6 +68,16 @@ const atinge = () => act(async () => {
   await new Promise((r) => setTimeout(r, 50));
 });
 
+/** A câta verificare a pornit, numărat de la începutul testului. */
+const asteaptaVerificarea = (a: number) => vi.waitFor(() => expect(widget.cereri).toBe(a), { timeout: 3_000 });
+/** Verificarea pe nevăzute trece; apoi trece destul cât o cerere să plece. */
+const trece = () => act(async () => {
+  widget.opts.callback(`tok-${++widget.tokenuri}`);
+  await new Promise((r) => setTimeout(r, 50));
+});
+/** Cloudflare cere atingerea abia acum, la o verificare pornită pe nevăzute. */
+const cereAtingere = () => act(async () => { arataCutia(); });
+
 /** Adresele care au ajuns la server, în ordine. */
 const adrese = (cereri: ReturnType<typeof formResponse>) => cereri.bodies.map((b) => (b.data as { email: string }).email);
 
@@ -69,6 +87,8 @@ const valoare = (loc: HTMLElement, eticheta: string) => within(loc).getByLabelTe
 
 beforeEach(() => {
   window.turnstile = turnstile;
+  widget.cereri = 0;
+  widget.cuCutie = true;
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
 });
@@ -97,7 +117,7 @@ describe('fereastra „Coming Soon”', () => {
     completeazaSiTrimite('gresit@example.com');
     await cereCutia();
 
-    act(() => { inchide(); });
+    await act(async () => { inchide(); });
     expect.soft(cutie()).toBeNull();
     await atinge();
     expect.soft(cereri.bodies).toEqual([]);
@@ -109,6 +129,108 @@ describe('fereastra „Coming Soon”', () => {
     await atinge();
     await screen.findByText('Te-am adăugat!');
     expect(adrese(cereri)).toEqual(['corect@example.com']);
+  });
+
+  const inchide = () => fireEvent.click(screen.getByRole('button', { name: 'Închide' }));
+  const porneste = (email: string) => {
+    toast.mockClear();
+    widget.cuCutie = false;
+    render(<ComingSoon showToast={toast} settings={{ ...HOMEPAGE_IMPLICIT, gata: true }} />);
+    deschide();
+    completeazaSiTrimite(email);
+    return asteaptaVerificarea(1);
+  };
+  const reusit = () => expect(toast).toHaveBeenLastCalledWith('success', 'Gata! Verifică emailul pentru confirmare.');
+
+  it('închisă fără cutie pe ecran: trimiterea pleacă și spune că a reușit', async () => {
+    const cereri = formResponse();
+    await porneste('ana@example.com');
+    await act(async () => { inchide(); });
+    await trece();
+    await vi.waitFor(reusit);
+    expect(adrese(cereri)).toEqual(['ana@example.com']);
+  });
+
+  it('închisă cât scriptul Cloudflare se încarcă: trimiterea pleacă după ce vine', async () => {
+    const cereri = formResponse();
+    delete window.turnstile;
+    const scripturi: HTMLScriptElement[] = [];
+    const adauga = document.head.appendChild.bind(document.head);
+    vi.spyOn(document.head, 'appendChild').mockImplementation(<T extends Node>(nod: T): T => {
+      if (!(nod instanceof HTMLScriptElement)) return adauga(nod) as T;
+      scripturi.push(nod);
+      return nod;
+    });
+    toast.mockClear();
+    widget.cuCutie = false;
+    render(<ComingSoon showToast={toast} settings={{ ...HOMEPAGE_IMPLICIT, gata: true }} />);
+    deschide();
+    completeazaSiTrimite('ana@example.com');
+    await vi.waitFor(() => expect(scripturi).toHaveLength(1));
+
+    await act(async () => { inchide(); });
+    window.turnstile = turnstile;
+    await act(async () => { scripturi[0].onload?.(new Event('load')); });
+    await asteaptaVerificarea(1);
+    await trece();
+    await vi.waitFor(reusit);
+    expect(adrese(cereri)).toEqual(['ana@example.com']);
+  });
+
+  it('cutia cerută după închidere nu apare, iar omul citește că nu s-a trimis', async () => {
+    const cereri = formResponse();
+    await porneste('ana@example.com');
+    await act(async () => { inchide(); });
+    await cereAtingere();
+    expect(cutie()).toBeNull();
+    await vi.waitFor(() => expect(toast).toHaveBeenLastCalledWith('error', 'Înscrierea nu a putut fi trimisă.'));
+    expect(cereri.bodies).toEqual([]);
+
+    // Nimic nu a rămas în așteptare: fereastra redeschisă trimite din nou.
+    widget.cuCutie = true;
+    deschide();
+    completeazaSiTrimite('ana@example.com');
+    await cereCutia();
+    await atinge();
+    await screen.findByText('Te-am adăugat!');
+  });
+
+  it('redeschisă până să ceară Cloudflare atingerea: cutia apare, că fereastra e acolo', async () => {
+    const cereri = formResponse();
+    await porneste('ana@example.com');
+    await act(async () => { inchide(); });
+    deschide();
+    await cereAtingere();
+    expect(cutie()).not.toBeNull();
+    await atinge();
+    await screen.findByText('Te-am adăugat!');
+    expect(adrese(cereri)).toEqual(['ana@example.com']);
+  });
+
+  it.each(['verificarea', 'cererea la server'])('închisă și redeschisă cât durează %s: arată că trimite, apoi cum s-a încheiat', async (ce) => {
+    const adreseServer: string[] = [];
+    let raspunde!: () => void;
+    const poarta = new Promise<void>((r) => { raspunde = r; });
+    server.use(functionHandler('submit-form', async ({ request }) => {
+      adreseServer.push((await request.json() as { data: { email: string } }).data.email);
+      await poarta;
+      return HttpResponse.json({ ok: true });
+    }));
+    await porneste('ana@example.com');
+    if (ce === 'cererea la server') {
+      await trece();
+      await vi.waitFor(() => expect(adreseServer).toHaveLength(1));
+    }
+
+    await act(async () => { inchide(); });
+    deschide();
+    expect(within(dialog()).getByRole<HTMLButtonElement>('button', { name: 'Se trimite…' }).disabled).toBe(true);
+    expect(valoare(dialog(), 'Email')).toBe('ana@example.com');
+
+    if (ce === 'verificarea') await trece();
+    raspunde();
+    await screen.findByText('Te-am adăugat!');
+    expect(adreseServer).toEqual(['ana@example.com']);
   });
 });
 
@@ -163,7 +285,7 @@ describe('fereastra de înscriere', () => {
     apasa(fereastra());
     await cereCutia();
 
-    act(() => { inchide(); });
+    await act(async () => { inchide(); });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect.soft(cutie()).toBeNull();
     await atinge();
@@ -195,7 +317,7 @@ describe('fereastra de înscriere', () => {
     await vi.waitFor(() => expect(moduri).toEqual(['registration']));
     await cereCutia();
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }); });
     expect.soft(cutie()).toBeNull();
     await atinge();
     expect(moduri).toEqual(['registration']);
@@ -219,11 +341,38 @@ describe('fereastra de înscriere', () => {
     await vi.waitFor(() => expect(inscrieri.bodies).toHaveLength(1));
     await cereCutia();
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }); });
     expect.soft(cutie()).toBeNull();
     await atinge();
     expect(coduri).toEqual([]);
     await screen.findByText('Nu am putut trimite codul. Cere unul nou mai jos.', undefined, { timeout: 5_000 });
+  });
+
+  it('închisă cât „Retrimite codul” așteaptă cutia: cutia pleacă și codul nu mai pleacă', async () => {
+    formResponse();
+    let coduri = 0;
+    server.use(functionHandler('member-login', () => {
+      coduri += 1;
+      // Primul cod nu pleacă, deci „Retrimite codul” e apăsabil imediat.
+      return HttpResponse.json({ error: 'unavailable' }, { status: 500 });
+    }));
+    porneste();
+    deschide();
+    completeaza(fereastra(), 'ana@example.com');
+    fireEvent.click(within(fereastra()).getByRole('checkbox', { name: /Creează-mi și un cont/ }));
+    apasa(fereastra());
+    await cereCutia();
+    await atinge();
+    await cereCutia();
+    await atinge();
+    const retrimite = await within(fereastra()).findByRole('button', { name: 'Retrimite codul' }, { timeout: 5_000 });
+    fireEvent.click(retrimite);
+    await cereCutia();
+
+    await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }); });
+    expect(cutie()).toBeNull();
+    await atinge();
+    expect(coduri).toBe(1);
   });
 
   it('o trimitere din pagină nu se pierde dacă fereastra e deschisă și închisă între timp', async () => {
@@ -234,11 +383,100 @@ describe('fereastra de înscriere', () => {
     await cereCutia();
 
     deschide();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }); });
     expect(cutie()).not.toBeNull();
     await atinge();
     await inscrierea();
     expect(adrese(cereri)).toEqual(['ana@example.com']);
+  });
+
+  const inchide = () => act(async () => { fireEvent.keyDown(document, { key: 'Escape' }); });
+  /** Ce ajunge la server, ca „mod" sau „cod". */
+  const inregistreaza = (plin = false) => {
+    const primite: string[] = [];
+    server.use(
+      functionHandler('submit-form', async ({ request }) => {
+        const { mode } = await request.json() as { mode: string };
+        primite.push(mode);
+        return plin && mode === 'registration'
+          ? HttpResponse.json({ message: 'event_full' }, { status: 400 })
+          : HttpResponse.json({ ok: true });
+      }),
+      functionHandler('member-login', () => {
+        primite.push('cod');
+        return HttpResponse.json({ sent: true });
+      }),
+    );
+    return primite;
+  };
+
+  it('închisă fără cutie pe ecran: înscrierea pleacă și spune că a reușit', async () => {
+    const primite = inregistreaza();
+    widget.cuCutie = false;
+    porneste();
+    deschide();
+    completeaza(fereastra(), 'ana@example.com');
+    apasa(fereastra());
+    await asteaptaVerificarea(1);
+    await inchide();
+    await trece();
+    await inscrierea();
+    expect(primite).toEqual(['registration']);
+  });
+
+  it('închisă fără cutie după o înscriere reușită: codul pentru cont tot pleacă', async () => {
+    const primite = inregistreaza();
+    widget.cuCutie = false;
+    porneste();
+    deschide();
+    completeaza(fereastra(), 'ana@example.com');
+    fireEvent.click(within(fereastra()).getByRole('checkbox', { name: /Creează-mi și un cont/ }));
+    apasa(fereastra());
+    await asteaptaVerificarea(1);
+    await trece();
+    await asteaptaVerificarea(2);
+    await inchide();
+    await trece();
+    await vi.waitFor(() => expect(primite).toEqual(['registration', 'cod']));
+    await inscrierea();
+  });
+
+  it('trimisă din pagină: închiderea ferestrei nu oprește nici verificarea pentru lista de așteptare', async () => {
+    const primite = inregistreaza(true);
+    porneste();
+    completeaza(pagina(), 'ana@example.com');
+    apasa(pagina());
+    await cereCutia();
+    deschide();
+    await atinge();
+    await vi.waitFor(() => expect(primite).toEqual(['registration']));
+    await cereCutia();
+
+    await inchide();
+    expect(cutie()).not.toBeNull();
+    await atinge();
+    await vi.waitFor(() => expect(primite).toEqual(['registration', 'waitlist']));
+    await vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith('success', 'Ai fost adăugat pe lista de așteptare!'));
+  });
+
+  it('cutia cerută după închidere nu apare, iar pagina spune că nu s-a trimis', async () => {
+    const primite = inregistreaza();
+    widget.cuCutie = false;
+    porneste();
+    deschide();
+    completeaza(fereastra(), 'ana@example.com');
+    apasa(fereastra());
+    await asteaptaVerificarea(1);
+    await inchide();
+    await cereAtingere();
+    expect(cutie()).toBeNull();
+
+    await vi.waitFor(
+      () => expect(showToast).toHaveBeenLastCalledWith('error', 'Înscrierea nu a putut fi trimisă.'), { timeout: 3_000 });
+    expect(within(pagina()).getByText('Înscrierea nu a putut fi trimisă.')).toBeTruthy();
+    expect(primite).toEqual([]);
+    fireEvent.click(within(pagina()).getByRole('button', { name: 'Încearcă din nou' }));
+    expect(valoare(pagina(), 'Email *')).toBe('ana@example.com');
   });
 });
 
@@ -253,17 +491,38 @@ describe.each([
 ])('plecarea din %s cât cutia așteaptă', (_nume, Formular, valori, buton) => {
   it('cutia pleacă odată cu formularul și nu se trimite nimic', async () => {
     const cereri = formResponse();
-    const { unmount } = render(<Formular />);
+    // Ca în pagină: formularul stă într-un loc care pleacă odată cu ea.
+    const { unmount } = render(<div><Formular /></div>);
     for (const [eticheta, value] of Object.entries(valori)) scrie(document.body, eticheta, value);
     const bifa = screen.queryByRole('checkbox', { name: /accept regulamentul/i });
     if (bifa) fireEvent.click(bifa);
     fireEvent.click(screen.getByRole('button', { name: buton }));
     await cereCutia();
 
-    unmount();
+    await act(async () => { unmount(); });
     expect(cutie()).toBeNull();
     await atinge();
     expect(cereri.bodies).toEqual([]);
+  });
+
+  // Fără cutie verificarea nu mai e abandonată; cererea o oprește formularul când dispare, ca pe site.
+  it('fără cutie pe ecran, plecarea nu abandonează verificarea', async () => {
+    const cereri = formResponse();
+    const reset = vi.spyOn(turnstile, 'reset');
+    widget.cuCutie = false;
+    const { unmount } = render(<div><Formular /></div>);
+    for (const [eticheta, value] of Object.entries(valori)) scrie(document.body, eticheta, value);
+    const bifa = screen.queryByRole('checkbox', { name: /accept regulamentul/i });
+    if (bifa) fireEvent.click(bifa);
+    fireEvent.click(screen.getByRole('button', { name: buton }));
+    await asteaptaVerificarea(1);
+    reset.mockClear(); // cel de dinaintea fiecărei verificări noi
+
+    await act(async () => { unmount(); });
+    expect(reset).not.toHaveBeenCalled();
+    await trece();
+    expect(cereri.bodies).toEqual([]);
+    reset.mockRestore();
   });
 });
 

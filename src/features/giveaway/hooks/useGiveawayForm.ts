@@ -9,7 +9,7 @@ import {
 } from '../../inscriere';
 import { isAbortError, isTimeoutError } from '../../../shared/lib/errors';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { isTurnstileError } from '../../../shared/lib/turnstile';
+import { ecranulLui, isTurnstileError } from '../../../shared/lib/turnstile';
 import { isGiveawayClosedError, isGiveawayUnavailableError, submitGiveawayEntry } from '../data/api';
 import {
   EMPTY_GIVEAWAY_DRAFT,
@@ -60,7 +60,7 @@ export const useGiveawayForm = () => {
    * Întoarce `'closed'` când serverul a refuzat fiindcă giveaway-ul nu mai
    * primește înscrieri: pagina era în urmă și trebuie să arate închiderea.
    */
-  const submit = async (): Promise<'closed' | undefined> => {
+  const submit = async (formular: Element): Promise<'closed' | undefined> => {
     if (submittingRef.current) return;
 
     const errs = validateGiveawayDraft(draft);
@@ -86,7 +86,7 @@ export const useGiveawayForm = () => {
     try {
       // Token-ul Turnstile se cere ACUM, nu la montare: e de unică folosință și
       // expiră în ~5 minute.
-      const proofs = await antiBot.collect();
+      const proofs = await antiBot.collect(ecranulLui(formular));
       await trimite.mutateAsync([draft, proofs, controller.signal]);
       setState('success');
     } catch (err) {

@@ -14,7 +14,7 @@ import styles from './AntiBot.module.css';
  * Toate trei sunt VERIFICATE PE SERVER. Aici doar le colectăm.
  */
 import { useEffect, useRef, useState } from 'react';
-import { getTurnstileToken, pazesteVerificarea, TurnstileError } from '../../../shared/lib/turnstile';
+import { getTurnstileToken, TurnstileError, type Ecran } from '../../../shared/lib/turnstile';
 import type { AntiBot } from '../data/api';
 
 /** Numele câmpului-capcană. Plauzibil pentru un bot, irelevant pentru formular. */
@@ -22,6 +22,8 @@ export const HONEYPOT_NAME = 'website';
 
 export const TEXT_FARA_LEGATURA =
   'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
+
+export const TEXT_NETRIMIS = 'Înscrierea nu a putut fi trimisă.';
 
 export const ANTIBOT_MESSAGES = {
   captcha: 'Verificarea anti-bot nu a trecut. Reîncarcă pagina și încearcă din nou.',
@@ -57,16 +59,13 @@ export const useAntiBot = () => {
     mountedAt.current = Date.now();
   }, []);
 
-  // Cine pleacă din pagină cât verificarea așteaptă a renunțat la trimitere.
-  useEffect(() => pazesteVerificarea(), []);
-
-  const collect = async (): Promise<AntiBot> => {
+  const collect = async (ecran?: Ecran): Promise<AntiBot> => {
     // `elapsed` se măsoară ÎNAINTE de await, nu după. Token-ul poate dura
     // secunde, iar dacă între timp formularul e resetat (`restart()` mută
     // `mountedAt` la acum), scăderea de după await ar da aproape zero — și
     // serverul ar respinge o înscriere umană ca `too_fast`.
     const elapsed = Date.now() - mountedAt.current;
-    return { token: await getTurnstileToken(), hp, elapsed };
+    return { token: await getTurnstileToken(ecran), hp, elapsed };
   };
 
   const hpProps = {
@@ -85,6 +84,7 @@ export const useAntiBot = () => {
 /** Verificarea oprită în browser. Fără internet sau fără răspuns la timp nu e vina unui blocant. */
 export const antiBotErrorMessage = (err: unknown): string => {
   const cauza = err instanceof TurnstileError ? err.cauza : 'provocare';
+  if (cauza === 'fara-ecran') return TEXT_NETRIMIS;
   if (!navigator.onLine || cauza === 'fara-raspuns') return TEXT_FARA_LEGATURA;
   return cauza === 'refuzat' ? ANTIBOT_MESSAGES.captchaNeincarcat : ANTIBOT_MESSAGES.captchaRetry;
 };

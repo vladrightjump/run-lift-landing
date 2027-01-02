@@ -200,56 +200,72 @@ describe('cutia pe care omul trebuie s-o atingă', () => {
   });
 });
 
-describe('renunțarea la verificare', () => {
-  const cuWidget = async () => {
+describe('ecranul care a trimis', () => {
+  const cuEcran = async () => {
     const { api, state } = fakeApi();
     (window as { turnstile?: unknown }).turnstile = api;
-    return { mod: await importCu('0x4AAA-test'), state };
+    const mod = await importCu('0x4AAA-test');
+    const loc = document.body.appendChild(document.createElement('div'));
+    const formular = loc.appendChild(document.createElement('form'));
+    const rezultat: { token?: string; eroare?: string } = {};
+    const cere = () => void mod.getTurnstileToken(mod.ecranulLui(formular)).then(
+      (token) => { rezultat.token = token; },
+      (err: { name: string; cauza?: string }) => { rezultat.eroare = err.cauza ?? err.name; },
+    );
+    /** Răspunsul widgetului, apoi o tură ca observatorul și promisiunile să se așeze. */
+    const widget = async (nume: string, token?: string) => {
+      state.opts?.[nume]?.(token);
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    const pleaca = async () => {
+      loc.remove();
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    cere();
+    await vi.waitFor(() => expect(state.executes).toBe(1));
+    return { state, rezultat, widget, pleaca };
   };
 
-  it('cât cutia așteaptă: cererea se oprește, cutia pleacă, iar următoarea merge', async () => {
-    const { mod, state } = await cuWidget();
-    const pleaca = mod.pazesteVerificarea();
-    const abandonata = mod.getTurnstileToken().catch((e: Error) => e.name);
-    await vi.waitFor(() => expect(state.executes).toBe(1));
-    state.opts?.['before-interactive-callback']();
-
-    pleaca();
-    await expect(abandonata).resolves.toBe('AbortError');
+  it('pleacă cât cutia așteaptă: cererea se oprește și cutia pleacă', async () => {
+    const { state, rezultat, widget, pleaca } = await cuEcran();
+    await widget('before-interactive-callback');
+    await pleaca();
+    expect(rezultat).toEqual({ eroare: 'AbortError' });
     expect(state.resets).toBe(1);
-
-    const noua = mod.getTurnstileToken();
-    await vi.waitFor(() => expect(state.executes).toBe(2));
-    state.opts?.callback('tok-nou');
-    await expect(noua).resolves.toBe('tok-nou');
   });
 
-  it('nu atinge ce s-a cerut înainte de a apărea ecranul care pleacă', async () => {
-    const { mod, state } = await cuWidget();
-    const cererea = mod.getTurnstileToken();
-    await vi.waitFor(() => expect(state.executes).toBe(1));
-
-    mod.pazesteVerificarea()();
-    state.opts?.callback('tok-al-paginii');
-    await expect(cererea).resolves.toBe('tok-al-paginii');
+  it('pleacă fără cutie pe ecran: verificarea merge până la capăt', async () => {
+    const { state, rezultat, widget, pleaca } = await cuEcran();
+    await pleaca();
+    expect(rezultat).toEqual({});
+    await widget('callback', 'tok');
+    expect(rezultat).toEqual({ token: 'tok' });
     expect(state.resets).toBe(0);
   });
 
-  it('cât scriptul încă se încarcă: se oprește pe loc, iar cutia nu mai apare', async () => {
+  it('cutia cerută după plecare nu rămâne, iar cererea spune de ce', async () => {
+    const { state, rezultat, widget, pleaca } = await cuEcran();
+    await pleaca();
+    await widget('before-interactive-callback');
+    expect(rezultat).toEqual({ eroare: 'fara-ecran' });
+    expect(state.resets).toBe(1);
+  });
+
+  it('o fereastră redeschisă e aceeași fereastră', async () => {
     const mod = await importCu('0x4AAA-test');
-    const adauga = vi.spyOn(document.head, 'appendChild').mockImplementation(<T extends Node>(nod: T): T => nod);
-    const pleaca = mod.pazesteVerificarea();
-    const abandonata = mod.getTurnstileToken().catch((e: Error) => e.name);
-
-    pleaca();
-    await expect(abandonata).resolves.toBe('AbortError');
-
-    const { api, state } = fakeApi();
-    (window as { turnstile?: unknown }).turnstile = api;
-    (adauga.mock.calls[0][0] as HTMLScriptElement).onload?.(new Event('load'));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(state.executes).toBe(0);
-    adauga.mockRestore();
+    const deschide = () => {
+      const fereastra = document.body.appendChild(document.createElement('div'));
+      fereastra.setAttribute('role', 'dialog');
+      fereastra.setAttribute('aria-label', 'Fereastra de probă');
+      return fereastra;
+    };
+    const prima = deschide();
+    const ecran = mod.ecranulLui(prima.appendChild(document.createElement('form')))!;
+    prima.remove();
+    expect(ecran()).toBe(false);
+    const aDoua = deschide();
+    expect(ecran()).toBe(true);
+    aDoua.remove();
   });
 });
 

@@ -31,9 +31,10 @@ const LOAD_TIMEOUT_MS = 10_000;
 
 /**
  * `refuzat`: scriptul n-a fost lăsat să se încarce (de obicei un blocant). `fara-raspuns`: nimic
- * la timp (de obicei rețeaua). `provocare`: widgetul a rulat și n-a dat token.
+ * la timp (de obicei rețeaua). `provocare`: widgetul a rulat și n-a dat token. `fara-ecran`: cutia
+ * de atins a fost cerută după ce ecranul care a trimis a plecat, deci n-are cine s-o atingă.
  */
-export type CauzaTurnstile = 'refuzat' | 'fara-raspuns' | 'provocare';
+export type CauzaTurnstile = 'refuzat' | 'fara-raspuns' | 'provocare' | 'fara-ecran';
 
 /**
  * Verificarea anti-bot nu s-a putut face în client (script blocat de un adblocker,
@@ -138,19 +139,19 @@ const settle = (fn: (p: Pending) => void) => {
   if (p) fn(p);
 };
 
-/** Cea mai recentă cerere de token. `abort()` pe ea înseamnă că omul a renunțat la trimitere. */
-let ultima: AbortController | null = null;
+/** Spune dacă ecranul din care s-a trimis mai e pe pagină. */
+export type Ecran = () => boolean;
 
 /**
- * Un ecran care trimite cu verificare (fereastră sau formular) o cheamă când apare, iar funcția
- * întoarsă când dispare: se renunță la verificarea cerută între timp. Cutia pleacă, iar trimiterea
- * care o aștepta primește un `AbortError`, deci nu mai pleacă nimic.
+ * Ecranul unui formular trimis. O fereastră închisă și redeschisă e aceeași fereastră; un formular
+ * din pagină ține cât locul în care stă.
  */
-export const pazesteVerificarea = (): (() => void) => {
-  const dinainte = ultima;
-  return () => {
-    if (ultima !== dinainte) ultima?.abort();
-  };
+export const ecranulLui = (formular: Element | null): Ecran | undefined => {
+  if (!formular) return undefined;
+  const fereastra = formular.closest('[role="dialog"]')?.getAttribute('aria-label');
+  if (fereastra) return () => document.querySelector(`[role="dialog"][aria-label="${fereastra}"]`) !== null;
+  const loc = formular.parentElement;
+  return () => loc?.isConnected === true;
 };
 
 /**
@@ -160,18 +161,14 @@ export const pazesteVerificarea = (): (() => void) => {
  * fluxul să meargă nemodificat pe mediile fără configurare. Aruncă
  * `TurnstileError` dacă e activat dar verificarea nu s-a putut face: preferăm un
  * mesaj clar către utilizator în locul unui submit care ar fi respins de server.
+ *
+ * Plecarea din `ecran` contează doar cât e cutia de atins: atunci se renunță (`AbortError`, cutia
+ * pleacă, nu se mai trimite nimic). O verificare fără cutie merge până la capăt.
  */
-export const getTurnstileToken = async (): Promise<string> => {
+export const getTurnstileToken = async (ecran?: Ecran): Promise<string> => {
   if (!isTurnstileEnabled()) return '';
 
-  const cerere = new AbortController();
-  ultima = cerere;
-  /** Se respinge dacă omul renunță, și cât scriptul încă se încarcă. */
-  const renuntat = new Promise<never>((_, reject) => {
-    cerere.signal.addEventListener('abort', () => reject(new DOMException('verificare abandonată', 'AbortError')));
-  });
-
-  const api = await Promise.race([loadApi(), renuntat]);
+  const api = await loadApi();
   const el = ensureContainer();
 
   // Un submit în curs e abandonat: contează doar token-ul cel mai recent.
@@ -198,9 +195,13 @@ export const getTurnstileToken = async (): Promise<string> => {
     api.reset(widgetId);
   }
 
-  const token = new Promise<string>((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     let timer = 0;
-    const done = () => window.clearTimeout(timer);
+    let paznic: MutationObserver | undefined;
+    const done = () => {
+      window.clearTimeout(timer);
+      paznic?.disconnect();
+    };
     const asteapta = () => {
       done();
       timer = window.setTimeout(
@@ -208,7 +209,21 @@ export const getTurnstileToken = async (): Promise<string> => {
         EXECUTE_TIMEOUT_MS
       );
     };
-    const aMea: Pending = {
+    const renunta = (err: Error) => {
+      settle((p) => p.reject(err));
+      api.reset(widgetId as string); // cutia pleacă de pe ecran
+    };
+    /** Cât e cutia pe pagină, o urmărim: dacă ecranul de unde s-a trimis pleacă, pleacă și ea. */
+    const cutiaApare = () => {
+      done();
+      if (!ecran) return;
+      if (!ecran()) return renunta(new TurnstileError('cutie fără ecran', 'fara-ecran'));
+      paznic = new MutationObserver(() => {
+        if (!ecran()) renunta(new DOMException('verificare abandonată', 'AbortError'));
+      });
+      paznic.observe(document.body, { childList: true, subtree: true });
+    };
+    pending = {
       resolve: (t) => {
         done();
         resolve(t);
@@ -217,18 +232,10 @@ export const getTurnstileToken = async (): Promise<string> => {
         done();
         reject(e);
       },
-      cutie: (peEcran) => (peEcran ? done() : asteapta()),
+      cutie: (peEcran) => (peEcran ? cutiaApare() : asteapta()),
     };
-    pending = aMea;
-    cerere.signal.addEventListener('abort', () => {
-      if (pending !== aMea) return;
-      pending = null;
-      done();
-      api.reset(widgetId as string); // cutia pleacă de pe ecran
-    });
     asteapta();
     api.execute(widgetId as string);
   });
-  return Promise.race([token, renuntat]);
 };
 

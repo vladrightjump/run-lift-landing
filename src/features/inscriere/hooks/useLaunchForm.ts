@@ -5,7 +5,7 @@ import { isTimeoutError, isAbortError } from '../../../shared/lib/errors';
 import type { SursaInscriere } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
 import { useAntiBot, antiBotErrorMessage, botRejectedMessage } from '../lib/antiBot';
-import { isTurnstileError } from '../../../shared/lib/turnstile';
+import { ecranulLui, isTurnstileError } from '../../../shared/lib/turnstile';
 import {
   EMPTY_LAUNCH_DRAFT,
   LAUNCH_MESSAGES,
@@ -55,13 +55,15 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) 
   };
 
   const reset = () => {
+    // O trimitere în curs rămâne la vedere: cine redeschide fereastra o găsește „se trimite”.
+    if (submittingRef.current) return;
     setDraft(EMPTY_LAUNCH_DRAFT);
     setErrors({});
     setState('form');
     antiBot.restart();
   };
 
-  const submit = async (): Promise<LaunchOutcome> => {
+  const submit = async (formular: Element): Promise<LaunchOutcome> => {
     if (submittingRef.current) return { kind: 'busy' };
 
     const errs = validateLaunchDraft(draft, scurt);
@@ -83,7 +85,7 @@ export const useLaunchForm = (sursa: SursaInscriere = 'lansare', scurt = false) 
     try {
       // Token-ul Turnstile se cere ACUM, nu la montare: e de unică folosință și
       // expiră în ~5 minute. Emailul de bun venit îl trimite funcția Edge.
-      const proofs = await antiBot.collect();
+      const proofs = await antiBot.collect(ecranulLui(formular));
       await submitLaunchNotificationMutation.mutateAsync([draft, proofs, controller.signal, sursa]);
       setState('success');
       return { kind: 'success', duplicate: false, email };
