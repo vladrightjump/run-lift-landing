@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { googleMembers } from '../lib/memberAccess';
 import { sendCode, verifyCode } from '../lib/member';
+import { ecranulLui } from '../lib/turnstile';
 import { Button } from './Button';
 import { Field, FormError } from './Field';
 import { MemberLogin } from './MemberLogin';
@@ -15,6 +16,7 @@ export function EmailLogin({ address = '', sent = false, onVerified }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
+  const formular = useRef<HTMLFormElement>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -32,7 +34,7 @@ export function EmailLogin({ address = '', sent = false, onVerified }: {
         const id = await verifyCode(email.trim(), code);
         onVerified?.(id);
       } else {
-        await sendCode(email.trim());
+        await sendCode(email.trim(), ecranulLui(formular.current));
         setResent(codeSent);
         setCodeSent(true);
       }
@@ -43,7 +45,7 @@ export function EmailLogin({ address = '', sent = false, onVerified }: {
     } finally { setBusy(false); }
   }
   if (googleMembers) return <MemberLogin />;
-  return <form className={styles.form} onSubmit={submit}>
+  return <form ref={formular} className={styles.form} onSubmit={submit}>
     <input type="text" {...hpProps} />
     {codeSent ? <>
       <p>Am trimis un cod la <strong>{email}</strong>. Verifică și dosarul Spam.</p>

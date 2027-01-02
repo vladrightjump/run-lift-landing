@@ -126,8 +126,8 @@ export const DespreNoi = () => {
     setEroare('');
   };
 
-  const handleSubmit = async () => {
-    const outcome = await submit();
+  const handleSubmit = async (formular: Element) => {
+    const outcome = await submit(formular);
     switch (outcome.kind) {
       case 'success':
         setEmailTrimis(outcome.email);
@@ -348,7 +348,7 @@ export const DespreNoi = () => {
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleSubmit();
+                  handleSubmit(e.currentTarget);
                 }}
               >
                 {/* Capcană anti-bot — invizibilă; verificată pe server. */}
