@@ -145,6 +145,130 @@ describe('cu cheie publică', () => {
   });
 });
 
+describe('cutia pe care omul trebuie s-o atingă', () => {
+  /** Pornește o cerere de token și spune cum s-a încheiat, dacă s-a încheiat. */
+  const cere = async () => {
+    const { api, state } = fakeApi();
+    (window as { turnstile?: unknown }).turnstile = api;
+    const mod = await importCu('0x4AAA-test');
+    vi.useFakeTimers();
+    const rezultat: { token?: string; cauza?: string } = {};
+    void mod.getTurnstileToken().then(
+      (token) => { rezultat.token = token; },
+      (err: { cauza: string }) => { rezultat.cauza = err.cauza; },
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    const widget = (nume: string, token?: string) => state.opts?.[nume]?.(token);
+    return { rezultat, widget };
+  };
+
+  it('fără cutie, după 25 s fără răspuns renunță', async () => {
+    const { rezultat } = await cere();
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(rezultat).toEqual({ cauza: 'fara-raspuns' });
+  });
+
+  it('cât cutia e pe ecran, așteptarea nu expiră', async () => {
+    const { rezultat, widget } = await cere();
+    widget('before-interactive-callback');
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(rezultat).toEqual({});
+    widget('after-interactive-callback');
+    widget('callback', 'tok-atins');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rezultat).toEqual({ token: 'tok-atins' });
+  });
+
+  it('după ce cutia dispare, cele 25 s încep din nou', async () => {
+    const { rezultat, widget } = await cere();
+    widget('before-interactive-callback');
+    await vi.advanceTimersByTimeAsync(40_000);
+    widget('after-interactive-callback');
+    await vi.advanceTimersByTimeAsync(24_000);
+    expect(rezultat).toEqual({});
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(rezultat).toEqual({ cauza: 'fara-raspuns' });
+  });
+
+  it('cutia neatinsă până la termenul lui Cloudflare: verificarea n-a trecut, nu conexiunea', async () => {
+    const { rezultat, widget } = await cere();
+    widget('before-interactive-callback');
+    await vi.advanceTimersByTimeAsync(40_000);
+    widget('timeout-callback');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rezultat).toEqual({ cauza: 'provocare' });
+  });
+});
+
+describe('ecranul care a trimis', () => {
+  const cuEcran = async () => {
+    const { api, state } = fakeApi();
+    (window as { turnstile?: unknown }).turnstile = api;
+    const mod = await importCu('0x4AAA-test');
+    const loc = document.body.appendChild(document.createElement('div'));
+    const formular = loc.appendChild(document.createElement('form'));
+    const rezultat: { token?: string; eroare?: string } = {};
+    const cere = () => void mod.getTurnstileToken(mod.ecranulLui(formular)).then(
+      (token) => { rezultat.token = token; },
+      (err: { name: string; cauza?: string }) => { rezultat.eroare = err.cauza ?? err.name; },
+    );
+    /** Răspunsul widgetului, apoi o tură ca observatorul și promisiunile să se așeze. */
+    const widget = async (nume: string, token?: string) => {
+      state.opts?.[nume]?.(token);
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    const pleaca = async () => {
+      loc.remove();
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    cere();
+    await vi.waitFor(() => expect(state.executes).toBe(1));
+    return { state, rezultat, widget, pleaca };
+  };
+
+  it('pleacă cât cutia așteaptă: cererea se oprește și cutia pleacă', async () => {
+    const { state, rezultat, widget, pleaca } = await cuEcran();
+    await widget('before-interactive-callback');
+    await pleaca();
+    expect(rezultat).toEqual({ eroare: 'AbortError' });
+    expect(state.resets).toBe(1);
+  });
+
+  it('pleacă fără cutie pe ecran: verificarea merge până la capăt', async () => {
+    const { state, rezultat, widget, pleaca } = await cuEcran();
+    await pleaca();
+    expect(rezultat).toEqual({});
+    await widget('callback', 'tok');
+    expect(rezultat).toEqual({ token: 'tok' });
+    expect(state.resets).toBe(0);
+  });
+
+  it('cutia cerută după plecare nu rămâne, iar cererea spune de ce', async () => {
+    const { state, rezultat, widget, pleaca } = await cuEcran();
+    await pleaca();
+    await widget('before-interactive-callback');
+    expect(rezultat).toEqual({ eroare: 'fara-ecran' });
+    expect(state.resets).toBe(1);
+  });
+
+  it('o fereastră redeschisă e aceeași fereastră', async () => {
+    const mod = await importCu('0x4AAA-test');
+    const deschide = () => {
+      const fereastra = document.body.appendChild(document.createElement('div'));
+      fereastra.setAttribute('role', 'dialog');
+      fereastra.setAttribute('aria-label', 'Fereastra de probă');
+      return fereastra;
+    };
+    const prima = deschide();
+    const ecran = mod.ecranulLui(prima.appendChild(document.createElement('form')))!;
+    prima.remove();
+    expect(ecran()).toBe(false);
+    const aDoua = deschide();
+    expect(ecran()).toBe(true);
+    aDoua.remove();
+  });
+});
+
 describe('isTurnstileError', () => {
   it('nu confundă alte erori cu una de verificare', async () => {
     const mod = await importCu('0x4AAA-test');

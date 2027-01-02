@@ -21,16 +21,20 @@ export const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KE
 export const isTurnstileEnabled = (): boolean => TURNSTILE_SITE_KEY.length > 0;
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-/** Cât așteptăm un token înainte să renunțăm (challenge-urile grele pot dura). */
+/**
+ * Cât așteptăm un token înainte să renunțăm (challenge-urile grele pot dura). Nu curge cât omul are
+ * pe ecran cutia de atins: atunci termenul e al lui Cloudflare (`timeout-callback`).
+ */
 const EXECUTE_TIMEOUT_MS = 25_000;
 /** Cât așteptăm `api.js`. Separat de cel de sus: se aplică înainte de challenge. */
 const LOAD_TIMEOUT_MS = 10_000;
 
 /**
  * `refuzat`: scriptul n-a fost lăsat să se încarce (de obicei un blocant). `fara-raspuns`: nimic
- * la timp (de obicei rețeaua). `provocare`: widgetul a rulat și n-a dat token.
+ * la timp (de obicei rețeaua). `provocare`: widgetul a rulat și n-a dat token. `fara-ecran`: cutia
+ * de atins a fost cerută după ce ecranul care a trimis a plecat, deci n-are cine s-o atingă.
  */
-export type CauzaTurnstile = 'refuzat' | 'fara-raspuns' | 'provocare';
+export type CauzaTurnstile = 'refuzat' | 'fara-raspuns' | 'provocare' | 'fara-ecran';
 
 /**
  * Verificarea anti-bot nu s-a putut face în client (script blocat de un adblocker,
@@ -121,13 +125,33 @@ const ensureContainer = (): HTMLDivElement => {
   return container;
 };
 
-type Pending = { resolve: (token: string) => void; reject: (err: Error) => void };
+type Pending = {
+  resolve: (token: string) => void;
+  reject: (err: Error) => void;
+  /** Cutia de atins a apărut sau a dispărut. */
+  cutie: (peEcran: boolean) => void;
+};
 let pending: Pending | null = null;
 
 const settle = (fn: (p: Pending) => void) => {
   const p = pending;
   pending = null;
   if (p) fn(p);
+};
+
+/** Spune dacă ecranul din care s-a trimis mai e pe pagină. */
+export type Ecran = () => boolean;
+
+/**
+ * Ecranul unui formular trimis. O fereastră închisă și redeschisă e aceeași fereastră; un formular
+ * din pagină ține cât locul în care stă.
+ */
+export const ecranulLui = (formular: Element | null): Ecran | undefined => {
+  if (!formular) return undefined;
+  const fereastra = formular.closest('[role="dialog"]')?.getAttribute('aria-label');
+  if (fereastra) return () => document.querySelector(`[role="dialog"][aria-label="${fereastra}"]`) !== null;
+  const loc = formular.parentElement;
+  return () => loc?.isConnected === true;
 };
 
 /**
@@ -137,8 +161,11 @@ const settle = (fn: (p: Pending) => void) => {
  * fluxul să meargă nemodificat pe mediile fără configurare. Aruncă
  * `TurnstileError` dacă e activat dar verificarea nu s-a putut face: preferăm un
  * mesaj clar către utilizator în locul unui submit care ar fi respins de server.
+ *
+ * Plecarea din `ecran` contează doar cât e cutia de atins: atunci se renunță (`AbortError`, cutia
+ * pleacă, nu se mai trimite nimic). O verificare fără cutie merge până la capăt.
  */
-export const getTurnstileToken = async (): Promise<string> => {
+export const getTurnstileToken = async (ecran?: Ecran): Promise<string> => {
   if (!isTurnstileEnabled()) return '';
 
   const api = await loadApi();
@@ -161,17 +188,41 @@ export const getTurnstileToken = async (): Promise<string> => {
       },
       'timeout-callback': () => settle((p) => p.reject(new TurnstileError('challenge expirat', 'provocare'))),
       'expired-callback': () => settle((p) => p.reject(new TurnstileError('token expirat', 'provocare'))),
+      'before-interactive-callback': () => pending?.cutie(true),
+      'after-interactive-callback': () => pending?.cutie(false),
     });
   } else {
     api.reset(widgetId);
   }
 
   return new Promise<string>((resolve, reject) => {
-    const timer = window.setTimeout(
-      () => settle((p) => p.reject(new TurnstileError('fără răspuns', 'fara-raspuns'))),
-      EXECUTE_TIMEOUT_MS
-    );
-    const done = () => window.clearTimeout(timer);
+    let timer = 0;
+    let paznic: MutationObserver | undefined;
+    const done = () => {
+      window.clearTimeout(timer);
+      paznic?.disconnect();
+    };
+    const asteapta = () => {
+      done();
+      timer = window.setTimeout(
+        () => settle((p) => p.reject(new TurnstileError('fără răspuns', 'fara-raspuns'))),
+        EXECUTE_TIMEOUT_MS
+      );
+    };
+    const renunta = (err: Error) => {
+      settle((p) => p.reject(err));
+      api.reset(widgetId as string); // cutia pleacă de pe ecran
+    };
+    /** Cât e cutia pe pagină, o urmărim: dacă ecranul de unde s-a trimis pleacă, pleacă și ea. */
+    const cutiaApare = () => {
+      done();
+      if (!ecran) return;
+      if (!ecran()) return renunta(new TurnstileError('cutie fără ecran', 'fara-ecran'));
+      paznic = new MutationObserver(() => {
+        if (!ecran()) renunta(new DOMException('verificare abandonată', 'AbortError'));
+      });
+      paznic.observe(document.body, { childList: true, subtree: true });
+    };
     pending = {
       resolve: (t) => {
         done();
@@ -181,7 +232,9 @@ export const getTurnstileToken = async (): Promise<string> => {
         done();
         reject(e);
       },
+      cutie: (peEcran) => (peEcran ? cutiaApare() : asteapta()),
     };
+    asteapta();
     api.execute(widgetId as string);
   });
 };

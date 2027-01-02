@@ -9,8 +9,8 @@ import { submitRegistration, submitWaitlist, isDuplicateError, isWaitlistFullErr
 import { isTimeoutError, isAbortError, isNetworkOrCspError, SubmitHttpError } from '../../../shared/lib/errors';
 import type { AntiBot, PublicStats } from '../data/api';
 import { logClientError } from '../../../shared/lib/monitoring';
-import { useAntiBot, ANTIBOT_MESSAGES } from '../lib/antiBot';
-import { isTurnstileError, TurnstileError } from '../../../shared/lib/turnstile';
+import { useAntiBot, antiBotErrorMessage, botRejectedMessage, TEXT_FARA_LEGATURA, TEXT_NETRIMIS } from '../lib/antiBot';
+import { ecranulLui, isTurnstileError } from '../../../shared/lib/turnstile';
 import {
   validate,
   errorMessage,
@@ -35,9 +35,6 @@ const delay = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 const TEXT_EMAIL_DUBLAT = 'Există deja o înscriere cu acest email.';
 const TEXT_DEJA_PE_LISTA = 'Ești deja pe lista de așteptare cu acest email.';
 const TEXT_INSCRIERI_INCHISE = 'Înscrierile s-au închis.';
-export const TEXT_FARA_LEGATURA =
-  'Înscrierea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou.';
-
 /**
  * O trimitere refuzată, nu una care n-a ajuns: textul ei stă și pe ecranul care rămâne,
  * iar `fel` spune ce se poate face de acolo.
@@ -45,16 +42,11 @@ export const TEXT_FARA_LEGATURA =
 export type Refuz = { mesaj: string; fel: 'email' | 'inchis' | 'antibot' };
 type Esec = Refuz | { mesaj: string; fel?: undefined };
 
-/** Verificarea oprită în browser. Fără internet sau fără răspuns la timp nu e vina unui blocant. */
+/** Verificarea oprită în browser. Fără legătură e un eșec simplu, nu unul anti-bot. */
 const esecVerificare = (err: unknown): Esec => {
-  const cauza = err instanceof TurnstileError ? err.cauza : 'provocare';
-  if (!navigator.onLine || cauza === 'fara-raspuns') return { mesaj: TEXT_FARA_LEGATURA };
-  return { mesaj: cauza === 'refuzat' ? ANTIBOT_MESSAGES.captchaNeincarcat : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' };
+  const mesaj = antiBotErrorMessage(err);
+  return mesaj === TEXT_FARA_LEGATURA ? { mesaj } : { mesaj, fel: 'antibot' };
 };
-
-/** Dovezi refuzate de server. Capcana completată rămâne așa până la reîncărcare; restul se reia cu alt token. */
-const esecRespins = (hp: string): Esec =>
-  ({ mesaj: hp.trim() ? ANTIBOT_MESSAGES.captcha : ANTIBOT_MESSAGES.captchaRetry, fel: 'antibot' });
 
 /**
  * Ce se spune pentru un submit eșuat. Stă aici, nu inline în `catch`, fiindcă sunt
@@ -75,10 +67,10 @@ const esecPentru = (err: unknown, hp: string): Esec =>
     : isTurnstileError(err)
     ? esecVerificare(err)
     : isBotRejectedError(err)
-    ? esecRespins(hp)
+    ? { mesaj: botRejectedMessage(hp), fel: 'antibot' }
     : isNetworkOrCspError(err)
     ? { mesaj: 'Conexiune blocată sau indisponibilă. Reîncearcă.' }
-    : { mesaj: 'Înscrierea nu a putut fi trimisă.' };
+    : { mesaj: TEXT_NETRIMIS };
 
 type Params = {
   stats: PublicStats | null;
@@ -204,6 +196,8 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     // Formularul care a trimis: landing-ul ține două pe același hook (pagină și fereastră).
     setTrimisDin(din);
     const form = e.currentTarget;
+    // Luat acum: la „se trimite” formularul dispare, ecranul lui nu.
+    const ecran = ecranulLui(form);
     const fd = new window.FormData(form);
     const data: FormData = {
       nume: String(fd.get('nume') ?? '').trim(),
@@ -264,10 +258,10 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (activate) {
         // Do not roll back an accepted registration if the OTP service is unavailable.
         const requestCode = async () => {
-          if (googleMembers) { await memberLogin('register', data.email); return true; }
+          if (googleMembers) { await memberLogin('register', data.email, { ecran }); return true; }
           const { memberAuth, sendCode } = await import('../../../shared/lib/member');
           if ((await memberAuth().getSession()).data.session) return false;
-          await sendCode(data.email);
+          await sendCode(data.email, ecran);
           return true;
         };
         const sent = requestCode().catch(() => false);
@@ -306,6 +300,12 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       showToast('error', esec.mesaj);
     };
 
+    /** Omul a închis sau a părăsit ecranul cu cutia în față: nimic de anunțat, formularul rămâne cum era. */
+    const abandoneaza = () => {
+      setPhase('form');
+      submittingRef.current = false;
+    };
+
     if (!isBackendConfigured()) {
       if (import.meta.env.DEV) {
         scheduleTimer(async () => {
@@ -329,8 +329,9 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
     // pentru cineva care completează pe îndelete.
     let proofs: AntiBot;
     try {
-      proofs = await antiBot.collect();
+      proofs = await antiBot.collect(ecran);
     } catch (err) {
+      if (isAbortError(err)) return abandoneaza();
       await enforceMin();
       logClientError('antibot:registration', err);
       finishError(esecVerificare(err));
@@ -361,11 +362,11 @@ export const useRegistration = ({ stats, now, showToast }: Params) => {
       if (!asWaitlist && isEventFullError(err)) {
         try {
           // Token nou: cel folosit la înscriere s-a consumat la prima cerere.
-          const { linked } = await submitWaitlistMutation.mutateAsync([data, await antiBot.collect(), controller.signal]);
+          const { linked } = await submitWaitlistMutation.mutateAsync([data, await antiBot.collect(ecran), controller.signal]);
           finishSuccess(linked, true);
           return;
         } catch (wlErr) {
-          if (isAbortError(wlErr)) return;
+          if (isAbortError(wlErr)) return abandoneaza();
           if (isWaitlistFullError(wlErr)) {
             listaPlina('Locurile și lista de așteptare s-au ocupat.');
             return;

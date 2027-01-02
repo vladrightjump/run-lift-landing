@@ -5,6 +5,12 @@
 // schedule that has no row yet (the poll for it hasn't gone out). A row always
 // wins over the schedule day with the same date.
 
+// A day with no saved poll id, about which the bot can't say "n-a plecat".
+// "pending": the poll is on its way, or in the group. "unconfirmed": Telegram
+// never confirmed it. "forgotten": the bot did not create the day's row since it
+// started, so a restart may have dropped a poll that is in the group.
+export type UnsavedPoll = "pending" | "unconfirmed" | "forgotten";
+
 export interface SessionRow {
   id: string;
   session_date: string; // YYYY-MM-DD
@@ -13,7 +19,7 @@ export interface SessionRow {
   status: "scheduled" | "done" | "cancelled";
   poll_message_id: number | null;
   poll_wording: unknown;
-  poll_pending?: boolean; // not a column: the bot knows of a poll with no saved id
+  unsaved_poll?: UnsavedPoll; // not a column: filled in from the bot's memory
 }
 
 // What the logic needs to know about "now" and the schedule.
@@ -33,7 +39,7 @@ export interface Target {
   location: string;
   status: "scheduled" | "cancelled";
   pollSent: boolean;
-  pollPending?: boolean;
+  unsavedPoll?: UnsavedPoll;
 }
 
 // How far ahead the card and Extra look.
@@ -64,7 +70,7 @@ function fromRow(r: SessionRow): Target {
     location: r.location,
     status: r.status === "cancelled" ? "cancelled" : "scheduled",
     pollSent: r.poll_message_id != null,
-    ...(r.poll_pending ? { pollPending: true } : {}),
+    ...(r.unsaved_poll ? { unsavedPoll: r.unsaved_poll } : {}),
   };
 }
 

@@ -63,7 +63,8 @@ export const EcranPrezente = () => {
 
   // Când sondajul e deja în grup, botul anunță grupul și îi pomenește pe cei care
   // au spus „Vin” (R13), deci anularea și reactivarea trec printr-o confirmare
-  // care spune asta. Fără sondaj în grup, nu pleacă nimic: un clic e destul.
+  // care spune asta. `poll_sent` înseamnă doar un id salvat: fără el, un sondaj tot
+  // poate fi pe drum sau în grup, iar botul anunță singur, fără motiv.
   const vinLa = (a: SalaAntrenament) => cineVine(date, a.id).vin.length;
   const cuSondaj = (zi: string) => date.antrenamente.find((a) => a.session_date === zi && a.poll_sent) ?? null;
   const reactiveaza = (zi: string) =>
@@ -181,7 +182,7 @@ export const EcranPrezente = () => {
           <p>
             {deAnulat.poll_sent
               ? `Sondajul a plecat deja: botul îl marchează „ANULAT”, îi scoate butoanele și anunță grupul în cel mult un minut, pomenindu-i pe cei ${vinLa(deAnulat)} care au spus „Vin”.`
-              : 'Botul nu va mai trimite sondajul pentru ziua asta. În grup nu pleacă nimic.'}{' '}
+              : 'Botul nu va mai trimite sondajul pentru ziua asta. Dacă nu e niciun sondaj în grup sau pe drum, acolo nu pleacă nimic. Dacă totuși e unul, care aici nu apare încă, botul încearcă să anunțe anularea, fără motiv, dar după o repornire nu mai știe de el: verifică grupul.'}{' '}
             Se poate reactiva oricând.
           </p>
           {deAnulat.poll_sent && (
