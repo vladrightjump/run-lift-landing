@@ -12,11 +12,11 @@ export function EventNotify() {
   const [eroare, setEroare] = useState('');
   const [dublat, setDublat] = useState(false);
   const scrie = (camp: 'prenume' | 'email') => ({
-    value: draft[camp], invalid: errors[camp], required: true,
+    value: draft[camp], invalid: errors[camp], required: true, readOnly: state === 'loading',
     onChange: (e: { target: { value: string } }) => { setField(camp, e.target.value); setEroare(''); },
   });
-  const trimite = async () => {
-    const raspuns = await submit();
+  const trimite = async (formular: Element) => {
+    const raspuns = await submit(formular);
     if (raspuns.kind === 'success') setDublat(raspuns.duplicate);
     else if (raspuns.kind !== 'busy') setEroare(raspuns.message);
   };
@@ -28,7 +28,7 @@ export function EventNotify() {
     </div>
     {state === 'success'
       ? <p className={styles.gata} role="status">{dublat ? 'Ești deja pe listă.' : 'Mai e un pas: confirmă adresa din emailul pe care ți l-am trimis.'}</p>
-      : <form noValidate onSubmit={(e) => { e.preventDefault(); void trimite(); }}>
+      : <form noValidate onSubmit={(e) => { e.preventDefault(); void trimite(e.currentTarget); }}>
         <input type="text" {...hpProps} />
         <Field compact label="Prenume" type="text" autoComplete="given-name" {...scrie('prenume')} />
         <Field compact label="Email" type="email" autoComplete="email" {...scrie('email')} />

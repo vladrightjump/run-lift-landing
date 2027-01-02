@@ -1,6 +1,6 @@
 import shared1 from '../../../shared/ui/CadruScurt.module.css';
 import styles from './ComingSoon.module.css';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { INSTAGRAM_URL, INSTAGRAM_HANDLE } from '../../../shared/lib/config';
 import { useEditionStrings, useEditionDates } from '../../../shared/lib/useEventConfig';
 import { useCountdown } from '../../../shared/lib/useCountdown';
@@ -60,14 +60,23 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
   const { draft, setField, errors, state, submit, reset, hpProps } = useLaunchForm();
   const [open, setOpen] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
+  // `handleSubmit` răspunde târziu: `open` din închiderea lui e cel de la apăsare.
+  const deschisa = useRef(false);
+  /** Trimiterea a picat cât fereastra era închisă: redeschisă, păstrează ce era scris. */
+  const deReluat = useRef(false);
 
   const closeForm = useCallback(() => {
+    deschisa.current = false;
     setOpen(false);
   }, []);
 
+  // Cât trimite, câmpurile arată exact ce a plecat.
+  const trimite = state === 'loading';
+
   const openForm = () => {
-    reset();
+    if (!deReluat.current) reset();
     setDuplicate(false);
+    deschisa.current = true;
     setOpen(true);
   };
 
@@ -81,10 +90,11 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, closeForm]);
 
-  const handleSubmit = async () => {
-    const outcome = await submit();
+  const handleSubmit = async (formular: Element) => {
+    const outcome = await submit(formular);
     switch (outcome.kind) {
       case 'success':
+        deReluat.current = false;
         setDuplicate(outcome.duplicate);
         showToast(
           'success',
@@ -94,6 +104,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
       case 'invalid':
       case 'offline':
       case 'error':
+        deReluat.current = !deschisa.current;
         showToast('error', outcome.message);
         break;
       // 'busy' → fără feedback
@@ -265,7 +276,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                   noValidate
                   onSubmit={(e) => {
                     e.preventDefault();
-                    handleSubmit();
+                    handleSubmit(e.currentTarget);
                   }}
                 >
                   {/* Capcană anti-bot — invizibilă; verificată pe server. */}
@@ -277,6 +288,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                       placeholder="Popescu"
                       autoComplete="family-name"
                       value={draft.nume}
+                      readOnly={trimite}
                       onChange={(e) => setField('nume', e.target.value)}
                       invalid={errors.nume}
                       data-css={`cs-field${errors.nume ? ' invalid' : ''}`}
@@ -287,6 +299,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                       placeholder="Andrei"
                       autoComplete="given-name"
                       value={draft.prenume}
+                      readOnly={trimite}
                       onChange={(e) => setField('prenume', e.target.value)}
                       invalid={errors.prenume}
                       data-css={`cs-field${errors.prenume ? ' invalid' : ''}`}
@@ -298,6 +311,7 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                     placeholder="andrei@email.ro"
                     autoComplete="email"
                     value={draft.email}
+                    readOnly={trimite}
                     onChange={(e) => setField('email', e.target.value)}
                     invalid={errors.email}
                     data-css={`cs-field${errors.email ? ' invalid' : ''}`}
@@ -308,13 +322,14 @@ export const ComingSoon = ({ showToast, target, variant = 'launch', settings }: 
                     placeholder="07xx xxx xxx"
                     autoComplete="tel"
                     value={draft.telefon}
+                    readOnly={trimite}
                     onChange={(e) => setField('telefon', e.target.value)}
                     invalid={errors.telefon}
                     data-css={`cs-field${errors.telefon ? ' invalid' : ''}`}
                   />
 
-                  <Button type="submit" fullWidth className={styles['cs-submit']} data-css={"cs-submit"} disabled={state === 'loading'}>
-                    {state === 'loading' ? 'Se trimite…' : 'Anunță-mă'}
+                  <Button type="submit" fullWidth className={styles['cs-submit']} data-css={"cs-submit"} disabled={trimite}>
+                    {trimite ? 'Se trimite…' : 'Anunță-mă'}
                   </Button>
                   <LinkPolitica />
                 </form>

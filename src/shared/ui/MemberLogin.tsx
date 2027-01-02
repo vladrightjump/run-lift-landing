@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { saveGoogleMember, sessionExpired } from '../lib/googleMember';
 import { memberLogin, memberLoginMessage, type MemberAction } from '../lib/memberLogin';
+import { ecranulLui } from '../lib/turnstile';
 import { Button } from './Button';
 import { Field, FormError, PasswordField } from './Field';
 import { GoogleLogin } from './GoogleLogin';
@@ -27,6 +28,7 @@ export function MemberLogin({page=false, join=false, signup}: {page?:boolean;joi
   const [resent,setResent] = useState(false);
   const [sent,setSent] = useState(signup?.sent);
   const [expired] = useState(sessionExpired);
+  const radacina = useRef<HTMLDivElement>(null);
   const hpProps = {name:'website',tabIndex:-1,autoComplete:'off',hidden:true};
   const entering = step==='login';
   const verifying = step==='confirm' || step==='reset';
@@ -45,7 +47,7 @@ export function MemberLogin({page=false, join=false, signup}: {page?:boolean;joi
     if (busy) return;
     setBusy(true); setError(''); setResent(false);
     try {
-      const data = await memberLogin(action,email,{password:form?.get('password'),otp:form?.get('otp')});
+      const data = await memberLogin(action,email,{password:form?.get('password'),otp:form?.get('otp'),ecran:ecranulLui(radacina.current)});
       if ('sent' in data) {
         change(action==='register'?'confirm':'reset');
         setSeconds(60); setResent(verifying); setSent(true);
@@ -61,7 +63,7 @@ export function MemberLogin({page=false, join=false, signup}: {page?:boolean;joi
     const data = new FormData(e.currentTarget);
     if (!data.get('website')) void request(step,data);
   }
-  return <div className={styles.login}>
+  return <div ref={radacina} className={styles.login}>
     <header>
       <Heading className={signup && styles.signup}>{signup ? 'Creează-ți contul' : titles[step]}</Heading>
       {signup ? <p>Înscrierea ta e salvată.{sent && <> Codul pentru cont vine separat la <strong>{email}</strong>, în emailul „Run + Lift · Confirmă adresa de email”. Este valabil 10 minute. Verifică și dosarul Spam.</>}</p>

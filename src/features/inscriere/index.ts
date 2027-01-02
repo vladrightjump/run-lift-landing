@@ -8,7 +8,7 @@ export { RegistrationOverlay } from './components/RegistrationOverlay';
 export type { LaunchDraft } from './lib/launchForm';
 export { isDuplicateError, isBotRejectedError, postForm } from './data/api';
 export type { AntiBot } from './data/api';
-export { useAntiBot, antiBotErrorMessage, ANTIBOT_MESSAGES } from './lib/antiBot';
+export { useAntiBot, antiBotErrorMessage, botRejectedMessage } from './lib/antiBot';
 export { sendConfirmationEmail } from './data/api';
 export type { PublicStats } from './data/api';
 export { consumeJustSignedUp } from './lib/justSignedUp';

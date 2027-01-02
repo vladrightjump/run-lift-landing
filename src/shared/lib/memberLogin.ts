@@ -1,6 +1,6 @@
 import { SUPABASE } from './backend';
 import { memberToken } from './googleMember';
-import { getTurnstileToken, isTurnstileError } from './turnstile';
+import { getTurnstileToken, isTurnstileError, type Ecran } from './turnstile';
 
 const errors: Record<string,string> = {
   credentials:'Email sau parolă incorectă. Verifică datele sau resetează parola.',
@@ -26,8 +26,8 @@ class MemberLoginError extends Error {}
  * înscriere. Fiecare cerere duce un token Turnstile nou. Parola nu se păstrează nicăieri.
  */
 export async function memberLogin(action: MemberAction, email: string,
-  {password, otp}: {password?: unknown; otp?: unknown} = {}): Promise<Reply> {
-  return send(action, email, {password, otp});
+  {password, otp, ecran}: {password?: unknown; otp?: unknown; ecran?: Ecran} = {}): Promise<Reply> {
+  return send(action, email, {password, otp}, ecran);
 }
 
 type AttachReply = {sent: true} | {status: 'added' | 'exists'} | {status: 'combined'; token: string; user_id: string};
@@ -36,8 +36,8 @@ export async function attachEmail(id: string, action: 'attach' | 'attach_confirm
   return send(action, email, {otp, session: memberToken(id)});
 }
 
-async function send(action: string, email: string, extra: object) {
-  const challenge = await getTurnstileToken();
+async function send(action: string, email: string, extra: object, ecran?: Ecran) {
+  const challenge = await getTurnstileToken(ecran);
   const response = await fetch(SUPABASE.url+'/functions/v1/member-login',{
     method:'POST',cache:'no-store',headers:{apikey:SUPABASE.publishableKey,'Content-Type':'application/json'},
     body:JSON.stringify({action,email:email.trim(),challenge,...extra}),
